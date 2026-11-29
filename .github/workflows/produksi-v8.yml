@@ -57,15 +57,13 @@ jobs:
 
       - name: Informasi commit dan branch
         run: |
+          set -euo pipefail
           echo "Branch aktif:"
           git branch --show-current
-
           echo "Commit aktif:"
           git rev-parse HEAD
-
           echo "Commit terakhir:"
           git log -1 --oneline
-
           echo "Lokasi repository:"
           pwd
 
@@ -80,6 +78,7 @@ jobs:
 
       - name: Pasang FFmpeg
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           ffmpeg -version | head -n 1
@@ -87,6 +86,7 @@ jobs:
 
       - name: Pasang dependensi
         run: |
+          set -euo pipefail
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
@@ -144,7 +144,7 @@ jobs:
           echo "Semua konfigurasi wajib tersedia dan JSON valid."
 
       # --------------------------------------------------
-      # 4. DEBUG KATALOG SUMBER
+      # 4. DEBUG DAN VALIDASI KATALOG SUMBER
       # --------------------------------------------------
       - name: Debug dan validasi katalog sumber
         run: |
@@ -158,21 +158,21 @@ jobs:
 
           path = Path("config/sumber.json").resolve()
 
-          print("=" * 60)
+          print("=" * 65)
           print("DEBUG KATALOG SUMBER")
-          print("=" * 60)
-
-          print("File yang dibaca:", path)
-          print("File tersedia:", path.exists())
+          print("=" * 65)
+          print("File:", path)
+          print("Tersedia:", path.exists())
 
           if not path.exists():
               print("ERROR: File sumber tidak ditemukan.")
               sys.exit(1)
 
           try:
-              data = json.loads(path.read_text(encoding="utf-8"))
+              raw = path.read_text(encoding="utf-8")
+              data = json.loads(raw)
           except Exception as exc:
-              print("ERROR JSON:", exc)
+              print("ERROR membaca JSON:", repr(exc))
               sys.exit(1)
 
           if not isinstance(data, list):
@@ -181,56 +181,75 @@ jobs:
 
           print("Jumlah sumber:", len(data))
 
-          ids = [
-              str(item.get("id", ""))
-              for item in data
-              if isinstance(item, dict)
-          ]
-
-          counts = Counter(ids)
-          duplicates = [
-              item_id for item_id, count in counts.items()
-              if item_id and count > 1
-          ]
-
-          print("\nPemeriksaan setiap sumber:")
-
           errors = []
+          ids = []
 
-          for item in data:
+          for index, item in enumerate(data):
               if not isinstance(item, dict):
-                  errors.append("Ada entri sumber yang bukan objek JSON.")
+                  errors.append(
+                      f"Entri indeks {index} bukan objek JSON."
+                  )
                   continue
 
-              source_id = item.get("id", "")
-              url = item.get("url", "")
-              summary = item.get("ringkasan", "")
+              source_id = str(item.get("id", ""))
+              url = str(item.get("url", ""))
+              summary = str(item.get("ringkasan", ""))
 
-              print("\nID:", source_id)
-              print("URL:", url)
-              print("Ringkasan:", summary)
+              ids.append(source_id)
 
-              if not source_id:
-                  errors.append("Ada sumber tanpa ID.")
+              combined = (url + summary).upper()
+              placeholder_index = combined.find("GANTI")
+              placeholder_found = placeholder_index >= 0
 
-              if not url or not summary:
-                  errors.append(
-                      f"Sumber {source_id} memiliki URL/ringkasan kosong."
+              print("\n" + "-" * 65)
+              print("Indeks:", index)
+              print("ID:", repr(source_id))
+              print("URL:", repr(url))
+              print("Ringkasan:", repr(summary))
+              print("GANTI ditemukan:", placeholder_found)
+              print("Indeks GANTI:", placeholder_index)
+
+              if placeholder_found:
+                  start = max(0, placeholder_index - 30)
+                  end = placeholder_index + 50
+                  print(
+                      "Konteks GANTI:",
+                      repr(combined[start:end])
                   )
-
-              if "GANTI" in (str(url) + str(summary)).upper():
                   errors.append(
                       f"Sumber {source_id} masih mengandung placeholder GANTI."
                   )
-                  print("PLACEHOLDER: TRUE")
-              else:
-                  print("PLACEHOLDER: FALSE")
 
-          print("\nJumlah entri CDC:", counts.get(
+              if not source_id:
+                  errors.append(
+                      f"Sumber indeks {index} tidak memiliki ID."
+                  )
+
+              if not url.strip():
+                  errors.append(
+                      f"Sumber {source_id} memiliki URL kosong."
+                  )
+
+              if not summary.strip():
+                  errors.append(
+                      f"Sumber {source_id} memiliki ringkasan kosong."
+                  )
+
+          counts = Counter(ids)
+          duplicates = [
+              source_id
+              for source_id, count in counts.items()
+              if source_id and count > 1
+          ]
+
+          cdc_count = counts.get(
               "cdc-developmental-milestones", 0
-          ))
+          )
 
-          if counts.get("cdc-developmental-milestones", 0) != 1:
+          print("\n" + "=" * 65)
+          print("Jumlah entri CDC:", cdc_count)
+
+          if cdc_count != 1:
               errors.append(
                   "ID cdc-developmental-milestones harus muncul tepat satu kali."
               )
@@ -240,7 +259,24 @@ jobs:
                   "ID sumber duplikat: " + ", ".join(duplicates)
               )
 
-          print("\n" + "=" * 60)
+          # Jalankan pemeriksaan asli dari modul Peneliti.
+          print("\nUJI VALIDASI ASLI PIPELINE.PENELITI")
+
+          try:
+              from pipeline.peneliti import _sumber_siapsaji
+              _sumber_siapsaji(data)
+              print("Validasi asli Peneliti: LOLOS")
+          except Exception as exc:
+              print(
+                  "Validasi asli Peneliti:",
+                  type(exc).__name__,
+                  repr(str(exc))
+              )
+              errors.append(
+                  "Validasi asli pipeline.peneliti gagal."
+              )
+
+          print("\n" + "=" * 65)
 
           if errors:
               print("VALIDASI SUMBER: GAGAL")
@@ -251,7 +287,7 @@ jobs:
           print("VALIDASI SUMBER: BERHASIL")
           print("Tidak ditemukan placeholder GANTI.")
           print("ID CDC muncul tepat satu kali.")
-          print("=" * 60)
+          print("=" * 65)
           PY
 
       # --------------------------------------------------
@@ -298,8 +334,8 @@ jobs:
           echo "Memulai produksi Kantor Virtual Parenting v8.1"
 
           python -m pipeline.orchestrator \
-            --topik "$INPUT_TOPIC" \
-            --pilar "$INPUT_PILLAR" \
+            --topik "${INPUT_TOPIC:-}" \
+            --pilar "${INPUT_PILLAR:-}" \
             --usia "${INPUT_AGE:-2-5 tahun}"
 
           echo "Proses orkestrator selesai."
@@ -308,6 +344,7 @@ jobs:
       # 8. BANGUN STATUS DASBOR
       # --------------------------------------------------
       - name: Bangun status dasbor
+        if: success()
         run: |
           set -euo pipefail
 
@@ -365,6 +402,7 @@ jobs:
       # 9. COMMIT HASIL PRODUKSI
       # --------------------------------------------------
       - name: Commit manifes dan status ke branch main
+        if: success()
         run: |
           set -euo pipefail
 
