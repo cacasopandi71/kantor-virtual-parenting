@@ -1,0 +1,27 @@
+
+[
+  {
+    "id": "idai-pemantauan-tumbuh-kembang",
+    "lembaga": "IDAI",
+    "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/pentingnya-pemantauan-tumbuh-kembang-1000-hari-pertama-kehidupan-anak",
+    "ringkasan": "IDAI menjelaskan pentingnya pemantauan tumbuh kembang anak, kebutuhan asuh, asih, asah, serta stimulasi dan bermain sesuai tahap perkembangan."
+  },
+  {
+    "id": "idai-bermain-dan-stimulasi",
+    "lembaga": "IDAI",
+    "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak",
+    "ringkasan": "IDAI menjelaskan bahwa kebutuhan stimulasi, latihan, dan bermain merupakan bagian dari kebutuhan dasar yang mendukung tumbuh kembang anak."
+  },
+  {
+    "id": "who-nurturing-care",
+    "lembaga": "WHO",
+    "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care",
+    "ringkasan": "WHO menjelaskan bahwa anak membutuhkan pengasuhan yang mendukung kesehatan, nutrisi, rasa aman, kesempatan belajar, dan interaksi responsif."
+  },
+  {
+    "id": "cdc-developmental-milestones",
+    "lembaga": "CDC",
+    "url": "https://www.cdc.gov/act-early/milestones/",
+    "ringkasan": "CDC menyediakan daftar tonggak perkembangan berdasarkan usia dalam aspek bermain, belajar, berbicara, bertindak, dan bergerak; daftar tersebut bukan pengganti alat skrining perkembangan terstandar."
+  }
+]
