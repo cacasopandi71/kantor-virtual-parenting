@@ -1,40 +1,177 @@
-"""Menyambungkan Sutradara, Pengisi Suara, dan Editor. Menghasilkan video di folder kerja dan
-blok `production` (tanpa qa dan script_sha256, yang berasal dari Penjaga)."""
+
+"""Menyambungkan Sutradara, Pengisi Suara, dan Editor.
+Menghasilkan video di folder kerja dengan path absolut.
+"""
+
 import json
 from pathlib import Path
+
 from .credits import bangun_kredit
 from .editor import rakit
 from .suara import jalankan_rantai
 
 
-def produksi_video(skrip, workdir, musik_id, lisensi, cari, unduh, rantai_tts, folder_musik="musik", font="DejaVu Sans"):
-    workdir = Path(workdir); workdir.mkdir(parents=True, exist_ok=True)
-    klip, dipakai, adegan, penyedia_tts = [], [], [], None
+def produksi_video(
+    skrip,
+    workdir,
+    musik_id,
+    lisensi,
+    cari,
+    unduh,
+    rantai_tts,
+    folder_musik="musik",
+    font="DejaVu Sans"
+):
+    # Semua lokasi dibuat absolut agar konsisten di seluruh pipeline.
+    workdir = Path(workdir).resolve()
+    workdir.mkdir(parents=True, exist_ok=True)
+
+    folder_musik = Path(folder_musik).resolve()
+
+    klip = []
+    dipakai = []
+    adegan = []
+    penyedia_tts = None
+
     for i, a in enumerate(skrip["adegan"]):
         k = cari(a["kata_kunci_visual"], dipakai)
         dipakai.append(k["id"])
-        berkas = unduh(k["file_url"], workdir / f"klip{i}.mp4")
+
+        tujuan_klip = workdir / f"klip{i}.mp4"
+        berkas = Path(
+            unduh(k["file_url"], tujuan_klip)
+        ).resolve()
+
+        if not berkas.is_file() or berkas.stat().st_size == 0:
+            raise FileNotFoundError(
+                f"Footage adegan {i} gagal diunduh: {berkas}"
+            )
+
         audio = workdir / f"suara{i}.mp3"
-        penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
-        klip.append({x: k[x] for x in ("provider", "id", "url", "pembuat", "lisensi", "license_url", "resolusi_sumber", "orientasi_sumber") if x in k})
-        adegan.append({"klip": berkas, "audio": audio, "narasi": a["narasi"]})
-    kredit = bangun_kredit(klip, musik_id, lisensi)  # gagal sebelum render bila jejak tidak lengkap
-    musik = Path(folder_musik) / lisensi[musik_id]["berkas"]
+
+        penyedia_tts = jalankan_rantai(
+            rantai_tts,
+            a["narasi"],
+            audio
+        )
+
+        if not audio.is_file() or audio.stat().st_size == 0:
+            raise FileNotFoundError(
+                f"Audio adegan {i} gagal dibuat: {audio}"
+            )
+
+        klip.append({
+            x: k[x]
+            for x in (
+                "provider",
+                "id",
+                "url",
+                "pembuat",
+                "lisensi",
+                "license_url",
+                "resolusi_sumber",
+                "orientasi_sumber"
+            )
+            if x in k
+        })
+
+        adegan.append({
+            "klip": str(berkas),
+            "audio": str(audio.resolve()),
+            "narasi": a["narasi"]
+        })
+
+    # Validasi kredit sebelum render.
+    kredit = bangun_kredit(klip, musik_id, lisensi)
+
+    if musik_id not in lisensi:
+        raise RuntimeError(
+            f"Lisensi musik tidak ditemukan: {musik_id}"
+        )
+
+    musik = (
+        folder_musik / lisensi[musik_id]["berkas"]
+    ).resolve()
+
     if not musik.is_file() or musik.stat().st_size == 0:
-        raise FileNotFoundError(f"berkas musik tidak ditemukan atau kosong: {musik}")
-    video = workdir / f"{skrip['id']}.mp4"
-    info = rakit(adegan, video, workdir, musik=musik, font=font)
-    return {"video_path": str(video), "video_sha256": info["sha256"], "durasi": info["durasi"],
-            "production": {"tts_provider": penyedia_tts, "music_id": musik_id, "credits": kredit, "clips": klip,
-                           "sumber_fakta": [{"lembaga": s["lembaga"], "url": s["url"]} for s in skrip.get("sumber", [])]}}
+        raise FileNotFoundError(
+            f"Berkas musik tidak ditemukan atau kosong: {musik}"
+        )
+
+    # Nama dan lokasi MP4 final.
+    video = (
+        workdir / f"{skrip['id']}.mp4"
+    ).resolve()
+
+    info = rakit(
+        adegan,
+        video,
+        workdir,
+        musik=musik,
+        font=font
+    )
+
+    # Pastikan file benar-benar ada setelah render.
+    if not video.is_file():
+        raise FileNotFoundError(
+            f"FFmpeg selesai tetapi video tidak ditemukan: {video}"
+        )
+
+    ukuran = video.stat().st_size
+
+    if ukuran < 1024:
+        raise RuntimeError(
+            f"Video hasil render terlalu kecil: {ukuran} byte ({video})"
+        )
+
+    return {
+        "video_path": str(video),
+        "video_sha256": info["sha256"],
+        "durasi": info["durasi"],
+        "production": {
+            "tts_provider": penyedia_tts,
+            "music_id": musik_id,
+            "credits": kredit,
+            "clips": klip,
+            "sumber_fakta": [
+                {
+                    "lembaga": s["lembaga"],
+                    "url": s["url"]
+                }
+                for s in skrip.get("sumber", [])
+            ]
+        }
+    }
 
 
-if __name__ == "__main__":  # python -m pipeline.produksi skrip.json musik_id [folder_kerja]
+if __name__ == "__main__":
     import sys
+
     from .sutradara import cari_klip, unduh
     from .suara import edge_tts_sintesis
-    skrip = json.load(open(sys.argv[1], encoding="utf-8"))
-    lisensi = json.load(open("musik/licenses.json", encoding="utf-8"))
-    hasil = produksi_video(skrip, sys.argv[3] if len(sys.argv) > 3 else f".kerja/{skrip['id']}", sys.argv[2], lisensi,
-                           cari_klip, unduh, [("edge_tts", edge_tts_sintesis)])
-    print(json.dumps(hasil, ensure_ascii=False, indent=2))
+
+    skrip = json.load(
+        open(sys.argv[1], encoding="utf-8")
+    )
+
+    lisensi = json.load(
+        open("musik/licenses.json", encoding="utf-8")
+    )
+
+    hasil = produksi_video(
+        skrip,
+        sys.argv[3] if len(sys.argv) > 3 else f".kerja/{skrip['id']}",
+        sys.argv[2],
+        lisensi,
+        cari_klip,
+        unduh,
+        [("edge_tts", edge_tts_sintesis)]
+    )
+
+    print(
+        json.dumps(
+            hasil,
+            ensure_ascii=False,
+            indent=2
+        )
+    )
