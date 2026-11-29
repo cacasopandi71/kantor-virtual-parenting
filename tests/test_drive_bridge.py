@@ -155,17 +155,21 @@ class TestDriveAppsScript(unittest.TestCase):
         ):
             self.client.health()
 
+   
     @patch("pipeline.drive.requests.post")
     def test_timeout_is_reported(self, post):
         import requests
 
         post.side_effect = requests.exceptions.Timeout()
 
-        with self.assertRaisesRegex(
-            DriveBridgeError,
-            "waktu tunggu",
-        ):
+        with self.assertRaises(DriveBridgeError) as context:
             self.client.health()
+
+        pesan_error = str(context.exception).casefold()
+
+        self.assertIn("waktu tunggu", pesan_error)
+        self.assertIn("apps script bridge", pesan_error)
+
 
     # --------------------------------------------------
     # MIME TYPE
