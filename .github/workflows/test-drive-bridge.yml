@@ -49,34 +49,19 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -f pipeline/drive.py || {
-            echo "::error::pipeline/drive.py tidak ditemukan."
-            exit 1
-          }
-
-          test -f tests/test_drive_bridge.py || {
-            echo "::error::tests/test_drive_bridge.py tidak ditemukan."
-            exit 1
-          }
+          test -f pipeline/drive.py
+          test -f tests/test_drive_bridge.py
 
           echo "Struktur modul utama ditemukan."
 
       - name: Jalankan pengujian Drive Bridge
-        id: drive_tests
-        continue-on-error: true
         run: |
-          set -uo pipefail
+          set -euo pipefail
 
           mkdir -p test-results
 
           python -m unittest tests.test_drive_bridge -v \
             2>&1 | tee test-results/drive-bridge.log
-
-          test_status=${PIPESTATUS[0]}
-
-          echo "status=$test_status" >> "$GITHUB_OUTPUT"
-
-          exit "$test_status"
 
       - name: Unggah log pengujian
         if: always()
@@ -87,35 +72,26 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Ringkasan hasil
-        if: always()
-        env:
-          TEST_STATUS: ${{ steps.drive_tests.outputs.status }}
+      - name: Ringkasan keberhasilan
+        if: success()
         run: |
           {
             echo "## Pengujian Drive Bridge"
             echo ""
-
-            if [ "$TEST_STATUS" = "0" ]; then
-              echo "- Status: **BERHASIL**"
-            else
-              echo "- Status: **GAGAL**"
-            fi
-
+            echo "- Status: **BERHASIL**"
             echo "- Modul: \`pipeline/drive.py\`"
             echo "- Pengujian: \`tests.test_drive_bridge\`"
             echo "- Python: 3.11"
-            echo "- Log: \`drive-bridge-test-log\`"
+            echo "- Hasil: seluruh pengujian lulus."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Pastikan pengujian berhasil
-        if: always()
-        env:
-          TEST_STATUS: ${{ steps.drive_tests.outputs.status }}
+      - name: Ringkasan kegagalan
+        if: failure()
         run: |
-          if [ "$TEST_STATUS" != "0" ]; then
-            echo "::error::Pengujian Drive Bridge gagal."
-            exit 1
-          fi
-
-          echo "Seluruh pengujian Drive Bridge berhasil."
+          {
+            echo "## Pengujian Drive Bridge"
+            echo ""
+            echo "- Status: **GAGAL**"
+            echo "- Periksa log langkah pengujian."
+            echo "- Artefak log: \`drive-bridge-test-log\`"
+          } >> "$GITHUB_STEP_SUMMARY"
