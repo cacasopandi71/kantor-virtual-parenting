@@ -1,0 +1,41 @@
+name: Uji Koneksi Google Drive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-drive-main
+  cancel-in-progress: false
+
+jobs:
+  uji-drive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Pasang dependensi
+        run: pip install -r requirements.txt
+      - name: Validasi konfigurasi non-rahasia
+        run: |
+          test -f config/drive.json || (echo "config/drive.json tidak ditemukan"; exit 1)
+          python -m json.tool config/drive.json >/dev/null
+      - name: Uji Apps Script bridge, folder, upload, dan hapus file uji
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+        run: |
+          test -n "$DRIVE_BRIDGE_URL" || (echo "Repository Variable DRIVE_BRIDGE_URL belum diatur"; exit 1)
+          test -n "$DRIVE_BRIDGE_SECRET" || (echo "Repository Secret DRIVE_BRIDGE_SECRET belum diatur"; exit 1)
+          python tools/test_drive_bridge.py --config config/drive.json
