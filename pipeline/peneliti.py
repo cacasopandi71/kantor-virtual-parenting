@@ -1,6 +1,7 @@
 """Peneliti konten. Hanya memakai katalog sumber yang sudah dikurasi manusia.
 LLM boleh merangkum sudut bahasan, tetapi tidak boleh membuat URL atau sumber baru.
 """
+import re
 import json
 from urllib.parse import urlparse
 from .penulis import _json
@@ -29,7 +30,10 @@ def _sumber_siapsaji(sumber):
         if s["id"] in seen:
             raise RisetDitolak(f"id sumber ganda: {s['id']}")
         seen.add(s["id"])
-        if "GANTI" in (s["url"] + s["ringkasan"]).upper():
+        if re.search(
+            r"(?<![A-Z])GANTI(?![A-Z])",
+            (str(s.get("url", "")) + " " + str(s.get("ringkasan", ""))).upper()
+        ):
             raise RisetDitolak(f"sumber {s['id']} masih berisi placeholder")
         domains = CFG["sumber_fakta"].get(s["lembaga"])
         u = urlparse(s["url"])
