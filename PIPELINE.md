@@ -46,7 +46,7 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 - Manual: Actions → Produksi Konten v8.1 — Pixabay + Mixkit → Run workflow.
 - Terjadwal: cron 07:17 WIB, tetapi job hanya berjalan bila repository variable `ENABLE_AUTO_PRODUCTION=true`.
 - GitHub menjalankan workflow `schedule` hanya dari branch default. Workflow melakukan checkout dan commit pada branch pemicu (untuk cron: branch default).
-- Workflow produksi memerlukan `GROQ_API_KEY`, `PIXABAY_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, variable `MUSIC_ID`, serta file konfigurasi aktif.
+- Workflow produksi memerlukan `GROQ_API_KEY`, `PIXABAY_API_KEY`, `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET`, variable `MUSIC_ID`, serta file konfigurasi aktif.
 
 ## Status dan dasbor
 

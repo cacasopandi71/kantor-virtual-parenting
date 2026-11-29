@@ -16,7 +16,7 @@ Settings → Secrets and variables → Actions → New repository secret:
 
 - `GROQ_API_KEY`
 - `PIXABAY_API_KEY`
-- `GOOGLE_SERVICE_ACCOUNT_JSON`
+- `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET`
 - Opsional: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`
 
 Repository variables:
@@ -45,7 +45,7 @@ Hanya setelah run manual stabil dan review manusia berjalan benar, set repositor
 
 ## Pixabay sebagai sumber utama dan Mixkit sebagai cadangan
 
-1. Buat akun Pixabay dan dapatkan API key melalui [dokumentasi API Pixabay](https://pixabay.com/api/docs/). Simpan sebagai GitHub Secret `PIXABAY_API_KEY`. Secret lama `PEXELS_API_KEY` tidak lagi digunakan.
+1. Buat akun Pixabay dan dapatkan API key melalui [dokumentasi API Pixabay](https://pixabay.com/api/docs/). Simpan sebagai GitHub Secret `PIXABAY_API_KEY`. Secret lama `PIXABAY_API_KEY` tidak lagi digunakan.
 2. Pipeline menggunakan endpoint video Pixabay, mengutamakan klip potret, dan meng-cache respons pencarian selama 24 jam. Workflow memulihkan cache melalui GitHub Actions cache. API Pixabay membatasi default 100 permintaan per 60 detik dan melarang kueri otomatis berlebihan serta unduhan massal; sistem hanya mencari klip yang diperlukan untuk produksi.
 3. Untuk Mixkit, salin `config/mixkit_fallback.example.json` menjadi `config/mixkit_fallback.json`. Unduh hanya item yang halaman lisensinya menyatakan **Stock Video Free License**. Restricted License tidak boleh dipakai untuk video YouTube atau proyek komersial, simpan file pada `assets/mixkit/`, dan isi metadata lengkap.
 4. Cadangan Mixkit bersifat manual dan lokal, bukan API otomatis. File harus benar-benar tersedia pada runner GitHub Actions. Jangan menaruh secret atau kredensial di katalog ini.

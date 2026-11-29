@@ -33,7 +33,7 @@ Tambahkan pada Settings → Secrets and variables → Actions:
 **Secrets**
 - `GROQ_API_KEY`
 - `PIXABAY_API_KEY`
-- `GOOGLE_SERVICE_ACCOUNT_JSON` (isi JSON service account sebagai satu secret)
+- `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET` (isi JSON service account sebagai satu secret)
 - Opsional: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`
 
 **Variables**
@@ -85,9 +85,14 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 
 ## Footage otomatis dan cadangan manual
 
-- Sumber otomatis utama: Pixabay Video API. Tambahkan GitHub Secret `PIXABAY_API_KEY` (secret lama `PEXELS_API_KEY` tidak diperlukan).
+- Sumber otomatis utama: Pixabay Video API. Tambahkan GitHub Secret `PIXABAY_API_KEY` (secret lama `PIXABAY_API_KEY` tidak diperlukan).
 - Hasil pencarian Pixabay di-cache di `.cache/pixabay` selama 24 jam. Workflow memakai GitHub Actions cache agar cache dapat dipakai lintas-run. Jangan membuat pencarian massal atau mengarsipkan banyak unduhan; ambil hanya klip yang dibutuhkan untuk karya video yang sedang diproduksi.
 - Pixabay menyediakan variasi ukuran video; pipeline mengutamakan klip potret bila tersedia dan akan crop sumber lanskap menjadi 9:16 melalui FFmpeg bila tidak ada.
 - Cadangan manual: salin `config/mixkit_fallback.example.json` menjadi `config/mixkit_fallback.json`, unduh video Mixkit yang jelas berlabel **Free License** ke `assets/mixkit/`, lalu isi metadata dengan URL halaman item, nama kreator, lisensi, kata kunci, dan `commercial_use: true`. Item Restricted License ditolak.
 - Jangan memasukkan video besar ke GitHub bila tidak diperlukan. Runner GitHub Actions hanya dapat memakai file Mixkit yang benar-benar tersedia di checkout runner; jika tidak tersedia, entri tersebut dilewati.
 - Lisensi Pixabay memperbolehkan penggunaan dan modifikasi dalam karya baru, tetapi melarang distribusi konten secara standalone. Periksa hak pihak ketiga untuk wajah orang yang dapat dikenali, logo, merek, dan properti.
+
+
+## Google Drive akun Gmail pribadi
+
+Untuk koneksi satu Gmail melalui Apps Script bridge, ikuti `docs/SETUP_APPS_SCRIPT_DRIVE.md`. Jalankan workflow `Uji Koneksi Google Drive` sebelum produksi. Jangan gunakan Service Account JSON untuk My Drive pribadi.

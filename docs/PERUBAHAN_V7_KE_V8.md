@@ -20,7 +20,7 @@
 
 ## Perubahan operasional
 
-- Tambahkan GitHub Secrets `GROQ_API_KEY`, `PIXABAY_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`.
+- Tambahkan GitHub Secrets `GROQ_API_KEY`, `PIXABAY_API_KEY`, `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET`.
 - Tambahkan repository variable `MUSIC_ID`.
 - Isi `config/sumber.json`, `config/drive.json`, dan `musik/licenses.json` sebelum menjalankan workflow.
 - Cron harian nonaktif secara default; aktifkan `ENABLE_AUTO_PRODUCTION=true` setelah run manual berhasil. GitHub hanya menjalankan schedule dari branch default, workflow memproses branch default tersebut.
@@ -39,4 +39,4 @@
 - Mengganti integrasi Pexels menjadi Pixabay Video API sebagai sumber footage otomatis utama.
 - Menambahkan cache respons pencarian 24 jam dan pemulihan cache lintas-run GitHub Actions.
 - Menambahkan katalog lokal Mixkit sebagai cadangan manual, dengan penolakan otomatis untuk Restricted License dan file yang tidak tersedia.
-- Menghapus kebutuhan secret `PEXELS_API_KEY`; gunakan `PIXABAY_API_KEY`.
+- Menghapus kebutuhan secret `PIXABAY_API_KEY`; gunakan `PIXABAY_API_KEY`.

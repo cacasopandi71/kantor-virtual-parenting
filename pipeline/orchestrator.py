@@ -40,9 +40,8 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
         if not isinstance(drive_cfg.get(key), str) or not drive_cfg[key].strip() or "GANTI" in drive_cfg[key].upper():
             raise RuntimeError(f"config/drive.json: {key} belum dikonfigurasi")
-    kred = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
-    if not kred:
-        raise RuntimeError("GitHub Secret GOOGLE_SERVICE_ACCOUNT_JSON belum diatur")
+    if not os.environ.get("DRIVE_BRIDGE_URL") or not os.environ.get("DRIVE_BRIDGE_SECRET"):
+        raise RuntimeError("GitHub Variables/Secrets DRIVE_BRIDGE_URL dan DRIVE_BRIDGE_SECRET belum diatur")
     rantai = bangun_rantai()
     if not rantai:
         raise RuntimeError("Tidak ada LLM provider aktif; isi API key dan model di config/pipeline.json")
@@ -88,8 +87,8 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
                "note": "Produksi dan QC lolos; menyiapkan paket review", "updated_at": now,
                "production": production, "script": skrip}
     # Simpan draft manifes lebih dahulu untuk jejak audit lokal runner; upload hanya setelah QC lolos.
-    from .drive import DriveNyata
-    drive = DriveNyata(json.loads(kred))
+    from .drive import buat_drive_dari_env
+    drive = buat_drive_dari_env()
     final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
     # Simpan manifes hanya setelah unggah Drive berhasil dan checksum diverifikasi.
     simpan_manifes(manifests_dir / f"{job_id}.json", final)

@@ -119,7 +119,7 @@ def simpan_manifes(path, m):
 
 def main(argv=None):
     import argparse, sys
-    from .drive import DriveNyata
+    from .drive import buat_drive_dari_env
     ap = argparse.ArgumentParser(description="Alur review Drive")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("antar"); a.add_argument("manifes"); a.add_argument("video")
@@ -129,7 +129,7 @@ def main(argv=None):
         p.add_argument("--config", default="config/drive.json")
     x = ap.parse_args(argv)
     cfg = json.loads(Path(x.config).read_text(encoding="utf-8"))
-    drive = DriveNyata(json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]))
+    drive = buat_drive_dari_env()
     try:
         if x.cmd == "antar":
             p = Path(x.manifes)

@@ -105,7 +105,7 @@ def sinkron_tayang(m, yt, now=None):
 
 def main(argv=None):
     import argparse, json, os, shlex, subprocess, sys, tempfile
-    from .drive import DriveNyata
+    from .drive import buat_drive_dari_env
     from .review import PintuTerbuka, muat_manifes, simpan_manifes
     from .youtube import YouTubeNyata
     ap = argparse.ArgumentParser(description="Publisher YouTube")
@@ -118,7 +118,7 @@ def main(argv=None):
     x = ap.parse_args(argv)
     cfg = json.loads(Path(x.config).read_text(encoding="utf-8"))
     yt = YouTubeNyata(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
-    drive = DriveNyata(json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"])) if x.perintah == "unggah" else None
+    drive = buat_drive_dari_env() if x.perintah == "unggah" else None
     kode = 0
     with tempfile.TemporaryDirectory() as d:
         for p, m in muat_manifes(x.manifests):
