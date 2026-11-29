@@ -1,0 +1,71 @@
+{
+  "pilar": [
+    "permainan_5_menit",
+    "kenapa_anak_begitu",
+    "kalimat_ajaib",
+    "tonggak_perkembangan"
+  ],
+  "sumber_fakta": {
+    "IDAI": [
+      "idai.or.id"
+    ],
+    "WHO": [
+      "who.int"
+    ],
+    "CDC": [
+      "cdc.gov"
+    ]
+  },
+  "skrip": {
+    "maks_kata": 150,
+    "pilar_wajib_sumber": [
+      "kenapa_anak_begitu",
+      "tonggak_perkembangan"
+    ]
+  },
+  "qa": {
+    "skala": [
+      1,
+      5
+    ],
+    "ambang_minimum": 4,
+    "maks_tulis_ulang": 2
+  },
+  "rantai_llm": [
+    "groq",
+    "cerebras",
+    "mistral",
+    "gemini",
+    "openrouter"
+  ],
+  "rantai_tts": [
+    "edge_tts",
+    "gemini_tts",
+    "local_tts"
+  ],
+  "rantai_footage": [
+    "pexels",
+    "pixabay",
+    "cf_flux",
+    "pollinations"
+  ],
+  "catatan": "Batas kuota penyedia sengaja TIDAK ditulis di sini. Isi dari dokumentasi resmi saat Anda mendaftar, karena sering berubah.",
+  "penyedia": {
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "kunci_env": "GROQ_API_KEY",
+      "model": "llama-3.3-70b-versatile"
+    },
+    "cerebras": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "kunci_env": "CEREBRAS_API_KEY",
+      "model": "GANTI"
+    },
+    "mistral": {
+      "base_url": "https://api.mistral.ai/v1",
+      "kunci_env": "MISTRAL_API_KEY",
+      "model": "GANTI"
+    }
+  },
+  "catatan_penyedia": "Nama model diambil dari catatan Anda dan belum saya verifikasi; cek di konsol penyedia. Penyedia bermodel GANTI dilewati."
+}

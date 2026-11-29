@@ -1,0 +1,73 @@
+"""Penulis Skrip. Sumber fakta HANYA boleh diambil dari daftar sumber yang sudah dipilih manusia
+(config/sumber.json). URL buatan LLM dibuang dan diganti entri daftar berdasarkan id, sehingga
+model tidak bisa mengarang rujukan. Hasil diperiksa periksa_skrip dan ditulis ulang bila gagal."""
+import json, re
+from .llm_router import Router, RouterError
+from .script_schema import CFG, periksa_skrip
+
+SISTEM = """Anda Penulis Skrip kanal parenting berbahasa Indonesia untuk YouTube Shorts.
+Nada hangat, tidak menyalahkan orang tua, narasi total maksimal {maks} kata.
+Aturan wajib:
+1. Tidak ada klaim medis atau diagnosis. Untuk kasus serius, arahkan ke dokter atau psikolog lewat "rujukan_profesional".
+2. Setiap fakta perkembangan anak masuk ke "klaim" dengan "sumber_id" yang diambil HANYA dari daftar sumber yang diberikan. Jangan membuat sumber atau URL baru.
+Keluarkan HANYA satu objek JSON tanpa teks lain, bentuk:
+{{"judul": "", "hook": "", "usia": "", "rujukan_profesional": "",
+  "adegan": [{{"narasi": "", "kata_kunci_visual": "bahasa Inggris, 2-4 kata",
+              "klaim": [{{"teks": "", "sumber_id": ""}}]}}]}}"""
+
+
+def _json(teks):
+    t = re.sub(r"^```(?:json)?|```$", "", teks.strip(), flags=re.M).strip()
+    a, b = t.find("{"), t.rfind("}")
+    return json.loads(t[a:b + 1])
+
+
+def tulis_skrip(router, id_skrip, topik, pilar, usia, sumber, maks_percobaan=3, umpan_awal=""):
+    """Mengembalikan (skrip, penyedia). Gagal dengan RouterError jika tetap tidak lolos."""
+    daftar = {s["id"]: s for s in sumber}
+    sistem = SISTEM.format(maks=CFG["skrip"]["maks_kata"])
+    ringkas = "\n".join(f'- {s["id"]} ({s["lembaga"]}): {s["ringkasan"]}' for s in sumber)
+    masalah, hasil = [], {}
+
+    def valid(teks):
+        masalah.clear()
+        try:
+            s = _json(teks)
+        except ValueError:
+            masalah.append("keluaran bukan JSON yang sah")
+            return False
+        if not isinstance(s, dict):
+            masalah.append("keluaran harus objek JSON")
+            return False
+        s.update(id=id_skrip, pilar=pilar)
+        dipakai = {k.get("sumber_id") for a in s.get("adegan") or [] if isinstance(a, dict)
+                   for k in a.get("klaim") or [] if isinstance(k, dict)}
+        s["sumber"] = [{k: daftar[i][k] for k in ("id", "lembaga", "url")} for i in dipakai if i in daftar]
+        masalah.extend(periksa_skrip(s))
+        hasil["s"] = s
+        return not masalah
+
+    dasar = ("\n\nCatatan perbaikan dari penilai:\n" + umpan_awal) if umpan_awal else ""
+    umpan = dasar
+    for _ in range(maks_percobaan):
+        prompt = f"Topik: {topik}\nPilar: {pilar}\nUsia anak: {usia}\nSumber yang boleh dipakai:\n{ringkas}{umpan}"
+        try:
+            _, penyedia = router.tanya(prompt, sistem, valid)
+            return hasil["s"], penyedia
+        except RouterError as e:
+            umpan = dasar + "\n\nPerbaiki masalah berikut dari percobaan sebelumnya:\n- " + "\n- ".join(masalah or ["tidak diketahui"])
+            galat = e
+    raise galat
+
+
+if __name__ == "__main__":  # python -m pipeline.penulis "topik" pilar "usia"
+    import sys
+    from pathlib import Path
+    from .providers import bangun_rantai
+    topik, pilar, usia = sys.argv[1:4]
+    root = Path(__file__).resolve().parent.parent
+    sumber = json.loads((root / "config/sumber.json").read_text(encoding="utf-8"))
+    r = Router(bangun_rantai(), root / ".cache/llm")
+    skrip, penyedia = tulis_skrip(r, "uji-lokal", topik, pilar, usia, sumber)
+    print(json.dumps(skrip, ensure_ascii=False, indent=2), file=sys.stdout)
+    print("penyedia:", penyedia, file=sys.stderr)

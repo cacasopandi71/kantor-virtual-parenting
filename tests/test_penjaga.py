@@ -1,0 +1,59 @@
+import json, sys, tempfile, unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from pipeline.llm_router import Router, RouterError
+from pipeline.penjaga import SkripDitolak, jaga_skrip, nilai_skrip
+from pipeline.production import periksa_produksi, sha256_skrip
+from test_penulis import SUMBER, keluaran
+
+
+def nilai(k=5, a=5, u=5, klaim=("didukung",), catatan=()):
+    return json.dumps({"kehangatan": k, "akurasi": a, "kesesuaian_usia": u, "klaim": list(klaim), "catatan": list(catatan)})
+
+
+class T(unittest.TestCase):
+    def jalan(self, penulis, penilai, **kw):
+        a, b = iter(penulis), iter(penilai)
+        with tempfile.TemporaryDirectory() as d:
+            rp = Router([("p", lambda s, p: next(a))], d + "/1")
+            rn = Router([("n", lambda s, p: next(b))], d + "/2")
+            return jaga_skrip(rp, rn, "s1", "tantrum", "kenapa_anak_begitu", "2-3 tahun", SUMBER, **kw)
+
+    def test_lolos(self):
+        r = self.jalan([keluaran()], [nilai()])
+        self.assertEqual(r["qa"], {"kehangatan": 5, "akurasi": 5, "kesesuaian_usia": 5})
+        self.assertEqual(r["script_sha256"], sha256_skrip(r["skrip"]))
+        m = {"stage": "ceo", "production": {"script_sha256": r["script_sha256"], "llm_provider": "p", "tts_provider": "t",
+             "music_id": "m", "credits": "k", "qa": r["qa"],
+             "clips": [{"provider": "pexels", "id": "1", "url": "https://www.pexels.com/video/1/"}]}}
+        self.assertEqual(periksa_produksi(m), [])
+
+    def test_tulis_ulang_karena_akurasi(self):
+        r = self.jalan([keluaran("Versi satu."), keluaran("Versi dua.")], [nilai(a=3, catatan=["terlalu pasti"]), nilai()])
+        self.assertEqual(len(r["riwayat"]), 2)
+        self.assertIn("Versi dua.", json.dumps(r["skrip"]))
+
+    def test_klaim_tidak_didukung_menolak(self):
+        with self.assertRaises(SkripDitolak) as c:
+            self.jalan([keluaran(f"V{i}.") for i in range(3)], [nilai(klaim=("tidak_didukung",))] * 3)
+        self.assertEqual(len(c.exception.riwayat), 3)
+
+    def test_klaim_tidak_jelas_bukan_lolos(self):
+        with self.assertRaises(SkripDitolak):
+            self.jalan([keluaran("A."), keluaran("B.")], [nilai(klaim=("tidak_jelas",))] * 2, maks_tulis_ulang=1)
+
+    def test_keluaran_penilai_rusak(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = Router([("n", lambda s, p: "bukan json")], d)
+            skrip = json.loads(keluaran()); skrip.update(id="s", pilar="kenapa_anak_begitu")
+            with self.assertRaises(RouterError):
+                nilai_skrip(r, skrip, SUMBER)
+            skrip2 = skrip
+            r2 = Router([("n", lambda s, p: nilai(klaim=("didukung", "didukung")))], d + "/x")  # jumlah klaim salah
+            with self.assertRaises(RouterError):
+                nilai_skrip(r2, skrip2, SUMBER)
+
+
+if __name__ == "__main__":
+    unittest.main()
