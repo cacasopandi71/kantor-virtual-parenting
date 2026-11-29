@@ -66,7 +66,7 @@ const A=[
 {n:"Baiq Nurhayati",s:"Sasak",r:"Peneliti Tren",t:"Google Trends, RSS, Reddit",d:"Mencari topik parenting yang sedang dicari orang tua Indonesia, lalu menyaring yang aman dan relevan.",c:0xe76f51,k:0xe0ac7b,h:0x1b1b1b},
 {n:"Cut Rahmi",s:"Aceh",r:"Penulis Skrip",t:"Router LLM dengan cadangan",d:"Menulis skrip 30 sampai 45 detik dengan nada hangat, bermain, dan tanpa kesan menggurui.",c:0x2a9d8f,k:0xf0c8a0,h:0x2b1d14},
 {n:"Daeng Rusdi",s:"Bugis-Makassar",r:"Penjaga Keamanan dan Fakta",t:"fakta.json terverifikasi, LLM kedua",d:"Memeriksa skrip: tidak ada klaim medis, fakta perkembangan anak akurat, bahasa ramah.",c:0x264653,k:0xc98f5f,h:0x111111},
-{n:"Rizky Chaniago",s:"Minangkabau",r:"Sutradara Visual",t:"Pexels, Pixabay",d:"Memilih klip stok bebas lisensi per kalimat skrip dan mencatat ID serta URL sumbernya.",c:0xf4a261,k:0xe8b890,h:0x1f1a16},
+{n:"Rizky Chaniago",s:"Minangkabau",r:"Sutradara Visual",t:"Pixabay, Mixkit",d:"Memilih klip stok bebas lisensi per kalimat skrip dan mencatat ID serta URL sumbernya.",c:0xf4a261,k:0xe8b890,h:0x1f1a16},
 {n:"Sri Wulandari",s:"Jawa",r:"Pengisi Suara",t:"Edge-TTS bahasa Indonesia",d:"Mengubah skrip menjadi suara narator yang ceria, jelas, dan tidak terburu-buru.",c:0xb5838d,k:0xd9a577,h:0x120d0a},
 {n:"Asep Suryana",s:"Sunda",r:"Editor Video",t:"FFmpeg, waktu kata Edge-TTS",d:"Menyusun video vertikal 1080x1920, subtitle besar, dan musik latar pelan.",c:0x6d6875,k:0xe3b184,h:0x16110d},
 {n:"Moh. Hosnan",s:"Madura",r:"Pengelola Lisensi",t:"licenses.json, catatan sumber klip",d:"Memastikan semua footage dan musik berlisensi bebas, lalu menolak yang tidak jelas asal-usulnya.",c:0x588157,k:0xd2a070,h:0x1b1b1b},
@@ -168,13 +168,13 @@ const SV=[
 {id:"openrouter",n:"OpenRouter",g:"LLM",note:"model gratis, kuota kecil"},{id:"cloudflare",n:"Cloudflare AI",g:"LLM",note:"Workers AI"},
 {id:"cf_flux",n:"FLUX Schnell",g:"Gambar",note:"ilustrasi AI via Cloudflare"},{id:"pollinations",n:"Pollinations",g:"Gambar",note:"cadangan terakhir"},
 {id:"edge_tts",n:"Edge-TTS",g:"Suara",note:"suara utama"},{id:"gemini_tts",n:"Gemini TTS",g:"Suara",note:"cadangan suara"},
-{id:"local_tts",n:"TTS lokal",g:"Suara",note:"Supertonic, cadangan lokal"},{id:"pexels",n:"Pexels",g:"Footage",note:"200 per jam, 20.000 per bulan"},
+{id:"local_tts",n:"TTS lokal",g:"Suara",note:"Supertonic, cadangan lokal"},{id:"pixabay",n:"Pixabay API",g:"Footage",note:"Sumber otomatis utama; cache 24 jam"},
 {id:"pixabay",n:"Pixabay",g:"Footage",note:"cadangan footage"},{id:"drive",n:"Google Drive",g:"Simpan",note:"antrean review"},
 {id:"yt_upload",n:"YouTube Upload",g:"Tayang",note:"Data API v3"},{id:"yt_analytics",n:"YT Analytics",g:"Analisis",note:"umpan balik ke Peneliti"}];
 const SVM={};SV.forEach(v=>{v.st="ok";v.use=0;v.note2="";SVM[v.id]=v});
-const D0={gemini:["limited",.92],openrouter:["ok",.78],gemini_tts:["nokey",0],groq:["ok",.55],cerebras:["ok",.3],mistral:["ok",.12],cloudflare:["ok",.25],cf_flux:["ok",.4],pollinations:["ok",.1],edge_tts:["ok",.3],local_tts:["ok",0],pexels:["ok",.45],pixabay:["ok",.2],drive:["ok",.1],yt_upload:["ok",.33],yt_analytics:["ok",.15]};
+const D0={gemini:["limited",.92],openrouter:["ok",.78],gemini_tts:["nokey",0],groq:["ok",.55],cerebras:["ok",.3],mistral:["ok",.12],cloudflare:["ok",.25],cf_flux:["ok",.4],pollinations:["ok",.1],edge_tts:["ok",.3],local_tts:["ok",0],pixabay:["ok",.2],drive:["ok",.1],yt_upload:["ok",.33],yt_analytics:["ok",.15]};
 Object.keys(D0).forEach(k=>{SVM[k].st=D0[k][0];SVM[k].use=D0[k][1]});
-const RK=[["LLM A",["groq","cerebras","mistral","gemini"]],["LLM B dan Gambar",["openrouter","cloudflare","cf_flux","pollinations"]],["Suara dan Footage",["edge_tts","gemini_tts","local_tts","pexels"]],["Simpan dan Tayang",["pixabay","drive","yt_upload","yt_analytics"]]];
+const RK=[["LLM A",["groq","cerebras","mistral","gemini"]],["LLM B dan Gambar",["openrouter","cloudflare","cf_flux","pollinations"]],["Suara dan Footage",["edge_tts","gemini_tts","local_tts","pixabay"]],["Simpan dan Tayang",["pixabay","drive","yt_upload","yt_analytics"]]];
 const SC_={ok:"#3ddc84",limited:"#ffb703",down:"#ff5252",nokey:"#8fa3ad",unknown:"#c9a7ff"},SL_={ok:"Normal",limited:"Terbatas",down:"Gangguan",nokey:"Tanpa kunci",unknown:"Tidak diketahui"};
 bx(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);bx(.9,2,1,0x5c6bc0,-8.3,1,10.9);
 gw(-9,11.8,-.5,11.8,[[3.5,4.7]]);gw(-9,6.3,-9,11.8);gw(-.5,6.3,-.5,11.8);

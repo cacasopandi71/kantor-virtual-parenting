@@ -1,16 +1,16 @@
-# Kantor Virtual Parenting ID — v8 (staging)
+# Kantor Virtual Parenting ID — v8.1 (Pixabay + Mixkit)
 
-Repositori ini mengembangkan kantor virtual produksi YouTube Shorts parenting berbahasa Indonesia. Dasbor statis tetap disajikan oleh Vercel dari folder `public/`; eksekusi pipeline online dijalankan oleh GitHub Actions pada branch `staging`.
+Repositori ini mengembangkan kantor virtual produksi YouTube Shorts parenting berbahasa Indonesia. Dasbor statis tetap disajikan oleh Vercel dari folder `public/`; eksekusi pipeline online dijalankan oleh GitHub Actions pada branch tempat workflow dijalankan (untuk jadwal, branch default GitHub).
 
 ## Kemampuan yang tersedia
 
 - Dasbor dan kontrak `status.json` versi 2 dipertahankan agar kompatibel dengan v7.
-- Penulis skrip, Penjaga Fakta, Sutradara Pexels, Edge-TTS, Editor FFmpeg, Google Drive review, dan Publisher YouTube berada di `pipeline/`.
+- Penulis skrip, Penjaga Fakta, Sutradara Pixabay (Mixkit manual sebagai cadangan), Edge-TTS, Editor FFmpeg, Google Drive review, dan Publisher YouTube berada di `pipeline/`.
 - v8 menambahkan Peneliti, Manajer job, pemeriksaan teknis MP4, dan orkestrator `pipeline.orchestrator`.
-- Workflow `Produksi Konten v8` dapat dijalankan manual. Jadwal harian 07:17 WIB hanya aktif jika repository variable `ENABLE_AUTO_PRODUCTION` disetel ke `true`.
+- Workflow `Produksi Konten v8.1 — Pixabay + Mixkit` dapat dijalankan manual. Jadwal harian 07:17 WIB hanya aktif jika repository variable `ENABLE_AUTO_PRODUCTION` disetel ke `true`.
 - Hasil video dikirim ke folder Google Drive Menunggu-Review. Publisher YouTube tidak dijalankan oleh workflow produksi.
 
-## Persiapan satu kali di branch staging
+## Persiapan satu kali di branch produksi yang dipilih
 
 Salin dan isi konfigurasi berikut (jangan commit kredensial):
 
@@ -32,7 +32,7 @@ Tambahkan pada Settings → Secrets and variables → Actions:
 
 **Secrets**
 - `GROQ_API_KEY`
-- `PEXELS_API_KEY`
+- `PIXABAY_API_KEY`
 - `GOOGLE_SERVICE_ACCOUNT_JSON` (isi JSON service account sebagai satu secret)
 - Opsional: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`
 
@@ -44,15 +44,15 @@ Nama model di `config/pipeline.json` harus sesuai model yang tersedia di akun pe
 
 ## Menjalankan produksi online
 
-1. Push perubahan ke branch `staging`.
+1. Pastikan workflow dan konfigurasi berada pada branch yang ingin digunakan (misalnya `main`).
 2. Buka GitHub → Actions → **Produksi Konten v8** → Run workflow.
 3. Isi `topik` dan `pilar`, atau kosongkan agar Peneliti memilih berdasarkan katalog sumber.
 4. Isi usia sasaran, lalu jalankan.
 5. Workflow menjalankan tes, riset, penulisan, pemeriksaan fakta, pencarian footage, TTS, FFmpeg, QC, lalu mengirim MP4 ke Drive Menunggu-Review.
-6. Manifes dan `public/status.json` disimpan kembali ke branch `staging`. Vercel akan membuat Preview Deployment untuk branch tersebut jika branch preview diaktifkan.
+6. Manifes dan `public/status.json` disimpan kembali ke branch pemicu workflow. Jika branch itu `main` dan terhubung ke Vercel Production Branch, pembaruan dashboard dapat langsung ter-deploy ke produksi.
 7. Periksa hasil video dan semua metadata secara manual di Drive. Pindahkan ke Disetujui hanya setelah review manusia.
 
-Jadwal otomatis harian tersedia pada 07:17 WIB, tetapi sengaja nonaktif sampai `ENABLE_AUTO_PRODUCTION=true`. GitHub hanya menjalankan event cron dari branch default; untuk mengaktifkannya, workflow ini harus sudah ada di branch default, walaupun job tetap checkout `staging`. Jangan aktifkan sebelum satu atau beberapa run manual berhasil.
+Jadwal otomatis harian tersedia pada 07:17 WIB, tetapi sengaja nonaktif sampai `ENABLE_AUTO_PRODUCTION=true`. GitHub menjalankan event cron dari branch default. Workflow menggunakan branch pemicu untuk checkout dan menyimpan hasil. Jangan aktifkan sebelum satu atau beberapa run manual berhasil.
 
 ## Uji lokal (opsional untuk pengembang)
 
@@ -67,11 +67,11 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 ## Batasan dan pengaman
 
 - Peneliti dan Penjaga hanya bekerja dari ringkasan sumber di `config/sumber.json`; mereka tidak membuktikan isi halaman secara independen. Pemilik harus memastikan sumber dan ringkasan benar.
-- Pipeline v8 saat ini memakai Groq sebagai LLM aktif sesuai konfigurasi contoh, Pexels untuk footage, dan Edge-TTS untuk suara. Fallback provider lain belum dianggap aktif hanya karena tercantum di rantai konfigurasi.
-- Jika Pexels, Edge-TTS, Drive, atau konfigurasi musik gagal, workflow berhenti; tidak ada video yang dikirim ke review.
+- Pipeline v8 saat ini memakai Groq sebagai LLM aktif sesuai konfigurasi contoh, Pixabay API untuk footage (Mixkit Free License sebagai cadangan manual), dan Edge-TTS untuk suara. Fallback provider lain belum dianggap aktif hanya karena tercantum di rantai konfigurasi.
+- Jika Pixabay tidak menemukan klip dan katalog Mixkit manual tidak menyediakan cadangan, atau Edge-TTS, Drive, maupun konfigurasi musik gagal, workflow berhenti; tidak ada video yang dikirim ke review.
 - QC teknis memeriksa MP4, resolusi, stream audio/video, dan durasi. QC tidak menggantikan pemeriksaan editorial manusia.
 - Review Drive tetap otoritas persetujuan. Publisher YouTube tetap workflow terpisah dan mengunggah private setelah verifikasi approval dari Drive.
-- Branch `staging` adalah lingkungan uji. Jangan gabungkan ke branch produksi sebelum review kode dan hasil Preview Deployment.
+- Bila workflow dijalankan dari `main`, perubahan status dashboard akan ikut masuk ke branch produksi. Buat backup v7 sebelum penerapan.
 - Jangan pernah menaruh API key, refresh token, service-account JSON, atau file token di repositori.
 
 ## Struktur tambahan v8
@@ -81,3 +81,13 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 - `pipeline/qc.py`: QC teknis MP4 melalui ffprobe.
 - `pipeline/orchestrator.py`: pipeline online sampai Drive Menunggu-Review.
 - `.github/workflows/produksi-v8.yml`: workflow manual dan cron berpagar.
+
+
+## Footage otomatis dan cadangan manual
+
+- Sumber otomatis utama: Pixabay Video API. Tambahkan GitHub Secret `PIXABAY_API_KEY` (secret lama `PEXELS_API_KEY` tidak diperlukan).
+- Hasil pencarian Pixabay di-cache di `.cache/pixabay` selama 24 jam. Workflow memakai GitHub Actions cache agar cache dapat dipakai lintas-run. Jangan membuat pencarian massal atau mengarsipkan banyak unduhan; ambil hanya klip yang dibutuhkan untuk karya video yang sedang diproduksi.
+- Pixabay menyediakan variasi ukuran video; pipeline mengutamakan klip potret bila tersedia dan akan crop sumber lanskap menjadi 9:16 melalui FFmpeg bila tidak ada.
+- Cadangan manual: salin `config/mixkit_fallback.example.json` menjadi `config/mixkit_fallback.json`, unduh video Mixkit yang jelas berlabel **Free License** ke `assets/mixkit/`, lalu isi metadata dengan URL halaman item, nama kreator, lisensi, kata kunci, dan `commercial_use: true`. Item Restricted License ditolak.
+- Jangan memasukkan video besar ke GitHub bila tidak diperlukan. Runner GitHub Actions hanya dapat memakai file Mixkit yang benar-benar tersedia di checkout runner; jika tidak tersedia, entri tersebut dilewati.
+- Lisensi Pixabay memperbolehkan penggunaan dan modifikasi dalam karya baru, tetapi melarang distribusi konten secara standalone. Periksa hak pihak ketiga untuk wajah orang yang dapat dikenali, logo, merek, dan properti.

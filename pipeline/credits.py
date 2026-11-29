@@ -1,7 +1,7 @@
 """Membuat kredit deskripsi dari jejak klip dan musik. Gagal jika jejak tidak lengkap."""
 from urllib.parse import urlparse
 
-HOST = {"pexels": "pexels.com", "pixabay": "pixabay.com"}
+HOST = {"pexels": "pexels.com", "pixabay": "pixabay.com", "mixkit": "mixkit.co"}
 
 
 def _ok(url, dom):

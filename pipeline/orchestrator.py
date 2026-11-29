@@ -43,8 +43,6 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     kred = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
     if not kred:
         raise RuntimeError("GitHub Secret GOOGLE_SERVICE_ACCOUNT_JSON belum diatur")
-    if not os.environ.get("PEXELS_API_KEY"):
-        raise RuntimeError("PEXELS_API_KEY belum diatur")
     rantai = bangun_rantai()
     if not rantai:
         raise RuntimeError("Tidak ada LLM provider aktif; isi API key dan model di config/pipeline.json")

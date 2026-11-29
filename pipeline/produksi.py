@@ -16,7 +16,7 @@ def produksi_video(skrip, workdir, musik_id, lisensi, cari, unduh, rantai_tts, f
         berkas = unduh(k["file_url"], workdir / f"klip{i}.mp4")
         audio = workdir / f"suara{i}.mp3"
         penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
-        klip.append({x: k[x] for x in ("provider", "id", "url", "pembuat")})
+        klip.append({x: k[x] for x in ("provider", "id", "url", "pembuat", "lisensi", "license_url", "resolusi_sumber", "orientasi_sumber") if x in k})
         adegan.append({"klip": berkas, "audio": audio, "narasi": a["narasi"]})
     kredit = bangun_kredit(klip, musik_id, lisensi)  # gagal sebelum render bila jejak tidak lengkap
     musik = Path(folder_musik) / lisensi[musik_id]["berkas"]

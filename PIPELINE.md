@@ -1,8 +1,8 @@
-# Pipeline Kantor Virtual Parenting — v8
+# Pipeline Kantor Virtual Parenting — v8.1 (Pixabay + Mixkit)
 
 ## Alur produksi online
 
-`GitHub Actions (staging) → Manajer → Peneliti → Penulis → Penjaga Fakta → Sutradara Pexels → Pengisi Suara Edge-TTS → Editor FFmpeg → QC → Google Drive Menunggu-Review`
+`GitHub Actions → Manajer → Peneliti → Penulis → Penjaga Fakta → Sutradara Pixabay (Mixkit manual) → Pengisi Suara Edge-TTS → Editor FFmpeg → QC → Google Drive Menunggu-Review`
 
 Publisher YouTube tetap workflow terpisah. Ia hanya boleh dijalankan setelah `pipeline.review` merekonsiliasi keputusan pemilik dari folder Drive Disetujui dan memverifikasi checksum.
 
@@ -14,7 +14,7 @@ Publisher YouTube tetap workflow terpisah. Ia hanya boleh dijalankan setelah `pi
 | `pipeline/peneliti.py` | Menyusun research brief hanya dari sumber yang dikurasi manusia |
 | `pipeline/penulis.py` | Menghasilkan skrip JSON dan mengganti sumber model dengan entri katalog resmi |
 | `pipeline/penjaga.py` | Menilai kehangatan, akurasi, kesesuaian usia, dan verdict klaim; menulis ulang bila perlu |
-| `pipeline/sutradara.py` | Mencari footage potret Pexels dan mencatat ID, URL, serta kreator |
+| `pipeline/sutradara.py` | Mencari video Pixabay, memprioritaskan potret, mencatat ID/URL/kreator, dan memakai katalog Mixkit Free License lokal bila perlu |
 | `pipeline/suara.py` | Membuat narasi per adegan melalui Edge-TTS |
 | `pipeline/editor.py` | Merender MP4 vertikal 1080x1920, 30 fps, subtitle ASS, musik, dan loudnorm |
 | `pipeline/qc.py` | Memeriksa MP4 dengan ffprobe: resolusi, durasi, dan stream audio/video |
@@ -33,20 +33,20 @@ Khusus pilar `kenapa_anak_begitu` dan `tonggak_perkembangan`, skrip wajib memili
 
 `musik/licenses.json` harus memuat `judul`, `berkas`, `lisensi`, `atribusi`, `commercial_use`, dan `sumber_url`. `commercial_use` harus bernilai boolean `true` hanya setelah lisensi diperiksa. `credits.py` menolak musik tanpa izin komersial eksplisit atau URL lisensi HTTPS. File musik harus ada di folder `musik/`.
 
-Klip Pexels dicatat dengan provider, ID, URL halaman, dan nama kreator. Kredit dimasukkan ke deskripsi YouTube oleh publisher.
+Klip Pixabay dan Mixkit dicatat dengan provider, ID, URL halaman, dan nama kreator. Kredit dimasukkan ke deskripsi YouTube oleh publisher.
 
 ## Penyimpanan dan concurrency
 
 Manifes disimpan sebagai JSON di `state/manifests/`. Workflow produksi memiliki concurrency group tunggal dan `cancel-in-progress: false`, sehingga dua job produksi tidak menulis manifes bersamaan. `review.py` menulis manifes secara atomik menggunakan file sementara lalu `os.replace`.
 
-Workflow produksi melakukan commit manifes dan `public/status.json` ke branch `staging`. Jangan menjalankan beberapa workflow yang menulis state pada group berbeda.
+Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke branch pemicu workflow. Untuk cron, branch pemicu adalah branch default GitHub. Jangan menjalankan beberapa workflow yang menulis state pada group berbeda.
 
 ## Menjalankan online
 
-- Manual: Actions → Produksi Konten v8 → Run workflow.
+- Manual: Actions → Produksi Konten v8.1 — Pixabay + Mixkit → Run workflow.
 - Terjadwal: cron 07:17 WIB, tetapi job hanya berjalan bila repository variable `ENABLE_AUTO_PRODUCTION=true`.
-- GitHub menjalankan workflow `schedule` hanya dari branch default. Untuk memakai cron, file workflow ini harus sudah tersedia di branch default; job tetap checkout dan memproses branch `staging`.
-- Workflow produksi memerlukan `GROQ_API_KEY`, `PEXELS_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, variable `MUSIC_ID`, serta file konfigurasi aktif.
+- GitHub menjalankan workflow `schedule` hanya dari branch default. Workflow melakukan checkout dan commit pada branch pemicu (untuk cron: branch default).
+- Workflow produksi memerlukan `GROQ_API_KEY`, `PIXABAY_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`, variable `MUSIC_ID`, serta file konfigurasi aktif.
 
 ## Status dan dasbor
 
@@ -56,6 +56,13 @@ Workflow produksi melakukan commit manifes dan `public/status.json` ke branch `s
 
 - Provider LLM aktif ditentukan oleh `config/pipeline.json` dan secret yang tersedia. Nama model yang tidak valid atau API key kosong akan gagal dan router mencoba provider berikutnya yang dikonfigurasi.
 - Implementasi TTS produksi saat ini Edge-TTS saja; rantai TTS cadangan belum disediakan oleh workflow v8.
-- Pencarian footage produksi saat ini Pexels saja. Pixabay dan ilustrasi AI belum aktif sebagai fallback.
+- Pencarian footage otomatis memakai Pixabay; Mixkit hanya tersedia sebagai cadangan manual melalui katalog lokal. Ilustrasi AI belum aktif sebagai fallback.
 - QC teknis tidak memverifikasi kebenaran editorial, lisensi footage secara hukum, sinkronisasi subtitle secara semantik, atau ketiadaan seluruh frame hitam. Review manusia tetap wajib.
 - Integrasi Drive dan YouTube belum dianggap tervalidasi sampai diuji menggunakan kredensial dan kanal milik pemilik.
+
+
+## Pixabay dan Mixkit
+
+Pixabay Video API memakai endpoint `https://pixabay.com/api/videos/`. Hasil pencarian wajib di-cache 24 jam dan penggunaan API tidak boleh berupa kueri otomatis berlebihan atau unduhan massal. Pipeline memilih klip potret bila tersedia; bila tidak, FFmpeg melakukan crop ke 9:16.
+
+Mixkit bukan API fallback otomatis. Operator mengunduh klip yang berlabel **Free License**, menyimpannya pada `assets/mixkit/`, dan mendaftarkannya di `config/mixkit_fallback.json`. Sistem hanya memakai file lokal dengan `commercial_use: true`, URL halaman Mixkit, nama kreator, dan lisensi yang bukan Restricted License.

@@ -44,10 +44,8 @@
     "local_tts"
   ],
   "rantai_footage": [
-    "pexels",
     "pixabay",
-    "cf_flux",
-    "pollinations"
+    "mixkit_manual"
   ],
   "catatan": "Batas kuota penyedia sengaja TIDAK ditulis di sini. Isi dari dokumentasi resmi saat Anda mendaftar, karena sering berubah.",
   "penyedia": {
@@ -67,5 +65,6 @@
       "model": "GANTI"
     }
   },
-  "catatan_penyedia": "Nama model diambil dari catatan Anda dan belum saya verifikasi; cek di konsol penyedia. Penyedia bermodel GANTI dilewati."
+  "catatan_penyedia": "Nama model diambil dari catatan Anda dan belum saya verifikasi; cek di konsol penyedia. Penyedia bermodel GANTI dilewati.",
+  "catatan_footage": "Pixabay API adalah sumber otomatis utama; Mixkit hanya katalog cadangan manual yang harus diperiksa lisensinya."
 }

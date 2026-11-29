@@ -1,0 +1,14 @@
+{
+  "clips": [
+    {
+      "id": "GANTI-ID-UNIK",
+      "kata_kunci": ["parent", "toddler", "playing"],
+      "file": "assets/mixkit/GANTI-NAMA-FILE.mp4",
+      "url": "https://mixkit.co/free-stock-video/GANTI-HALAMAN-VIDEO/",
+      "pembuat": "GANTI-NAMA-KREATOR",
+      "lisensi": "Mixkit Free License",
+      "commercial_use": true,
+      "license_url": "https://mixkit.co/license/"
+    }
+  ]
+}

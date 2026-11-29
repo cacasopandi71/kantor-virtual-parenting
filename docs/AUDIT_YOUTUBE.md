@@ -20,4 +20,4 @@ Mengapa perlu: proyek API yang belum lolos audit umumnya membuat video yang diun
 - [ ] Kebijakan monetisasi tentang konten yang diproduksi massal atau tidak orisinal (cek istilah dan syarat terbaru).
 - [ ] Aturan pengungkapan konten sintetis atau hasil AI, termasuk suara TTS dan gambar AI, dan apakah kanal Anda wajib menandainya.
 - [ ] Pengaturan "dibuat untuk anak": konten ini ditujukan untuk orang tua, bukan anak. Keputusan akhir ada pada pemilik kanal, dan kebijakan kanal anak bisa berdampak besar; pastikan sebelum unggahan pertama (bawaan kode: `untuk_anak=False`).
-- [ ] Atribusi footage Pexels sudah masuk deskripsi (otomatis lewat `production.credits`).
+- [ ] Atribusi footage Pixabay / Mixkit sudah masuk deskripsi (otomatis lewat `production.credits`).
