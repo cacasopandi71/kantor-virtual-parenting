@@ -1,0 +1,42 @@
+
+name: Test Dependencies v8.1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-install:
+    name: Install and Verify Dependencies
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install requirements
+        run: python -m pip install -r requirements.txt
+
+      - name: Verify imports
+        run: |
+          python -c "import requests; print('requests OK')"
+          python -c "import edge_tts; print('edge-tts OK')"
+          python -c "from google.oauth2.credentials import Credentials; print('google-auth OK')"
+          python -c "from googleapiclient.discovery import build; print('google-api-python-client OK')"
+
+      - name: Verify FFmpeg tools
+        run: |
+          ffmpeg -version
+          ffprobe -version
