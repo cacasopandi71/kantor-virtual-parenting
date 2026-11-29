@@ -409,6 +409,9 @@ jobs:
       # --------------------------------------------------
       # 9. COMMIT HASIL PRODUKSI
       # --------------------------------------------------
+            # --------------------------------------------------
+      # 9. COMMIT HASIL PRODUKSI
+      # --------------------------------------------------
       - name: Commit manifes dan status ke branch main
         if: success()
         run: |
@@ -417,7 +420,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add state/manifests public/status.json
+          # Manifes produksi
+          git add state/manifests
+
+          # Status dasbor memang diabaikan oleh .gitignore,
+          # tetapi tetap harus diperbarui dan disimpan ke branch main.
+          git add -f public/status.json
 
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan yang perlu di-commit."
