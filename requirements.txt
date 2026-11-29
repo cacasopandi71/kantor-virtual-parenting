@@ -1,5 +1,5 @@
-# hanya dibutuhkan saat produksi nyata (uji tidak memerlukannya)
+
+requests
 edge-tts
 google-auth
 google-api-python-client
-requests
