@@ -9,12 +9,18 @@ Versi diagnosis HMAC:
 - Membandingkan fingerprint secret tanpa membuka nilai secret.
 - Membandingkan hash payload dan message.
 - Membandingkan signature GitHub dengan hasil perhitungan Apps Script.
+
+Dukungan MIME:
+- MP4  : video/mp4
+- JSON : application/json
+- Lainnya: deteksi otomatis berdasarkan ekstensi.
 """
 
 import base64
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import time
 import uuid
@@ -25,6 +31,24 @@ import requests
 
 class DriveBridgeError(RuntimeError):
     pass
+
+
+def _mime_type_berkas(path):
+    """Menentukan MIME type berdasarkan ekstensi berkas."""
+    path = Path(path)
+    ekstensi = path.suffix.lower()
+
+    mime_khusus = {
+        ".mp4": "video/mp4",
+        ".json": "application/json",
+    }
+
+    if ekstensi in mime_khusus:
+        return mime_khusus[ekstensi]
+
+    mime, _ = mimetypes.guess_type(path.name)
+
+    return mime or "application/octet-stream"
 
 
 class DriveAppsScript:
@@ -159,11 +183,8 @@ class DriveAppsScript:
                 f"Berkas yang akan diunggah tidak ditemukan: {path}"
             )
 
-        mime = (
-            "video/mp4"
-            if path.suffix.lower() == ".mp4"
-            else "application/octet-stream"
-        )
+        # Deteksi MIME otomatis, termasuk application/json untuk manifes.
+        mime = _mime_type_berkas(path)
 
         size = path.stat().st_size
 
@@ -171,6 +192,10 @@ class DriveAppsScript:
             raise DriveBridgeError(
                 "Berkas kosong tidak dapat diunggah"
             )
+
+        print(
+            f"[DRIVE-UPLOAD] nama={nama} mime={mime} ukuran={size}"
+        )
 
         session = self._call(
             "create_upload",
@@ -323,9 +348,11 @@ class DriveNyata:
     def unggah(self, path, folder_id, nama, deskripsi=""):
         from googleapiclient.http import MediaFileUpload
 
+        mime = _mime_type_berkas(path)
+
         media = MediaFileUpload(
             str(path),
-            mimetype="video/mp4",
+            mimetype=mime,
             resumable=True
         )
 
