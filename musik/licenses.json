@@ -1,10 +1,11 @@
+
 {
-  "yt-audio-parenting-01": {
-    "judul": "ISI JUDUL MUSIK SEBENARNYA",
-    "berkas": "musik-parenting-01.mp3",
-    "lisensi": "YouTube Audio Library License - Attribution not required",
-    "atribusi": "",
-    "sumber_url": "https://www.youtube.com/audiolibrary",
+  "bgmusic-bgm171-note": {
+    "judul": "BGM171_Note - Taw",
+    "berkas": "BGM171_Note.mp3",
+    "lisensi": "BGMusic.jp Terms of Use - Free Commercial Use",
+    "atribusi": "Music: bgmusic.jp https://bgmusic.jp/",
+    "sumber_url": "https://bgmusic.jp/en/free-background-music/bgm171/",
     "commercial_use": true
   }
 }
