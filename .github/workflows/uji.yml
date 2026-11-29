@@ -1,1 +1,21 @@
+name: Uji
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Uji skrip status
+        run: python -m unittest discover -s tests -v
+      - name: Periksa file contoh
+        run: python tools/status_tool.py validate status.example.json
