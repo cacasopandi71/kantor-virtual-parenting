@@ -1,0 +1,4 @@
+# hanya dibutuhkan saat produksi nyata (uji tidak memerlukannya)
+edge-tts
+google-auth
+google-api-python-client

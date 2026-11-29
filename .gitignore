@@ -12,3 +12,10 @@ token*.json
 # hasil buatan pipeline (belum diterbitkan lewat repositori)
 status.json
 public/status.json
+
+# cache LLM lokal
+.cache/
+.kerja/
+
+# status run dinamis dibuat oleh GitHub Actions
+state/run.json
