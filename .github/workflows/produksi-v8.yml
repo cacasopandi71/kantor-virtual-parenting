@@ -197,9 +197,17 @@ jobs:
 
               ids.append(source_id)
 
+              import re
+
               combined = (url + summary).upper()
-              placeholder_index = combined.find("GANTI")
-              placeholder_found = placeholder_index >= 0
+
+              match = re.search(
+                r"(?<![A-Z])GANTI(?![A-Z])",
+                combined
+              )
+
+              placeholder_found = match is not None
+              placeholder_index = match.start() if match else -1
 
               print("\n" + "-" * 65)
               print("Indeks:", index)
