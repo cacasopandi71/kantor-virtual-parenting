@@ -1,3 +1,4 @@
+
 name: Produksi Konten v8.1 — Pixabay + Mixkit
 
 on:
@@ -21,6 +22,7 @@ on:
         required: true
         default: false
         type: boolean
+
   schedule:
     - cron: "17 0 * * *" # 07:17 WIB; aktif hanya jika ENABLE_AUTO_PRODUCTION=true
 
@@ -33,16 +35,43 @@ concurrency:
 
 jobs:
   produksi:
-    if: (github.event_name == 'workflow_dispatch' && inputs.konfirmasi_produksi == true && github.ref == 'refs/heads/main') || (github.event_name == 'schedule' && vars.ENABLE_AUTO_PRODUCTION == 'true')
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.konfirmasi_produksi == true &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'schedule' &&
+       vars.ENABLE_AUTO_PRODUCTION == 'true')
+
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
     steps:
-      - name: Checkout branch pemicu workflow
+      # --------------------------------------------------
+      # 1. CHECKOUT
+      # --------------------------------------------------
+      - name: Checkout branch main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
+      - name: Informasi commit dan branch
+        run: |
+          echo "Branch aktif:"
+          git branch --show-current
+
+          echo "Commit aktif:"
+          git rev-parse HEAD
+
+          echo "Commit terakhir:"
+          git log -1 --oneline
+
+          echo "Lokasi repository:"
+          pwd
+
+      # --------------------------------------------------
+      # 2. PYTHON DAN FFMPEG
+      # --------------------------------------------------
       - name: Siapkan Python
         uses: actions/setup-python@v5
         with:
@@ -54,10 +83,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
 
       - name: Pasang dependensi
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
+      # --------------------------------------------------
+      # 3. VALIDASI KONFIGURASI DAN RAHASIA
+      # --------------------------------------------------
       - name: Periksa konfigurasi wajib
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -65,15 +100,164 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
-          test -n "$DRIVE_BRIDGE_URL" || (echo "Variable DRIVE_BRIDGE_URL belum diatur"; exit 1)
-          test -n "$DRIVE_BRIDGE_SECRET" || (echo "Secret DRIVE_BRIDGE_SECRET belum diatur"; exit 1)
-          test -n "$GROQ_API_KEY" || (echo "Secret GROQ_API_KEY belum diatur"; exit 1)
-          test -n "$PIXABAY_API_KEY" || (echo "Secret PIXABAY_API_KEY belum diatur"; exit 1)
-          test -f config/sumber.json || (echo "Buat config/sumber.json dari contoh dan isi sumber terkurasi"; exit 1)
-          test -f config/drive.json || (echo "Buat config/drive.json dari contoh dan isi ID folder Drive"; exit 1)
-          test -f musik/licenses.json || (echo "Buat musik/licenses.json dari contoh"; exit 1)
+          set -euo pipefail
 
-      - name: Pulihkan cache pencarian Pixabay (TTL 24 jam)
+          test -n "$DRIVE_BRIDGE_URL" || {
+            echo "::error::Variable DRIVE_BRIDGE_URL belum diatur"
+            exit 1
+          }
+
+          test -n "$DRIVE_BRIDGE_SECRET" || {
+            echo "::error::Secret DRIVE_BRIDGE_SECRET belum diatur"
+            exit 1
+          }
+
+          test -n "$GROQ_API_KEY" || {
+            echo "::error::Secret GROQ_API_KEY belum diatur"
+            exit 1
+          }
+
+          test -n "$PIXABAY_API_KEY" || {
+            echo "::error::Secret PIXABAY_API_KEY belum diatur"
+            exit 1
+          }
+
+          test -f config/sumber.json || {
+            echo "::error::config/sumber.json tidak ditemukan"
+            exit 1
+          }
+
+          test -f config/drive.json || {
+            echo "::error::config/drive.json tidak ditemukan"
+            exit 1
+          }
+
+          test -f musik/licenses.json || {
+            echo "::error::musik/licenses.json tidak ditemukan"
+            exit 1
+          }
+
+          python -m json.tool config/drive.json > /dev/null
+          python -m json.tool config/sumber.json > /dev/null
+          python -m json.tool musik/licenses.json > /dev/null
+
+          echo "Semua konfigurasi wajib tersedia dan JSON valid."
+
+      # --------------------------------------------------
+      # 4. DEBUG KATALOG SUMBER
+      # --------------------------------------------------
+      - name: Debug dan validasi katalog sumber
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from collections import Counter
+
+          path = Path("config/sumber.json").resolve()
+
+          print("=" * 60)
+          print("DEBUG KATALOG SUMBER")
+          print("=" * 60)
+
+          print("File yang dibaca:", path)
+          print("File tersedia:", path.exists())
+
+          if not path.exists():
+              print("ERROR: File sumber tidak ditemukan.")
+              sys.exit(1)
+
+          try:
+              data = json.loads(path.read_text(encoding="utf-8"))
+          except Exception as exc:
+              print("ERROR JSON:", exc)
+              sys.exit(1)
+
+          if not isinstance(data, list):
+              print("ERROR: Katalog sumber harus berupa JSON array.")
+              sys.exit(1)
+
+          print("Jumlah sumber:", len(data))
+
+          ids = [
+              str(item.get("id", ""))
+              for item in data
+              if isinstance(item, dict)
+          ]
+
+          counts = Counter(ids)
+          duplicates = [
+              item_id for item_id, count in counts.items()
+              if item_id and count > 1
+          ]
+
+          print("\nPemeriksaan setiap sumber:")
+
+          errors = []
+
+          for item in data:
+              if not isinstance(item, dict):
+                  errors.append("Ada entri sumber yang bukan objek JSON.")
+                  continue
+
+              source_id = item.get("id", "")
+              url = item.get("url", "")
+              summary = item.get("ringkasan", "")
+
+              print("\nID:", source_id)
+              print("URL:", url)
+              print("Ringkasan:", summary)
+
+              if not source_id:
+                  errors.append("Ada sumber tanpa ID.")
+
+              if not url or not summary:
+                  errors.append(
+                      f"Sumber {source_id} memiliki URL/ringkasan kosong."
+                  )
+
+              if "GANTI" in (str(url) + str(summary)).upper():
+                  errors.append(
+                      f"Sumber {source_id} masih mengandung placeholder GANTI."
+                  )
+                  print("PLACEHOLDER: TRUE")
+              else:
+                  print("PLACEHOLDER: FALSE")
+
+          print("\nJumlah entri CDC:", counts.get(
+              "cdc-developmental-milestones", 0
+          ))
+
+          if counts.get("cdc-developmental-milestones", 0) != 1:
+              errors.append(
+                  "ID cdc-developmental-milestones harus muncul tepat satu kali."
+              )
+
+          if duplicates:
+              errors.append(
+                  "ID sumber duplikat: " + ", ".join(duplicates)
+              )
+
+          print("\n" + "=" * 60)
+
+          if errors:
+              print("VALIDASI SUMBER: GAGAL")
+              for error in errors:
+                  print("ERROR:", error)
+              sys.exit(1)
+
+          print("VALIDASI SUMBER: BERHASIL")
+          print("Tidak ditemukan placeholder GANTI.")
+          print("ID CDC muncul tepat satu kali.")
+          print("=" * 60)
+          PY
+
+      # --------------------------------------------------
+      # 5. CACHE PIXABAY
+      # --------------------------------------------------
+      - name: Pulihkan cache pencarian Pixabay
         uses: actions/cache@v4
         with:
           path: .cache/pixabay
@@ -81,54 +265,117 @@ jobs:
           restore-keys: |
             pixabay-search-v1-${{ runner.os }}-${{ github.ref_name }}-
 
+      # --------------------------------------------------
+      # 6. PENGUJIAN
+      # --------------------------------------------------
       - name: Jalankan pengujian
-        run: python -m unittest discover -s tests -v
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -v
 
+      # --------------------------------------------------
+      # 7. PRODUKSI VIDEO
+      # --------------------------------------------------
       - name: Jalankan produksi dan kirim ke Menunggu-Review
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
           DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
           MUSIC_ID: ${{ vars.MUSIC_ID }}
+
           INPUT_TOPIC: ${{ inputs.topik }}
           INPUT_PILLAR: ${{ inputs.pilar }}
           INPUT_AGE: ${{ inputs.usia }}
+
         run: |
+          set -euo pipefail
+
+          echo "Memulai produksi Kantor Virtual Parenting v8.1"
+
           python -m pipeline.orchestrator \
             --topik "$INPUT_TOPIC" \
             --pilar "$INPUT_PILLAR" \
             --usia "${INPUT_AGE:-2-5 tahun}"
 
+          echo "Proses orkestrator selesai."
+
+      # --------------------------------------------------
+      # 8. BANGUN STATUS DASBOR
+      # --------------------------------------------------
       - name: Bangun status dasbor
         run: |
+          set -euo pipefail
+
           python - <<'PY'
           import json
           from datetime import datetime, timedelta, timezone
           from pathlib import Path
+
           wib = timezone(timedelta(hours=7))
           now = datetime.now(wib)
-          run = {"next_run_at": (now + timedelta(days=1)).isoformat(timespec="seconds"),
-                 "services": {}, "agents": {"manajer": {"state": "idle", "note": "Produksi online v8 selesai"}}}
-          drive = json.loads(Path("config/drive.json").read_text(encoding="utf-8"))
-          if drive.get("menunggu") and not str(drive["menunggu"]).startswith("GANTI"):
-              run["review_folder"] = "https://drive.google.com/drive/folders/" + drive["menunggu"]
+
+          run = {
+              "next_run_at": (
+                  now + timedelta(days=1)
+              ).isoformat(timespec="seconds"),
+              "services": {},
+              "agents": {
+                  "manajer": {
+                      "state": "idle",
+                      "note": "Produksi online v8.1 selesai"
+                  }
+              }
+          }
+
+          drive_path = Path("config/drive.json")
+          drive = json.loads(
+              drive_path.read_text(encoding="utf-8")
+          )
+
+          folder_id = str(drive.get("menunggu", "")).strip()
+
+          if folder_id and not folder_id.startswith("GANTI"):
+              run["review_folder"] = (
+                  "https://drive.google.com/drive/folders/" + folder_id
+              )
+
           Path("state").mkdir(exist_ok=True)
-          Path("state/run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          Path("state/run.json").write_text(
+              json.dumps(run, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print("Status dasbor berhasil disiapkan.")
           PY
-          python tools/status_tool.py build --manifests state/manifests --run state/run.json --out public/status.json
+
+          python tools/status_tool.py build \
+            --manifests state/manifests \
+            --run state/run.json \
+            --out public/status.json
+
           python tools/status_tool.py validate public/status.json
 
-      - name: Commit manifes dan status ke branch produksi
+      # --------------------------------------------------
+      # 9. COMMIT HASIL PRODUKSI
+      # --------------------------------------------------
+      - name: Commit manifes dan status ke branch main
         run: |
+          set -euo pipefail
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add state/manifests public/status.json
+
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan yang perlu di-commit."
           else
-            git commit -m "chore: simpan hasil produksi v8 dan status dasbor"
+            git commit -m "chore: simpan hasil produksi v8.1 dan status dasbor"
             git push origin HEAD:main
           fi
