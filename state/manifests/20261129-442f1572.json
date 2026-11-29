@@ -1,0 +1,129 @@
+{
+  "id": "20261129-442f1572",
+  "title": "Bermain Peran 5 Menit: Tingkatkan Kosakata Si Kecil",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-11-29T18:26:18+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, Acatroxen\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "178472",
+        "url": "https://pixabay.com/videos/id-178472/",
+        "pembuat": "Acatroxen",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "1440x2560",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      }
+    ],
+    "script_sha256": "f27bb34a556cc8b2d38662bd0ffe4e4e1092a412272f021fd7708c8761e4f84c",
+    "llm_provider": "groq",
+    "research_provider": "groq",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "durasi": 32.2,
+      "ukuran_byte": 17732492,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Aktivitas bermain peran selama 5 menit yang dapat dilakukan di rumah untuk merangsang perkembangan bahasa dan kemampuan bercerita pada anak usia 3‑4 tahun.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Stimulasi melalui bermain merupakan bagian dari kebutuhan dasar anak (asuh, asih, asah, serta stimulasi) yang mendukung tumbuh kembang secara menyeluruh.",
+          "sumber_id": "idai-bermain-dan-stimulasi"
+        },
+        {
+          "teks": "Pengasuhan yang responsif, aman, dan memberi kesempatan belajar melalui interaksi bermain membantu anak mengembangkan kemampuan bahasa.",
+          "sumber_id": "who-nurturing-care"
+        },
+        {
+          "teks": "Menurut CDC, pada usia 3‑4 tahun kebanyakan anak sudah dapat menggunakan kalimat lengkap, bercerita sederhana, dan memahami instruksi dua langkah.",
+          "sumber_id": "cdc-developmental-milestones"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menyatakan bahwa aktivitas ini dapat menyembuhkan atau mengatasi keterlambatan bahasa secara otomatis.",
+        "Memberikan tekanan berlebih atau ekspektasi tinggi sehingga anak merasa terpaksa bermain.",
+        "Menggunakan benda kecil atau bahan berbahaya yang dapat menimbulkan risiko tersedak atau cedera.",
+        "Mengabaikan kebutuhan nutrisi, tidur, dan kesehatan umum yang juga penting bagi perkembangan bahasa."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Bermain Peran 5 Menit: Tingkatkan Kosakata Si Kecil",
+    "hook": "Ubah waktu bermain jadi petualangan kata dalam 5 menit!",
+    "usia": "3-4 tahun",
+    "rujukan_profesional": "",
+    "adegan": [
+      {
+        "narasi": "Hai, orang tua! Yuk, coba permainan peran selama lima menit di ruang tamu. Siapkan dua kostum sederhana, misalnya topi koki dan apron. Mulai dengan cerita sederhana: 'Aku chef yang sedang menyiapkan sarapan.' Ajak anak menirukan suara, menyebutkan bahan makanan, dan memberi instruksi dua langkah, seperti 'Ambil mangga, potong kecil-kecil.' Seru kan? Dengan cara ini, kosakata dan kemampuan bercerita si kecil berkembang alami.",
+        "kata_kunci_visual": "Chef Hat",
+        "klaim": [
+          {
+            "teks": "Stimulasi melalui bermain merupakan bagian dari kebutuhan dasar anak (asuh, asih, asah, serta stimulasi) yang mendukung tumbuh kembang secara menyeluruh.",
+            "sumber_id": "idai-bermain-dan-stimulasi"
+          },
+          {
+            "teks": "Pengasuhan yang responsif, aman, dan memberi kesempatan belajar melalui interaksi bermain membantu anak mengembangkan kemampuan bahasa.",
+            "sumber_id": "who-nurturing-care"
+          },
+          {
+            "teks": "Menurut CDC, pada usia 3‑4 tahun kebanyakan anak sudah dapat menggunakan kalimat lengkap, bercerita sederhana, dan memahami instruksi dua langkah.",
+            "sumber_id": "cdc-developmental-milestones"
+          }
+        ]
+      }
+    ],
+    "id": "20261129-442f1572",
+    "pilar": "permainan_5_menit",
+    "sumber": [
+      {
+        "id": "who-nurturing-care",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "id": "idai-bermain-dan-stimulasi",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      },
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/18As42PCAwP2Y0zldTiZTBej9wjaiWLnr/view",
+  "video": {
+    "file_id": "18As42PCAwP2Y0zldTiZTBej9wjaiWLnr",
+    "sha256": "8715b95643d775d30321c6ef0adddb9c2cd3821f35a629499c437e7815e4152c",
+    "md5": "07d2fcc125f212108b05ec3b77af6c0d"
+  }
+}
