@@ -6,8 +6,8 @@ Model keamanan:
 - Pemilik menyetujui dengan MEMINDAHKAN berkas video ke folder
   Disetujui (atau Ditolak) di Drive.
 - Robot hanya boleh MEMBACA folder Disetujui dan Ditolak.
-- Sebelum menerima keputusan, robot memeriksa bahwa dirinya tidak
-  bisa menulis ke folder keputusan; jika bisa, keputusan ditolak.
+- Keputusan ditolak jika adapter melaporkan kemampuan menulis ke
+  folder keputusan, kecuali izin_longgar diaktifkan secara eksplisit.
 - Keputusan terikat pada checksum SHA-256 dan MD5 video.
 - Waktu keputusan = waktu terdeteksi oleh robot.
 - Manifest JSON diunggah sebagai berkas pendamping video.
@@ -39,6 +39,7 @@ def _wib():
 
 
 def md5_berkas(path):
+    """Menghitung MD5 berkas untuk pemeriksaan integritas transfer."""
     h = hashlib.md5(usedforsecurity=False)
 
     with open(path, "rb") as f:
@@ -46,6 +47,10 @@ def md5_berkas(path):
             h.update(b)
 
     return h.hexdigest()
+
+
+def _url_drive(file_id):
+    return f"https://drive.google.com/file/d/{file_id}/view"
 
 
 def _unggah_manifest(manifest, drive, folder_menunggu):
@@ -72,17 +77,14 @@ def _unggah_manifest(manifest, drive, folder_menunggu):
             f"Manifest produksi {manifest['id']}"
         )
 
-        if not hasil.get("id"):
+        if not isinstance(hasil, dict) or not hasil.get("id"):
             raise SiapKirimGagal(
                 "Drive tidak mengembalikan ID file manifest"
             )
 
         return {
             "file_id": hasil["id"],
-            "url": (
-                f"https://drive.google.com/file/d/"
-                f"{hasil['id']}/view"
-            )
+            "url": _url_drive(hasil["id"])
         }
 
     except SiapKirimGagal:
@@ -112,7 +114,7 @@ def antar_ke_review(
     stage ceo, status waiting.
 
     Mengunggah video dan manifest JSON pendamping.
-    Gagal bila jejak produksi belum lengkap.
+    Gagal bila jejak produksi belum lengkap atau upload tidak tuntas.
     """
 
     masalah = periksa_produksi(
@@ -121,6 +123,11 @@ def antar_ke_review(
 
     if masalah:
         raise SiapKirimGagal("; ".join(masalah))
+
+    if not m.get("id"):
+        raise SiapKirimGagal(
+            "ID produksi tidak tersedia pada manifest"
+        )
 
     video_path = Path(video_path)
 
@@ -151,14 +158,14 @@ def antar_ke_review(
             f"Gagal mengunggah video ke Drive: {e}"
         ) from e
 
-    if not hasil_video.get("id"):
+    if not isinstance(hasil_video, dict) or not hasil_video.get("id"):
         raise SiapKirimGagal(
             "Drive tidak mengembalikan ID file video"
         )
 
     if (
         hasil_video.get("md5")
-        and hasil_video["md5"] != md5
+        and hasil_video["md5"].lower() != md5.lower()
     ):
         raise SiapKirimGagal(
             "Checksum Drive tidak cocok dengan berkas lokal; "
@@ -174,10 +181,7 @@ def antar_ke_review(
         status="waiting",
         note="Menunggu persetujuan CEO",
         updated_at=waktu,
-        url=(
-            f"https://drive.google.com/file/d/"
-            f"{hasil_video['id']}/view"
-        ),
+        url=_url_drive(hasil_video["id"]),
         video={
             "file_id": hasil_video["id"],
             "sha256": sha,
@@ -185,10 +189,10 @@ def antar_ke_review(
         }
     )
 
-    # 3. Unggah manifest JSON sebagai file pendamping.
-    # Referensi manifest_drive disimpan pada manifest lokal
-    # setelah unggahan berhasil, agar tidak membuat referensi
-    # file yang belum ada di Drive.
+    # 3. Unggah manifest JSON pendamping.
+    # File JSON berisi metadata produksi dan referensi video.
+    # Referensi file manifest itu sendiri dicatat pada manifest lokal
+    # setelah Drive mengembalikan ID unggahannya.
     referensi_manifest = _unggah_manifest(
         manifest_baru,
         drive,
@@ -228,6 +232,50 @@ def _galat(m, catatan, now):
     )
 
 
+def _verifikasi_video(m, drive, info, workdir):
+    """
+    Memeriksa integritas video di Drive menggunakan:
+    - SHA-256 dari hasil unduhan.
+    - MD5 dari metadata Drive jika tersedia.
+
+    Mengembalikan True jika cocok, False jika berubah.
+    """
+
+    v = m["video"]
+
+    md5_drive = info.get("md5Checksum")
+
+    # Pemeriksaan MD5 metadata Drive.
+    if (
+        md5_drive
+        and v.get("md5")
+        and md5_drive.lower() != v["md5"].lower()
+    ):
+        return False
+
+    # Pemeriksaan SHA-256 dengan mengunduh ulang video.
+    tmp = Path(workdir) / f"{m['id']}.cek"
+
+    try:
+        drive.unduh(v["file_id"], tmp)
+        sha = sha256_berkas(tmp)
+
+        if sha != v["sha256"]:
+            return False
+
+        # Periksa MD5 hasil unduhan jika checksum tersedia.
+        if v.get("md5"):
+            md5 = md5_berkas(tmp)
+
+            if md5.lower() != v["md5"].lower():
+                return False
+
+        return True
+
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def rekonsiliasi(
     m,
     drive,
@@ -236,7 +284,7 @@ def rekonsiliasi(
     now=None,
     izin_longgar=False
 ):
-    """Membaca posisi berkas video di Drive."""
+    """Membaca posisi video di Drive dan memverifikasi integritasnya."""
 
     if (
         m.get("status") != "waiting"
@@ -245,7 +293,17 @@ def rekonsiliasi(
         return m, "lewati"
 
     now = now or _wib()
-    v = m["video"]
+    v = m.get("video") or {}
+
+    if not v.get("file_id") or not v.get("sha256"):
+        return (
+            _galat(
+                m,
+                "Referensi atau checksum video tidak lengkap",
+                now
+            ),
+            "error"
+        )
 
     info = drive.info(v["file_id"])
     induk = set(info.get("parents") or [])
@@ -263,25 +321,7 @@ def rekonsiliasi(
             izin_longgar
         )
 
-        tmp = Path(workdir) / f"{m['id']}.cek"
-
-        drive.unduh(v["file_id"], tmp)
-
-        try:
-            sha = sha256_berkas(tmp)
-        finally:
-            tmp.unlink(missing_ok=True)
-
-        md5_drive = info.get("md5Checksum")
-
-        if (
-            sha != v["sha256"]
-            or (
-                md5_drive
-                and v.get("md5")
-                and md5_drive != v["md5"]
-            )
-        ):
+        if not _verifikasi_video(m, drive, info, workdir):
             return (
                 _galat(
                     m,
@@ -321,6 +361,17 @@ def rekonsiliasi(
             cfg["ditolak"],
             izin_longgar
         )
+
+        if not _verifikasi_video(m, drive, info, workdir):
+            return (
+                _galat(
+                    m,
+                    "Berkas berubah setelah dikirim; "
+                    "penolakan tidak dapat diverifikasi",
+                    now
+                ),
+                "berubah"
+            )
 
         alasan = (
             (info.get("description") or "").strip()
@@ -373,6 +424,7 @@ def muat_manifes(folder):
 
 def simpan_manifes(path, m):
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
 
     fd, tmp = tempfile.mkstemp(
         dir=path.parent,
@@ -392,6 +444,8 @@ def simpan_manifes(path, m):
                 indent=2
             )
             f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
 
         os.replace(tmp, path)
 
@@ -471,13 +525,12 @@ def main(argv=None):
             )
 
             print(
-                "Video: " +
-                manifest_baru["url"]
+                "Video: " + manifest_baru["url"]
             )
 
             print(
-                "Manifest: " +
-                manifest_baru["manifest_drive"]["url"]
+                "Manifest: "
+                + manifest_baru["manifest_drive"]["url"]
             )
 
         else:
