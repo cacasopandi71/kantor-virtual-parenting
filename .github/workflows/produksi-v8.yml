@@ -1,0 +1,118 @@
+name: Produksi Konten v8
+
+on:
+  workflow_dispatch:
+    inputs:
+      topik:
+        description: "Topik khusus (kosong = Peneliti memilih topik)"
+        required: false
+        type: string
+      pilar:
+        description: "Pilar: permainan_5_menit / kenapa_anak_begitu / kalimat_ajaib / tonggak_perkembangan (kosong = otomatis)"
+        required: false
+        type: string
+      usia:
+        description: "Usia sasaran"
+        required: false
+        default: "2-5 tahun"
+        type: string
+  schedule:
+    - cron: "17 0 * * *" # 07:17 WIB; aktif hanya jika ENABLE_AUTO_PRODUCTION=true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kantor-virtual-v8-produksi-staging
+  cancel-in-progress: false
+
+jobs:
+  produksi:
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_AUTO_PRODUCTION == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout branch staging
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+          fetch-depth: 0
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Pasang FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n 1
+
+      - name: Pasang dependensi
+        run: pip install -r requirements.txt
+
+      - name: Periksa konfigurasi wajib
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: |
+          test -n "$GOOGLE_SERVICE_ACCOUNT_JSON" || (echo "Secret GOOGLE_SERVICE_ACCOUNT_JSON belum diatur"; exit 1)
+          test -n "$GROQ_API_KEY" || (echo "Secret GROQ_API_KEY belum diatur"; exit 1)
+          test -n "$PEXELS_API_KEY" || (echo "Secret PEXELS_API_KEY belum diatur"; exit 1)
+          test -f config/sumber.json || (echo "Buat config/sumber.json dari contoh dan isi sumber terkurasi"; exit 1)
+          test -f config/drive.json || (echo "Buat config/drive.json dari contoh dan isi ID folder Drive"; exit 1)
+          test -f musik/licenses.json || (echo "Buat musik/licenses.json dari contoh"; exit 1)
+
+      - name: Jalankan pengujian
+        run: python -m unittest discover -s tests -v
+
+      - name: Jalankan produksi dan kirim ke Menunggu-Review
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          MUSIC_ID: ${{ vars.MUSIC_ID }}
+          INPUT_TOPIC: ${{ inputs.topik }}
+          INPUT_PILLAR: ${{ inputs.pilar }}
+          INPUT_AGE: ${{ inputs.usia }}
+        run: |
+          python -m pipeline.orchestrator \
+            --topik "$INPUT_TOPIC" \
+            --pilar "$INPUT_PILLAR" \
+            --usia "${INPUT_AGE:-2-5 tahun}"
+
+      - name: Bangun status dasbor
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          wib = timezone(timedelta(hours=7))
+          now = datetime.now(wib)
+          run = {"next_run_at": (now + timedelta(days=1)).isoformat(timespec="seconds"),
+                 "services": {}, "agents": {"manajer": {"state": "idle", "note": "Produksi online v8 selesai"}}}
+          drive = json.loads(Path("config/drive.json").read_text(encoding="utf-8"))
+          if drive.get("menunggu") and not str(drive["menunggu"]).startswith("GANTI"):
+              run["review_folder"] = "https://drive.google.com/drive/folders/" + drive["menunggu"]
+          Path("state").mkdir(exist_ok=True)
+          Path("state/run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+          python tools/status_tool.py build --manifests state/manifests --run state/run.json --out public/status.json
+          python tools/status_tool.py validate public/status.json
+
+      - name: Commit manifes dan status ke staging
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/manifests public/status.json
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan yang perlu di-commit."
+          else
+            git commit -m "chore: simpan hasil produksi v8 dan status dasbor"
+            git push origin HEAD:staging
+          fi
