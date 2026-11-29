@@ -33,6 +33,10 @@ class DriveAppsScript:
         payload = json.dumps({"action": action, **params}, ensure_ascii=False,
                              sort_keys=True, separators=(",", ":"))
         timestamp = str(int(time.time()))
+        print(
+            "[DRIVE-BRIDGE-DIAG] secret_sha256_prefix="
+            + hashlib.sha256(self.secret.encode("utf-8")).hexdigest()[:12]
+        )
         nonce = uuid.uuid4().hex
         message = f"{timestamp}\n{nonce}\n{payload}".encode("utf-8")
         import hmac
