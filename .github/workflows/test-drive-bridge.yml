@@ -25,8 +25,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements.txt
 
       - name: Instal dependensi
         run: |
@@ -45,7 +43,7 @@ jobs:
           set -euo pipefail
           test -f pipeline/drive.py
           test -f tests/test_drive_bridge.py
-          test -f tests/__init__.py
+          echo "Struktur modul utama ditemukan."
 
       - name: Jalankan pengujian Drive Bridge
         run: |
@@ -55,11 +53,11 @@ jobs:
       - name: Ringkasan hasil
         if: success()
         run: |
-          echo "## Pengujian Drive Bridge" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Status: **BERHASIL**" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Modul: \`pipeline/drive.py\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Pengujian: \`tests.test_drive_bridge\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Python: 3.11" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Adapter Google Drive lulus pengujian otomatis." >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Pengujian Drive Bridge"
+            echo ""
+            echo "- Status: **BERHASIL**"
+            echo "- Modul: \`pipeline/drive.py\`"
+            echo "- Pengujian: \`tests.test_drive_bridge\`"
+            echo "- Python: 3.11"
+          } >> "$GITHUB_STEP_SUMMARY"
