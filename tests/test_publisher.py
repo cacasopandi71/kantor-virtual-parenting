@@ -525,7 +525,6 @@ class T(unittest.TestCase):
 
         for status in status_gagal:
             with self.subTest(status=status):
-                # Setiap subtest memakai FakeYT yang baru.
                 self.yt = FakeYT()
                 self.disimpan = []
 
@@ -671,15 +670,29 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_berkas_berubah_tidak_diunggah(self):
+        """Checksum hasil unduhan yang berubah harus ditolak."""
+
         self.drive.f[
             self.m["video"]["file_id"]
         ]["b"] = b"diganti"
 
-        with self.assertRaises(PersetujuanTidakSah):
+        with self.assertRaisesRegex(
+            PersetujuanTidakSah,
+            "sha256",
+        ):
             self.pub()
 
+        # Tidak boleh ada video yang dikirim ke YouTube.
         self.assertEqual(self.yt.v, {})
         self.assertEqual(self.yt.jumlah_unggah, 0)
+
+        # Niat unggah tidak boleh disimpan.
+        self.assertEqual(self.disimpan, [])
+
+        # Berkas sementara harus dibersihkan.
+        self.assertFalse(
+            (self.d / "v1.unggah.mp4").exists()
+        )
 
     def test_pintu_terbuka(self):
         self.drive.tulis = {"F_OK"}
