@@ -1,152 +1,3 @@
-
-"""Klien YouTube Data API v3 untuk Kantor Virtual Parenting v8.1.
-
-Fitur:
-- OAuth menggunakan akun pemilik kanal.
-- Unggah resumable.
-- Privasi unggahan selalu private.
-- Retry terbatas untuk gangguan sementara.
-- Pencarian ref menggunakan seluruh pagination.
-- Deteksi lebih dari satu video dengan ref yang sama.
-- Tidak menganggap kanal kosong jika informasi kanal gagal diperoleh.
-
-Catatan:
-- Belum menggantikan pengujian langsung ke YouTube.
-- Refresh token harus tersedia melalui GitHub Secrets.
-"""
-
-from googleapiclient.discovery import build
-from google.oauth2.credentials import Credentials
-
-
-SCOPES = [
-    "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.readonly",
-]
-
-TOKEN_URI = "https://oauth2.googleapis.com/token"
-
-UKURAN_CHUNK = 8 * 1024 * 1024
-MAKS_RETRY = 5
-HASIL_PER_HALAMAN = 50
-
-
-class RefYouTubeDuplikat(RuntimeError):
-    """Lebih dari satu video ditemukan dengan penanda ref yang sama."""
-
-    def __init__(self, ref, video_ids):
-        self.ref = ref
-        self.video_ids = tuple(video_ids)
-
-        super().__init__(
-            f"Ditemukan {len(self.video_ids)} video dengan ref "
-            f"{ref}. Proses dihentikan untuk pemeriksaan manual."
-        )
-
-
-class YouTubeNyata:
-    def __init__(self, client_id, client_secret, refresh_token):
-        if not client_id or not client_secret or not refresh_token:
-            raise ValueError(
-                "Client ID, Client Secret, dan Refresh Token wajib tersedia."
-            )
-
-        kred = Credentials(
-            None,
-            refresh_token=refresh_token,
-            client_id=client_id,
-            client_secret=client_secret,
-            token_uri=TOKEN_URI,
-            scopes=SCOPES,
-        )
-
-        self.s = build(
-            "youtube",
-            "v3",
-            credentials=kred,
-            cache_discovery=False,
-        )
-
-    def unggah(
-        self,
-        path,
-        judul,
-        deskripsi,
-        publish_at=None,
-        kategori="26",
-        untuk_anak=False,
-    ):
-        """Unggah video secara resumable dengan privasi private."""
-
-        from googleapiclient.http import MediaFileUpload
-
-        status = {
-            "privacyStatus": "private",
-            "selfDeclaredMadeForKids": bool(untuk_anak),
-        }
-
-        if publish_at:
-            status["publishAt"] = publish_at
-
-        body = {
-            "snippet": {
-                "title": judul,
-                "description": deskripsi,
-                "categoryId": str(kategori),
-            },
-            "status": status,
-        }
-
-        req = self.s.videos().insert(
-            part="snippet,status",
-            body=body,
-            media_body=MediaFileUpload(
-                str(path),
-                mimetype="video/mp4",
-                resumable=True,
-                chunksize=UKURAN_CHUNK,
-            ),
-        )
-
-        resp = None
-
-        while resp is None:
-            _, resp = req.next_chunk(
-                num_retries=MAKS_RETRY
-            )
-
-        if not isinstance(resp, dict) or not resp.get("id"):
-            raise RuntimeError(
-                "YouTube tidak mengembalikan ID video yang valid."
-            )
-
-        return resp["id"]
-
-    def status(self, video_id):
-        """Mengambil status privasi dan status unggahan video."""
-
-        if not video_id:
-            raise ValueError("Video ID tidak boleh kosong.")
-
-        hasil = (
-            self.s.videos()
-            .list(
-                part="status",
-                id=video_id,
-            )
-            .execute(num_retries=MAKS_RETRY)
-        )
-
-        items = hasil.get("items") or []
-
-        if not items:
-            return None
-
-        data = items[0].get("status") or {}
-
-        return {
-            "privasi": data.get("privacyStatus"),
-            "unggah": data.get("uploadStatus"),
         }
 
     def cari_ref(self, ref):
@@ -168,6 +19,14 @@ class YouTubeNyata:
             raise ValueError("Ref pencarian tidak boleh kosong.")
 
         penanda = f"(ref: {ref})"
+
+        def deskripsi_memuat_ref(deskripsi):
+            # Ref harus menjadi satu baris tersendiri. Pencarian substring
+            # dapat salah mencocokkan ref yang hanya memiliki prefiks sama.
+            return any(
+                baris.strip() == penanda
+                for baris in str(deskripsi or "").splitlines()
+            )
 
         kanal_result = (
             self.s.channels()
@@ -235,7 +94,7 @@ class YouTubeNyata:
                 snippet = item.get("snippet") or {}
                 deskripsi = snippet.get("description") or ""
 
-                if penanda not in deskripsi:
+                if not deskripsi_memuat_ref(deskripsi):
                     continue
 
                 resource = (
