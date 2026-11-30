@@ -1,0 +1,180 @@
+
+name: Publisher YouTube v8.1
+
+on:
+  workflow_dispatch:
+    inputs:
+      konfirmasi_unggah:
+        description: "Centang hanya jika siap mengunggah video yang telah disetujui. Video tetap PRIVATE."
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+# Harus sama dengan workflow produksi.
+# Publisher tidak boleh berjalan bersamaan dengan produksi.
+concurrency:
+  group: kantor-virtual-v8-produksi
+  cancel-in-progress: false
+
+jobs:
+  publisher:
+    name: Publisher YouTube
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.konfirmasi_unggah == true &&
+      github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # --------------------------------------------------
+      # 1. CHECKOUT
+      # --------------------------------------------------
+      - name: Checkout branch main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # --------------------------------------------------
+      # 2. PYTHON DAN DEPENDENSI
+      # --------------------------------------------------
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Pasang dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # --------------------------------------------------
+      # 3. KONFIGURASI GIT
+      # --------------------------------------------------
+      - name: Siapkan identitas GitHub Actions
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          echo "Identitas Git siap."
+
+      # --------------------------------------------------
+      # 4. VALIDASI KONFIGURASI DAN SECRETS
+      # --------------------------------------------------
+      - name: Periksa konfigurasi Publisher
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+
+        run: |
+          set -euo pipefail
+
+          test -n "$DRIVE_BRIDGE_URL" || {
+            echo "::error::Variable DRIVE_BRIDGE_URL belum diatur."
+            exit 1
+          }
+
+          test -n "$DRIVE_BRIDGE_SECRET" || {
+            echo "::error::Secret DRIVE_BRIDGE_SECRET belum diatur."
+            exit 1
+          }
+
+          test -n "$YT_CLIENT_ID" || {
+            echo "::error::Secret YT_CLIENT_ID belum diatur."
+            exit 1
+          }
+
+          test -n "$YT_CLIENT_SECRET" || {
+            echo "::error::Secret YT_CLIENT_SECRET belum diatur."
+            exit 1
+          }
+
+          test -n "$YT_REFRESH_TOKEN" || {
+            echo "::error::Secret YT_REFRESH_TOKEN belum diatur."
+            exit 1
+          }
+
+          test -f config/drive.json || {
+            echo "::error::config/drive.json tidak ditemukan."
+            exit 1
+          }
+
+          test -d state/manifests || {
+            echo "::error::Folder state/manifests tidak ditemukan."
+            exit 1
+          }
+
+          test -f scripts/commit_publisher_state.py || {
+            echo "::error::Skrip commit Publisher tidak ditemukan."
+            exit 1
+          }
+
+          python -m json.tool config/drive.json > /dev/null
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("config/drive.json")
+          cfg = json.loads(path.read_text(encoding="utf-8"))
+
+          wajib = ("menunggu", "disetujui", "ditolak", "pemilik")
+
+          for key in wajib:
+              value = str(cfg.get(key, "")).strip()
+              if not value:
+                  raise SystemExit(
+                      f"Konfigurasi drive.json tidak memiliki nilai {key}."
+                  )
+
+          print("Struktur konfigurasi Drive valid.")
+          PY
+
+          echo "Validasi konfigurasi Publisher berhasil."
+
+      # --------------------------------------------------
+      # 5. UJI PUBLISHER
+      # --------------------------------------------------
+      - name: Jalankan pengujian Publisher
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_publisher -v
+
+      # --------------------------------------------------
+      # 6. JALANKAN PUBLISHER
+      # --------------------------------------------------
+      - name: Proses unggah video yang disetujui
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+
+        run: |
+          set -euo pipefail
+
+          echo "Memulai Publisher YouTube v8.1."
+          echo "Mode unggah: PRIVATE."
+          echo "Sumber persetujuan: Google Drive."
+
+          python -m pipeline.publisher unggah \
+            --manifests state/manifests \
+            --config config/drive.json \
+            --setelah-simpan "python scripts/commit_publisher_state.py"
+
+          echo "Proses Publisher selesai."
