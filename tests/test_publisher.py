@@ -25,6 +25,11 @@ from pipeline.publisher import (
     sinkron_tayang,
 )
 
+from pipeline.youtube import (
+    RefYouTubeDuplikat,
+    YouTubeNyata,
+)
+
 from pipeline.review import (
     PintuTerbuka,
     antar_ke_review,
@@ -44,6 +49,7 @@ class FakeYT:
         self.v = {}
         self.putus = putus_setelah_terima
         self.jumlah_unggah = 0
+        self.cari_ref_error = None
 
     def unggah(
         self,
@@ -75,14 +81,21 @@ class FakeYT:
         return i
 
     def cari_ref(self, ref):
-        return next(
-            (
-                i
-                for i, v in self.v.items()
-                if f"(ref: {ref})" in v["deskripsi"]
-            ),
-            None,
-        )
+        if self.cari_ref_error:
+            raise self.cari_ref_error
+
+        penanda = f"(ref: {ref})"
+
+        cocok = [
+            i
+            for i, v in self.v.items()
+            if penanda in v["deskripsi"]
+        ]
+
+        if len(cocok) > 1:
+            raise RefYouTubeDuplikat(ref, cocok)
+
+        return cocok[0] if cocok else None
 
     def status(self, i):
         v = self.v.get(i)
@@ -94,6 +107,61 @@ class FakeYT:
             "privasi": v["privasi"],
             "unggah": v["unggah"],
         }
+
+
+class FakeRequest:
+    def __init__(self, hasil):
+        self.hasil = hasil
+
+    def execute(self, num_retries=None):
+        if isinstance(self.hasil, Exception):
+            raise self.hasil
+
+        return self.hasil
+
+
+class FakeResource:
+    def __init__(self, pembuat):
+        self.pembuat = pembuat
+
+    def list(self, **kwargs):
+        return self.pembuat(**kwargs)
+
+
+class FakeYouTubeService:
+    """Fake service untuk menguji pagination cari_ref()."""
+
+    def __init__(self, halaman):
+        self.halaman = halaman
+
+    def channels(self):
+        return FakeResource(
+            lambda **kwargs: FakeRequest({
+                "items": [
+                    {
+                        "contentDetails": {
+                            "relatedPlaylists": {
+                                "uploads": "playlist-upload",
+                            }
+                        }
+                    }
+                ]
+            })
+        )
+
+    def playlistItems(self):
+        def buat_hasil(**kwargs):
+            token = kwargs.get("pageToken")
+            hasil = self.halaman.get(token)
+
+            if hasil is None:
+                raise AssertionError(
+                    f"Halaman tidak dikenal: {token}"
+                )
+
+            return FakeRequest(hasil)
+
+        return FakeResource(buat_hasil)
 
 
 class T(unittest.TestCase):
@@ -159,6 +227,17 @@ class T(unittest.TestCase):
             **kw,
         )
 
+    def manifes_selesai(self, youtube_id="yt-lama"):
+        return dict(
+            self.m,
+            youtube_id=youtube_id,
+            status="scheduled",
+            publikasi={
+                "status": "selesai",
+                "ref": "kv-v1",
+            },
+        )
+
     # ---------------------------------------------------------
     # PENGUJIAN SIMULASI
     # ---------------------------------------------------------
@@ -174,35 +253,12 @@ class T(unittest.TestCase):
             self.d,
         )
 
-        self.assertEqual(
-            aksi,
-            "siap_disimulasikan",
-        )
-
-        self.assertEqual(
-            baru,
-            sebelum,
-        )
-
-        self.assertEqual(
-            self.m,
-            sebelum,
-        )
-
-        self.assertEqual(
-            len(self.disimpan),
-            jumlah_simpan,
-        )
-
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
-        )
-
-        self.assertEqual(
-            self.yt.v,
-            {},
-        )
+        self.assertEqual(aksi, "siap_disimulasikan")
+        self.assertEqual(baru, sebelum)
+        self.assertEqual(self.m, sebelum)
+        self.assertEqual(len(self.disimpan), jumlah_simpan)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+        self.assertEqual(self.yt.v, {})
 
     def test_simulasi_menolak_persetujuan_drive_tidak_sah(self):
         self.drive.pindah(
@@ -220,15 +276,8 @@ class T(unittest.TestCase):
                 self.d,
             )
 
-        self.assertEqual(
-            self.m,
-            sebelum,
-        )
-
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
-        )
+        self.assertEqual(self.m, sebelum)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_simulasi_menolak_berkas_yang_checksum_berubah(self):
         self.drive.f[
@@ -245,15 +294,8 @@ class T(unittest.TestCase):
                 self.d,
             )
 
-        self.assertEqual(
-            self.m,
-            sebelum,
-        )
-
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
-        )
+        self.assertEqual(self.m, sebelum)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_simulasi_status_mengunggah_memerlukan_rekonsiliasi(self):
         m = dict(
@@ -275,15 +317,8 @@ class T(unittest.TestCase):
                 self.d,
             )
 
-        self.assertEqual(
-            m,
-            sebelum,
-        )
-
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
-        )
+        self.assertEqual(m, sebelum)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_simulasi_ref_berbeda_ditolak(self):
         m = dict(
@@ -305,22 +340,11 @@ class T(unittest.TestCase):
                 self.d,
             )
 
-        self.assertEqual(
-            m,
-            sebelum,
-        )
+        self.assertEqual(m, sebelum)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
 
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
-        )
-
-    def test_simulasi_tidak_memproses_manifes_yang_sudah_memiliki_youtube_id(self):
-        m = dict(
-            self.m,
-            youtube_id="yt-sudah-ada",
-        )
-
+    def test_simulasi_video_selesai_dan_konsisten_dilewati(self):
+        m = self.manifes_selesai()
         sebelum = deepcopy(m)
 
         baru, aksi = simulasikan(
@@ -330,20 +354,80 @@ class T(unittest.TestCase):
             self.d,
         )
 
-        self.assertEqual(
-            aksi,
-            "sudah_memiliki_youtube_id",
+        self.assertEqual(aksi, "sudah_memiliki_youtube_id")
+        self.assertEqual(baru, sebelum)
+        self.assertEqual(m, sebelum)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+
+    def test_simulasi_menolak_youtube_id_tanpa_catatan_publikasi(self):
+        m = dict(
+            self.m,
+            youtube_id="yt-lama",
         )
 
-        self.assertEqual(
-            baru,
-            sebelum,
+        with self.assertRaises(StatusPublikasiTidakSah):
+            simulasikan(
+                m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+
+    def test_simulasi_menolak_status_publikasi_bukan_selesai(self):
+        m = dict(
+            self.manifes_selesai(),
+            publikasi={
+                "status": "mengunggah",
+                "ref": "kv-v1",
+            },
         )
 
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
+        with self.assertRaises(StatusPublikasiTidakSah):
+            simulasikan(
+                m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+
+    def test_simulasi_menolak_ref_publikasi_yang_tidak_cocok(self):
+        m = dict(
+            self.manifes_selesai(),
+            publikasi={
+                "status": "selesai",
+                "ref": "ref-lain",
+            },
         )
+
+        with self.assertRaises(StatusPublikasiTidakSah):
+            simulasikan(
+                m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+
+    def test_simulasi_menolak_youtube_id_hanya_spasi(self):
+        m = dict(
+            self.manifes_selesai(),
+            youtube_id="   ",
+        )
+
+        with self.assertRaises(StatusPublikasiTidakSah):
+            simulasikan(
+                m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_simulasi_menolak_pintu_drive_terbuka(self):
         self.drive.tulis = {"F_OK"}
@@ -358,18 +442,11 @@ class T(unittest.TestCase):
                 self.d,
             )
 
-        self.assertEqual(
-            self.m,
-            sebelum,
-        )
-
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
-        )
+        self.assertEqual(self.m, sebelum)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
 
     # ---------------------------------------------------------
-    # PENGUJIAN PUBLISHER YANG SUDAH ADA
+    # PENGUJIAN PUBLISHER
     # ---------------------------------------------------------
 
     def test_jalan_normal_dan_lolos_status_tool(self):
@@ -388,6 +465,11 @@ class T(unittest.TestCase):
         self.assertEqual(
             self.disimpan[0]["publikasi"]["status"],
             "mengunggah",
+        )
+
+        self.assertEqual(
+            self.disimpan[-1]["publikasi"]["status"],
+            "selesai",
         )
 
         st.build([baru], RUN, NOW)
@@ -495,10 +577,7 @@ class T(unittest.TestCase):
             "mengunggah",
         )
 
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            1,
-        )
+        self.assertEqual(self.yt.jumlah_unggah, 1)
 
         baru, aksi = self.pub(terputus)
 
@@ -508,9 +587,11 @@ class T(unittest.TestCase):
         )
 
         self.assertEqual(
-            self.yt.jumlah_unggah,
-            1,
+            baru["publikasi"]["status"],
+            "selesai",
         )
+
+        self.assertEqual(self.yt.jumlah_unggah, 1)
 
     def test_putus_sebelum_server_menerima_tidak_diunggah_ulang(self):
         m = dict(
@@ -528,20 +609,90 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.v, {})
         self.assertEqual(self.yt.jumlah_unggah, 0)
 
-    def test_ref_berbeda_memerlukan_rekonsiliasi(self):
+    def test_api_pencarian_gagal_tidak_dianggap_video_tidak_ada(self):
         m = dict(
             self.m,
             publikasi={
                 "status": "mengunggah",
-                "ref": "ref-lain",
+                "ref": "kv-v1",
                 "mulai": WAKTU,
+            },
+        )
+
+        self.yt.cari_ref_error = RuntimeError(
+            "YouTube API sementara tidak tersedia"
+        )
+
+        with self.assertRaises(RuntimeError):
+            self.pub(m)
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+        self.assertEqual(self.yt.v, {})
+
+    def test_ref_ganda_menghentikan_proses(self):
+        ref = "kv-v1"
+
+        for i in ("yt-duplikat-1", "yt-duplikat-2"):
+            self.yt.v[i] = {
+                "judul": "Video duplikat",
+                "deskripsi": f"Isi video (ref: {ref})",
+                "privasi": "private",
+                "publish_at": None,
+                "unggah": "processed",
+            }
+
+        m = dict(
+            self.m,
+            publikasi={
+                "status": "mengunggah",
+                "ref": ref,
+                "mulai": WAKTU,
+            },
+        )
+
+        with self.assertRaises(RefYouTubeDuplikat):
+            self.pub(m)
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+        self.assertEqual(len(self.yt.v), 2)
+
+    def test_youtube_id_valid_dilewati_tanpa_unggah_ulang(self):
+        m = self.manifes_selesai()
+        sebelum = deepcopy(m)
+
+        baru, aksi = self.pub(m)
+
+        self.assertEqual(aksi, "sudah")
+        self.assertEqual(baru, sebelum)
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+        self.assertEqual(self.disimpan, [])
+
+    def test_youtube_id_tanpa_status_selesai_ditolak(self):
+        m = dict(
+            self.manifes_selesai(),
+            publikasi={
+                "status": "mengunggah",
+                "ref": "kv-v1",
             },
         )
 
         with self.assertRaises(StatusPublikasiTidakSah):
             self.pub(m)
 
-        self.assertEqual(self.yt.v, {})
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+
+    def test_youtube_id_dengan_ref_salah_ditolak(self):
+        m = dict(
+            self.manifes_selesai(),
+            publikasi={
+                "status": "selesai",
+                "ref": "ref-lain",
+            },
+        )
+
+        with self.assertRaises(StatusPublikasiTidakSah):
+            self.pub(m)
+
         self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_publish_at(self):
@@ -592,6 +743,92 @@ class T(unittest.TestCase):
             sinkron_tayang(baru, self.yt)[1],
             "hilang",
         )
+
+    # ---------------------------------------------------------
+    # PENGUJIAN KLIEN YOUTUBE NYATA DENGAN FAKE SERVICE
+    # ---------------------------------------------------------
+
+    def test_cari_ref_menemukan_video_di_halaman_kedua(self):
+        halaman = {
+            None: {
+                "items": [],
+                "nextPageToken": "halaman-2",
+            },
+            "halaman-2": {
+                "items": [
+                    {
+                        "snippet": {
+                            "description": "Deskripsi (ref: kv-v1)",
+                            "resourceId": {
+                                "videoId": "yt-halaman-2",
+                            },
+                        }
+                    }
+                ],
+            },
+        }
+
+        yt = YouTubeNyata.__new__(YouTubeNyata)
+        yt.s = FakeYouTubeService(halaman)
+
+        self.assertEqual(
+            yt.cari_ref("kv-v1"),
+            "yt-halaman-2",
+        )
+
+    def test_cari_ref_mendeteksi_duplikasi_lintas_halaman(self):
+        halaman = {
+            None: {
+                "items": [
+                    {
+                        "snippet": {
+                            "description": "(ref: kv-v1)",
+                            "resourceId": {
+                                "videoId": "yt-1",
+                            },
+                        }
+                    }
+                ],
+                "nextPageToken": "halaman-2",
+            },
+            "halaman-2": {
+                "items": [
+                    {
+                        "snippet": {
+                            "description": "(ref: kv-v1)",
+                            "resourceId": {
+                                "videoId": "yt-2",
+                            },
+                        }
+                    }
+                ],
+            },
+        }
+
+        yt = YouTubeNyata.__new__(YouTubeNyata)
+        yt.s = FakeYouTubeService(halaman)
+
+        with self.assertRaises(RefYouTubeDuplikat) as konteks:
+            yt.cari_ref("kv-v1")
+
+        self.assertEqual(
+            set(konteks.exception.video_ids),
+            {"yt-1", "yt-2"},
+        )
+
+    def test_cari_ref_api_gagal_meneruskan_error(self):
+        halaman = {
+            None: RuntimeError("API YouTube gagal"),
+        }
+
+        yt = YouTubeNyata.__new__(YouTubeNyata)
+        yt.s = FakeYouTubeService(halaman)
+
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "API YouTube gagal",
+        ):
+            yt.cari_ref("kv-v1")
 
 
 if __name__ == "__main__":
