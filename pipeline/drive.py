@@ -7,8 +7,9 @@ unduh berpotongan, dan hapus file uji berawalan __drive-test-.
 
 Keamanan:
 - HMAC-SHA256 dengan timestamp dan nonce.
-- Diagnosis fingerprint secret dan hash tanpa membuka secret.
+- Setiap percobaan ulang menggunakan nonce dan signature baru.
 - Upload hanya melalui operasi yang diizinkan Apps Script.
+- Ukuran dan posisi setiap potongan unduhan diverifikasi.
 
 Dukungan MIME:
 - MP4  : video/mp4
@@ -53,10 +54,25 @@ def _mime_type_berkas(path):
 class DriveAppsScript:
     """Adapter Google Drive melalui Apps Script Bridge."""
 
-    def __init__(self, url=None, secret=None, timeout=60):
-        self.url = (url or os.environ.get("DRIVE_BRIDGE_URL", "")).strip()
-        self.secret = secret or os.environ.get("DRIVE_BRIDGE_SECRET", "")
+    def __init__(
+        self,
+        url=None,
+        secret=None,
+        timeout=60,
+        download_timeout=120,
+        download_retries=3,
+    ):
+        self.url = (
+            url or os.environ.get("DRIVE_BRIDGE_URL", "")
+        ).strip()
+
+        self.secret = (
+            secret or os.environ.get("DRIVE_BRIDGE_SECRET", "")
+        )
+
         self.timeout = timeout
+        self.download_timeout = download_timeout
+        self.download_retries = download_retries
 
         if not self.url or not self.secret:
             raise DriveBridgeError(
@@ -68,8 +84,18 @@ class DriveAppsScript:
                 "DRIVE_BRIDGE_URL harus berupa URL HTTPS Google Apps Script"
             )
 
-    def _call(self, action, **params):
-        """Mengirim permintaan terautentikasi ke Apps Script Bridge."""
+        if self.timeout <= 0 or self.download_timeout <= 0:
+            raise DriveBridgeError(
+                "Timeout harus lebih besar dari nol"
+            )
+
+        if self.download_retries < 1:
+            raise DriveBridgeError(
+                "Jumlah percobaan unduhan minimal satu"
+            )
+
+    def _buat_envelope(self, action, params):
+        """Membuat payload dan HMAC baru untuk setiap permintaan."""
 
         payload = json.dumps(
             {"action": action, **params},
@@ -81,109 +107,134 @@ class DriveAppsScript:
         timestamp = str(int(time.time()))
         nonce = uuid.uuid4().hex
 
-        secret_bytes = self.secret.encode("utf-8")
-        payload_bytes = payload.encode("utf-8")
-
         message = (
             f"{timestamp}\n{nonce}\n{payload}"
         ).encode("utf-8")
 
         signature = hmac.new(
-            secret_bytes,
+            self.secret.encode("utf-8"),
             message,
             hashlib.sha256,
         ).hexdigest()
 
-        # Diagnosis aman. Tidak mencetak secret, payload, nonce,
-        # ataupun signature secara lengkap.
-        print(
-            "[DRIVE-BRIDGE-DIAG] secret_sha256_prefix="
-            + hashlib.sha256(secret_bytes).hexdigest()[:12]
-        )
-        print(
-            "[DRIVE-BRIDGE-DIAG] payload_sha256="
-            + hashlib.sha256(payload_bytes).hexdigest()
-        )
-        print(
-            "[DRIVE-BRIDGE-DIAG] message_sha256="
-            + hashlib.sha256(message).hexdigest()
-        )
-        print(
-            "[DRIVE-BRIDGE-DIAG] signature_prefix="
-            + signature[:12]
-        )
-
-        envelope = {
+        return {
             "timestamp": timestamp,
             "nonce": nonce,
             "payload": payload,
             "signature": signature,
         }
 
-        try:
-            response = requests.post(
-                self.url,
-                json=envelope,
-                timeout=self.timeout,
-            )
-            response.raise_for_status()
-            data = response.json()
+    def _call(self, action, **params):
+        """Mengirim permintaan terautentikasi ke Apps Script Bridge.
 
-        except requests.exceptions.Timeout as exc:
-            raise DriveBridgeError(
-                "Waktu tunggu Apps Script Bridge habis"
-            ) from exc
+        Hanya download_chunk yang boleh dicoba ulang otomatis.
+        Setiap percobaan menggunakan nonce dan HMAC baru.
+        """
 
-        except requests.exceptions.HTTPError as exc:
-            status = (
-                exc.response.status_code
-                if exc.response is not None
-                else "tidak diketahui"
-            )
-            raise DriveBridgeError(
-                f"HTTP error dari Apps Script Bridge: {status}"
-            ) from exc
+        is_download = action == "download_chunk"
 
-        except requests.exceptions.RequestException as exc:
-            raise DriveBridgeError(
-                f"Koneksi Apps Script Bridge gagal: {type(exc).__name__}"
-            ) from exc
+        jumlah_percobaan = (
+            self.download_retries if is_download else 1
+        )
 
-        except ValueError as exc:
-            raise DriveBridgeError(
-                "Apps Script Bridge mengembalikan respons bukan JSON"
-            ) from exc
+        timeout = (
+            self.download_timeout if is_download else self.timeout
+        )
 
-        if not isinstance(data, dict):
-            raise DriveBridgeError(
-                "Respons Apps Script Bridge bukan objek JSON"
-            )
+        for percobaan in range(1, jumlah_percobaan + 1):
+            envelope = self._buat_envelope(action, params)
 
-        if not data.get("ok"):
-            error = data.get("error", "Respons bridge tidak valid")
-
-            if str(error) == "Signature tidak valid":
-                raise DriveBridgeError(
-                    "Signature tidak valid. Periksa log DRIVE-BRIDGE-DIAG "
-                    "di GitHub Actions dan Apps Script."
+            try:
+                response = requests.post(
+                    self.url,
+                    json=envelope,
+                    timeout=timeout,
                 )
 
-            raise DriveBridgeError(str(error))
+                response.raise_for_status()
+                data = response.json()
 
-        result = data.get("result", {})
+            except requests.exceptions.Timeout as exc:
+                if percobaan < jumlah_percobaan:
+                    jeda = min(2 ** percobaan, 8)
 
-        if not isinstance(result, dict):
-            raise DriveBridgeError(
-                "Bagian result dari Bridge bukan objek JSON"
-            )
+                    print(
+                        "[DRIVE-DOWNLOAD] Timeout pada potongan "
+                        f"{params.get('start', '?')}; "
+                        f"percobaan {percobaan}/{jumlah_percobaan}. "
+                        f"Mencoba kembali dalam {jeda} detik."
+                    )
 
-        return result
+                    time.sleep(jeda)
+                    continue
+
+                raise DriveBridgeError(
+                    "Waktu tunggu Apps Script Bridge habis "
+                    f"setelah {jumlah_percobaan} percobaan"
+                ) from exc
+
+            except requests.exceptions.HTTPError as exc:
+                status = (
+                    exc.response.status_code
+                    if exc.response is not None
+                    else "tidak diketahui"
+                )
+
+                raise DriveBridgeError(
+                    f"HTTP error dari Apps Script Bridge: {status}"
+                ) from exc
+
+            except requests.exceptions.RequestException as exc:
+                raise DriveBridgeError(
+                    "Koneksi Apps Script Bridge gagal: "
+                    f"{type(exc).__name__}"
+                ) from exc
+
+            except ValueError as exc:
+                raise DriveBridgeError(
+                    "Apps Script Bridge mengembalikan respons bukan JSON"
+                ) from exc
+
+            if not isinstance(data, dict):
+                raise DriveBridgeError(
+                    "Respons Apps Script Bridge bukan objek JSON"
+                )
+
+            if not data.get("ok"):
+                error = data.get(
+                    "error",
+                    "Respons bridge tidak valid",
+                )
+
+                if str(error) == "Signature tidak valid":
+                    raise DriveBridgeError(
+                        "Signature tidak valid. Periksa konfigurasi "
+                        "DRIVE_BRIDGE_SECRET."
+                    )
+
+                raise DriveBridgeError(str(error))
+
+            result = data.get("result", {})
+
+            if not isinstance(result, dict):
+                raise DriveBridgeError(
+                    "Bagian result dari Bridge bukan objek JSON"
+                )
+
+            return result
+
+        raise DriveBridgeError(
+            "Permintaan Apps Script Bridge gagal"
+        )
 
     def health(self):
         return self._call("health")
 
     def folder_info(self, folder_id):
-        return self._call("folder_info", folder_id=folder_id)
+        return self._call(
+            "folder_info",
+            folder_id=folder_id,
+        )
 
     def unggah(self, path, folder_id, nama, deskripsi=""):
         """Mengunggah berkas ke folder yang diizinkan Apps Script."""
@@ -218,7 +269,10 @@ class DriveAppsScript:
 
         upload_url = session.get("upload_url")
 
-        if not isinstance(upload_url, str) or not upload_url.startswith("https://"):
+        if (
+            not isinstance(upload_url, str)
+            or not upload_url.startswith("https://")
+        ):
             raise DriveBridgeError(
                 "Bridge tidak mengembalikan upload session URL HTTPS yang valid"
             )
@@ -249,6 +303,7 @@ class DriveAppsScript:
                 if exc.response is not None
                 else "tidak diketahui"
             )
+
             raise DriveBridgeError(
                 f"HTTP error saat upload Google Drive: {status}"
             ) from exc
@@ -280,7 +335,11 @@ class DriveAppsScript:
         )
 
     def unduh(self, file_id, path):
-        """Mengunduh berkas Drive dalam potongan 256 KB."""
+        """Mengunduh berkas Drive dalam potongan 512 KB.
+
+        Setiap potongan diverifikasi berdasarkan posisi dan panjang.
+        Timeout sementara dicoba ulang oleh _call().
+        """
 
         info = self.info(file_id)
 
@@ -296,16 +355,23 @@ class DriveAppsScript:
                 "Ukuran berkas Drive tidak valid"
             )
 
-        chunk_size = 256 * 1024
+        chunk_size = 512 * 1024
+
         path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
 
         try:
             with path.open("wb") as output:
                 offset = 0
 
                 while offset < size:
-                    panjang = min(chunk_size, size - offset)
+                    panjang = min(
+                        chunk_size,
+                        size - offset,
+                    )
 
                     result = self._call(
                         "download_chunk",
@@ -336,13 +402,30 @@ class DriveAppsScript:
                             "Drive mengembalikan potongan unduhan kosong"
                         )
 
-                    if len(chunk) > panjang:
+                    posisi_awal = result.get("start")
+                    posisi_akhir = result.get("end")
+
+                    if (
+                        posisi_awal != offset
+                        or posisi_akhir != offset + len(chunk) - 1
+                    ):
                         raise DriveBridgeError(
-                            "Potongan unduhan melebihi panjang yang diminta"
+                            "Posisi potongan unduhan tidak sesuai"
+                        )
+
+                    if len(chunk) != panjang:
+                        raise DriveBridgeError(
+                            "Ukuran potongan unduhan tidak sesuai "
+                            f"(diminta {panjang}, diterima {len(chunk)})"
                         )
 
                     output.write(chunk)
                     offset += len(chunk)
+
+                    print(
+                        "[DRIVE-DOWNLOAD] "
+                        f"{offset}/{size} byte"
+                    )
 
             if path.stat().st_size != size:
                 raise DriveBridgeError(
