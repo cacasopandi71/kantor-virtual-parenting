@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-29T18:26:22+07:00",
-  "next_run_at": "2026-11-30T18:26:22+07:00",
+  "updated_at": "2026-12-01T05:58:13+07:00",
+  "next_run_at": "2026-12-02T05:58:13+07:00",
   "summary": {
     "waiting_total": 1
   },
@@ -104,12 +104,21 @@
   },
   "videos": [
     {
-      "id": "20261129-442f1572",
-      "title": "Bermain Peran 5 Menit: Tingkatkan Kosakata Si Kecil",
+      "id": "20261201-68cb14b8",
+      "title": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",
       "stage": "ceo",
       "status": "waiting",
       "note": "Menunggu persetujuan CEO",
-      "updated_at": "2026-11-29T18:26:18+07:00",
+      "updated_at": "2026-12-01T05:58:06+07:00",
+      "url": "https://drive.google.com/file/d/1v1oDGKGQHg2vUYMb_8HJPzVoIlhosn09/view"
+    },
+    {
+      "id": "20261129-442f1572",
+      "title": "Bermain Peran 5 Menit: Tingkatkan Kosakata Si Kecil",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Diunggah private, menunggu Anda menayangkan di YouTube Studio",
+      "updated_at": "2026-11-30T18:13:35+07:00",
       "url": "https://drive.google.com/file/d/18As42PCAwP2Y0zldTiZTBej9wjaiWLnr/view"
     }
   ]

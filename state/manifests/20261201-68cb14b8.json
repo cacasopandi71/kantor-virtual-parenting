@@ -1,0 +1,150 @@
+{
+  "id": "20261201-68cb14b8",
+  "title": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-01T05:58:06+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, Vacampbe\nVideo: Pixabay, doktorkleinmusic\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "215472",
+        "url": "https://pixabay.com/videos/id-215472/",
+        "pembuat": "Vacampbe",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "345754",
+        "url": "https://pixabay.com/videos/id-345754/",
+        "pembuat": "doktorkleinmusic",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      }
+    ],
+    "script_sha256": "0d6240fe8bf5a783a9437b607b4e91c0de292e278c8bae4831a32edcbe85db2c",
+    "llm_provider": "groq",
+    "research_provider": "groq",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "durasi": 20.4,
+      "ukuran_byte": 12059484,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Manfaat membaca cerita singkat selama 5 menit untuk mengembangkan kemampuan sosial‑emosional (empati, mengenali perasaan) pada anak usia prasekolah, dengan menekankan pentingnya stimulasi, interaksi responsif, dan kaitannya dengan tonggak perkembangan.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Bermain membaca cerita selama 5 menit menyediakan stimulasi bahasa dan emosional yang sesuai dengan tahap perkembangan anak, sebagaimana kebutuhan dasar stimulasi dan bermain yang dijelaskan oleh IDAI.",
+          "sumber_id": "idai-bermain-dan-stimulasi"
+        },
+        {
+          "teks": "Aktivitas membaca cerita mendukung pengasuhan yang responsif, rasa aman, dan kesempatan belajar, sesuai prinsip Nurturing Care WHO.",
+          "sumber_id": "who-nurturing-care"
+        },
+        {
+          "teks": "Mengidentifikasi perasaan karakter dalam cerita sejalan dengan tonggak perkembangan sosial‑emosional pada usia 3‑4 tahun, seperti kemampuan memahami emosi orang lain, yang tercantum dalam daftar CDC.",
+          "sumber_id": "cdc-developmental-milestones"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Memberikan informasi medis atau diagnosis tentang perkembangan anak",
+        "Menggunakan bahasa yang terlalu kompleks atau istilah teknis untuk anak usia 2‑5 tahun",
+        "Menampilkan situasi atau aktivitas yang berbahaya atau tidak sesuai usia",
+        "Membuat klaim bahwa membaca cerita dapat menyembuhkan kondisi kesehatan tertentu",
+        "Meniru atau menyalin judul konten yang sudah ada, seperti \"Bermain Peran 5 Menit\""
+      ]
+    }
+  },
+  "script": {
+    "judul": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",
+    "hook": "Cuma lima menit, tapi hati si kecil jadi lebih peka!",
+    "usia": "3-4 tahun",
+    "rujukan_profesional": "Jika ada pertanyaan, konsultasikan ke dokter atau psikolog.",
+    "adegan": [
+      {
+        "narasi": "Saat Anda duduk bersama, pilih cerita singkat dan bacakan selama lima menit. Suara lembut dan ekspresi wajah membantu anak merasakan alur cerita.",
+        "kata_kunci_visual": "Cozy reading nook",
+        "klaim": [
+          {
+            "teks": "Bermain membaca cerita selama 5 menit menyediakan stimulasi bahasa dan emosional yang sesuai dengan tahap perkembangan anak, sebagaimana kebutuhan dasar stimulasi dan bermain yang dijelaskan oleh IDAI.",
+            "sumber_id": "idai-bermain-dan-stimulasi"
+          }
+        ]
+      },
+      {
+        "narasi": "Tanya anak, ‘Bagaimana perasaan si tokoh?’, lalu beri contoh emosi. Diskusi ini melatih mereka mengenali perasaan orang lain, langkah penting menuju empati.",
+        "kata_kunci_visual": "Emotion cards",
+        "klaim": [
+          {
+            "teks": "Aktivitas membaca cerita mendukung pengasuhan yang responsif, rasa aman, dan kesempatan belajar, sesuai prinsip Nurturing Care WHO.",
+            "sumber_id": "who-nurturing-care"
+          },
+          {
+            "teks": "Mengidentifikasi perasaan karakter dalam cerita sejalan dengan tonggak perkembangan sosial‑emosional pada usia 3‑4 tahun, seperti kemampuan memahami emosi orang lain, yang tercantum dalam daftar CDC.",
+            "sumber_id": "cdc-developmental-milestones"
+          }
+        ]
+      }
+    ],
+    "id": "20261201-68cb14b8",
+    "pilar": "permainan_5_menit",
+    "sumber": [
+      {
+        "id": "who-nurturing-care",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "id": "idai-bermain-dan-stimulasi",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1v1oDGKGQHg2vUYMb_8HJPzVoIlhosn09/view",
+  "video": {
+    "file_id": "1v1oDGKGQHg2vUYMb_8HJPzVoIlhosn09",
+    "sha256": "c10d6cacb05b7d6bb27cd8cce574ddfcd88715a8acd8133e6bd7bd0b12d949ff",
+    "md5": "e04042c1eaff756eaa77a08f9b1f3087"
+  },
+  "manifest_drive": {
+    "file_id": "1oVcPr5jBDcgSBbKAOAvQ6JxCkD1CdwGV",
+    "url": "https://drive.google.com/file/d/1oVcPr5jBDcgSBbKAOAvQ6JxCkD1CdwGV/view"
+  }
+}
