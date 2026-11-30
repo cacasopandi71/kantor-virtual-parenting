@@ -499,6 +499,41 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 1)
 
     def test_unggahan_tidak_diselesaikan_jika_privasi_unlisted(self):
+            def test_unggahan_ditolak_jika_status_pemrosesan_gagal(self):
+        for status_gagal in (
+            "failed",
+            "rejected",
+            "deleted",
+            "processing",
+            "unknown",
+        ):
+            with self.subTest(status=status_gagal):
+                self.yt.status_override = {
+                    "privasi": "private",
+                    "unggah": status_gagal,
+                }
+
+                with self.assertRaises(VerifikasiYouTubeGagal):
+                    self.pub()
+
+                self.assertEqual(
+                    self.yt.jumlah_unggah,
+                    1,
+                )
+
+                self.assertEqual(
+                    self.disimpan[-1]["publikasi"]["status"],
+                    "mengunggah",
+                )
+
+                self.assertNotIn(
+                    "youtube_id",
+                    self.disimpan[-1],
+                )
+
+                # Reset objek untuk pengujian status berikutnya.
+                self.yt = FakeYT()
+                self.disimpan.clear()
         self.yt.status_override = {
             "privasi": "unlisted",
             "unggah": "processed",
