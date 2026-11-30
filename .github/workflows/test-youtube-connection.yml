@@ -1,0 +1,61 @@
+
+name: Test YouTube OAuth v8.1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-youtube:
+    name: Test YouTube OAuth Connection
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Check OAuth secrets
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          test -n "$YT_CLIENT_ID"
+          test -n "$YT_CLIENT_SECRET"
+          test -n "$YT_REFRESH_TOKEN"
+          echo "Ketiga OAuth secrets tersedia."
+
+      - name: Verify YouTube connection
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from pipeline.youtube import YouTubeNyata
+
+          yt = YouTubeNyata(
+              os.environ["YT_CLIENT_ID"],
+              os.environ["YT_CLIENT_SECRET"],
+              os.environ["YT_REFRESH_TOKEN"],
+          )
+
+          yt.cari_ref("KVP-OAUTH-CONNECTION-CHECK")
+
+          print("Koneksi OAuth YouTube berhasil.")
+          print("Akun Gmail B berhasil mengakses informasi kanal.")
+          print("Tidak ada video yang diunggah.")
+          PY
