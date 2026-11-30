@@ -20,13 +20,20 @@ import tempfile
 import uuid
 from pathlib import Path
 
+
+# Pastikan root repositori tersedia di jalur pencarian Python.
+ROOT = Path(__file__).resolve().parent.parent
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
 from pipeline.drive import (
     DriveAppsScript,
     DriveBridgeError,
 )
 
 
-ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config" / "drive.json"
 
 
@@ -207,9 +214,7 @@ def main():
                     "PERINGATAN: Berkas uji belum dapat "
                     "dipastikan terhapus."
                 )
-                print(
-                    f"{type(exc).__name__}: {exc}"
-                )
+                print(f"{type(exc).__name__}: {exc}")
                 hasil = 1
 
         elif file_id is None:
