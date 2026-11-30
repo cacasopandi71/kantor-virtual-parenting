@@ -825,6 +825,20 @@ class T(unittest.TestCase):
         self.assertEqual(self.disimpan, [])
 
     def test_youtube_id_tanpa_status_selesai_ditolak(self):
+            def test_youtube_id_kosong_ditolak(self):
+        m = dict(
+            self.manifes_selesai(),
+            youtube_id="",
+        )
+
+        with self.assertRaisesRegex(
+            StatusPublikasiTidakSah,
+            "youtube_id kosong atau tidak valid",
+        ):
+            self.pub(m)
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+        self.assertEqual(self.disimpan, [])
         m = dict(
             self.manifes_selesai(),
             publikasi={
