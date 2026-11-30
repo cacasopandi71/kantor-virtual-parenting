@@ -386,7 +386,7 @@ class TestDriveAppsScript(unittest.TestCase):
         isi = b"isi video untuk pengujian"
         panjang = len(isi)
 
-        responses = [
+        post.side_effect = [
             response_json({
                 "ok": True,
                 "result": {
@@ -405,8 +405,6 @@ class TestDriveAppsScript(unittest.TestCase):
                 },
             }),
         ]
-
-        post.side_effect = responses
 
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "hasil.mp4"
@@ -468,10 +466,8 @@ class TestDriveAppsScript(unittest.TestCase):
                     "data_b64": base64.b64encode(
                         isi_berlebih
                     ).decode(),
-                    # Metadata posisi sesuai rentang yang diminta.
-                    # Panjang data Base64 hasil decode sengaja berlebih.
                     "start": 0,
-                    "end": 2,
+                    "end": len(isi_berlebih) - 1,
                     "size": 3,
                 },
             }),
