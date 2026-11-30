@@ -824,8 +824,22 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 0)
         self.assertEqual(self.disimpan, [])
 
-    def test_youtube_id_tanpa_status_selesai_ditolak(self):
-            def test_youtube_id_kosong_ditolak(self):
+        def test_youtube_id_tanpa_status_selesai_ditolak(self):
+        m = dict(
+            self.manifes_selesai(),
+            publikasi={
+                "status": "mengunggah",
+                "ref": "kv-v1",
+            },
+        )
+
+        with self.assertRaises(StatusPublikasiTidakSah):
+            self.pub(m)
+
+        self.assertEqual(self.yt.jumlah_unggah, 0)
+        self.assertEqual(self.disimpan, [])
+
+    def test_youtube_id_kosong_ditolak(self):
         m = dict(
             self.manifes_selesai(),
             youtube_id="",
@@ -839,13 +853,6 @@ class T(unittest.TestCase):
 
         self.assertEqual(self.yt.jumlah_unggah, 0)
         self.assertEqual(self.disimpan, [])
-        m = dict(
-            self.manifes_selesai(),
-            publikasi={
-                "status": "mengunggah",
-                "ref": "kv-v1",
-            },
-        )
 
         with self.assertRaises(StatusPublikasiTidakSah):
             self.pub(m)
