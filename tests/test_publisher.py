@@ -15,6 +15,7 @@ import status_tool as st
 
 from pipeline.publisher import (
     PersetujuanTidakSah,
+    StatusPublikasiTidakSah,
     UnggahPerluRekonsiliasi,
     bangun_deskripsi,
     bangun_judul,
@@ -65,7 +66,9 @@ class FakeYT:
 
         if self.putus:
             self.putus = False
-            raise TimeoutError("Koneksi terputus setelah server menerima video")
+            raise TimeoutError(
+                "Koneksi terputus setelah server menerima video"
+            )
 
         return i
 
@@ -289,7 +292,6 @@ class T(unittest.TestCase):
             ("diadopsi", "yt1", 1),
         )
 
-        # Mengadopsi video tidak boleh membuat unggahan baru.
         self.assertEqual(
             self.yt.jumlah_unggah,
             1,
@@ -308,14 +310,8 @@ class T(unittest.TestCase):
         with self.assertRaises(UnggahPerluRekonsiliasi):
             self.pub(m)
 
-        # Tidak ada video yang ditemukan.
         self.assertEqual(self.yt.v, {})
-
-        # Tidak boleh ada percobaan unggah kedua.
-        self.assertEqual(
-            self.yt.jumlah_unggah,
-            0,
-        )
+        self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_ref_berbeda_memerlukan_rekonsiliasi(self):
         m = dict(
@@ -327,7 +323,7 @@ class T(unittest.TestCase):
             },
         )
 
-        with self.assertRaises(UnggahPerluRekonsiliasi):
+        with self.assertRaises(StatusPublikasiTidakSah):
             self.pub(m)
 
         self.assertEqual(self.yt.v, {})
