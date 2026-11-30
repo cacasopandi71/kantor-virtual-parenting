@@ -478,7 +478,7 @@ class TestDriveAppsScript(unittest.TestCase):
 
             with self.assertRaisesRegex(
                 DriveBridgeError,
-                "melebihi panjang",
+                "Ukuran potongan unduhan tidak sesuai",
             ):
                 self.client.unduh(
                     "video123",
