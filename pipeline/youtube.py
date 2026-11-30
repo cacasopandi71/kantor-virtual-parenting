@@ -6,7 +6,8 @@ Fitur:
 - Unggah resumable.
 - Privasi unggahan selalu private.
 - Retry terbatas untuk gangguan sementara.
-- Pencarian ref menggunakan pagination.
+- Pencarian ref menggunakan seluruh pagination.
+- Deteksi lebih dari satu video dengan ref yang sama.
 - Tidak menganggap kanal kosong jika informasi kanal gagal diperoleh.
 
 Catatan:
@@ -28,6 +29,19 @@ TOKEN_URI = "https://oauth2.googleapis.com/token"
 UKURAN_CHUNK = 8 * 1024 * 1024
 MAKS_RETRY = 5
 HASIL_PER_HALAMAN = 50
+
+
+class RefYouTubeDuplikat(RuntimeError):
+    """Lebih dari satu video ditemukan dengan penanda ref yang sama."""
+
+    def __init__(self, ref, video_ids):
+        self.ref = ref
+        self.video_ids = tuple(video_ids)
+
+        super().__init__(
+            f"Ditemukan {len(self.video_ids)} video dengan ref "
+            f"{ref}. Proses dihentikan untuk pemeriksaan manual."
+        )
 
 
 class YouTubeNyata:
@@ -97,8 +111,6 @@ class YouTubeNyata:
         resp = None
 
         while resp is None:
-            # Retry hanya untuk gangguan sementara yang dikenali
-            # oleh pustaka Google API.
             _, resp = req.next_chunk(
                 num_retries=MAKS_RETRY
             )
@@ -140,8 +152,13 @@ class YouTubeNyata:
     def cari_ref(self, ref):
         """Mencari penanda ref pada seluruh halaman unggahan kanal.
 
-        Mengembalikan ID video jika ditemukan.
-        Mengembalikan None hanya setelah seluruh halaman diperiksa.
+        Mengembalikan ID video jika tepat satu video ditemukan.
+
+        Mengembalikan None hanya setelah seluruh halaman diperiksa
+        dan tidak ada video yang cocok.
+
+        Jika lebih dari satu video ditemukan, melempar
+        RefYouTubeDuplikat.
 
         Jika API gagal, exception diteruskan agar Publisher tidak
         menganggap kegagalan pencarian sebagai video tidak ditemukan.
@@ -186,8 +203,19 @@ class YouTubeNyata:
             )
 
         page_token = None
+        token_yang_dilihat = set()
+        video_cocok = {}
 
         while True:
+            if page_token:
+                if page_token in token_yang_dilihat:
+                    raise RuntimeError(
+                        "Pagination YouTube mengulang token halaman. "
+                        "Pencarian dihentikan agar tidak terjadi loop."
+                    )
+
+                token_yang_dilihat.add(page_token)
+
             args = {
                 "part": "snippet",
                 "playlistId": playlist_id,
@@ -207,19 +235,34 @@ class YouTubeNyata:
                 snippet = item.get("snippet") or {}
                 deskripsi = snippet.get("description") or ""
 
-                if penanda in deskripsi:
-                    resource = (
-                        snippet.get("resourceId") or {}
-                    )
+                if penanda not in deskripsi:
+                    continue
 
-                    video_id = resource.get("videoId")
+                resource = (
+                    snippet.get("resourceId") or {}
+                )
 
-                    if video_id:
-                        return video_id
+                video_id = resource.get("videoId")
+
+                if video_id:
+                    # Gunakan dictionary agar satu video ID yang
+                    # terulang dalam respons tidak dihitung dua kali.
+                    video_cocok[video_id] = True
 
             page_token = hasil.get("nextPageToken")
 
             if not page_token:
                 break
+
+        video_ids = list(video_cocok)
+
+        if len(video_ids) > 1:
+            raise RefYouTubeDuplikat(
+                ref,
+                video_ids,
+            )
+
+        if len(video_ids) == 1:
+            return video_ids[0]
 
         return None
