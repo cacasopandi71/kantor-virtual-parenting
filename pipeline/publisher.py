@@ -71,11 +71,15 @@ def _ref_manifes(m):
 def _sudah_diunggah(m):
     """Memvalidasi catatan unggahan yang sudah selesai."""
 
-    yid = m.get("youtube_id")
-
-    if yid is None or yid == "":
+    # Tidak ada youtube_id atau nilainya None:
+    # manifes belum mencatat unggahan selesai.
+    if "youtube_id" not in m or m.get("youtube_id") is None:
         return False
 
+    yid = m.get("youtube_id")
+
+    # ID kosong, hanya spasi, atau bukan string
+    # merupakan catatan tidak valid, bukan unggahan baru.
     if not isinstance(yid, str) or not yid.strip():
         raise StatusPublikasiTidakSah(
             "youtube_id kosong atau tidak valid"
