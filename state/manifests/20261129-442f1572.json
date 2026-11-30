@@ -132,5 +132,10 @@
     "sha256": "8715b95643d775d30321c6ef0adddb9c2cd3821f35a629499c437e7815e4152c",
     "decided_at": "2026-11-30T18:06:08+07:00",
     "decided_by": "caca.sopandi@gmail.com"
+  },
+  "publikasi": {
+    "status": "mengunggah",
+    "ref": "kv-20261129-442f1572",
+    "mulai": "2026-11-30T18:13:35+07:00"
   }
 }
