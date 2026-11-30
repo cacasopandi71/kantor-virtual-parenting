@@ -4,14 +4,20 @@ name: Publisher YouTube v8.1
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Pilih mode Publisher"
+        required: true
+        default: simulasi
+        type: choice
+        options:
+          - simulasi
+          - unggah
+
       konfirmasi_unggah:
-        description: "Centang hanya jika siap mengunggah video yang telah disetujui. Video tetap PRIVATE."
+        description: "Centang hanya jika benar-benar siap mengunggah video yang disetujui. Video tetap PRIVATE."
         required: true
         default: false
         type: boolean
-
-permissions:
-  contents: write
 
 # Harus sama dengan workflow produksi.
 # Publisher tidak boleh berjalan bersamaan dengan produksi.
@@ -19,16 +25,157 @@ concurrency:
   group: kantor-virtual-v8-produksi
   cancel-in-progress: false
 
+# ==========================================================
+# JOB 1 — SIMULASI
+# Tidak menggunakan kredensial YouTube.
+# Tidak memiliki izin menulis ke repository.
+# ==========================================================
+
 jobs:
-  publisher:
-    name: Publisher YouTube
+  simulasi:
+    name: Simulasi Publisher
     if: >-
       github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'simulasi' &&
+      github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      # --------------------------------------------------
+      # 1. CHECKOUT
+      # --------------------------------------------------
+      - name: Checkout branch main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      # --------------------------------------------------
+      # 2. PYTHON DAN DEPENDENSI
+      # --------------------------------------------------
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Pasang dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # --------------------------------------------------
+      # 3. VALIDASI KONFIGURASI DRIVE
+      # --------------------------------------------------
+      - name: Periksa konfigurasi Google Drive
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
+        run: |
+          set -euo pipefail
+
+          test -n "$DRIVE_BRIDGE_URL" || {
+            echo "::error::Variable DRIVE_BRIDGE_URL belum diatur."
+            exit 1
+          }
+
+          test -n "$DRIVE_BRIDGE_SECRET" || {
+            echo "::error::Secret DRIVE_BRIDGE_SECRET belum diatur."
+            exit 1
+          }
+
+          test -f config/drive.json || {
+            echo "::error::config/drive.json tidak ditemukan."
+            exit 1
+          }
+
+          test -d state/manifests || {
+            echo "::error::Folder state/manifests tidak ditemukan."
+            exit 1
+          }
+
+          python -m json.tool config/drive.json > /dev/null
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          cfg = json.loads(
+              Path("config/drive.json").read_text(encoding="utf-8")
+          )
+
+          wajib = ("menunggu", "disetujui", "ditolak", "pemilik")
+
+          for key in wajib:
+              if not str(cfg.get(key, "")).strip():
+                  raise SystemExit(
+                      f"Konfigurasi drive.json tidak memiliki nilai {key}."
+                  )
+
+          print("Struktur konfigurasi Drive valid.")
+          PY
+
+          echo "Validasi Google Drive berhasil."
+
+      # --------------------------------------------------
+      # 4. UJI PUBLISHER
+      # --------------------------------------------------
+      - name: Jalankan pengujian Publisher
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_publisher -v
+
+      # --------------------------------------------------
+      # 5. JALANKAN SIMULASI
+      # --------------------------------------------------
+      - name: Simulasikan kesiapan video
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
+        run: |
+          set -euo pipefail
+
+          echo "Memulai simulasi Publisher YouTube v8.1."
+          echo "Mode: SIMULASI."
+          echo "Pemeriksaan persetujuan: Google Drive."
+          echo "Unggahan YouTube: DINONAKTIFKAN."
+          echo "Perubahan manifes: DINONAKTIFKAN."
+
+          python -m pipeline.publisher simulasi \
+            --manifests state/manifests \
+            --config config/drive.json
+
+          echo "Simulasi Publisher selesai."
+          echo "Tidak ada video yang diunggah."
+
+  # ========================================================
+  # JOB 2 — UNGGAH
+  # Memerlukan konfirmasi manual.
+  # Video selalu diunggah PRIVATE.
+  # ========================================================
+
+  unggah:
+    name: Unggah Video YouTube
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.mode == 'unggah' &&
       inputs.konfirmasi_unggah == true &&
       github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    permissions:
+      contents: write
 
     steps:
       # --------------------------------------------------
@@ -48,6 +195,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Pasang dependensi
         run: |
@@ -128,14 +276,14 @@ jobs:
           import json
           from pathlib import Path
 
-          path = Path("config/drive.json")
-          cfg = json.loads(path.read_text(encoding="utf-8"))
+          cfg = json.loads(
+              Path("config/drive.json").read_text(encoding="utf-8")
+          )
 
           wajib = ("menunggu", "disetujui", "ditolak", "pemilik")
 
           for key in wajib:
-              value = str(cfg.get(key, "")).strip()
-              if not value:
+              if not str(cfg.get(key, "")).strip():
                   raise SystemExit(
                       f"Konfigurasi drive.json tidak memiliki nilai {key}."
                   )
@@ -154,7 +302,7 @@ jobs:
           python -m unittest tests.test_publisher -v
 
       # --------------------------------------------------
-      # 6. JALANKAN PUBLISHER
+      # 6. JALANKAN UNGGAH
       # --------------------------------------------------
       - name: Proses unggah video yang disetujui
         env:
@@ -171,6 +319,7 @@ jobs:
           echo "Memulai Publisher YouTube v8.1."
           echo "Mode unggah: PRIVATE."
           echo "Sumber persetujuan: Google Drive."
+          echo "Konfirmasi manual: DITERIMA."
 
           python -m pipeline.publisher unggah \
             --manifests state/manifests \
