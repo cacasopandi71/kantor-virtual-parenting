@@ -155,7 +155,6 @@ class TestDriveAppsScript(unittest.TestCase):
         ):
             self.client.health()
 
-   
     @patch("pipeline.drive.requests.post")
     def test_timeout_is_reported(self, post):
         import requests
@@ -169,7 +168,6 @@ class TestDriveAppsScript(unittest.TestCase):
 
         self.assertIn("waktu tunggu", pesan_error)
         self.assertIn("apps script bridge", pesan_error)
-
 
     # --------------------------------------------------
     # MIME TYPE
@@ -386,12 +384,13 @@ class TestDriveAppsScript(unittest.TestCase):
     @patch("pipeline.drive.requests.post")
     def test_download_berhasil(self, post):
         isi = b"isi video untuk pengujian"
+        panjang = len(isi)
 
         responses = [
             response_json({
                 "ok": True,
                 "result": {
-                    "size": len(isi),
+                    "size": panjang,
                 },
             }),
             response_json({
@@ -400,6 +399,9 @@ class TestDriveAppsScript(unittest.TestCase):
                     "data_b64": base64.b64encode(
                         isi
                     ).decode(),
+                    "start": 0,
+                    "end": panjang - 1,
+                    "size": panjang,
                 },
             }),
         ]
@@ -428,7 +430,12 @@ class TestDriveAppsScript(unittest.TestCase):
             }),
             response_json({
                 "ok": True,
-                "result": {"data_b64": "%%%"},
+                "result": {
+                    "data_b64": "%%%",
+                    "start": 0,
+                    "end": 9,
+                    "size": 10,
+                },
             }),
         ]
 
@@ -448,6 +455,8 @@ class TestDriveAppsScript(unittest.TestCase):
 
     @patch("pipeline.drive.requests.post")
     def test_download_chunk_terlalu_panjang(self, post):
+        isi_berlebih = b"lebih panjang"
+
         post.side_effect = [
             response_json({
                 "ok": True,
@@ -457,8 +466,13 @@ class TestDriveAppsScript(unittest.TestCase):
                 "ok": True,
                 "result": {
                     "data_b64": base64.b64encode(
-                        b"lebih panjang"
+                        isi_berlebih
                     ).decode(),
+                    # Metadata posisi sesuai rentang yang diminta.
+                    # Panjang data Base64 hasil decode sengaja berlebih.
+                    "start": 0,
+                    "end": 2,
+                    "size": 3,
                 },
             }),
         ]
