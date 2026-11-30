@@ -69,16 +69,7 @@ def _ref_manifes(m):
 
 
 def _sudah_diunggah(m):
-    """Memvalidasi catatan unggahan yang sudah selesai.
-
-    Mengembalikan True jika manifes sudah mempunyai youtube_id
-    dan catatan publikasinya konsisten.
-
-    Mengembalikan False jika belum mempunyai youtube_id.
-
-    Menolak manifes yang memiliki youtube_id tetapi catatan
-    publikasinya tidak lengkap atau tidak cocok.
-    """
+    """Memvalidasi catatan unggahan yang sudah selesai."""
 
     yid = m.get("youtube_id")
 
@@ -185,8 +176,6 @@ def verifikasi_persetujuan(
             "berkas tidak berada di folder Disetujui"
         )
 
-    # Pastikan robot tidak memiliki kemampuan menulis
-    # ke folder keputusan pemilik.
     _pintu(drive, folder_disetujui, izin_longgar)
 
     path = Path(workdir) / f"{m['id']}.unggah.mp4"
@@ -216,18 +205,7 @@ def simulasikan(
     workdir,
     izin_longgar=False,
 ):
-    """Memeriksa kelayakan unggah tanpa mengunggah atau menyimpan.
-
-    Mengembalikan (manifes, aksi).
-
-    Simulasi:
-    - Memverifikasi persetujuan Drive.
-    - Menghitung ulang checksum video.
-    - Memeriksa konsistensi status publikasi.
-    - Tidak membuat koneksi YouTube.
-    - Tidak memanggil fungsi simpan.
-    - Tidak mengubah manifes.
-    """
+    """Memeriksa kelayakan unggah tanpa mengunggah atau menyimpan."""
 
     if _sudah_diunggah(m):
         return m, "sudah_memiliki_youtube_id"
@@ -250,8 +228,6 @@ def simulasikan(
                 "dengan ID manifes"
             )
 
-        # Simulasi tidak boleh menyimpulkan bahwa video
-        # belum ada di YouTube karena tidak menghubungi API.
         raise UnggahPerluRekonsiliasi(
             "manifes masih berstatus mengunggah. "
             "Simulasi tidak memeriksa YouTube. "
@@ -274,12 +250,7 @@ def simulasikan(
 
 
 def _verifikasi_video_private(yt, video_id):
-    """Pastikan video benar-benar ada, PRIVATE, dan selesai diproses.
-
-    Kegagalan API atau status yang tidak lengkap harus gagal tertutup.
-    Fungsi ini tidak mengubah manifes; pemanggil hanya menyelesaikan
-    catatan publikasi setelah verifikasi berhasil.
-    """
+    """Pastikan video benar-benar ada, PRIVATE, dan selesai diproses."""
 
     if not isinstance(video_id, str) or not video_id.strip():
         raise VerifikasiYouTubeGagal(
@@ -328,17 +299,7 @@ def publikasikan(
     kategori="26",
     untuk_anak=False,
 ):
-    """Mengembalikan (manifes_baru, aksi).
-
-    simpan(manifes) wajib menyimpan perubahan secara tahan lama.
-    Jika penyimpanan gagal, unggahan tidak boleh dilakukan.
-
-    Jika status sebelumnya mengunggah tetapi ref belum ditemukan,
-    proses dihentikan untuk rekonsiliasi manual.
-
-    Jika ditemukan lebih dari satu video dengan ref yang sama,
-    proses dihentikan dan tidak melakukan unggah ulang.
-    """
+    """Mengembalikan (manifes_baru, aksi)."""
 
     if publish_at:
         raise ValueError(
@@ -349,7 +310,6 @@ def publikasikan(
 
     now = now or _wib()
 
-    # Validasi catatan video yang sudah selesai diunggah.
     if _sudah_diunggah(m):
         return m, "sudah"
 
@@ -383,10 +343,6 @@ def publikasikan(
         yid = None
 
         if status_sebelumnya == "mengunggah":
-            # Jangan langsung mengunggah ulang.
-            # Cari hasil unggahan sebelumnya.
-            # Exception dari API atau deteksi duplikasi
-            # harus diteruskan, bukan dianggap video tidak ditemukan.
             yid = yt.cari_ref(ref)
 
             if not yid:
@@ -401,7 +357,6 @@ def publikasikan(
             aksi = "diadopsi"
 
         else:
-            # Simpan niat unggah sebelum menghubungi YouTube.
             niat = dict(
                 m,
                 publikasi={
@@ -413,7 +368,6 @@ def publikasikan(
 
             simpan(niat)
 
-            # Unggahan hanya dilakukan setelah simpan berhasil.
             yid = yt.unggah(
                 path,
                 bangun_judul(m),
@@ -429,8 +383,6 @@ def publikasikan(
 
             aksi = "diunggah"
 
-        # Wajib verifikasi untuk unggahan baru maupun video hasil adopsi.
-        # Jika status tidak jelas, biarkan manifes dalam status mengunggah.
         _verifikasi_video_private(yt, yid)
 
         catatan = (
@@ -450,7 +402,6 @@ def publikasikan(
             },
         )
 
-        # Simpan ID video secara tahan lama.
         simpan(baru)
 
         return baru, aksi
@@ -593,6 +544,7 @@ def main(argv=None):
     jumlah_diperiksa = 0
     jumlah_siap = 0
     jumlah_dilewati = 0
+    jumlah_sudah = 0
 
     with tempfile.TemporaryDirectory() as d:
         for p, m in muat_manifes(x.manifests):
@@ -608,6 +560,17 @@ def main(argv=None):
 
             try:
                 if x.perintah == "simulasi":
+
+                    # Kenali unggahan yang sudah selesai
+                    # sebelum memeriksa status approved.
+                    if _sudah_diunggah(m):
+                        jumlah_sudah += 1
+                        print(
+                            f"{m['id']}: SUDAH - video telah "
+                            "diunggah sebelumnya. Tidak diunggah ulang."
+                        )
+                        continue
+
                     if m.get("status") != "approved":
                         jumlah_dilewati += 1
                         continue
@@ -628,6 +591,12 @@ def main(argv=None):
                             f"{m['id']}: SIAP - lolos pemeriksaan. "
                             "Tidak ada unggahan."
                         )
+                    elif aksi == "sudah_memiliki_youtube_id":
+                        jumlah_sudah += 1
+                        print(
+                            f"{m['id']}: SUDAH - video telah "
+                            "diunggah sebelumnya."
+                        )
                     else:
                         jumlah_dilewati += 1
                         print(
@@ -636,6 +605,15 @@ def main(argv=None):
                         )
 
                 elif x.perintah == "unggah":
+
+                    # Validasi konsistensi catatan unggahan
+                    # sebelum memutuskan melewati manifes.
+                    if _sudah_diunggah(m):
+                        print(
+                            f"{m['id']}: sudah - tidak diunggah ulang"
+                        )
+                        continue
+
                     if m.get("status") != "approved":
                         continue
 
@@ -696,6 +674,7 @@ def main(argv=None):
         print("========== HASIL SIMULASI PUBLISHER ==========")
         print(f"Manifes approved diperiksa : {jumlah_diperiksa}")
         print(f"Video lolos pemeriksaan    : {jumlah_siap}")
+        print(f"Video sudah diunggah       : {jumlah_sudah}")
         print(f"Manifes dilewati           : {jumlah_dilewati}")
         print("Unggahan YouTube           : TIDAK DILAKUKAN")
         print("Perubahan manifes           : TIDAK DILAKUKAN")
