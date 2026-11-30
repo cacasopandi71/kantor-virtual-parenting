@@ -1,0 +1,162 @@
+
+name: Rekonsiliasi Review v8.1
+
+on:
+  workflow_dispatch:
+
+# Harus sama dengan workflow produksi dan Publisher.
+# Rekonsiliasi tidak boleh berjalan bersamaan dengan keduanya.
+concurrency:
+  group: kantor-virtual-v8-produksi
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  rekonsiliasi:
+    name: Baca Keputusan CEO dari Google Drive
+    if: github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # --------------------------------------------------
+      # 1. CHECKOUT
+      # --------------------------------------------------
+      - name: Checkout branch main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # --------------------------------------------------
+      # 2. PYTHON DAN DEPENDENSI
+      # --------------------------------------------------
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Pasang dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # --------------------------------------------------
+      # 3. KONFIGURASI GIT
+      # --------------------------------------------------
+      - name: Siapkan identitas GitHub Actions
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          echo "Identitas Git siap."
+
+      # --------------------------------------------------
+      # 4. VALIDASI KONFIGURASI DRIVE
+      # --------------------------------------------------
+      - name: Periksa konfigurasi Google Drive
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
+        run: |
+          set -euo pipefail
+
+          test -n "$DRIVE_BRIDGE_URL" || {
+            echo "::error::Variable DRIVE_BRIDGE_URL belum diatur."
+            exit 1
+          }
+
+          test -n "$DRIVE_BRIDGE_SECRET" || {
+            echo "::error::Secret DRIVE_BRIDGE_SECRET belum diatur."
+            exit 1
+          }
+
+          test -f config/drive.json || {
+            echo "::error::config/drive.json tidak ditemukan."
+            exit 1
+          }
+
+          test -d state/manifests || {
+            echo "::error::Folder state/manifests tidak ditemukan."
+            exit 1
+          }
+
+          test -f scripts/commit_publisher_state.py || {
+            echo "::error::Skrip penyimpanan manifes tidak ditemukan."
+            exit 1
+          }
+
+          python -m json.tool config/drive.json > /dev/null
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          cfg = json.loads(
+              Path("config/drive.json").read_text(encoding="utf-8")
+          )
+
+          wajib = ("menunggu", "disetujui", "ditolak", "pemilik")
+
+          for key in wajib:
+              value = str(cfg.get(key, "")).strip()
+
+              if not value:
+                  raise SystemExit(
+                      f"Konfigurasi Drive tidak memiliki nilai {key}."
+                  )
+
+          print("Struktur konfigurasi Drive valid.")
+          PY
+
+          echo "Validasi Google Drive berhasil."
+
+      # --------------------------------------------------
+      # 5. UJI REVIEW
+      # --------------------------------------------------
+      - name: Jalankan pengujian Review
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_review -v
+
+      # --------------------------------------------------
+      # 6. REKONSILIASI KEPUTUSAN CEO
+      # --------------------------------------------------
+      - name: Baca keputusan dari Google Drive
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
+        run: |
+          set -euo pipefail
+
+          echo "Memulai rekonsiliasi Review v8.1."
+          echo "Sumber keputusan: Google Drive."
+          echo "Pemeriksaan checksum: SHA-256 dan MD5."
+          echo "Unggahan YouTube: DINONAKTIFKAN."
+
+          python -m pipeline.review rekonsiliasi \
+            --manifests state/manifests \
+            --config config/drive.json
+
+          echo "Rekonsiliasi Review selesai."
+
+      # --------------------------------------------------
+      # 7. SIMPAN PERUBAHAN MANIFES
+      # --------------------------------------------------
+      - name: Simpan status rekonsiliasi ke GitHub
+        run: |
+          set -euo pipefail
+
+          python scripts/commit_publisher_state.py
+
+          echo "Penyimpanan manifes selesai."
