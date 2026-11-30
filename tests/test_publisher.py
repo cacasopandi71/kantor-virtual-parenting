@@ -2,6 +2,7 @@
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from pipeline.publisher import (
     bangun_deskripsi,
     bangun_judul,
     publikasikan,
+    simulasikan,
     sinkron_tayang,
 )
 
@@ -156,6 +158,219 @@ class T(unittest.TestCase):
             WAKTU,
             **kw,
         )
+
+    # ---------------------------------------------------------
+    # PENGUJIAN SIMULASI
+    # ---------------------------------------------------------
+
+    def test_simulasi_berhasil_tanpa_mengubah_manifes(self):
+        sebelum = deepcopy(self.m)
+        jumlah_simpan = len(self.disimpan)
+
+        baru, aksi = simulasikan(
+            self.m,
+            self.drive,
+            CFG,
+            self.d,
+        )
+
+        self.assertEqual(
+            aksi,
+            "siap_disimulasikan",
+        )
+
+        self.assertEqual(
+            baru,
+            sebelum,
+        )
+
+        self.assertEqual(
+            self.m,
+            sebelum,
+        )
+
+        self.assertEqual(
+            len(self.disimpan),
+            jumlah_simpan,
+        )
+
+        self.assertEqual(
+            self.yt.jumlah_unggah,
+            0,
+        )
+
+        self.assertEqual(
+            self.yt.v,
+            {},
+        )
+
+    def test_simulasi_menolak_persetujuan_drive_tidak_sah(self):
+        self.drive.pindah(
+            self.m["video"]["file_id"],
+            "F_WAIT",
+        )
+
+        sebelum = deepcopy(self.m)
+
+        with self.assertRaises(PersetujuanTidakSah):
+            simulasikan(
+                self.m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(
+            self.m,
+            sebelum,
+        )
+
+        self.assertEqual(
+            self.yt.jumlah_unggah,
+            0,
+        )
+
+    def test_simulasi_menolak_berkas_yang_checksum_berubah(self):
+        self.drive.f[
+            self.m["video"]["file_id"]
+        ]["b"] = b"berkas sudah berubah"
+
+        sebelum = deepcopy(self.m)
+
+        with self.assertRaises(PersetujuanTidakSah):
+            simulasikan(
+                self.m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(
+            self.m,
+            sebelum,
+        )
+
+        self.assertEqual(
+            self.yt.jumlah_unggah,
+            0,
+        )
+
+    def test_simulasi_status_mengunggah_memerlukan_rekonsiliasi(self):
+        m = dict(
+            self.m,
+            publikasi={
+                "status": "mengunggah",
+                "ref": "kv-v1",
+                "mulai": WAKTU,
+            },
+        )
+
+        sebelum = deepcopy(m)
+
+        with self.assertRaises(UnggahPerluRekonsiliasi):
+            simulasikan(
+                m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(
+            m,
+            sebelum,
+        )
+
+        self.assertEqual(
+            self.yt.jumlah_unggah,
+            0,
+        )
+
+    def test_simulasi_ref_berbeda_ditolak(self):
+        m = dict(
+            self.m,
+            publikasi={
+                "status": "mengunggah",
+                "ref": "ref-lain",
+                "mulai": WAKTU,
+            },
+        )
+
+        sebelum = deepcopy(m)
+
+        with self.assertRaises(StatusPublikasiTidakSah):
+            simulasikan(
+                m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(
+            m,
+            sebelum,
+        )
+
+        self.assertEqual(
+            self.yt.jumlah_unggah,
+            0,
+        )
+
+    def test_simulasi_tidak_memproses_manifes_yang_sudah_memiliki_youtube_id(self):
+        m = dict(
+            self.m,
+            youtube_id="yt-sudah-ada",
+        )
+
+        sebelum = deepcopy(m)
+
+        baru, aksi = simulasikan(
+            m,
+            self.drive,
+            CFG,
+            self.d,
+        )
+
+        self.assertEqual(
+            aksi,
+            "sudah_memiliki_youtube_id",
+        )
+
+        self.assertEqual(
+            baru,
+            sebelum,
+        )
+
+        self.assertEqual(
+            self.yt.jumlah_unggah,
+            0,
+        )
+
+    def test_simulasi_menolak_pintu_drive_terbuka(self):
+        self.drive.tulis = {"F_OK"}
+
+        sebelum = deepcopy(self.m)
+
+        with self.assertRaises(PintuTerbuka):
+            simulasikan(
+                self.m,
+                self.drive,
+                CFG,
+                self.d,
+            )
+
+        self.assertEqual(
+            self.m,
+            sebelum,
+        )
+
+        self.assertEqual(
+            self.yt.jumlah_unggah,
+            0,
+        )
+
+    # ---------------------------------------------------------
+    # PENGUJIAN PUBLISHER YANG SUDAH ADA
+    # ---------------------------------------------------------
 
     def test_jalan_normal_dan_lolos_status_tool(self):
         baru, aksi = self.pub()
