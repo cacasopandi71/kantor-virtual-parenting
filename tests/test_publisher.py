@@ -499,18 +499,39 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 1)
 
     def test_unggahan_tidak_diselesaikan_jika_privasi_unlisted(self):
-            def test_unggahan_ditolak_jika_status_pemrosesan_gagal(self):
-        for status_gagal in (
+        self.yt.status_override = {
+            "privasi": "unlisted",
+            "unggah": "processed",
+        }
+
+        with self.assertRaises(VerifikasiYouTubeGagal):
+            self.pub()
+
+        self.assertEqual(self.yt.jumlah_unggah, 1)
+        self.assertEqual(
+            self.disimpan[-1]["publikasi"]["status"],
+            "mengunggah",
+        )
+        self.assertNotIn("youtube_id", self.disimpan[-1])
+
+    def test_unggahan_ditolak_jika_status_pemrosesan_gagal(self):
+        status_gagal = (
             "failed",
             "rejected",
             "deleted",
             "processing",
             "unknown",
-        ):
-            with self.subTest(status=status_gagal):
+        )
+
+        for status in status_gagal:
+            with self.subTest(status=status):
+                # Setiap subtest memakai FakeYT yang baru.
+                self.yt = FakeYT()
+                self.disimpan = []
+
                 self.yt.status_override = {
                     "privasi": "private",
-                    "unggah": status_gagal,
+                    "unggah": status,
                 }
 
                 with self.assertRaises(VerifikasiYouTubeGagal):
@@ -531,21 +552,6 @@ class T(unittest.TestCase):
                     self.disimpan[-1],
                 )
 
-                # Reset objek untuk pengujian status berikutnya.
-                self.yt = FakeYT()
-                self.disimpan.clear()
-        self.yt.status_override = {
-            "privasi": "unlisted",
-            "unggah": "processed",
-        }
-
-        with self.assertRaises(VerifikasiYouTubeGagal):
-            self.pub()
-
-        self.assertEqual(self.yt.jumlah_unggah, 1)
-        self.assertEqual(self.disimpan[-1]["publikasi"]["status"], "mengunggah")
-        self.assertNotIn("youtube_id", self.disimpan[-1])
-
     def test_unggahan_tidak_diselesaikan_jika_status_youtube_tidak_ditemukan(self):
         self.yt.status_override = None
 
@@ -553,7 +559,10 @@ class T(unittest.TestCase):
             self.pub()
 
         self.assertEqual(self.yt.jumlah_unggah, 1)
-        self.assertEqual(self.disimpan[-1]["publikasi"]["status"], "mengunggah")
+        self.assertEqual(
+            self.disimpan[-1]["publikasi"]["status"],
+            "mengunggah",
+        )
 
     def test_gagal_api_status_youtube_tidak_menyelesaikan_manifes(self):
         self.yt.status_error = RuntimeError("API status gagal")
@@ -562,7 +571,10 @@ class T(unittest.TestCase):
             self.pub()
 
         self.assertEqual(self.yt.jumlah_unggah, 1)
-        self.assertEqual(self.disimpan[-1]["publikasi"]["status"], "mengunggah")
+        self.assertEqual(
+            self.disimpan[-1]["publikasi"]["status"],
+            "mengunggah",
+        )
 
     def test_adopsi_video_wajib_lolos_verifikasi_private(self):
         m = dict(
@@ -573,6 +585,7 @@ class T(unittest.TestCase):
                 "mulai": WAKTU,
             },
         )
+
         self.yt.v["yt-sebelumnya"] = {
             "judul": "Video lama",
             "deskripsi": "Isi video\n(ref: kv-v1)",
@@ -596,6 +609,7 @@ class T(unittest.TestCase):
                 "mulai": WAKTU,
             },
         )
+
         self.yt.v["yt-sebelumnya"] = {
             "judul": "Video lama",
             "deskripsi": "Isi video\n(ref: kv-v1)",
@@ -603,6 +617,7 @@ class T(unittest.TestCase):
             "publish_at": None,
             "unggah": "processed",
         }
+
         self.yt.status_override = None
 
         with self.assertRaises(VerifikasiYouTubeGagal):
@@ -870,7 +885,11 @@ class T(unittest.TestCase):
         baru, _ = self.pub()
         self.yt.v["yt1"]["privasi"] = "unlisted"
 
-        hasil, aksi = sinkron_tayang(baru, self.yt, WAKTU)
+        hasil, aksi = sinkron_tayang(
+            baru,
+            self.yt,
+            WAKTU,
+        )
 
         self.assertEqual(aksi, "privasi_tidak_sah")
         self.assertEqual(hasil["status"], "error")
