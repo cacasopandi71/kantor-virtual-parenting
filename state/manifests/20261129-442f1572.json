@@ -2,9 +2,9 @@
   "id": "20261129-442f1572",
   "title": "Bermain Peran 5 Menit: Tingkatkan Kosakata Si Kecil",
   "stage": "publisher",
-  "status": "approved",
-  "note": "Disetujui, menunggu unggah",
-  "updated_at": "2026-11-30T18:06:08+07:00",
+  "status": "scheduled",
+  "note": "Diunggah private, menunggu Anda menayangkan di YouTube Studio",
+  "updated_at": "2026-11-30T18:13:35+07:00",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -133,9 +133,9 @@
     "decided_at": "2026-11-30T18:06:08+07:00",
     "decided_by": "caca.sopandi@gmail.com"
   },
+  "youtube_id": "m25rLn9vKAA",
   "publikasi": {
-    "status": "mengunggah",
-    "ref": "kv-20261129-442f1572",
-    "mulai": "2026-11-30T18:13:35+07:00"
+    "status": "selesai",
+    "ref": "kv-20261129-442f1572"
   }
 }
