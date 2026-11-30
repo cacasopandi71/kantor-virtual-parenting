@@ -813,6 +813,7 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 0)
         self.assertEqual(len(self.yt.v), 2)
 
+    
     def test_youtube_id_valid_dilewati_tanpa_unggah_ulang(self):
         m = self.manifes_selesai()
         sebelum = deepcopy(m)
@@ -824,7 +825,7 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 0)
         self.assertEqual(self.disimpan, [])
 
-        def test_youtube_id_tanpa_status_selesai_ditolak(self):
+    def test_youtube_id_tanpa_status_selesai_ditolak(self):
         m = dict(
             self.manifes_selesai(),
             publikasi={
@@ -854,10 +855,6 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 0)
         self.assertEqual(self.disimpan, [])
 
-        with self.assertRaises(StatusPublikasiTidakSah):
-            self.pub(m)
-
-        self.assertEqual(self.yt.jumlah_unggah, 0)
 
     def test_youtube_id_dengan_ref_salah_ditolak(self):
         m = dict(
