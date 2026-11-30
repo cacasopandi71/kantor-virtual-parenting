@@ -9,7 +9,9 @@ Aturan keamanan:
 - Niat unggah harus disimpan secara tahan lama sebelum unggah.
 - Jika proses sebelumnya terputus, cari video menggunakan ref.
 - Jika ref tidak ditemukan, jangan unggah ulang otomatis.
+- Jika ref ditemukan lebih dari sekali, hentikan proses.
 - Kondisi yang tidak pasti harus dihentikan untuk rekonsiliasi manual.
+- Manifes dengan youtube_id hanya dilewati jika status akhirnya konsisten.
 - Mode simulasi tidak menghubungi YouTube dan tidak mengubah manifes.
 """
 
@@ -49,6 +51,63 @@ def _aman(t):
     return re.sub(r"[<>]", "", str(t or "")).strip()
 
 
+def _ref_manifes(m):
+    """Membangun ref yang terikat pada ID manifes."""
+
+    identitas = m.get("id")
+
+    if not isinstance(identitas, str) or not identitas.strip():
+        raise StatusPublikasiTidakSah(
+            "ID manifes kosong atau tidak valid"
+        )
+
+    return f"kv-{identitas}"
+
+
+def _sudah_diunggah(m):
+    """Memvalidasi catatan unggahan yang sudah selesai.
+
+    Mengembalikan True jika manifes sudah mempunyai youtube_id
+    dan catatan publikasinya konsisten.
+
+    Mengembalikan False jika belum mempunyai youtube_id.
+
+    Menolak manifes yang memiliki youtube_id tetapi catatan
+    publikasinya tidak lengkap atau tidak cocok.
+    """
+
+    yid = m.get("youtube_id")
+
+    if yid is None or yid == "":
+        return False
+
+    if not isinstance(yid, str) or not yid.strip():
+        raise StatusPublikasiTidakSah(
+            "youtube_id kosong atau tidak valid"
+        )
+
+    publikasi = m.get("publikasi")
+
+    if not isinstance(publikasi, dict):
+        raise StatusPublikasiTidakSah(
+            "youtube_id tersedia tetapi catatan publikasi tidak ada"
+        )
+
+    if publikasi.get("status") != "selesai":
+        raise StatusPublikasiTidakSah(
+            "youtube_id tersedia tetapi status publikasi bukan selesai"
+        )
+
+    ref = _ref_manifes(m)
+
+    if publikasi.get("ref") != ref:
+        raise StatusPublikasiTidakSah(
+            "ref publikasi tidak cocok dengan ID manifes"
+        )
+
+    return True
+
+
 def bangun_judul(m):
     j = _aman(m["title"])
     return j if len(j) <= 100 else j[:99].rstrip() + "…"
@@ -63,7 +122,7 @@ def bangun_deskripsi(m, ref):
         bagian.append(
             "Rujukan:\n"
             + "\n".join(
-                f"- {s['lembaga']}: {s['url']}"
+                f"- {_aman(s['lembaga'])}: {_aman(s['url'])}"
                 for s in p["sumber_fakta"]
             )
         )
@@ -166,8 +225,7 @@ def simulasikan(
     - Tidak mengubah manifes.
     """
 
-    # Video yang sudah mempunyai ID tidak perlu diunggah lagi.
-    if m.get("youtube_id"):
+    if _sudah_diunggah(m):
         return m, "sudah_memiliki_youtube_id"
 
     publikasi = m.get("publikasi") or {}
@@ -179,7 +237,7 @@ def simulasikan(
             f"{status_sebelumnya}"
         )
 
-    ref = f"kv-{m['id']}"
+    ref = _ref_manifes(m)
 
     if status_sebelumnya == "mengunggah":
         if publikasi.get("ref") != ref:
@@ -205,8 +263,6 @@ def simulasikan(
     )
 
     try:
-        # Tidak ada unggahan, perubahan manifes,
-        # atau pemanggilan fungsi simpan di sini.
         return m, "siap_disimulasikan"
 
     finally:
@@ -233,27 +289,28 @@ def publikasikan(
 
     Jika status sebelumnya mengunggah tetapi ref belum ditemukan,
     proses dihentikan untuk rekonsiliasi manual.
+
+    Jika ditemukan lebih dari satu video dengan ref yang sama,
+    proses dihentikan dan tidak melakukan unggah ulang.
     """
 
     now = now or _wib()
 
-    # Video yang sudah memiliki ID tidak boleh diunggah ulang.
-    if m.get("youtube_id"):
+    # Validasi catatan video yang sudah selesai diunggah.
+    if _sudah_diunggah(m):
         return m, "sudah"
 
     publikasi = m.get("publikasi") or {}
     status_sebelumnya = publikasi.get("status")
 
-    # Hanya status yang dikenal yang boleh diproses.
     if status_sebelumnya not in (None, "", "mengunggah"):
         raise StatusPublikasiTidakSah(
             f"status publikasi tidak dapat diproses: "
             f"{status_sebelumnya}"
         )
 
-    ref = f"kv-{m['id']}"
+    ref = _ref_manifes(m)
 
-    # Jika sudah pernah memulai unggah, ref harus cocok.
     if status_sebelumnya == "mengunggah":
         if publikasi.get("ref") != ref:
             raise StatusPublikasiTidakSah(
@@ -275,6 +332,8 @@ def publikasikan(
         if status_sebelumnya == "mengunggah":
             # Jangan langsung mengunggah ulang.
             # Cari hasil unggahan sebelumnya.
+            # Exception dari API atau deteksi duplikasi
+            # harus diteruskan, bukan dianggap video tidak ditemukan.
             yid = yt.cari_ref(ref)
 
             if not yid:
@@ -311,9 +370,9 @@ def publikasikan(
                 untuk_anak=untuk_anak,
             )
 
-            if not yid:
+            if not isinstance(yid, str) or not yid.strip():
                 raise RuntimeError(
-                    "YouTube tidak mengembalikan ID video"
+                    "YouTube tidak mengembalikan ID video yang valid"
                 )
 
             aksi = "diunggah"
@@ -455,9 +514,6 @@ def main(argv=None):
         Path(x.config).read_text(encoding="utf-8")
     )
 
-    # Mode simulasi hanya membutuhkan koneksi Drive.
-    # Tidak membuat klien YouTube dan tidak membutuhkan
-    # OAuth YouTube.
     drive = (
         buat_drive_dari_env()
         if x.perintah in ("unggah", "simulasi")
@@ -552,8 +608,6 @@ def main(argv=None):
                     file=sys.stderr,
                 )
 
-                # Hentikan seluruh batch agar tidak ada
-                # unggahan lain saat kondisi belum pasti.
                 kode = 2
                 break
 
@@ -568,8 +622,6 @@ def main(argv=None):
                 )
 
                 kode = 1
-
-                # Kondisi keamanan gagal: hentikan batch.
                 break
 
             except Exception as e:
@@ -578,8 +630,6 @@ def main(argv=None):
                     file=sys.stderr,
                 )
 
-                # Jangan memproses manifes lain setelah
-                # kesalahan yang mungkin terkait unggahan.
                 kode = 1
                 break
 
