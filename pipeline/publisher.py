@@ -1,28 +1,51 @@
-"""Publisher YouTube. Aturan (dari STATUS_SCHEMA.md):
-- Keputusan diambil dari Drive (sumber yang hanya bisa ditulis pemilik), BUKAN dari klaim `approval` di manifes.
-- Checksum berkas yang akan diunggah dihitung ulang dari berkas yang diunduh.
-- Unggah selalu `private`; penayangan lewat publishAt atau oleh pemilik.
-- Tidak boleh unggah ganda: niat unggah disimpan DULU (callback `simpan` harus tahan lama, mis. commit ke
-  branch data), dan setelah gagal di tengah jalan video dicari lewat penanda `ref` di deskripsi."""
+
+"""Publisher YouTube v8.1.
+
+Aturan keamanan:
+- Keputusan persetujuan diverifikasi melalui Google Drive.
+- Klaim approval pada manifes tidak cukup tanpa pemeriksaan Drive.
+- SHA-256 berkas dihitung ulang setelah diunduh.
+- Unggahan selalu private.
+- Niat unggah harus disimpan secara tahan lama sebelum unggah.
+- Jika proses sebelumnya terputus, cari video menggunakan ref.
+- Jika ref tidak ditemukan, jangan unggah ulang otomatis.
+- Kondisi yang tidak pasti harus dihentikan untuk rekonsiliasi manual.
+"""
+
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
 from .production import sha256_berkas
 from .review import _pintu
 
-DISCLAIMER = "Informasi ini bersifat umum dan bukan pengganti konsultasi dengan dokter atau psikolog."
+
+DISCLAIMER = (
+    "Informasi ini bersifat umum dan bukan pengganti "
+    "konsultasi dengan dokter atau psikolog."
+)
 
 
 class PersetujuanTidakSah(Exception):
-    pass
+    """Persetujuan atau berkas tidak memenuhi persyaratan keamanan."""
+
+
+class UnggahPerluRekonsiliasi(Exception):
+    """Hasil unggahan sebelumnya belum dapat dipastikan."""
+
+
+class StatusPublikasiTidakSah(Exception):
+    """Status publikasi pada manifes tidak konsisten."""
 
 
 def _wib():
-    return datetime.now(timezone(timedelta(hours=7))).isoformat(timespec="seconds")
+    return datetime.now(
+        timezone(timedelta(hours=7))
+    ).isoformat(timespec="seconds")
 
 
 def _aman(t):
-    return re.sub(r"[<>]", "", t or "").strip()
+    return re.sub(r"[<>]", "", str(t or "")).strip()
 
 
 def bangun_judul(m):
@@ -32,114 +55,426 @@ def bangun_judul(m):
 
 def bangun_deskripsi(m, ref):
     p = m.get("production") or {}
+
     bagian = [_aman(m["title"])]
+
     if p.get("sumber_fakta"):
-        bagian.append("Rujukan:\n" + "\n".join(f"- {s['lembaga']}: {s['url']}" for s in p["sumber_fakta"]))
-    bagian += [DISCLAIMER, _aman(p["credits"]), f"(ref: {ref})"]
+        bagian.append(
+            "Rujukan:\n"
+            + "\n".join(
+                f"- {s['lembaga']}: {s['url']}"
+                for s in p["sumber_fakta"]
+            )
+        )
+
+    bagian += [
+        DISCLAIMER,
+        _aman(p.get("credits", "")),
+        f"(ref: {ref})",
+    ]
+
     return "\n\n".join(bagian)
 
 
-def verifikasi_persetujuan(m, drive, cfg, workdir, izin_longgar=False):
-    """Memastikan di Drive bahwa berkas memang disetujui dan tidak berubah. Mengembalikan path berkas unduhan."""
+def verifikasi_persetujuan(
+    m,
+    drive,
+    cfg,
+    workdir,
+    izin_longgar=False,
+):
+    """Verifikasi persetujuan Drive dan integritas berkas."""
+
     if m.get("status") != "approved" or m.get("stage") != "publisher":
-        raise PersetujuanTidakSah("manifes bukan status approved di tahap publisher")
-    v, a = m.get("video") or {}, m.get("approval") or {}
-    if not (v.get("file_id") and v.get("sha256")) or a.get("decision") != "approved" \
-            or a.get("file_id") != v["file_id"] or a.get("sha256") != v["sha256"]:
-        raise PersetujuanTidakSah("catatan persetujuan di manifes tidak konsisten")
+        raise PersetujuanTidakSah(
+            "manifes bukan status approved di tahap publisher"
+        )
+
+    v = m.get("video") or {}
+    a = m.get("approval") or {}
+
+    if (
+        not v.get("file_id")
+        or not v.get("sha256")
+        or a.get("decision") != "approved"
+        or a.get("file_id") != v.get("file_id")
+        or a.get("sha256") != v.get("sha256")
+    ):
+        raise PersetujuanTidakSah(
+            "catatan persetujuan di manifes tidak konsisten"
+        )
+
+    folder_disetujui = cfg.get("disetujui")
+
+    if not folder_disetujui:
+        raise PersetujuanTidakSah(
+            "folder Disetujui tidak dikonfigurasi"
+        )
+
     info = drive.info(v["file_id"])
-    if info.get("trashed") or cfg["disetujui"] not in (info.get("parents") or []):
-        raise PersetujuanTidakSah("berkas tidak berada di folder Disetujui")
-    _pintu(drive, cfg["disetujui"], izin_longgar)  # PintuTerbuka bila robot bisa menulis
+
+    if (
+        info.get("trashed")
+        or folder_disetujui not in (info.get("parents") or [])
+    ):
+        raise PersetujuanTidakSah(
+            "berkas tidak berada di folder Disetujui"
+        )
+
+    # Pastikan robot tidak memiliki kemampuan menulis
+    # ke folder keputusan pemilik.
+    _pintu(drive, folder_disetujui, izin_longgar)
+
     path = Path(workdir) / f"{m['id']}.unggah.mp4"
-    drive.unduh(v["file_id"], path)
-    if sha256_berkas(path) != v["sha256"]:
+
+    try:
+        drive.unduh(v["file_id"], path)
+
+        checksum = sha256_berkas(path)
+
+        if checksum != v["sha256"]:
+            raise PersetujuanTidakSah(
+                "sha256 berkas berbeda dari yang disetujui; "
+                "tinjau ulang"
+            )
+
+        return path
+
+    except Exception:
         path.unlink(missing_ok=True)
-        raise PersetujuanTidakSah("sha256 berkas berbeda dari yang disetujui; tinjau ulang")
-    return path
+        raise
 
 
-def publikasikan(m, drive, yt, cfg, workdir, simpan, now=None, publish_at=None, izin_longgar=False,
-                 kategori="26", untuk_anak=False):
-    """Mengembalikan (manifes_baru, aksi). `simpan(manifes)` harus menyimpan secara tahan lama atau melempar galat."""
+def publikasikan(
+    m,
+    drive,
+    yt,
+    cfg,
+    workdir,
+    simpan,
+    now=None,
+    publish_at=None,
+    izin_longgar=False,
+    kategori="26",
+    untuk_anak=False,
+):
+    """Mengembalikan (manifes_baru, aksi).
+
+    simpan(manifes) wajib menyimpan perubahan secara tahan lama.
+    Jika penyimpanan gagal, unggahan tidak boleh dilakukan.
+
+    Jika status sebelumnya mengunggah tetapi ref belum ditemukan,
+    proses dihentikan untuk rekonsiliasi manual.
+    """
+
     now = now or _wib()
+
+    # Video yang sudah memiliki ID tidak boleh diunggah ulang.
     if m.get("youtube_id"):
         return m, "sudah"
-    path = verifikasi_persetujuan(m, drive, cfg, workdir, izin_longgar)
+
+    publikasi = m.get("publikasi") or {}
+    status_sebelumnya = publikasi.get("status")
+
+    # Hanya status yang dikenal yang boleh diproses.
+    if status_sebelumnya not in (None, "", "mengunggah"):
+        raise StatusPublikasiTidakSah(
+            f"status publikasi tidak dapat diproses: "
+            f"{status_sebelumnya}"
+        )
+
+    ref = f"kv-{m['id']}"
+
+    # Jika sudah pernah memulai unggah, ref harus cocok.
+    if status_sebelumnya == "mengunggah":
+        if publikasi.get("ref") != ref:
+            raise StatusPublikasiTidakSah(
+                "ref pada status mengunggah tidak cocok "
+                "dengan ID manifes"
+            )
+
+    path = verifikasi_persetujuan(
+        m,
+        drive,
+        cfg,
+        workdir,
+        izin_longgar,
+    )
+
     try:
-        ref = f"kv-{m['id']}"
         yid = None
-        if (m.get("publikasi") or {}).get("status") == "mengunggah":  # percobaan sebelumnya terputus
+
+        if status_sebelumnya == "mengunggah":
+            # Jangan langsung mengunggah ulang.
+            # Cari hasil unggahan sebelumnya.
             yid = yt.cari_ref(ref)
-        if yid is None:
-            m = dict(m, publikasi={"status": "mengunggah", "ref": ref, "mulai": now})
-            simpan(m)  # gagal simpan = tidak ada unggahan
-            yid = yt.unggah(path, bangun_judul(m), bangun_deskripsi(m, ref), publish_at=publish_at,
-                            kategori=kategori, untuk_anak=untuk_anak)
-            aksi = "diunggah"
-        else:
+
+            if not yid:
+                raise UnggahPerluRekonsiliasi(
+                    "status sebelumnya masih mengunggah, "
+                    "tetapi video dengan ref tersebut belum "
+                    "ditemukan di YouTube. Tidak dilakukan "
+                    "unggah ulang otomatis. Periksa YouTube "
+                    "Studio dan riwayat unggahan terlebih dahulu."
+                )
+
             aksi = "diadopsi"
-        catatan = ("Diunggah private, terjadwal tayang " + publish_at) if publish_at else \
-                  "Diunggah private, menunggu Anda menayangkan di YouTube Studio"
-        baru = dict(m, youtube_id=yid, status="scheduled", note=catatan, updated_at=now,
-                    publikasi={"status": "selesai", "ref": ref})
+
+        else:
+            # Simpan niat unggah sebelum menghubungi YouTube.
+            niat = dict(
+                m,
+                publikasi={
+                    "status": "mengunggah",
+                    "ref": ref,
+                    "mulai": now,
+                },
+            )
+
+            simpan(niat)
+
+            # Unggahan hanya dilakukan setelah simpan berhasil.
+            yid = yt.unggah(
+                path,
+                bangun_judul(m),
+                bangun_deskripsi(m, ref),
+                publish_at=publish_at,
+                kategori=kategori,
+                untuk_anak=untuk_anak,
+            )
+
+            if not yid:
+                raise RuntimeError(
+                    "YouTube tidak mengembalikan ID video"
+                )
+
+            aksi = "diunggah"
+
+        catatan = (
+            "Diunggah private, terjadwal tayang " + publish_at
+            if publish_at
+            else (
+                "Diunggah private, menunggu Anda "
+                "menayangkan di YouTube Studio"
+            )
+        )
+
+        baru = dict(
+            m,
+            youtube_id=yid,
+            status="scheduled",
+            note=catatan,
+            updated_at=now,
+            publikasi={
+                "status": "selesai",
+                "ref": ref,
+            },
+        )
+
+        # Simpan ID video secara tahan lama.
         simpan(baru)
+
         return baru, aksi
+
     finally:
         path.unlink(missing_ok=True)
 
 
 def sinkron_tayang(m, yt, now=None):
-    """Perbarui status dari YouTube: public menjadi published; hilang atau gagal menjadi error."""
+    """Sinkronisasi status penayangan dari YouTube."""
+
     if m.get("status") != "scheduled" or not m.get("youtube_id"):
         return m, "lewati"
-    now, s = now or _wib(), yt.status(m["youtube_id"])
+
+    now = now or _wib()
+    s = yt.status(m["youtube_id"])
+
     if s is None:
-        return dict(m, status="error", note="Video tidak ditemukan di YouTube", updated_at=now), "hilang"
-    if s["unggah"] in ("failed", "rejected", "deleted"):
-        return dict(m, status="error", note=f"YouTube melaporkan unggahan {s['unggah']}", updated_at=now), "gagal"
-    if s["privasi"] == "public":
-        return dict(m, status="published", note="Tayang", updated_at=now), "tayang"
+        return (
+            dict(
+                m,
+                status="error",
+                note="Video tidak ditemukan di YouTube",
+                updated_at=now,
+            ),
+            "hilang",
+        )
+
+    if s.get("unggah") in ("failed", "rejected", "deleted"):
+        return (
+            dict(
+                m,
+                status="error",
+                note=f"YouTube melaporkan unggahan {s['unggah']}",
+                updated_at=now,
+            ),
+            "gagal",
+        )
+
+    if s.get("privasi") == "public":
+        return (
+            dict(
+                m,
+                status="published",
+                note="Tayang",
+                updated_at=now,
+            ),
+            "tayang",
+        )
+
     return m, "belum"
 
 
 def main(argv=None):
-    import argparse, json, os, shlex, subprocess, sys, tempfile
+    import argparse
+    import json
+    import os
+    import shlex
+    import subprocess
+    import sys
+    import tempfile
+
     from .drive import buat_drive_dari_env
-    from .review import PintuTerbuka, muat_manifes, simpan_manifes
+    from .review import (
+        PintuTerbuka,
+        muat_manifes,
+        simpan_manifes,
+    )
     from .youtube import YouTubeNyata
-    ap = argparse.ArgumentParser(description="Publisher YouTube")
-    ap.add_argument("perintah", choices=["unggah", "sinkron"])
-    ap.add_argument("--manifests", required=True)
-    ap.add_argument("--config", default="config/drive.json")
-    ap.add_argument("--publish-at", help="waktu tayang ISO-8601 (UTC disarankan); kosong = tetap private")
-    ap.add_argument("--izin-longgar", action="store_true")
-    ap.add_argument("--setelah-simpan", help="perintah (tanpa shell) setelah tiap simpan, mis. skrip commit dan push; gagal = berhenti")
+
+    ap = argparse.ArgumentParser(
+        description="Publisher YouTube v8.1"
+    )
+
+    ap.add_argument(
+        "perintah",
+        choices=["unggah", "sinkron"],
+    )
+
+    ap.add_argument(
+        "--manifests",
+        required=True,
+    )
+
+    ap.add_argument(
+        "--config",
+        default="config/drive.json",
+    )
+
+    ap.add_argument(
+        "--publish-at",
+        help=(
+            "Waktu tayang ISO-8601 (UTC disarankan). "
+            "Kosong berarti tetap private."
+        ),
+    )
+
+    ap.add_argument(
+        "--izin-longgar",
+        action="store_true",
+    )
+
+    ap.add_argument(
+        "--setelah-simpan",
+        help=(
+            "Perintah tanpa shell setelah setiap simpan. "
+            "Kegagalan perintah menghentikan proses."
+        ),
+    )
+
     x = ap.parse_args(argv)
-    cfg = json.loads(Path(x.config).read_text(encoding="utf-8"))
-    yt = YouTubeNyata(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["YT_REFRESH_TOKEN"])
-    drive = buat_drive_dari_env() if x.perintah == "unggah" else None
+
+    cfg = json.loads(
+        Path(x.config).read_text(encoding="utf-8")
+    )
+
+    yt = YouTubeNyata(
+        os.environ["YT_CLIENT_ID"],
+        os.environ["YT_CLIENT_SECRET"],
+        os.environ["YT_REFRESH_TOKEN"],
+    )
+
+    drive = (
+        buat_drive_dari_env()
+        if x.perintah == "unggah"
+        else None
+    )
+
     kode = 0
+
     with tempfile.TemporaryDirectory() as d:
         for p, m in muat_manifes(x.manifests):
+
             def simpan(baru, p=p):
                 simpan_manifes(p, baru)
+
                 if x.setelah_simpan:
-                    subprocess.run(shlex.split(x.setelah_simpan), check=True)
+                    subprocess.run(
+                        shlex.split(x.setelah_simpan),
+                        check=True,
+                    )
+
             try:
                 if x.perintah == "unggah":
                     if m.get("status") != "approved":
                         continue
-                    _, aksi = publikasikan(m, drive, yt, cfg, d, simpan, publish_at=x.publish_at, izin_longgar=x.izin_longgar)
+
+                    _, aksi = publikasikan(
+                        m,
+                        drive,
+                        yt,
+                        cfg,
+                        d,
+                        simpan,
+                        publish_at=x.publish_at,
+                        izin_longgar=x.izin_longgar,
+                    )
+
                 else:
                     baru, aksi = sinkron_tayang(m, yt)
+
                     if baru is not m:
                         simpan(baru)
+
                 print(f"{m['id']}: {aksi}")
-            except (PersetujuanTidakSah, PintuTerbuka) as e:
-                print(f"{m['id']}: DITOLAK: {e}", file=sys.stderr); kode = 1
-            except Exception as e:  # unggah terputus: manifes tetap 'mengunggah', run berikutnya mencari ref
-                print(f"{m['id']}: GALAT {type(e).__name__}", file=sys.stderr); kode = 1
+
+            except UnggahPerluRekonsiliasi as e:
+                print(
+                    f"{m['id']}: PERLU REKONSILIASI MANUAL: {e}",
+                    file=sys.stderr,
+                )
+
+                # Hentikan seluruh batch agar tidak ada
+                # unggahan lain saat kondisi belum pasti.
+                kode = 2
+                break
+
+            except (
+                PersetujuanTidakSah,
+                PintuTerbuka,
+                StatusPublikasiTidakSah,
+            ) as e:
+                print(
+                    f"{m['id']}: DITOLAK: {e}",
+                    file=sys.stderr,
+                )
+
+                kode = 1
+
+                # Kondisi keamanan gagal: hentikan batch.
+                break
+
+            except Exception as e:
+                print(
+                    f"{m['id']}: GALAT {type(e).__name__}",
+                    file=sys.stderr,
+                )
+
+                # Jangan memproses manifes lain setelah
+                # kesalahan yang mungkin terkait unggahan.
+                kode = 1
+                break
+
     return kode
 
 
