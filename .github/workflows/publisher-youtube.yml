@@ -25,17 +25,79 @@ concurrency:
   group: kantor-virtual-v8-produksi
   cancel-in-progress: false
 
-# ==========================================================
-# JOB 1 — SIMULASI
-# Tidak menggunakan kredensial YouTube.
-# Tidak memiliki izin menulis ke repository.
-# ==========================================================
+# Izin minimum secara default.
+permissions:
+  contents: read
 
 jobs:
+
+  # ========================================================
+  # JOB 0 — VALIDASI PERMOHONAN
+  # Memastikan branch dan konfirmasi benar.
+  # Tidak menggunakan kredensial Drive atau YouTube.
+  # ========================================================
+
+  validasi_permohonan:
+    name: Validasi Permohonan Publisher
+
+    if: github.event_name == 'workflow_dispatch'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Periksa branch dan konfirmasi
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          KONFIRMASI_UNGGAH: ${{ inputs.konfirmasi_unggah }}
+          BRANCH: ${{ github.ref }}
+
+        run: |
+          set -euo pipefail
+
+          if [ "$BRANCH" != "refs/heads/main" ]; then
+            echo "::error::Publisher hanya boleh dijalankan dari branch main."
+            exit 1
+          fi
+
+          case "$INPUT_MODE" in
+            simulasi)
+              echo "Mode simulasi diterima."
+              ;;
+
+            unggah)
+              if [ "$KONFIRMASI_UNGGAH" != "true" ]; then
+                echo "::error::Mode unggah memerlukan konfirmasi manual."
+                exit 1
+              fi
+
+              echo "Mode unggah dengan konfirmasi manual diterima."
+              ;;
+
+            *)
+              echo "::error::Mode Publisher tidak dikenal."
+              exit 1
+              ;;
+          esac
+
+          echo "Validasi permohonan berhasil."
+
+  # ========================================================
+  # JOB 1 — SIMULASI
+  # Tidak menggunakan kredensial YouTube.
+  # Tidak memiliki izin menulis ke repository.
+  # ========================================================
+
   simulasi:
     name: Simulasi Publisher
+
+    needs: validasi_permohonan
+
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      needs.validasi_permohonan.result == 'success' &&
       inputs.mode == 'simulasi' &&
       github.ref == 'refs/heads/main'
 
@@ -46,18 +108,15 @@ jobs:
       contents: read
 
     steps:
-      # --------------------------------------------------
+
       # 1. CHECKOUT
-      # --------------------------------------------------
       - name: Checkout branch main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
 
-      # --------------------------------------------------
       # 2. PYTHON DAN DEPENDENSI
-      # --------------------------------------------------
       - name: Siapkan Python
         uses: actions/setup-python@v5
         with:
@@ -71,9 +130,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      # --------------------------------------------------
       # 3. VALIDASI KONFIGURASI DRIVE
-      # --------------------------------------------------
       - name: Periksa konfigurasi Google Drive
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -125,17 +182,13 @@ jobs:
 
           echo "Validasi Google Drive berhasil."
 
-      # --------------------------------------------------
       # 4. UJI PUBLISHER
-      # --------------------------------------------------
       - name: Jalankan pengujian Publisher
         run: |
           set -euo pipefail
           python -m unittest tests.test_publisher -v
 
-      # --------------------------------------------------
       # 5. JALANKAN SIMULASI
-      # --------------------------------------------------
       - name: Simulasikan kesiapan video
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -165,8 +218,11 @@ jobs:
 
   unggah:
     name: Unggah Video YouTube
+
+    needs: validasi_permohonan
+
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      needs.validasi_permohonan.result == 'success' &&
       inputs.mode == 'unggah' &&
       inputs.konfirmasi_unggah == true &&
       github.ref == 'refs/heads/main'
@@ -178,18 +234,15 @@ jobs:
       contents: write
 
     steps:
-      # --------------------------------------------------
+
       # 1. CHECKOUT
-      # --------------------------------------------------
       - name: Checkout branch main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
-      # --------------------------------------------------
       # 2. PYTHON DAN DEPENDENSI
-      # --------------------------------------------------
       - name: Siapkan Python
         uses: actions/setup-python@v5
         with:
@@ -203,9 +256,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      # --------------------------------------------------
       # 3. KONFIGURASI GIT
-      # --------------------------------------------------
       - name: Siapkan identitas GitHub Actions
         run: |
           set -euo pipefail
@@ -215,9 +266,7 @@ jobs:
 
           echo "Identitas Git siap."
 
-      # --------------------------------------------------
       # 4. VALIDASI KONFIGURASI DAN SECRETS
-      # --------------------------------------------------
       - name: Periksa konfigurasi Publisher
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -293,17 +342,13 @@ jobs:
 
           echo "Validasi konfigurasi Publisher berhasil."
 
-      # --------------------------------------------------
       # 5. UJI PUBLISHER
-      # --------------------------------------------------
       - name: Jalankan pengujian Publisher
         run: |
           set -euo pipefail
           python -m unittest tests.test_publisher -v
 
-      # --------------------------------------------------
       # 6. JALANKAN UNGGAH
-      # --------------------------------------------------
       - name: Proses unggah video yang disetujui
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
