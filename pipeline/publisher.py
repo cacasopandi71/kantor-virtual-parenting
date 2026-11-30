@@ -273,6 +273,48 @@ def simulasikan(
         path.unlink(missing_ok=True)
 
 
+def _verifikasi_video_private(yt, video_id):
+    """Pastikan video benar-benar ada, PRIVATE, dan selesai diproses.
+
+    Kegagalan API atau status yang tidak lengkap harus gagal tertutup.
+    Fungsi ini tidak mengubah manifes; pemanggil hanya menyelesaikan
+    catatan publikasi setelah verifikasi berhasil.
+    """
+
+    if not isinstance(video_id, str) or not video_id.strip():
+        raise VerifikasiYouTubeGagal(
+            "YouTube tidak memberikan ID video yang valid untuk diverifikasi."
+        )
+
+    try:
+        status = yt.status(video_id)
+    except Exception as exc:
+        raise VerifikasiYouTubeGagal(
+            "Tidak dapat memverifikasi status video melalui YouTube."
+        ) from exc
+
+    if not isinstance(status, dict):
+        raise VerifikasiYouTubeGagal(
+            "YouTube tidak mengembalikan status video yang dapat diverifikasi."
+        )
+
+    privasi = status.get("privasi")
+    unggah = status.get("unggah")
+
+    if privasi != "private":
+        raise VerifikasiYouTubeGagal(
+            "Verifikasi ditolak: video tidak berstatus PRIVATE."
+        )
+
+    if unggah not in ("uploaded", "processed"):
+        raise VerifikasiYouTubeGagal(
+            "Verifikasi ditolak: status pemrosesan video belum selesai "
+            "atau tidak dikenal."
+        )
+
+    return status
+
+
 def publikasikan(
     m,
     drive,
