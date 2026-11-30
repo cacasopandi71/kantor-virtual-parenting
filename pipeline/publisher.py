@@ -10,6 +10,7 @@ Aturan keamanan:
 - Jika proses sebelumnya terputus, cari video menggunakan ref.
 - Jika ref tidak ditemukan, jangan unggah ulang otomatis.
 - Kondisi yang tidak pasti harus dihentikan untuk rekonsiliasi manual.
+- Mode simulasi tidak menghubungi YouTube dan tidak mengubah manifes.
 """
 
 import re
@@ -143,6 +144,73 @@ def verifikasi_persetujuan(
     except Exception:
         path.unlink(missing_ok=True)
         raise
+
+
+def simulasikan(
+    m,
+    drive,
+    cfg,
+    workdir,
+    izin_longgar=False,
+):
+    """Memeriksa kelayakan unggah tanpa mengunggah atau menyimpan.
+
+    Mengembalikan (manifes, aksi).
+
+    Simulasi:
+    - Memverifikasi persetujuan Drive.
+    - Menghitung ulang checksum video.
+    - Memeriksa konsistensi status publikasi.
+    - Tidak membuat koneksi YouTube.
+    - Tidak memanggil fungsi simpan.
+    - Tidak mengubah manifes.
+    """
+
+    # Video yang sudah mempunyai ID tidak perlu diunggah lagi.
+    if m.get("youtube_id"):
+        return m, "sudah_memiliki_youtube_id"
+
+    publikasi = m.get("publikasi") or {}
+    status_sebelumnya = publikasi.get("status")
+
+    if status_sebelumnya not in (None, "", "mengunggah"):
+        raise StatusPublikasiTidakSah(
+            f"status publikasi tidak dapat diproses: "
+            f"{status_sebelumnya}"
+        )
+
+    ref = f"kv-{m['id']}"
+
+    if status_sebelumnya == "mengunggah":
+        if publikasi.get("ref") != ref:
+            raise StatusPublikasiTidakSah(
+                "ref pada status mengunggah tidak cocok "
+                "dengan ID manifes"
+            )
+
+        # Simulasi tidak boleh menyimpulkan bahwa video
+        # belum ada di YouTube karena tidak menghubungi API.
+        raise UnggahPerluRekonsiliasi(
+            "manifes masih berstatus mengunggah. "
+            "Simulasi tidak memeriksa YouTube. "
+            "Perlu rekonsiliasi manual terlebih dahulu."
+        )
+
+    path = verifikasi_persetujuan(
+        m,
+        drive,
+        cfg,
+        workdir,
+        izin_longgar,
+    )
+
+    try:
+        # Tidak ada unggahan, perubahan manifes,
+        # atau pemanggilan fungsi simpan di sini.
+        return m, "siap_disimulasikan"
+
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def publikasikan(
@@ -340,7 +408,6 @@ def main(argv=None):
         muat_manifes,
         simpan_manifes,
     )
-    from .youtube import YouTubeNyata
 
     ap = argparse.ArgumentParser(
         description="Publisher YouTube v8.1"
@@ -348,7 +415,7 @@ def main(argv=None):
 
     ap.add_argument(
         "perintah",
-        choices=["unggah", "sinkron"],
+        choices=["simulasi", "unggah", "sinkron"],
     )
 
     ap.add_argument(
@@ -388,19 +455,30 @@ def main(argv=None):
         Path(x.config).read_text(encoding="utf-8")
     )
 
-    yt = YouTubeNyata(
-        os.environ["YT_CLIENT_ID"],
-        os.environ["YT_CLIENT_SECRET"],
-        os.environ["YT_REFRESH_TOKEN"],
-    )
-
+    # Mode simulasi hanya membutuhkan koneksi Drive.
+    # Tidak membuat klien YouTube dan tidak membutuhkan
+    # OAuth YouTube.
     drive = (
         buat_drive_dari_env()
-        if x.perintah == "unggah"
+        if x.perintah in ("unggah", "simulasi")
         else None
     )
 
+    yt = None
+
+    if x.perintah in ("unggah", "sinkron"):
+        from .youtube import YouTubeNyata
+
+        yt = YouTubeNyata(
+            os.environ["YT_CLIENT_ID"],
+            os.environ["YT_CLIENT_SECRET"],
+            os.environ["YT_REFRESH_TOKEN"],
+        )
+
     kode = 0
+    jumlah_diperiksa = 0
+    jumlah_siap = 0
+    jumlah_dilewati = 0
 
     with tempfile.TemporaryDirectory() as d:
         for p, m in muat_manifes(x.manifests):
@@ -415,7 +493,35 @@ def main(argv=None):
                     )
 
             try:
-                if x.perintah == "unggah":
+                if x.perintah == "simulasi":
+                    if m.get("status") != "approved":
+                        jumlah_dilewati += 1
+                        continue
+
+                    jumlah_diperiksa += 1
+
+                    _, aksi = simulasikan(
+                        m,
+                        drive,
+                        cfg,
+                        d,
+                        izin_longgar=x.izin_longgar,
+                    )
+
+                    if aksi == "siap_disimulasikan":
+                        jumlah_siap += 1
+                        print(
+                            f"{m['id']}: SIAP - lolos pemeriksaan. "
+                            "Tidak ada unggahan."
+                        )
+                    else:
+                        jumlah_dilewati += 1
+                        print(
+                            f"{m['id']}: {aksi}",
+                            file=sys.stderr,
+                        )
+
+                elif x.perintah == "unggah":
                     if m.get("status") != "approved":
                         continue
 
@@ -430,13 +536,15 @@ def main(argv=None):
                         izin_longgar=x.izin_longgar,
                     )
 
+                    print(f"{m['id']}: {aksi}")
+
                 else:
                     baru, aksi = sinkron_tayang(m, yt)
 
                     if baru is not m:
                         simpan(baru)
 
-                print(f"{m['id']}: {aksi}")
+                    print(f"{m['id']}: {aksi}")
 
             except UnggahPerluRekonsiliasi as e:
                 print(
@@ -474,6 +582,16 @@ def main(argv=None):
                 # kesalahan yang mungkin terkait unggahan.
                 kode = 1
                 break
+
+    if x.perintah == "simulasi":
+        print()
+        print("========== HASIL SIMULASI PUBLISHER ==========")
+        print(f"Manifes approved diperiksa : {jumlah_diperiksa}")
+        print(f"Video lolos pemeriksaan    : {jumlah_siap}")
+        print(f"Manifes dilewati           : {jumlah_dilewati}")
+        print("Unggahan YouTube           : TIDAK DILAKUKAN")
+        print("Perubahan manifes           : TIDAK DILAKUKAN")
+        print("==============================================")
 
     return kode
 
