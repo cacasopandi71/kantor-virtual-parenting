@@ -540,7 +540,7 @@ class T(unittest.TestCase):
         )
         self.yt.v["yt-sebelumnya"] = {
             "judul": "Video lama",
-            "deskripsi": "Isi video\\n(ref: kv-v1)",
+            "deskripsi": "Isi video\n(ref: kv-v1)",
             "privasi": "unlisted",
             "publish_at": None,
             "unggah": "processed",
@@ -563,7 +563,7 @@ class T(unittest.TestCase):
         )
         self.yt.v["yt-sebelumnya"] = {
             "judul": "Video lama",
-            "deskripsi": "Isi video\\n(ref: kv-v1)",
+            "deskripsi": "Isi video\n(ref: kv-v1)",
             "privasi": "private",
             "publish_at": None,
             "unggah": "processed",
@@ -729,7 +729,7 @@ class T(unittest.TestCase):
         for i in ("yt-duplikat-1", "yt-duplikat-2"):
             self.yt.v[i] = {
                 "judul": "Video duplikat",
-                "deskripsi": f"Isi video\\n(ref: {ref})",
+                "deskripsi": f"Isi video\n(ref: {ref})",
                 "privasi": "private",
                 "publish_at": None,
                 "unggah": "processed",
@@ -866,7 +866,7 @@ class T(unittest.TestCase):
                 "items": [
                     {
                         "snippet": {
-                            "description": "Deskripsi\\n(ref: kv-v1)",
+                            "description": "Deskripsi\n(ref: kv-v1)",
                             "resourceId": {
                                 "videoId": "yt-halaman-2",
                             },
