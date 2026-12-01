@@ -11,6 +11,7 @@ on:
       - "pipeline/suara.py"
       - "pipeline/llm_router.py"
       - "tests/llm_fallback_smoke.py"
+      - "tests/nonproduction_content_smoke.py"
   workflow_dispatch:
 
 permissions:
@@ -246,3 +247,12 @@ jobs:
         run: |
           set -euo pipefail
           python tests/llm_fallback_smoke.py
+
+      - name: Uji pipeline konten nonproduksi (riset, skrip, QA)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -euo pipefail
+          python tests/nonproduction_content_smoke.py
