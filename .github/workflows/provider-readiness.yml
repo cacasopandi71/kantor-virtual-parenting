@@ -14,7 +14,10 @@ on:
       - "pipeline/penulis.py"
       - "pipeline/penjaga.py"
       - "pipeline/script_schema.py"
+      - "pipeline/editor.py"
+      - "pipeline/qc.py"
       - "tests/test_penjaga.py"
+      - "tests/nonproduction_media_smoke.py"
       - "tests/llm_fallback_smoke.py"
       - "tests/nonproduction_content_smoke.py"
   workflow_dispatch:
@@ -261,3 +264,17 @@ jobs:
         run: |
           set -euo pipefail
           python tests/nonproduction_content_smoke.py
+
+      - name: Siapkan FFmpeg untuk uji media sintetis
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          ffmpeg -version
+          ffprobe -version
+          ffmpeg -hide_banner -filters | grep -q subtitles
+
+      - name: Uji perakitan media sintetis nonproduksi
+        run: |
+          set -euo pipefail
+          python tests/nonproduction_media_smoke.py
