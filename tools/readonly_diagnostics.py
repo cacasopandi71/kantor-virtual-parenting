@@ -81,16 +81,22 @@ def check_youtube(env=None, manifests_dir="state/manifests", youtube_cls=YouTube
             raise RuntimeError("owner channel not found")
         ids = _youtube_ids(manifests_dir)
         checked = 0
-        missing = 0
+        not_visible_on_owner_channel = 0
         for video_id in ids:
             status = yt.status(video_id)
             if status is None:
-                missing += 1
+                # A video can belong to a different YouTube channel. A missing
+                # status here is not proof that the video was deleted.
+                not_visible_on_owner_channel += 1
             elif not isinstance(status, dict):
                 raise RuntimeError("video status response invalid")
             else:
                 checked += 1
-        return "OK", f"kanal terautentikasi; {checked} status video dibaca; {missing} tidak ditemukan"
+        return "OK", (
+            f"kanal pemilik terautentikasi; {checked} status video dapat dibaca; "
+            f"{not_visible_on_owner_channel} ID tidak terlihat pada kanal ini "
+            "(dapat berasal dari kanal lain; perlu verifikasi kanal, bukan asumsi video terhapus)"
+        )
     except Exception as exc:
         return "FAIL", type(exc).__name__
 

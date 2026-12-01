@@ -60,13 +60,21 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 - TTS utama adalah Edge-TTS; Google Cloud Text-to-Speech menjadi fallback untuk bahasa Indonesia. Keduanya perlu lolos pemeriksaan berkas audio sebelum render.
 - Pencarian footage otomatis memakai Pixabay; Mixkit hanya tersedia sebagai cadangan manual melalui katalog lokal. Ilustrasi AI belum aktif sebagai fallback.
 - QC teknis tidak memverifikasi kebenaran editorial, lisensi footage secara hukum, sinkronisasi subtitle secara semantik, atau ketiadaan seluruh frame hitam. Review manusia tetap wajib.
-- Integrasi Drive dan YouTube belum dianggap tervalidasi sampai diuji menggunakan kredensial dan kanal milik pemilik.
+- Pemeriksaan integrasi baca-saja telah berhasil: Drive Bridge health + metadata folder operasional; autentikasi kanal YouTube pemilik; dan respons Pixabay API. Ini memvalidasi konektivitas dasar, bukan alur produksi penuh atau upload Publisher.
+- Diagnostik YouTube memeriksa ID video manifes terhadap kanal yang terautentikasi. ID yang tidak terlihat dapat berasal dari kanal YouTube lain; statusnya dilaporkan sebagai tidak terlihat pada kanal ini, bukan dianggap dihapus. Jangan unggah ulang atau mengubah privasi hanya berdasarkan hasil tersebut.
 
 ## Pixabay dan Mixkit
 
 Pixabay Video API memakai endpoint `https://pixabay.com/api/videos/`. Hasil pencarian wajib di-cache 24 jam dan penggunaan API tidak boleh berupa kueri otomatis berlebihan atau unduhan massal. Pipeline memilih klip potret bila tersedia; bila tidak, FFmpeg melakukan crop ke 9:16.
 
 Mixkit bukan API fallback otomatis. Operator mengunduh klip yang berlabel **Free License**, menyimpannya pada `assets/mixkit/`, dan mendaftarkannya di `config/mixkit_fallback.json`. Sistem hanya memakai file lokal dengan `commercial_use: true`, URL halaman Mixkit, nama kreator, dan lisensi yang bukan Restricted License.
+
+## Akses dashboard dan identitas kanal
+
+- Dashboard produksi dilindungi Vercel SSO untuk seluruh deployment.
+- Pemilik mengonfirmasi bahwa hanya anggota tim Vercel yang berwenang yang memiliki akses SSO. Keanggotaan tim adalah kontrol akses operasional dan tidak digantikan oleh halaman login JavaScript di dashboard.
+- Kanal YouTube yang digunakan untuk autentikasi Publisher adalah kanal pemilik yang dikonfigurasi pada kredensial OAuth. Video yang berada pada kanal YouTube berbeda tidak harus dapat dibaca melalui kanal OAuth ini.
+- Video "Bermain Peran 5 Menit: Tingkatkan Kosakata Si Kecil" telah dikonfirmasi pemilik berada di kanal berbeda. Karena itu, tidak terlihatnya ID video tersebut pada kanal terautentikasi bukan anomali kanal utama.
 
 ## Sinkronisasi publikasi manual
 

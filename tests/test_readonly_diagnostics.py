@@ -104,7 +104,28 @@ class ReadOnlyDiagnosticsTests(unittest.TestCase):
                 youtube_cls=FakeYouTube,
             )
             self.assertEqual(state, "OK")
-            self.assertIn("2 status video dibaca", detail)
+            self.assertIn("2 status video dapat dibaca", detail)
+
+    def test_youtube_video_not_visible_on_owner_channel_is_not_called_deleted(self):
+        class OtherChannelVideo(FakeYouTube):
+            def status(self, video_id):
+                self.checked.append(video_id)
+                return None
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "other-channel.json").write_text(
+                json.dumps({"youtube_id": "video-on-another-channel"}), encoding="utf-8"
+            )
+            state, detail = check_youtube(
+                env={"YT_CLIENT_ID": "id", "YT_CLIENT_SECRET": "secret", "YT_REFRESH_TOKEN": "refresh"},
+                manifests_dir=root,
+                youtube_cls=OtherChannelVideo,
+            )
+            self.assertEqual(state, "OK")
+            self.assertIn("tidak terlihat pada kanal ini", detail)
+            self.assertIn("dapat berasal dari kanal lain", detail)
+            self.assertIn("bukan asumsi video terhapus", detail)
 
     def test_pixabay_performs_single_read_only_search_request(self):
         calls = []
