@@ -19,7 +19,8 @@ def produksi_video(
     unduh,
     rantai_tts,
     folder_musik="musik",
-    font="DejaVu Sans"
+    font="DejaVu Sans",
+    on_stage=None
 ):
     workdir = Path(workdir).resolve()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -28,6 +29,9 @@ def produksi_video(
     dipakai = []
     adegan = []
     penyedia_tts = None
+    emit = on_stage or (lambda stage, state: None)
+    emit("sutradara", "working")
+    emit("pengisi_suara", "working")
 
     for i, a in enumerate(skrip["adegan"]):
         k = cari(a["kata_kunci_visual"], dipakai)
@@ -56,15 +60,21 @@ def produksi_video(
             "narasi": a["narasi"]
         })
 
+    emit("sutradara", "idle")
+    emit("pengisi_suara", "idle")
+    emit("lisensi", "working")
     kredit = bangun_kredit(klip, musik_id, lisensi)
     if musik_id not in lisensi:
         raise RuntimeError(f"Lisensi musik tidak ditemukan: {musik_id}")
     musik = (folder_musik / lisensi[musik_id]["berkas"]).resolve()
+    emit("lisensi", "idle")
     if not musik.is_file() or musik.stat().st_size == 0:
         raise FileNotFoundError(f"Berkas musik tidak ditemukan atau kosong: {musik}")
 
     video = (workdir / f"{skrip['id']}.mp4").resolve()
+    emit("editor", "working")
     info = rakit(adegan, video, workdir, musik=musik, font=font)
+    emit("editor", "idle")
     if not video.is_file():
         raise FileNotFoundError(f"FFmpeg selesai tetapi video tidak ditemukan: {video}")
     ukuran = video.stat().st_size
