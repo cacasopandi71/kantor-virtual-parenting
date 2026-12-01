@@ -192,7 +192,8 @@ jobs:
     if: >-
       needs.validasi_permohonan.result == 'success' &&
       github.event_name == 'schedule' &&
-      github.ref == 'refs/heads/main'
+      github.ref == 'refs/heads/main' &&
+      vars.KVP_PUBLISHER_AUTOMATION_ARMED == 'true'
 
     runs-on: ubuntu-latest
     timeout-minutes: 45
