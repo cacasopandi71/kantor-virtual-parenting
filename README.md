@@ -36,12 +36,15 @@ Tambahkan pada Settings → Secrets and variables → Actions:
 - `OPENROUTER_API_KEY` — fallback kedua; konfigurasi dikunci ke `openrouter/free` dan menolak model berbayar.
 - `PIXABAY_API_KEY`
 - `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET` (isi JSON service account sebagai satu secret).
+- `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` — OAuth YouTube untuk Publisher; jangan pernah tampilkan atau commit nilainya.
 - Opsional LLM non-gratis/percobaan: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`. Keduanya tidak termasuk rantai otomatis gratis.
 - Opsional TTS fallback: `GOOGLE_TTS_API_KEY`.
 
 **Variables**
 - `MUSIC_ID`: ID musik yang ada di `musik/licenses.json`.
 - `ENABLE_AUTO_PRODUCTION`: isi `true` hanya setelah pengujian manual berhasil.
+- `YT_EXPECTED_CHANNEL_ID`: ID kanal YouTube tujuan yang harus sama persis dengan kanal dari OAuth. Wajib sebelum Publisher dapat mengunggah atau menyinkronkan video.
+- `KVP_PUBLISHER_AUTOMATION_ARMED`: sakelar khusus untuk jadwal Publisher; biarkan tidak disetel atau `false` sampai pemilik secara eksplisit menyetujui aktivasi otomatis.
 
 Nama model di `config/pipeline.json` harus sesuai model yang tersedia di akun penyedia. Provider yang masih bernilai `GANTI` otomatis dilewati.
 
@@ -53,6 +56,15 @@ Nama model di `config/pipeline.json` harus sesuai model yang tersedia di akun pe
 - Mistral Free mode tidak mencakup API inference gratis; API memerlukan paket yang mencakup API atau pay-as-you-go.
 - OpenRouter Free diaktifkan sebagai fallback kedua menggunakan alias `openrouter/free`. Adapter menolak konfigurasi model OpenRouter berbayar sebelum mengirim permintaan. Ketersediaan model dan kuota gratis dapat berubah; perlakukan sebagai cadangan, bukan kapasitas produksi terjamin.
 - Jangan menganggap batas gratis sebagai kapasitas produksi terjamin. Pantau kuota dan hentikan proses dengan aman jika provider utama dan fallback gagal.
+
+## Publisher YouTube dan identitas kanal
+
+- Workflow Publisher terpisah dari workflow produksi. Pemicu manual `workflow_dispatch` hanya menjalankan simulasi dan tidak mengunggah video.
+- Jadwal Publisher setiap 15 menit hanya dapat menjalankan rekonsiliasi dan unggah jika repository variable `KVP_PUBLISHER_AUTOMATION_ARMED=true`. Jangan aktifkan tanpa persetujuan eksplisit pemilik.
+- Sebelum Publisher bekerja, repository variable `YT_EXPECTED_CHANNEL_ID` wajib diisi dengan ID kanal tujuan yang benar. Publisher membandingkannya dengan kanal yang dikembalikan OAuth dan berhenti jika tidak cocok, tidak ditemukan, atau identitas kanal ambigu.
+- Jangan menebak ID kanal dari nama atau URL video. Pastikan ID kanal tujuan melalui YouTube Studio/akun pemilik yang memang akan menerima video.
+- Video yang diunggah tetap `PRIVATE`; tidak menggunakan `publishAt`. Pemilik memeriksa hasil dan menayangkannya sendiri melalui YouTube Studio.
+- Persetujuan CEO tetap dilakukan dengan memindahkan file di Google Drive ke folder `Disetujui`; Publisher memeriksa lokasi file dan checksum sebelum unggah.
 
 ## Menjalankan produksi online
 
