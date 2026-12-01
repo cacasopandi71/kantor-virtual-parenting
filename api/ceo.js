@@ -5,7 +5,7 @@ const { session, redirect, securityHeaders }=require("./_lib/auth");
 module.exports=function handler(req,res){
   securityHeaders(res);
   if(req.method!=="GET"){res.statusCode=405;res.setHeader("Allow","GET");return res.end("Method Not Allowed");}
-  if(!session(req)) return redirect(res,"/login?next=%2Fceo");
+  let current; try { current=session(req); } catch { res.statusCode=503; return res.end("Autentikasi CEO belum dikonfigurasi."); }\n  if(!current) return redirect(res,"/login?next=%2Fceo");
   try {
     const html=fs.readFileSync(path.join(process.cwd(),"private","ceo-dashboard.html"));
     res.statusCode=200;res.setHeader("Content-Type","text/html; charset=utf-8");res.setHeader("Content-Length",html.length);res.end(html);
