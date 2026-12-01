@@ -94,7 +94,7 @@ The CEO 3D dashboard remains the private, authenticated source of the richer off
 ## 6. Acceptance criteria
 
 - Existing homepage, /office, /ceo, Google OAuth, and public activity endpoint remain intact.
-- CEO and public pages import the same shared 3D renderer/avatar module; the module contains no employee identities, credentials, or workflow data.
+- CEO and public pages use the same shared 3D renderer, avatar, room-geometry, and workstation builders; the module contains no employee identities, credentials, or workflow data.
 - Public office remains usable on mobile and respects `prefers-reduced-motion`.
 - Public response contains only its explicit allowlist projection.
 - Existing script QA and video QC tests continue to pass.
