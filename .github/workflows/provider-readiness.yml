@@ -34,6 +34,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Periksa dependensi Edge-TTS
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check edge-tts
+
       - name: Periksa provider tanpa membuat konten
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
