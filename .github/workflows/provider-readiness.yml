@@ -10,6 +10,11 @@ on:
       - "pipeline/providers.py"
       - "pipeline/suara.py"
       - "pipeline/llm_router.py"
+      - "pipeline/peneliti.py"
+      - "pipeline/penulis.py"
+      - "pipeline/penjaga.py"
+      - "pipeline/script_schema.py"
+      - "tests/test_penjaga.py"
       - "tests/llm_fallback_smoke.py"
       - "tests/nonproduction_content_smoke.py"
   workflow_dispatch:
