@@ -47,8 +47,14 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 - Terjadwal: cron 07:17 WIB, tetapi job hanya berjalan bila repository variable `ENABLE_AUTO_PRODUCTION=true`.
 - GitHub menjalankan workflow `schedule` hanya dari branch default. Workflow melakukan checkout dan commit pada branch pemicu (untuk cron: branch default).
 - Produksi memerlukan `GROQ_API_KEY`, `PIXABAY_API_KEY`, `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET`, variable `MUSIC_ID`, serta file konfigurasi aktif.
-- Fallback LLM memakai Gemini 4 Hydrogen (`gemini-4-hydrogen`) melalui `GEMINI_API_KEY`, lalu OpenRouter Free melalui `OPENROUTER_API_KEY`. Cerebras dan Mistral tetap opsional di luar rantai gratis. Gemini 4 Hydrogen Free Tier Standard mencantumkan input/output teks standar gratis, tetapi kuota dan kapasitas dapat berubah; konten Free Tier dapat digunakan Google untuk peningkatan produk. Jangan kirim data pribadi anak/keluarga atau informasi sensitif. Tanpa key, provider dilewati. Simpan semua key di GitHub Actions Secrets, bukan repository.
+- Fallback LLM memakai Gemini 4 Hydrogen (`gemini-4-hydrogen`) melalui `GEMINI_API_KEY`, lalu OpenRouter Free melalui `OPENROUTER_API_KEY`. Cerebras dan Mistral tetap opsional di luar rantai gratis. Tabel harga resmi mencantumkan Free Tier Standard untuk input/output teks standar tanpa grounding; Paid Tier Standard tercantum US$1,50/1 juta token input dan US$7,50/1 juta token output. Pastikan tier proyek Google AI Studio/API benar-benar gratis dan billing tidak aktif bila targetnya nol biaya; daftar model yang terlihat tidak membuktikan tier atau kuota akun. Konten Free Tier dapat digunakan Google untuk peningkatan produk. Jangan kirim data pribadi anak/keluarga atau informasi sensitif. Integrasi KVP saat ini hanya mengirim teks melalui Chat Completions; multimodal dan konteks 1 juta token belum digunakan. Tanpa key, provider dilewati. Simpan semua key di GitHub Actions Secrets, bukan repository.
 - Fallback suara Google Cloud memerlukan secret opsional `GOOGLE_TTS_API_KEY`; jika tidak tersedia atau gagal, sistem mencatat kegagalan provider tanpa menampilkan nilai kunci.
+
+## Status uji Gemini 4 Hydrogen
+
+- Konfigurasi utama sudah menunjuk `gemini-4-hydrogen` sebagai fallback pertama setelah Groq; OpenRouter Free tetap fallback kedua.
+- Verifikasi pascamerge 1 Desember 2026: API key diterima dan endpoint daftar model menampilkan `gemini-4-hydrogen`, tetapi permintaan teks sintetis melalui Chat Completions menerima HTTP 503 setelah dua retry terbatas. Skenario Gemini ditandai `DEGRADED`; pengujian independen OpenRouter Free berhasil. Ini menunjukkan model terdaftar tetapi kapasitas generate belum dapat diandalkan pada saat uji.
+- Jangan menjalankan ulang smoke test berulang kali hanya untuk mengejar respons; tunggu kapasitas pulih. Router produksi akan melanjutkan ke OpenRouter bila Gemini gagal. Belum ada konten produksi yang dibuat dalam smoke test ini.
 
 ## Status dan dasbor
 
@@ -56,7 +62,7 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 
 ## Batas implementasi v8
 
-- Provider LLM aktif ditentukan oleh `config/pipeline.json` dan secret yang tersedia. Model Gemini fallback saat ini `gemini-4-hydrogen`; gunakan hanya untuk teks non-sensitif dan tanpa grounding. Nama model yang tidak valid atau API key kosong akan gagal dan router mencoba provider berikutnya yang dikonfigurasi.
+- Provider LLM aktif ditentukan oleh `config/pipeline.json` dan secret yang tersedia. Model Gemini fallback saat ini `gemini-4-hydrogen`; gunakan hanya untuk teks non-sensitif dan tanpa grounding. Nama model yang tidak valid, API key kosong, atau HTTP 503 akan membuat router mencoba provider berikutnya. Pengujian terakhir menemukan model terdaftar tetapi generate mengembalikan 503; status kesiapan runtime Gemini masih `DEGRADED`.
 - TTS utama adalah Edge-TTS; Google Cloud Text-to-Speech menjadi fallback untuk bahasa Indonesia. Keduanya perlu lolos pemeriksaan berkas audio sebelum render.
 - Pencarian footage otomatis memakai Pixabay; Mixkit hanya tersedia sebagai cadangan manual melalui katalog lokal. Ilustrasi AI belum aktif sebagai fallback.
 - QC teknis tidak memverifikasi kebenaran editorial, lisensi footage secara hukum, sinkronisasi subtitle secara semantik, atau ketiadaan seluruh frame hitam. Review manusia tetap wajib.
