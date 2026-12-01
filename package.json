@@ -1,7 +1,6 @@
 {
   "name": "kantor-virtual-albiruni-studio",
   "private": true,
-  "type": "module",
   "engines": {
     "node": ">=20"
   },
