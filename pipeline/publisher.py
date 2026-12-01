@@ -542,6 +542,7 @@ def main(argv=None):
             os.environ["YT_CLIENT_ID"],
             os.environ["YT_CLIENT_SECRET"],
             os.environ["YT_REFRESH_TOKEN"],
+            os.environ["YT_EXPECTED_CHANNEL_ID"],
         )
 
     kode = 0
