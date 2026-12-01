@@ -67,6 +67,27 @@ class RefreshStatusTests(unittest.TestCase):
             for internal in ("file_id", "sha256", "md5", "approval"):
                 self.assertNotIn(internal, serialized)
 
+    def test_next_run_matches_quarter_hour_schedule(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifests = root / "manifests"
+            manifests.mkdir()
+            config = root / "drive.json"
+            config.write_text("{}", encoding="utf-8")
+            output = root / "status.json"
+
+            snapshot = refresh(
+                manifests,
+                config,
+                output,
+                now=NOW + timedelta(minutes=7),
+            )
+
+            self.assertEqual(
+                datetime.fromisoformat(snapshot["next_run_at"]),
+                NOW + timedelta(minutes=15),
+            )
+
     def test_refresh_fails_closed_for_invalid_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
