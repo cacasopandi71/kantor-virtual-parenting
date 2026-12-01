@@ -59,7 +59,8 @@ body.open #drawer{display:flex}
 <div id="modes"></div><div id="drawer" role="group" aria-label="Daftar tim dan status layanan"><div id="roster"></div><div id="leg"><b>Status layanan</b><br><i style="background:#3ddc84"></i>Normal<br><i style="background:#ffb703"></i>Terbatas<br><i style="background:#ff5252"></i>Gangguan<br><i style="background:#8fa3ad"></i>Tanpa kunci<br><i style="background:#c9a7ff"></i>Tidak diketahui<br><b>Paket video</b><br><i style="background:#ffd166"></i>Berjalan<br><i style="background:#9fd4e4"></i>Menunggu review<br><i style="background:#ff5252"></i>Gagal<br><i style="background:#2ec4b6"></i>Disetujui<br><i style="background:#b56576"></i>Ditolak<br><i style="background:#4895ef"></i>Terjadwal<br><i style="background:#3ddc84"></i>Tayang<br><i style="background:#c9a7ff"></i>Tidak diketahui<br><small>Titik di atas kepala: hijau bekerja, kuning menunggu, merah bermasalah</small></div></div>
 <div id="card" class="hide" role="region" aria-live="polite"><button id="x" aria-label="Tutup">×</button><h2 id="cn"></h2><div id="ct"></div><div id="cs"></div><p id="cd"></p><div id="ca"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+<script type="module">
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
 // Urutan array menentukan posisi meja; urutan alur kerja ada di STAGE. Indeks 11 adalah CEO
 const A=[
 {n:"Fadli Mokodompit",s:"Bolaang Mongondow",r:"Manajer Produksi",t:"GitHub Actions (penjadwal)",d:"Membagi tugas harian, menjalankan jadwal, dan memastikan setiap tahap selesai tepat waktu.",c:0x3d5a80,k:0xe0ac7b,h:0x1b1b1b},
@@ -77,10 +78,8 @@ const A=[
 ];
 const N=A.length;
 const cv=document.getElementById("c");
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
-const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,150);
-S.add(new THREE.HemisphereLight(0xffffff,0x6b8a96,.95));
-const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(8,14,10);S.add(dl);
+const engine=createVirtualOfficeEngine({THREE,canvas:cv,alpha:true,background:null,fog:false,shadows:false});
+const R=engine.renderer,S=engine.scene,cam=engine.camera;
 const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}));
 function bx(w,h,d,c,x,y,z,p,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);(p||S).add(m);return m}
 const LABS=[],LV=new THREE.Vector3();
@@ -238,15 +237,7 @@ const BR=[
 ];
 // karakter
 const ST=[];
-function mkChar(e,sc){const g=new THREE.Group();g.scale.setScalar(sc);
-[-.18,.18].forEach(x=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.5,10),M(0x2b3a42));l.position.set(x,.25,0);g.add(l)});
-const hip=new THREE.Group();hip.position.y=.5;g.add(hip);
-const t=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,1.1,20),M(e.c));t.position.y=.55;hip.add(t);
-const hd=new THREE.Mesh(new THREE.SphereGeometry(.36,24,20),M(e.k));hd.position.y=1.4;hip.add(hd);
-const hr=new THREE.Mesh(new THREE.SphereGeometry(.385,24,16,0,Math.PI*2,0,Math.PI*.52),M(e.h));hr.position.y=1.43;hr.rotation.x=-.25;hip.add(hr);
-[-.13,.13].forEach(x=>{const y=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),M(0x111111));y.position.set(x,1.43,.33);hip.add(y)});
-const arms=[-.5,.5].map(x=>{const a=new THREE.Group();a.position.set(x,1.0,0);const m=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.75,10),M(e.c));m.position.y=-.35;a.add(m);hip.add(a);return a});
-S.add(g);return {g,hip,arms}}
+function mkChar(e,sc){const a=engine.createAvatar({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms}}
 A.forEach((e,i)=>{const isC=i===N-1,o=mkChar(e,isC?1.1:1);const w=isC?WK[N-1]:WK[i];
 const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],drop:0,tilt:0,arm:-1.1,walk:false,ph:i*.9};
 o.g.position.set(s.x,0,s.z);o.g.rotation.y=s.r;
