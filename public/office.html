@@ -55,7 +55,7 @@ const mx=-14;box(7.4,.12,9.4,0x2f7d5b,mx,.06,0);
 [[-3.6,-4.6],[-3.6,4.6],[3.6,-4.6],[3.6,4.6]].forEach(p=>box(.3,3.6,.3,0xf2efe6,mx+p[0],1.8,p[1]));
 box(8,.3,10,0xf2efe6,mx,3.75,0);label("MUSHOLLA",mx,5.9,0,2.7);
 // Pool, taman dan cafe
-box(7,.3,5,0x4cc9f0,14.5,.05,-5);box(7.5,.35,5.5,0xffffff,14.5,-.08,-5);
+box(7.5,.35,5.5,0xffffff,14.5,-.08,-5);box(7,.3,5,0x4cc9f0,14.5,.05,-5);
 box(3,.4,1.1,0x8d6e63,3.5,.25,8.2);label("KAFE & TAMAN",4.5,3.1,7.6,3.2);
 for(let i=0;i<3;i++){box(1.5,.12,.7,0x8d6e63,12.5+i*2, .55,6.5);box(1.5,.6,.18,0xb5838d,12.5+i*2,.85,6.9)}
 // Ruang utama, ruang rapat, resepsionis, server room
@@ -76,8 +76,10 @@ deskPositions.push(new THREE.Vector3(x+Math.sin(rot)*1.5,0,z+Math.cos(rot)*1.5))
 const wk=[];
 for(let i=0;i<11;i++){const r=i<6?0:1,col=r?11-i:i,x=-2+(col-2.5)*2.4,z=r?3.2:-3.2;wk.push([x,z,r?Math.PI:0])}
 wk.push([7.8,-3.8,-Math.PI/2]);
-roles.forEach((r,i)=>makeDesk(wk[i][0],wk[i][1],wk[i][2],colors[i]));
-makeDesk(7.8,-3.8,-Math.PI/2,colors[9]);
+// Seat mapping preserves the CEO dashboard arrangement: voice, editor, licensing,
+// archive, publisher, analyst, then CEO at the dedicated executive desk.
+const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
+roles.forEach((r,i)=>{const p=wk[seat[i]];makeDesk(p[0],p[1],p[2],colors[i])});
 // Character meshes: anonymous role avatars, no names or personal attributes.
 function character(i){const group=new THREE.Group(),body=mat(colors[i]),skin=mat(0xdba577),dark=mat(0x2b3a42);
 [-.18,.18].forEach(x=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.5,10),dark);leg.position.set(x,.25,0);group.add(leg)});
@@ -86,8 +88,8 @@ const head=new THREE.Mesh(new THREE.SphereGeometry(.36,20,16),skin);head.positio
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.385,20,12,0,Math.PI*2,0,Math.PI*.52),dark);hair.position.y=1.93;hair.rotation.x=-.25;group.add(hair);
 const arms=[-.5,.5].map(x=>{const a=new THREE.Group();a.position.set(x,1.5,0);const limb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.75,10),body);limb.position.y=-.35;a.add(limb);group.add(a);return a});
 const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad}));indicator.position.y=3.5;group.add(indicator);
-group.position.set(wk[i][0],0,wk[i][1]);group.rotation.y=wk[i][2];scene.add(group);
-label(r[1],wk[i][0],3.05,wk[i][1],2.3);
+const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);
+label(r[1],p[0],3.05,p[1],2.3);
 return {group,arms,indicator,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
