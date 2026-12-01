@@ -98,3 +98,13 @@ Mixkit bukan API fallback otomatis. Operator mengunduh klip yang berlabel **Free
 - URL halaman dan URL lisensi Mixkit harus menggunakan HTTPS pada host Mixkit yang diizinkan.
 - QC akhir memeriksa resolusi 1080x1920, frame rate 30 fps (toleransi 0,05 fps), durasi, serta keberadaan stream audio dan video.
 - Pemeriksaan ini mengurangi risiko URL sumber yang tidak tepercaya dan file render yang salah spesifikasi. Ia tidak menggantikan pemeriksaan lisensi hukum, isi editorial, atau peninjauan manusia.
+
+
+## Pengamanan Publisher dan identitas kanal
+
+- Workflow Publisher manual hanya menjalankan simulasi. Job unggah terjadwal mensyaratkan `KVP_PUBLISHER_AUTOMATION_ARMED=true` dan hanya berjalan dari branch `main`.
+- `YT_EXPECTED_CHANNEL_ID` adalah repository variable wajib. Sebelum pencarian ref, pemeriksaan status, atau upload, klien membandingkan ID kanal OAuth dengan ID tujuan yang ditetapkan. Identitas kosong, berbeda, atau ambigu menghentikan proses.
+- Jangan mengisi ID kanal berdasarkan perkiraan. Pemilik harus memverifikasi ID kanal tujuan dari akun/YouTube Studio yang benar.
+- Video tetap diunggah dengan `privacyStatus=private`; `publishAt` ditolak. Publikasi dilakukan manual oleh pemilik di YouTube Studio.
+- Drive folder `Disetujui` tetap menjadi sumber persetujuan; Publisher memeriksa lokasi berkas dan checksum sebelum proses upload.
+- Jangan aktifkan `KVP_PUBLISHER_AUTOMATION_ARMED` hanya karena CI atau smoke test lulus. Aktivasi memerlukan persetujuan operasional eksplisit.
