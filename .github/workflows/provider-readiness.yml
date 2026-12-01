@@ -68,6 +68,7 @@ jobs:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
         run: |
           set -euo pipefail
@@ -138,6 +139,39 @@ jobs:
               "https://api.mistral.ai/v1/models",
               "mistral-small-latest"
           )
+
+          # Endpoint ini hanya membaca metadata key dan kuota; tidak membuat teks.
+          openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+          if not openrouter_key:
+              print("OpenRouter Free fallback: SKIPPED (optional key not configured)")
+          else:
+              request = Request(
+                  "https://openrouter.ai/api/v1/key",
+                  headers={
+                      "Authorization": "Bearer " + openrouter_key,
+                      "Accept": "application/json",
+                      "User-Agent": "KantorVirtualParenting-ReadOnlyDiagnostics/1.0",
+                  },
+                  method="GET",
+              )
+              try:
+                  with urlopen(request, timeout=20) as response:
+                      payload = json.loads(response.read().decode("utf-8"))
+                  data = payload.get("data", {}) if isinstance(payload, dict) else {}
+                  if not isinstance(data, dict):
+                      data = {}
+                  free_quota = data.get("free_model_daily_requests", {})
+                  if isinstance(free_quota, dict) and isinstance(free_quota.get("remaining"), (int, float)):
+                      print(
+                          "OpenRouter Free fallback: OK (key accepted; free requests remaining today: "
+                          + str(int(free_quota["remaining"])) + ")"
+                      )
+                  else:
+                      print("OpenRouter Free fallback: OK (key accepted; quota metadata unavailable)")
+              except HTTPError as exc:
+                  print(f"OpenRouter Free fallback: HTTP {exc.code} (credential or provider access check failed)")
+              except (URLError, TimeoutError, ValueError, OSError) as exc:
+                  print(f"OpenRouter Free fallback: ERROR ({type(exc).__name__})")
 
           gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
           if not gemini_key:
