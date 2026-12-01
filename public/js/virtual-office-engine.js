@@ -37,9 +37,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(20.2,.04,12.4,0x7d8f99,.1,.02,0);box(18,.045,2.2,0x5d7480,0,.025,0);
   function glassWall(x0,z0,x1,z1,gaps=[]){
    const horizontal=Math.abs(z1-z0)<1e-6,length=horizontal?x1-x0:z1-z0;let points=[],offset=0;
-   gaps.forEach(g=>{points.push([offset,g[0]]);offset=g[1];const w=g[1]-g[0];box(horizontal?w:.24,.7,horizontal?.24:w,0xf4f7f8,horizontal?x0+(g[0]+g[1])/2:x0,2.85,horizontal?z0:z0+(g[0]+g[1])/2)});
+   gaps.forEach(g=>{points.push([offset,g[0]]);offset=g[1];const w=g[1]-g[0];box(horizontal ? w : .24,.7,horizontal ? .24 : w,0xf4f7f8,horizontal ? x0+(g[0]+g[1])/2 : x0,2.85,horizontal ? z0 : z0+(g[0]+g[1])/2)});
    points.push([offset,length]);
-   points.forEach(p=>{const w=p[1]-p[0],center=p[0]+w/2,X=horizontal?x0+center:x0,Z=horizontal?z0:z0+center,W=horizontal?w:.2,D=horizontal?.2:w;
+   points.forEach(p=>{const w=p[1]-p[0],center=p[0]+w/2,X=horizontal ? x0+center : x0,Z=horizontal ? z0 : z0+center,W=horizontal ? w : .2,D=horizontal ? .2 : w;
     box(W,1,D,0xf4f7f8,X,.5,Z);
     const glass=new THREE.Mesh(new THREE.BoxGeometry(W,2.2,D),new THREE.MeshStandardMaterial({color:0x9fd4e4,transparent:true,opacity:.2,depthWrite:false,roughness:.2}));glass.position.set(X,2.1,Z);scene.add(glass);
     box(W,.15,D,0xf4f7f8,X,3.27,Z);
@@ -49,6 +49,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   glassWall(-10,-6.2,-10,6.2,[[5.3,7.1]]);glassWall(10.2,-6.2,10.2,6.2,[[5.3,7.1]]);
   glassWall(5.6,-6.2,5.6,-2.2);glassWall(5.6,-2.2,10.2,-2.2,[[1.6,3.2]]);
   label("Ruang CEO",null,8,3.6,-4.2,2.2);
+  label("Ruang Kerja",null,-2,4,-6.2,2.4);
   box(5,1.6,.08,0xffffff,-3,2.2,-6.05);label("Papan Alur Kerja","Tren, Skrip, Cek, Video, Tayang",-3,2.2,-5.9,3.8);
   const clock=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.06,24),new THREE.MeshStandardMaterial({color:0xffffff}));clock.rotation.x=Math.PI/2;clock.position.set(3.2,2.5,-6.05);scene.add(clock);
   box(.04,.28,.03,0x222222,3.2,2.56,-6);box(.2,.04,.03,0x222222,3.28,2.5,-6);
