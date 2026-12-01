@@ -257,6 +257,8 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
+          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
+          PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
 
         run: |
           set -euo pipefail
@@ -428,6 +430,18 @@ jobs:
             --manifests state/manifests \
             --config config/drive.json \
             --setelah-simpan "python scripts/commit_publisher_state.py"
+
+      - name: Sinkronkan aktivitas publik setelah Publisher
+        env:
+          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
+          PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -n "${PUBLIC_ACTIVITY_INGEST_URL:-}" ] && [ -n "${PUBLIC_ACTIVITY_INGEST_SECRET:-}" ]; then
+            python -m pipeline.public_activity sync-review state/manifests
+          else
+            echo "Aktivitas publik belum diaktifkan."
+          fi
 
       - name: Perbarui dashboard setelah sinkronisasi YouTube
         run: |

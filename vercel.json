@@ -4,13 +4,43 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "functions": {
-    "api/ceo.mjs": { "includeFiles": "private/ceo-dashboard.html" },
-    "api/ceo-status.mjs": { "includeFiles": "private/status.json" }
+    "api/ceo.mjs": {
+      "includeFiles": "private/ceo-dashboard.html"
+    },
+    "api/ceo-status.mjs": {
+      "includeFiles": "private/status.json"
+    },
+    "api/public-office.mjs": {
+      "includeFiles": "private/status.json"
+    },
+    "api/public-office-event.mjs": {
+      "includeFiles": "private/status.json"
+    }
   },
   "rewrites": [
-    { "source": "/ceo", "destination": "/api/ceo" },
-    { "source": "/ceo/", "destination": "/api/ceo" },
-    { "source": "/ceo/status", "destination": "/api/ceo-status" },
-    { "source": "/login", "destination": "/login.html" }
+    {
+      "source": "/office",
+      "destination": "/office.html"
+    },
+    {
+      "source": "/office/",
+      "destination": "/office.html"
+    },
+    {
+      "source": "/ceo",
+      "destination": "/api/ceo"
+    },
+    {
+      "source": "/ceo/",
+      "destination": "/api/ceo"
+    },
+    {
+      "source": "/ceo/status",
+      "destination": "/api/ceo-status"
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    }
   ]
 }

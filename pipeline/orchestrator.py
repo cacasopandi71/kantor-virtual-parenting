@@ -18,6 +18,7 @@ from .review import antar_ke_review, simpan_manifes
 from .script_schema import CFG
 from .sutradara import cari_klip, unduh
 from .suara import edge_tts_sintesis, google_cloud_tts_sintesis
+from .public_activity import kirim_aktivitas
 
 WIB = timezone(timedelta(hours=7))
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +35,7 @@ def _json_file(path):
 def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
              musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
              manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans"):
+    kirim_aktivitas("manajer", "working")
     sumber = _json_file(sumber_path)
     lisensi = _json_file(musik_path)
     drive_cfg = _json_file(drive_cfg_path)
@@ -56,10 +58,16 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
             terdahulu.append(_json_file(p))
         except (OSError, ValueError):
             continue
+    kirim_aktivitas("peneliti", "working")
     brief = teliti(router_penulis, sumber, topik, pilar, usia, judul_terbaru(terdahulu))
+    kirim_aktivitas("peneliti", "idle")
     job_id = id_job()
     konteks_penulisan = (brief["topik"] + "\nSudut bahasan: " + brief["sudut_bahasan"] + "\nPoin dari sumber terkurasi: " + json.dumps(brief["poin_berdasar_sumber"], ensure_ascii=False) + "\nHindari: " + json.dumps(brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False))
+    kirim_aktivitas("penulis", "working")
+    kirim_aktivitas("penjaga", "working")
     hasil_jaga = jaga_skrip(router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
+    kirim_aktivitas("penulis", "idle")
+    kirim_aktivitas("penjaga", "idle")
     skrip = hasil_jaga["skrip"]
     musik_id = os.environ.get("MUSIC_ID", "")
     if not musik_id or musik_id not in lisensi:
@@ -72,6 +80,7 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     ]
     hasil_video = produksi_video(skrip, workdir, musik_id, lisensi, cari_klip, unduh,
                                  rantai_tts, folder_musik="musik", font=font)
+    kirim_aktivitas("arsip", "working")
     qc = periksa_video(hasil_video["video_path"])
     subtitle = workdir / "sub.ass"
     if not subtitle.is_file() or subtitle.stat().st_size == 0:
@@ -92,6 +101,9 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     from .drive import buat_drive_dari_env
     drive = buat_drive_dari_env()
     final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
+    kirim_aktivitas("arsip", "idle")
+    kirim_aktivitas("ceo", "waiting")
+    kirim_aktivitas("manajer", "idle")
     simpan_manifes(manifests_dir / f"{job_id}.json", final)
     return {"id": job_id, "title": skrip["judul"], "status": final["status"],
             "stage": final["stage"], "drive_url": final["url"], "qc": qc,

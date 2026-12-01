@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#edf4ef"><meta name="robots" content="noindex">
+<title>Kantor Virtual Albiruni Studio</title>
+<style>
+:root{color-scheme:light;--ink:#18342c;--muted:#60756c;--green:#286b53;--paper:#edf4ef;--line:#d8e5dc;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+header{padding:22px max(22px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+a{color:var(--green);font-weight:700;text-decoration:none}.brand{font-weight:850;font-size:18px}.wrap{width:min(1180px,calc(100% - 36px));margin:auto}
+.hero{padding:34px 0 20px}.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:800}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.05em;margin:10px 0}.lead{color:var(--muted);max-width:740px}
+.live{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:white;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:800}
+.dot{width:9px;height:9px;border-radius:50%;background:#aab8b0}.live[data-state=live] .dot{background:#1ca66a;box-shadow:0 0 0 4px #1ca66a20}.live[data-state=delayed] .dot{background:#e4a52e}.live[data-state=stale] .dot,.live[data-state=unavailable] .dot{background:#d65d54}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 28px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}.stat strong{display:block;font-size:30px;letter-spacing:-.04em}.stat span{font-size:12px;color:var(--muted)}
+.office{position:relative;min-height:340px;border:1px solid #d1e0d5;border-radius:26px;overflow:hidden;background:linear-gradient(180deg,#dcece2 0 68%,#b8d0c0 68%);box-shadow:0 18px 50px #244c3610}
+.window{position:absolute;right:7%;top:9%;width:27%;height:28%;border:9px solid #fff;border-radius:12px;background:linear-gradient(135deg,#b8dce3,#fff0cf)}
+.shelf{position:absolute;left:5%;top:16%;width:14%;height:45%;background:#a77b59;border-radius:7px;box-shadow:inset 0 10px #876345}
+.desk{position:absolute;bottom:19%;height:13px;width:24%;background:#946b4d;border-radius:5px}.d1{left:8%}.d2{left:38%}.d3{right:7%}
+.monitor{position:absolute;bottom:calc(19% + 13px);width:54px;height:43px;border:5px solid #46685b;border-bottom-width:8px;border-radius:6px;background:#d8eee3}.m1{left:15%}.m2{left:46%}.m3{right:14%}
+.avatar{position:absolute;bottom:20%;width:38px;height:75px;animation:work 3.2s ease-in-out infinite;transform-origin:bottom}.avatar:before{content:"";position:absolute;left:8px;top:0;width:23px;height:23px;border-radius:50%;background:#c98e6e;box-shadow:inset 0 5px #46372f}.avatar:after{content:"";position:absolute;left:4px;top:23px;width:32px;height:48px;border-radius:12px 12px 5px 5px;background:#32765a}
+.a1{left:17%;animation-delay:-.5s}.a2{left:47%;animation-delay:-1.7s}.a3{right:13%;animation-delay:-2.4s}.a2:after{background:#d58a70}.a3:after{background:#647eaa}
+.bubble{position:absolute;top:8%;left:23%;background:white;color:var(--green);padding:8px 12px;border-radius:12px;font-size:12px;font-weight:800;box-shadow:0 7px 24px #18342c20}
+.activity{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 30px}
+.stage{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;min-height:84px}
+.stage .ico{width:40px;height:40px;flex:none;border-radius:12px;background:#e5f0e8;display:grid;place-items:center;font-size:18px}
+.stage b{display:block;font-size:13px}.stage small{color:var(--muted);font-size:11px}
+.stage[data-state=working]{border-color:#9acdb0}.stage[data-state=waiting]{border-color:#e6d09a}.stage[data-state=error]{border-color:#e8aaa4}
+.disclaimer{color:var(--muted);font-size:12px;margin:12px 0 38px}.foot{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:12px}
+@keyframes work{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-4px) rotate(-3deg)}70%{transform:translateY(1px) rotate(2deg)}}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.activity{grid-template-columns:repeat(2,1fr)}.office{min-height:290px}.stage{padding:11px;gap:8px}.stage .ico{width:34px;height:34px}}
+@media(max-width:480px){.activity{grid-template-columns:1fr}.window{width:32%;height:25%}.bubble{left:5%;top:7%;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.avatar{animation:none}}
+</style></head><body>
+<header><a class="brand" href="/">Kantor Virtual Albiruni Studio</a><a href="/">Kembali ke Beranda ↗</a></header>
+<main class="wrap"><section class="hero"><div class="eyebrow">Ruang kerja terbuka untuk publik</div><h1>Selamat datang di kantor virtual.</h1><p class="lead">Lihat gambaran aktivitas tim dan perkembangan pekerjaan yang bersumber dari status operasional studio. Informasi pribadi dan detail internal tetap terlindungi.</p><span id="live" class="live" data-state="unavailable"><i class="dot"></i><span id="liveText">Menghubungkan data aktivitas…</span></span></section>
+<div class="stats"><div class="stat"><strong id="active">—</strong><span>Pekerjaan aktif dalam snapshot</span></div><div class="stat"><strong id="waiting">—</strong><span>Menunggu peninjauan</span></div><div class="stat"><strong id="published">—</strong><span>Publikasi tercatat dalam snapshot</span></div><div class="stat"><strong id="attention">—</strong><span>Memerlukan perhatian</span></div></div>
+<section class="office" aria-label="Ilustrasi kantor virtual dengan animasi karyawan"><div class="window"></div><div class="shelf"></div><div class="bubble" id="bubble">Tim berkolaborasi</div><div class="desk d1"></div><div class="desk d2"></div><div class="desk d3"></div><div class="monitor m1"></div><div class="monitor m2"></div><div class="monitor m3"></div><div class="avatar a1"></div><div class="avatar a2"></div><div class="avatar a3"></div></section>
+<h2>Aktivitas tim</h2><div id="activity" class="activity" aria-live="polite"></div>
+<p class="disclaimer">Pembaruan mengikuti snapshot operasional terakhir yang diterbitkan sistem. Animasi karakter hanya visualisasi suasana kerja, bukan bukti kehadiran atau pemantauan individu. Tampilan publik tidak menampilkan identitas karyawan, judul konten, tautan internal, catatan kerja, atau data layanan rahasia.</p>
+</main><footer class="foot"><div class="wrap">© 2026 Caca Sopandi. Hak cipta dilindungi.</div></footer>
+<script>
+const icons={manajer:"🧭",peneliti:"🔎",penulis:"✍️",penjaga:"🛡️",sutradara:"🎨",lisensi:"©",pengisi_suara:"🎙️",editor:"🎬",arsip:"🗂️",ceo:"✓",publisher:"📤",analis:"📊"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function stateLabel(s){return ({working:"Sedang bekerja",idle:"Siaga",waiting:"Menunggu",error:"Perlu perhatian",unknown:"Belum ada data"})[s]||"Belum ada data"}
+function render(data){
+ const fresh=data.freshness||"unavailable",label=({live:"LANGSUNG",delayed:"TERLAMBAT DIPERBARUI",stale:"DATA LAMA",unavailable:"DATA BELUM TERSEDIA"})[fresh];
+ $("live").dataset.state=fresh;$("liveText").textContent=label+(data.age_seconds==null?"":" · "+Math.floor(data.age_seconds/60)+" menit lalu");
+ for(const [id,key] of [["active","active_work_items"],["waiting","waiting_review"],["published","published_items_in_snapshot"],["attention","items_needing_attention"]])$(id).textContent=Number(data.summary?.[key]||0);
+ $("activity").innerHTML=(data.activities||[]).map(a=>'<article class="stage" data-state="'+esc(a.state)+'"><span class="ico">'+(icons[a.id]||"•")+'</span><div><b>'+esc(a.label)+'</b><small>'+esc(a.state_label||stateLabel(a.state))+'</small></div></article>').join("");
+ $("bubble").textContent=fresh==="live"?"Aktivitas diperbarui langsung":fresh==="delayed"?"Menunggu pembaruan terbaru":fresh==="stale"?"Data operasional sudah lama":"Menunggu data operasional";
+}
+async function refresh(){try{const r=await fetch("/api/public-office",{cache:"no-store"});if(!r.ok)throw new Error("unavailable");render(await r.json())}catch{$("live").dataset.state="unavailable";$("liveText").textContent="Data aktivitas sementara tidak tersedia";}}
+refresh();setInterval(refresh,10000);
+</script></body></html>

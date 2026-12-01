@@ -331,6 +331,8 @@ jobs:
 
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
           DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
+          PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
 
           MUSIC_ID: ${{ vars.MUSIC_ID }}
 
