@@ -1,6 +1,6 @@
 "use strict";
 const crypto = require("node:crypto");
-const { FLOW_COOKIE, SESSION_COOKIE, SESSION_SECONDS, cookies, verified, setCookie, clearCookie, requireConfig, redirect, securityHeaders } = require("../_lib/auth");
+const { FLOW_COOKIE, SESSION_COOKIE, SESSION_SECONDS, cookies, verified, signed, setCookie, clearCookie, requireConfig, redirect, securityHeaders } = require("../_lib/auth");
 
 async function verifyGoogleIdToken(token, expectedNonce) {
   const parts=String(token||"").split(".");
