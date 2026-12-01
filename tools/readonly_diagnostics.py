@@ -28,7 +28,7 @@ def check_drive(env=None, config_path="config/drive.json", adapter_cls=DriveApps
         if not isinstance(health, dict):
             raise RuntimeError("health response invalid")
         checked = 0
-        for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
+        for key in ("menunggu", "disetujui", "ditolak"):
             folder_id = cfg.get(key)
             if not isinstance(folder_id, str) or not folder_id.strip():
                 raise RuntimeError("folder config invalid")
@@ -36,7 +36,10 @@ def check_drive(env=None, config_path="config/drive.json", adapter_cls=DriveApps
             if not isinstance(result, dict):
                 raise RuntimeError("folder metadata invalid")
             checked += 1
-        return "OK", f"health + {checked} pemeriksaan metadata folder"
+        owner = cfg.get("pemilik")
+        if not isinstance(owner, str) or not owner.strip():
+            raise RuntimeError("owner config invalid")
+        return "OK", f"health + {checked} metadata folder + email pemilik terkonfigurasi"
     except Exception as exc:
         return "FAIL", type(exc).__name__
 
