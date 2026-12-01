@@ -24,7 +24,8 @@
   },
   "rantai_llm": [
     "groq",
-    "gemini"
+    "gemini",
+    "openrouter"
   ],
   "rantai_tts": [
     "edge_tts",
@@ -55,8 +56,13 @@
       "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
       "kunci_env": "GEMINI_API_KEY",
       "model": "gemini-3.8-flash"
+    },
+    "openrouter": {
+      "base_url": "https://openrouter.ai/api/v1",
+      "kunci_env": "OPENROUTER_API_KEY",
+      "model": "openrouter/free"
     }
   },
-  "catatan_penyedia": "Rantai otomatis tanpa biaya: Groq sebagai utama dan Gemini sebagai fallback. Cerebras hanya menawarkan kredit percobaan satu kali dan bukan kuota gratis permanen; Mistral API memerlukan paket/Pay-as-you-go. Keduanya tidak dimasukkan ke rantai otomatis gratis. OpenRouter Free tidak diaktifkan karena batas harian rendah dan model/provider dapat berubah. Provider hanya dipakai bila secret tersedia dan lolos pemeriksaan.",
+  "catatan_penyedia": "Rantai otomatis: Groq primary, Gemini fallback pertama, OpenRouter Free fallback kedua. OpenRouter dikunci ke model openrouter/free; konfigurasi model berbayar ditolak oleh adapter. OpenRouter Free memiliki batas kuota yang dapat berubah dan tidak dijamin sebagai kapasitas produksi. Cerebras hanya menawarkan kredit percobaan satu kali dan bukan kuota gratis permanen; Mistral API inference memerlukan paket/Pay-as-you-go. Provider hanya dipakai bila secret tersedia dan permintaan berhasil.",
   "catatan_footage": "Pixabay API adalah sumber otomatis utama; Mixkit hanya katalog cadangan manual yang harus diperiksa lisensinya."
 }

@@ -1,5 +1,4 @@
-
-"""Penyedia LLM OpenAI-kompatibel: Groq, Cerebras, dan Mistral."""
+"""Penyedia LLM OpenAI-kompatibel: Groq, Gemini, dan OpenRouter Free."""
 
 import json
 import os
@@ -8,7 +7,14 @@ import urllib.request
 from .script_schema import CFG
 
 
-def openai_compat(base_url, kunci_env, model, timeout=60):
+def openai_compat(base_url, kunci_env, model, timeout=60, provider_name=None):
+    # OpenRouter harus tetap berada di jalur gratis. Tolak konfigurasi berbayar
+    # sebelum ada permintaan jaringan atau penggunaan kuota.
+    if provider_name == "openrouter" and not (
+        model == "openrouter/free" or model.endswith(":free")
+    ):
+        raise ValueError("OpenRouter hanya diizinkan memakai model gratis")
+
     def fn(sistem, prompt):
         kunci = os.environ.get(kunci_env)
 
@@ -24,16 +30,21 @@ def openai_compat(base_url, kunci_env, model, timeout=60):
             ]
         }).encode("utf-8")
 
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": "Bearer " + kunci,
+            "User-Agent": "KantorVirtualParenting/8.1"
+        }
+        if provider_name == "openrouter":
+            headers["HTTP-Referer"] = "https://kantor-virtual-parenting.vercel.app"
+            headers["X-Title"] = "Kantor Virtual Parenting"
+
         req = urllib.request.Request(
             base_url.rstrip("/") + "/chat/completions",
             data=isi,
             method="POST",
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "Authorization": "Bearer " + kunci,
-                "User-Agent": "KantorVirtualParenting/8.1"
-            }
+            headers=headers
         )
 
         with urllib.request.urlopen(req, timeout=timeout) as response:
@@ -65,7 +76,8 @@ def bangun_rantai(cfg=CFG):
             openai_compat(
                 penyedia["base_url"],
                 penyedia["kunci_env"],
-                model
+                model,
+                provider_name=nama
             )
         ))
 

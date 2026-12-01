@@ -44,7 +44,7 @@ class T(unittest.TestCase):
 
     def test_rantai_llm_memiliki_provider_fallback_terkonfigurasi(self):
         names = [n for n, _ in bangun_rantai(CFG)]
-        self.assertEqual(names, ["groq", "cerebras", "mistral", "gemini"])
+        self.assertEqual(names, ["groq", "gemini", "openrouter"])
         self.assertEqual(len(names), len(set(names)))
 
 
