@@ -1,4 +1,4 @@
-"""Pengisi Suara. Tiap adegan disintesis terpisah agar durasi audio dapat diukur.""" 
+"""Pengisi Suara. Tiap adegan disintesis terpisah agar durasi audio dapat diukur."""
 import asyncio
 import base64
 import json
@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 SUARA_BAWAAN = "id-ID-ArdiNeural"  # alternatif perempuan: id-ID-GadisNeural
 GOOGLE_TTS_ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize"
 GOOGLE_TTS_VOICE = "id-ID-Chirp3-HD-Orus"
+MIN_AUDIO_BYTES = 128
 
 
 def edge_tts_sintesis(teks, path, suara=SUARA_BAWAAN, rate="+0%"):
@@ -59,7 +60,7 @@ def google_cloud_tts_sintesis(teks, path, suara=GOOGLE_TTS_VOICE, timeout=45):
     except (ValueError, TypeError) as exc:
         raise RuntimeError("Respons audio Google Cloud TTS tidak valid") from exc
 
-    if len(audio) < 128:
+    if len(audio) < MIN_AUDIO_BYTES:
         raise RuntimeError("Audio Google Cloud TTS kosong atau terlalu kecil")
 
     tujuan = Path(path)
@@ -69,12 +70,30 @@ def google_cloud_tts_sintesis(teks, path, suara=GOOGLE_TTS_VOICE, timeout=45):
 
 
 def jalankan_rantai(rantai, teks, path):
-    """rantai: [(nama, fn(teks, path))]. Mengembalikan nama penyedia yang berhasil."""
+    """Jalankan TTS berurutan; hanya menerima berkas audio nonkosong yang memadai."""
+    tujuan = Path(path)
     galat = []
+
     for nama, fn in rantai:
+        # Hindari berkas lama/parsial membuat provider gagal tampak berhasil.
         try:
-            fn(teks, path)
+            tujuan.unlink(missing_ok=True)
+        except OSError as exc:
+            galat.append(f"{nama}: {type(exc).__name__}")
+            continue
+
+        try:
+            fn(teks, tujuan)
+            if not tujuan.is_file():
+                raise RuntimeError("provider tidak menghasilkan berkas audio")
+            if tujuan.stat().st_size < MIN_AUDIO_BYTES:
+                raise RuntimeError("berkas audio kosong atau terlalu kecil")
             return nama
-        except Exception as e:
-            galat.append(f"{nama}: {type(e).__name__}")
+        except Exception as exc:
+            galat.append(f"{nama}: {type(exc).__name__}")
+            try:
+                tujuan.unlink(missing_ok=True)
+            except OSError:
+                pass
+
     raise RuntimeError("semua penyedia suara gagal: " + "; ".join(galat))
