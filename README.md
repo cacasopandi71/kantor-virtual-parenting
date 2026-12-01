@@ -31,17 +31,27 @@ cp musik/licenses.example.json musik/licenses.json
 Tambahkan pada Settings → Secrets and variables → Actions:
 
 **Secrets**
-- `GROQ_API_KEY`
+- `GROQ_API_KEY` — provider LLM utama.
+- `GEMINI_API_KEY` — fallback LLM gratis (gunakan hanya untuk materi non-sensitif).
 - `PIXABAY_API_KEY`
-- `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET` (isi JSON service account sebagai satu secret)
-- Opsional LLM fallback: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GEMINI_API_KEY`
-- Opsional TTS fallback: `GOOGLE_TTS_API_KEY`
+- `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET` (isi JSON service account sebagai satu secret).
+- Opsional LLM non-gratis/percobaan: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`. Keduanya tidak termasuk rantai otomatis gratis.
+- Opsional TTS fallback: `GOOGLE_TTS_API_KEY`.
 
 **Variables**
 - `MUSIC_ID`: ID musik yang ada di `musik/licenses.json`.
 - `ENABLE_AUTO_PRODUCTION`: isi `true` hanya setelah pengujian manual berhasil.
 
 Nama model di `config/pipeline.json` harus sesuai model yang tersedia di akun penyedia. Provider yang masih bernilai `GANTI` otomatis dilewati.
+
+## Kebijakan provider LLM gratis
+
+- Rantai otomatis gratis: Groq sebagai primary, Gemini sebagai fallback.
+- Gemini API memiliki free tier, tetapi ketentuan free tier menyatakan konten yang dikirim dapat digunakan untuk meningkatkan produk Google. Jangan kirim data pribadi anak, keluarga, identitas, atau informasi sensitif.
+- Cerebras saat ini memberikan kredit percobaan satu kali, bukan kuota API gratis permanen; setelah kredit habis/kedaluwarsa, akses berhenti kecuali pengguna memilih pembelian kredit.
+- Mistral Free mode tidak mencakup API inference gratis; API memerlukan paket yang mencakup API atau pay-as-you-go.
+- OpenRouter Free tidak diaktifkan sebagai jalur otomatis produksi karena batas permintaan harian rendah dan model/provider dapat berubah.
+- Jangan menganggap batas gratis sebagai kapasitas produksi terjamin. Pantau kuota dan hentikan proses dengan aman jika provider utama dan fallback gagal.
 
 ## Menjalankan produksi online
 
@@ -68,7 +78,7 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 ## Batasan dan pengaman
 
 - Peneliti dan Penjaga hanya bekerja dari ringkasan sumber di `config/sumber.json`; mereka tidak membuktikan isi halaman secara independen. Pemilik harus memastikan sumber dan ringkasan benar.
-- Groq menjadi LLM utama; Cerebras, Mistral, dan Gemini tersedia sebagai fallback jika provider dan secret terkait dikonfigurasi. Edge-TTS menjadi TTS utama dengan Google Cloud TTS sebagai fallback. Fallback hanya aktif bila secret dan konfigurasi penyedia tersedia serta lolos pengujian.
+- Groq menjadi LLM utama dan Gemini menjadi fallback otomatis gratis. Cerebras dan Mistral hanya tersedia sebagai konfigurasi opsional di luar rantai gratis. Edge-TTS menjadi TTS utama dengan Google Cloud TTS sebagai fallback. Fallback hanya aktif bila secret dan konfigurasi penyedia tersedia serta lolos pengujian.
 - Jika Pixabay tidak menemukan klip dan katalog Mixkit manual tidak menyediakan cadangan, atau Edge-TTS, Drive, maupun konfigurasi musik gagal, workflow berhenti; tidak ada video yang dikirim ke review.
 - QC teknis memeriksa MP4, resolusi, stream audio/video, dan durasi. QC tidak menggantikan pemeriksaan editorial manusia.
 - Review Drive tetap otoritas persetujuan. Publisher YouTube tetap workflow terpisah dan mengunggah private setelah verifikasi approval dari Drive.
@@ -85,7 +95,6 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 - `pipeline/orchestrator.py`: pipeline online sampai Drive Menunggu-Review.
 - `.github/workflows/produksi-v8.yml`: workflow manual dan cron berpagar.
 
-
 ## Footage otomatis dan cadangan manual
 
 - Sumber otomatis utama: Pixabay Video API. Tambahkan GitHub Secret `PIXABAY_API_KEY` (secret lama `PIXABAY_API_KEY` tidak diperlukan).
@@ -94,7 +103,6 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 - Cadangan manual: salin `config/mixkit_fallback.example.json` menjadi `config/mixkit_fallback.json`, unduh video Mixkit yang jelas berlabel **Free License** ke `assets/mixkit/`, lalu isi metadata dengan URL halaman item, nama kreator, lisensi, kata kunci, dan `commercial_use: true`. Item Restricted License ditolak.
 - Jangan memasukkan video besar ke GitHub bila tidak diperlukan. Runner GitHub Actions hanya dapat memakai file Mixkit yang benar-benar tersedia di checkout runner; jika tidak tersedia, entri tersebut dilewati.
 - Lisensi Pixabay memperbolehkan penggunaan dan modifikasi dalam karya baru, tetapi melarang distribusi konten secara standalone. Periksa hak pihak ketiga untuk wajah orang yang dapat dikenali, logo, merek, dan properti.
-
 
 ## Google Drive akun Gmail pribadi
 
