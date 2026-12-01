@@ -21,8 +21,11 @@ def refresh(manifests_dir, config_path, output_path, now=None):
 
     config = load(config_path)
     folder_id = str(config.get("menunggu", "")).strip()
+    # GitHub cron berjalan pada menit 00, 15, 30, dan 45.
+    next_tick = (int(now.timestamp() // 900) + 1) * 900
+    next_run = datetime.fromtimestamp(next_tick, tz=now.tzinfo)
     run = {
-        "next_run_at": (now + INTERVAL_REKONSILIASI).isoformat(timespec="seconds"),
+        "next_run_at": next_run.isoformat(timespec="seconds"),
         "services": {},
         "agents": {
             "publisher": {
