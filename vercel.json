@@ -3,10 +3,13 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
-    }
+  "functions": {
+    "api/ceo.js": { "includeFiles": "private/ceo-dashboard.html" },
+    "api/ceo-status.js": { "includeFiles": "private/status.json" }
+  },
+  "rewrites": [
+    { "source": "/ceo", "destination": "/api/ceo" },
+    { "source": "/ceo/status", "destination": "/api/ceo-status" },
+    { "source": "/login", "destination": "/login.html" }
   ]
 }
