@@ -20,7 +20,7 @@ test("public office keeps live activity connected to sanitized endpoint", () => 
 
 test("public office supports reduced motion and does not expose staff identities", () => {
   assert.match(html, /prefers-reduced-motion:reduce/);
-  for (const privateName of ["Fadli Mokodompit", "Baiq Nurhayati", "Caca Sopandi"]) {
+  for (const privateName of ["Fadli Mokodompit", "Baiq Nurhayati", "Cut Rahmi", "Daeng Rusdi"]) {
     assert.equal(html.includes(privateName), false);
   }
 });
