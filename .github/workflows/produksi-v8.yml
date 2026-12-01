@@ -404,9 +404,9 @@ jobs:
           python tools/status_tool.py build \
             --manifests state/manifests \
             --run state/run.json \
-            --out public/status.json
+            --out private/status.json
 
-          python tools/status_tool.py validate public/status.json
+          python tools/status_tool.py validate private/status.json
 
       # --------------------------------------------------
       # 9. COMMIT HASIL PRODUKSI
@@ -427,7 +427,7 @@ jobs:
 
           # Status dasbor memang diabaikan oleh .gitignore,
           # tetapi tetap harus diperbarui dan disimpan ke branch main.
-          git add -f public/status.json
+          git add -f private/status.json
 
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan yang perlu di-commit."

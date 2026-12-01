@@ -370,8 +370,8 @@ jobs:
           python tools/refresh_status.py \
             --manifests state/manifests \
             --config config/drive.json \
-            --out public/status.json
-          git add -f public/status.json
+            --out private/status.json
+          git add -f private/status.json
           if git diff --cached --quiet; then
             echo "Status dashboard tidak berubah."
           else
@@ -435,8 +435,8 @@ jobs:
           python tools/refresh_status.py \
             --manifests state/manifests \
             --config config/drive.json \
-            --out public/status.json
-          git add -f public/status.json
+            --out private/status.json
+          git add -f private/status.json
           if git diff --cached --quiet; then
             echo "Status dashboard tidak berubah."
           else

@@ -1,32 +1,47 @@
 # Keamanan Dashboard Kantor Virtual Parenting
 
 ## Keputusan akses
-Dashboard dan seluruh informasi operasional hanya untuk CEO/pemilik. Dashboard tidak boleh dapat dibuka oleh publik.
+- Halaman utama `/` adalah situs publik.
+- Dashboard CEO berada di `/ceo` dan hanya boleh diakses oleh satu akun Google yang ditetapkan melalui environment variable `CEO_GOOGLE_EMAIL`.
+- Status operasional disajikan melalui `/ceo/status`, bukan sebagai aset statis.
+- Vercel SSO tetap aktif untuk seluruh deployment sampai pengaturan produksi diubah secara terpisah setelah uji penerimaan.
 
-## Kontrol hosting yang diwajibkan
-- Platform: Vercel project `kantor-virtual-parenting`.
-- Aktifkan Vercel Authentication / SSO Protection.
-- Atur cakupan `All Deployments` (`ssoProtection.deploymentType = all`).
-- Jangan membuat shareable bypass link, alias protection override, atau jalur publik alternatif.
-- Pastikan keanggotaan team Vercel hanya mencakup CEO/pemilik dan personel yang secara eksplisit diotorisasi.
-- Terapkan perlindungan untuk URL produksi, URL deployment unik, URL preview, dan custom domain.
+## Implementasi autentikasi
+- OAuth 2.0 Authorization Code Flow dengan Google OpenID Connect.
+- PKCE S256, state, nonce, verifikasi tanda tangan ID token melalui Google JWKS, validasi issuer, audience, waktu token, email_verified, dan allowlist CEO.
+- Sesi ditandatangani HMAC-SHA256, disimpan pada cookie HttpOnly, Secure, SameSite=Lax, dengan masa berlaku 8 jam.
+- Tidak ada pendaftaran publik atau akses berbasis domain Google umum.
+- Semua handler dashboard dan status memeriksa sesi di sisi server.
 
-## Data yang dilindungi
-`public/status.json` adalah file status operasional yang dikonsumsi oleh `public/index.html`. File ini dapat memuat status pipeline, judul video, catatan, ID video internal, dan tautan Google Drive. Karena itu, nama folder `public` hanya menunjukkan direktori aset statis, bukan izin untuk mengakses datanya secara publik. Seluruh deployment harus berada di balik Vercel Authentication.
+## Penyimpanan privat
+- Dashboard berada di `private/ceo-dashboard.html`, bukan di output statis Vercel.
+- Snapshot operasional berada di `private/status.json`.
+- Workflow produksi, Publisher, dan rekonsiliasi review menulis snapshot ke lokasi privat.
+- Endpoint status memakai `Cache-Control: no-store` dan mengembalikan 401 tanpa sesi CEO.
+- Jangan menambahkan `private/` ke outputDirectory, jangan menyalin status ke `public/`, dan jangan membuat rewrite publik ke file privat.
 
-## Batas keamanan
-- Header `X-Robots-Tag: noindex, nofollow` bukan kontrol akses.
-- Menyembunyikan tombol atau tautan di JavaScript bukan kontrol akses.
-- Jangan menyalin `status.json` ke layanan hosting publik lain.
-- Jangan mengirim tautan bypass autentikasi dalam chat, log, dokumentasi, atau commit.
-- Google Drive tetap menjadi sumber kebenaran persetujuan CEO. Dashboard hanya menampilkan status dan tautan; dashboard bukan pemberi persetujuan.
-- Upload YouTube harus tetap `PRIVATE`; publikasi dilakukan manual oleh pemilik melalui YouTube Studio. Jangan mengaktifkan publikasi otomatis atau `publishAt`.
+## Environment variables wajib (Production)
+1. `GOOGLE_CLIENT_ID` — OAuth 2.0 Client ID dari Google Cloud Console.
+2. `GOOGLE_CLIENT_SECRET` — OAuth 2.0 Client Secret.
+3. `CEO_GOOGLE_EMAIL` — alamat Google CEO yang diizinkan, huruf kecil.
+4. `AUTH_SESSION_SECRET` — rahasia acak minimal 32 byte; simpan hanya di Vercel Environment Variables.
+5. `APP_BASE_URL` — `https://kantor-virtual-parenting.vercel.app` tanpa garis miring terakhir.
 
-## Pemeriksaan sebelum deployment
-1. Periksa Vercel project: SSO Protection aktif dengan cakupan `all`.
-2. Pastikan daftar anggota team hanya berisi CEO/pemilik atau orang yang diotorisasi.
-3. Uji domain produksi tanpa login: akses harus ditolak atau diarahkan ke autentikasi.
-4. Uji URL preview dan URL deployment unik tanpa login: akses harus ditolak atau diarahkan ke autentikasi.
-5. Login dengan akun CEO dan pastikan dashboard serta data status dapat dibaca.
-6. Jalankan seluruh unit test dan workflow pemeriksaan yang tidak melakukan produksi atau unggah YouTube.
-7. Jangan merge/deploy perubahan yang menyebabkan akses publik atau mengubah aturan approval/publikasi.
+Google OAuth Authorized redirect URI harus tepat:
+`https://kantor-virtual-parenting.vercel.app/api/auth/callback`
+
+Jangan commit atau mengirimkan secret ke GitHub, chat, log, maupun source code. Gunakan Vercel Project Settings → Environment Variables. Batasi variable sensitif ke Production kecuali ada kebutuhan preview yang disetujui.
+
+## Prosedur rilis
+1. Pastikan semua workflow dan tes mengarah ke `private/status.json`.
+2. Jalankan tes regresi Python, uji dashboard, dan pemeriksaan fungsi Node.
+3. Uji deployment preview dengan SSO tetap aktif.
+4. Isi environment variables dan konfigurasi OAuth pada Vercel Production.
+5. Verifikasi login CEO, penolakan akun Google lain, logout, akses langsung tanpa sesi, dan 401 untuk endpoint status.
+6. Pastikan `/status.json` menghasilkan 404 dan file privat tidak tersedia sebagai aset statis.
+7. Hanya setelah semua bukti uji lulus, minta persetujuan pemilik untuk mengubah Vercel SSO dari All Deployments ke Off. Perubahan itu membuka halaman publik dan tidak boleh dilakukan sebelum autentikasi aplikasi terverifikasi.
+
+## Batas operasional
+- Jangan mengubah kanal YouTube, approval Google Drive, secrets pipeline, jadwal produksi, atau Publisher.
+- Persetujuan video tetap bersumber dari Google Drive.
+- Upload YouTube tetap PRIVATE; publikasi dilakukan manual oleh pemilik.

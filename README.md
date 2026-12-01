@@ -1,10 +1,11 @@
 # Kantor Virtual Parenting ID — v8.1 (Pixabay + Mixkit)
 
-Repositori ini mengembangkan kantor virtual produksi YouTube Shorts parenting berbahasa Indonesia. Dasbor statis tetap disajikan oleh Vercel dari folder `public/`; eksekusi pipeline online dijalankan oleh GitHub Actions pada branch tempat workflow dijalankan (untuk jadwal, branch default GitHub).
+Repositori ini mengembangkan kantor virtual produksi YouTube Shorts parenting berbahasa Indonesia. Halaman publik disajikan dari folder `public/`; dashboard CEO dan status operasional disajikan melalui Vercel Functions yang memverifikasi sesi Google CEO. Eksekusi pipeline online dijalankan oleh GitHub Actions pada branch tempat workflow dijalankan (untuk jadwal, branch default GitHub).
 
 ## Kemampuan yang tersedia
 
-- Dasbor dan kontrak `status.json` versi 2 dipertahankan agar kompatibel dengan v7.
+- Situs publik tersedia di `/`; dashboard privat CEO tersedia di `/ceo` setelah login Google.
+- Snapshot operasional disimpan di `private/status.json` dan hanya dapat dibaca melalui endpoint yang memverifikasi sesi CEO.
 - Penulis skrip, Penjaga Fakta, Sutradara Pixabay (Mixkit manual sebagai cadangan), Edge-TTS, Editor FFmpeg, Google Drive review, dan Publisher YouTube berada di `pipeline/`.
 - v8 menambahkan Peneliti, Manajer job, pemeriksaan teknis MP4, dan orkestrator `pipeline.orchestrator`.
 - Workflow `Produksi Konten v8.1 — Pixabay + Mixkit` dapat dijalankan manual. Jadwal harian 07:17 WIB hanya aktif jika repository variable `ENABLE_AUTO_PRODUCTION` disetel ke `true`.
@@ -73,7 +74,7 @@ Nama model di `config/pipeline.json` harus sesuai model yang tersedia di akun pe
 3. Isi `topik` dan `pilar`, atau kosongkan agar Peneliti memilih berdasarkan katalog sumber.
 4. Isi usia sasaran, lalu jalankan.
 5. Workflow menjalankan tes, riset, penulisan, pemeriksaan fakta, pencarian footage, TTS, FFmpeg, QC, lalu mengirim MP4 ke Drive Menunggu-Review.
-6. Manifes dan `public/status.json` disimpan kembali ke branch pemicu workflow. Jika branch itu `main` dan terhubung ke Vercel Production Branch, pembaruan dashboard dapat langsung ter-deploy ke produksi.
+6. Manifes dan `private/status.json` disimpan kembali ke branch pemicu workflow. Jika branch itu `main` dan terhubung ke Vercel Production Branch, pembaruan dashboard dapat langsung ter-deploy ke produksi.
 7. Periksa hasil video dan semua metadata secara manual di Drive. Pindahkan ke Disetujui hanya setelah review manusia.
 
 Jadwal otomatis harian tersedia pada 07:17 WIB, tetapi sengaja nonaktif sampai `ENABLE_AUTO_PRODUCTION=true`. GitHub menjalankan event cron dari branch default. Workflow menggunakan branch pemicu untuk checkout dan menyimpan hasil. Jangan aktifkan sebelum satu atau beberapa run manual berhasil.
@@ -97,7 +98,7 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 - Review Drive tetap otoritas persetujuan. Publisher YouTube tetap workflow terpisah dan mengunggah private setelah verifikasi approval dari Drive.
 - Bila workflow dijalankan dari `main`, perubahan status dashboard akan ikut masuk ke branch produksi. Buat backup v7 sebelum penerapan.
 - Jangan pernah menaruh API key, refresh token, service-account JSON, atau file token di repositori.
-- Akses dashboard produksi dilindungi Vercel SSO. Keanggotaan tim Vercel yang diberi akses SSO dibatasi kepada pihak yang berwenang; perubahan anggota harus mengikuti persetujuan pemilik.
+- Dashboard CEO dilindungi autentikasi Google allowlist di sisi server. Vercel SSO tetap menjadi lapisan perlindungan deployment sampai uji penerimaan selesai dan pemilik menyetujui pembukaan halaman publik.
 - Diagnostik YouTube baca-saja mengautentikasi kanal pemilik lalu memeriksa maksimal 10 ID video dari manifes. ID yang tidak terlihat pada kanal terautentikasi dapat berasal dari kanal lain; kondisi itu bukan bukti video dihapus dan tidak memicu unggah ulang atau perubahan privasi.
 
 ## Struktur tambahan v8

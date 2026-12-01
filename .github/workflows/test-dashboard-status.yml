@@ -1,22 +1,32 @@
-name: Test Dashboard Status
+name: Test Dashboard Status and CEO Authentication
 
 on:
   push:
     branches:
-      - security/ceo-only-dashboard
+      - feature/public-site-google-ceo-auth
     paths:
-      - "tools/status_tool.py"
+      - "api/**"
+      - "private/**"
+      - "public/**"
+      - "vercel.json"
+      - "tools/refresh_status.py"
+      - "tests/test_auth_security.js"
+      - "tests/test_refresh_status.py"
       - "tests/test_status_tool.py"
-      - "STATUS_SCHEMA.md"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
       - ".github/workflows/test-dashboard-status.yml"
   pull_request:
     branches:
       - main
     paths:
-      - "tools/status_tool.py"
+      - "api/**"
+      - "private/**"
+      - "public/**"
+      - "vercel.json"
+      - "tools/refresh_status.py"
+      - "tests/test_auth_security.js"
+      - "tests/test_refresh_status.py"
       - "tests/test_status_tool.py"
-      - "STATUS_SCHEMA.md"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
       - ".github/workflows/test-dashboard-status.yml"
 
@@ -29,7 +39,7 @@ concurrency:
 
 jobs:
   test-status:
-    name: Uji validasi status dashboard
+    name: Uji keamanan dashboard CEO
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -43,8 +53,25 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validasi konfigurasi Vercel dan handler Node
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('vercel.json', 'utf8'))"
+          node --check api/auth/google.mjs
+          node --check api/auth/callback.mjs
+          node --check api/auth/logout.mjs
+          node --check api/ceo.mjs
+          node --check api/ceo-status.mjs
+
+      - name: Uji keamanan autentikasi dan endpoint
+        run: node --test tests/test_auth_security.js
+
       - name: Jalankan unit test status
-        run: python -m unittest tests.test_status_tool -v
+        run: python -m unittest tests.test_status_tool tests.test_refresh_status -v
 
       - name: Validasi contoh status
         run: python tools/status_tool.py validate status.example.json

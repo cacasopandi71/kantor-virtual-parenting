@@ -17,7 +17,7 @@ class RefreshStatusTests(unittest.TestCase):
             manifests = root / "manifests"
             manifests.mkdir()
             config = root / "drive.json"
-            output = root / "public" / "status.json"
+            output = root / "private" / "status.json"
             output.parent.mkdir()
 
             config.write_text(
