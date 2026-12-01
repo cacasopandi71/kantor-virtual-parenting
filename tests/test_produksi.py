@@ -443,6 +443,7 @@ class T(unittest.TestCase):
                 }
             }
 
+            aktivitas = []
             hasil = produksi_video(
                 skrip,
                 d / "kerja",
@@ -451,8 +452,19 @@ class T(unittest.TestCase):
                 cari,
                 unduh,
                 [("palsu", tts)],
-                folder_musik=folder_musik
+                folder_musik=folder_musik,
+                on_stage=lambda stage, state: aktivitas.append((stage, state))
             )
+            self.assertEqual(aktivitas, [
+                ("sutradara", "working"),
+                ("pengisi_suara", "working"),
+                ("sutradara", "idle"),
+                ("pengisi_suara", "idle"),
+                ("lisensi", "working"),
+                ("lisensi", "idle"),
+                ("editor", "working"),
+                ("editor", "idle"),
+            ])
 
             # Pemeriksaan lokasi dan keberadaan video.
             video = Path(hasil["video_path"])

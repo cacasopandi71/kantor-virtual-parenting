@@ -33,54 +33,69 @@ def produksi_video(
     emit("sutradara", "working")
     emit("pengisi_suara", "working")
 
-    for i, a in enumerate(skrip["adegan"]):
-        k = cari(a["kata_kunci_visual"], dipakai)
-        dipakai.append(k["id"])
-        tujuan_klip = workdir / f"klip{i}.mp4"
-        berkas = Path(unduh(k["file_url"], tujuan_klip)).resolve()
-        if not berkas.is_file() or berkas.stat().st_size == 0:
-            raise FileNotFoundError(f"Footage adegan {i} gagal diunduh: {berkas}")
+    try:
+        for i, a in enumerate(skrip["adegan"]):
+            k = cari(a["kata_kunci_visual"], dipakai)
+            dipakai.append(k["id"])
+            tujuan_klip = workdir / f"klip{i}.mp4"
+            berkas = Path(unduh(k["file_url"], tujuan_klip)).resolve()
+            if not berkas.is_file() or berkas.stat().st_size == 0:
+                raise FileNotFoundError(f"Footage adegan {i} gagal diunduh: {berkas}")
 
-        audio = workdir / f"suara{i}.mp3"
-        penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
-        if not audio.is_file() or audio.stat().st_size == 0:
-            raise FileNotFoundError(f"Audio adegan {i} gagal dibuat: {audio}")
+            audio = workdir / f"suara{i}.mp3"
+            penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
+            if not audio.is_file() or audio.stat().st_size == 0:
+                raise FileNotFoundError(f"Audio adegan {i} gagal dibuat: {audio}")
 
-        klip.append({
-            x: k[x]
-            for x in (
-                "provider", "id", "url", "pembuat", "lisensi", "license_url",
-                "resolusi_sumber", "orientasi_sumber"
-            )
-            if x in k
-        })
-        adegan.append({
-            "klip": str(berkas),
-            "audio": str(audio.resolve()),
-            "narasi": a["narasi"]
-        })
+            klip.append({
+                x: k[x]
+                for x in (
+                    "provider", "id", "url", "pembuat", "lisensi", "license_url",
+                    "resolusi_sumber", "orientasi_sumber"
+                )
+                if x in k
+            })
+            adegan.append({
+                "klip": str(berkas),
+                "audio": str(audio.resolve()),
+                "narasi": a["narasi"]
+            })
+    except Exception:
+        emit("sutradara", "error")
+        emit("pengisi_suara", "error")
+        raise
+    else:
+        emit("sutradara", "idle")
+        emit("pengisi_suara", "idle")
 
-    emit("sutradara", "idle")
-    emit("pengisi_suara", "idle")
     emit("lisensi", "working")
-    kredit = bangun_kredit(klip, musik_id, lisensi)
-    if musik_id not in lisensi:
-        raise RuntimeError(f"Lisensi musik tidak ditemukan: {musik_id}")
-    musik = (folder_musik / lisensi[musik_id]["berkas"]).resolve()
-    emit("lisensi", "idle")
-    if not musik.is_file() or musik.stat().st_size == 0:
-        raise FileNotFoundError(f"Berkas musik tidak ditemukan atau kosong: {musik}")
+    try:
+        kredit = bangun_kredit(klip, musik_id, lisensi)
+        if musik_id not in lisensi:
+            raise RuntimeError(f"Lisensi musik tidak ditemukan: {musik_id}")
+        musik = (folder_musik / lisensi[musik_id]["berkas"]).resolve()
+        if not musik.is_file() or musik.stat().st_size == 0:
+            raise FileNotFoundError(f"Berkas musik tidak ditemukan atau kosong: {musik}")
+    except Exception:
+        emit("lisensi", "error")
+        raise
+    else:
+        emit("lisensi", "idle")
 
     video = (workdir / f"{skrip['id']}.mp4").resolve()
     emit("editor", "working")
-    info = rakit(adegan, video, workdir, musik=musik, font=font)
-    emit("editor", "idle")
-    if not video.is_file():
-        raise FileNotFoundError(f"FFmpeg selesai tetapi video tidak ditemukan: {video}")
-    ukuran = video.stat().st_size
-    if ukuran < 1024:
-        raise RuntimeError(f"Video hasil render terlalu kecil: {ukuran} byte ({video})")
-
+    try:
+        info = rakit(adegan, video, workdir, musik=musik, font=font)
+        if not video.is_file():
+            raise FileNotFoundError(f"FFmpeg selesai tetapi video tidak ditemukan: {video}")
+        ukuran = video.stat().st_size
+        if ukuran < 1024:
+            raise RuntimeError(f"Video hasil render terlalu kecil: {ukuran} byte ({video})")
+    except Exception:
+        emit("editor", "error")
+        raise
+    else:
+        emit("editor", "idle")
     return {
         "video_path": str(video),
         "video_sha256": info["sha256"],
