@@ -152,7 +152,7 @@ jobs:
 
       - name: Sinkronkan status aktivitas CEO dan Publisher
         env:
-          PUBLIC_ACTIVITY_INGEST_URL: ${{ vars.PUBLIC_ACTIVITY_INGEST_URL }}
+          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
           PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
         run: |
           set -euo pipefail
