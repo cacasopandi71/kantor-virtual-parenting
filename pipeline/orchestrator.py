@@ -79,7 +79,7 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
         ("google_cloud_tts", google_cloud_tts_sintesis),
     ]
     hasil_video = produksi_video(skrip, workdir, musik_id, lisensi, cari_klip, unduh,
-                                 rantai_tts, folder_musik="musik", font=font)
+                                 rantai_tts, folder_musik="musik", font=font, on_stage=kirim_aktivitas)
     kirim_aktivitas("arsip", "working")
     qc = periksa_video(hasil_video["video_path"])
     subtitle = workdir / "sub.ass"
