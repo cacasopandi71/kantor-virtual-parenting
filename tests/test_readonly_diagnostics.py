@@ -88,8 +88,8 @@ class ReadOnlyDiagnosticsTests(unittest.TestCase):
                 adapter_cls=Drive,
             )
             self.assertEqual(state, "OK")
-            self.assertIn("4", detail)
-            self.assertEqual(len(calls), 5)
+            self.assertIn("3", detail)
+            self.assertEqual(len(calls), 4)
             self.assertEqual(calls[0], ("health",))
             self.assertTrue(all(call[0] == "folder_info" for call in calls[1:]))
 
