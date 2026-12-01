@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from pipeline.llm_router import Router
+from pipeline.llm_router import Router, _detail_error
 from pipeline.providers import bangun_rantai
 
 
@@ -29,6 +29,17 @@ def require_secret(name):
 
 def force_failure(_system, _prompt):
     raise RuntimeError("synthetic forced provider failure for fallback verification")
+
+
+def traced_provider(name, provider):
+    def call(system, prompt):
+        try:
+            return provider(system, prompt)
+        except Exception as exc:
+            # Print only sanitized provider diagnostics; never print response text or credentials.
+            print(f"{name} attempt diagnostic: {type(exc).__name__}: {_detail_error(exc)}")
+            raise
+    return call
 
 
 def run_case(label, chain, expected_provider, token):
@@ -70,8 +81,7 @@ def main():
         "Scenario 2 / first fallback",
         [
             ("groq", force_failure),
-            ("gemini", providers["gemini"]),
-            ("openrouter", providers["openrouter"]),
+            ("gemini", traced_provider("Gemini", providers["gemini"])),
         ],
         "gemini",
         "KVP-SMOKE-GEMINI-OK",
