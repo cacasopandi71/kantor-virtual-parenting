@@ -81,7 +81,7 @@ them as active until their code and tests have landed.
 
 ## 5. Shared 3D office presentation
 
-Both pages now load `public/js/virtual-office-engine.js`, a shared engine module that owns the Three.js renderer, camera, lighting, and avatar construction. The CEO dashboard keeps its private identity, provider racks, workflow cards, schedules, video packages, and controls in its authenticated page layer. The public office uses anonymous role-level avatars and its own privacy-safe scene presentation; it consumes only the sanitized `/api/public-office` projection. This is the first shared-engine milestone: shared rendering and avatar primitives are in place, while extraction of every room/furniture asset into a single scene builder remains a follow-up task. Room zones represent:
+Both pages now load `public/js/virtual-office-engine.js`, a shared engine module that owns the Three.js renderer, camera, lighting, avatar construction, room/environment geometry, and workstation layout. Both modes therefore use the same room shells, furnishings, workstation coordinates, and avatar proportions. The CEO dashboard keeps its private identity, provider racks, workflow cards, schedules, video packages, and controls in its authenticated page layer. The public office uses anonymous role-level avatars and consumes only the sanitized `/api/public-office` projection. Room zones represent:
 - Research & Strategy
 - Production Studio
 - Quality Control
