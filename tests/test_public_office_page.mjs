@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
 
@@ -38,4 +39,11 @@ test("public office supports reduced motion and freshness states", () => {
   assert.match(html, /data-state=stale/);
   assert.match(html, /DATA LAMA/);
   assert.match(html, /DATA BELUM TERSEDIA/);
+});
+
+test("public 3D renderer JavaScript parses successfully", () => {
+  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)];
+  const inline = scripts.map(match => match[1]).find(source => source.includes('"use strict"'));
+  assert.ok(inline, "inline 3D renderer script exists");
+  assert.doesNotThrow(() => new vm.Script(inline));
 });
