@@ -47,3 +47,24 @@ test("public projection marks stale snapshots and does not invent missing activi
   assert.equal(output.freshness, "stale");
   assert.ok(output.activities.every(x => x.state === "unknown"));
 });
+
+test("live schema exposes stage status and only aggregate-safe fields", () => {
+  const source = {
+    schema_version: 3,
+    updated_at: new Date().toISOString(),
+    agents: {
+      peneliti: { state: "working", updated_at: new Date().toISOString() },
+      penulis: { state: "idle" },
+      ceo: { state: "waiting" }
+    },
+    summary: { waiting_total: 2 }
+  };
+  const output = project(source);
+  assert.equal(output.freshness, "live");
+  assert.equal(output.summary.active_work_items, 1);
+  assert.equal(output.summary.waiting_review, 2);
+  assert.equal(output.activities.find(x => x.id === "peneliti").state, "working");
+  assert.equal(output.activities.find(x => x.id === "ceo").state, "waiting");
+  assert.equal(JSON.stringify(output).includes("updated_at"), true);
+  assert.equal(JSON.stringify(output).includes("email"), false);
+});
