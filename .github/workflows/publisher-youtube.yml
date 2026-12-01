@@ -2,20 +2,19 @@
 name: Publisher YouTube v8.1
 
 on:
-  # Publisher otomatis memeriksa Google Drive setiap 15 menit.
+  # Periksa keputusan CEO dan proses video setiap 15 menit.
   schedule:
     - cron: "*/15 * * * *"
 
   # Pemicu manual hanya untuk simulasi.
   workflow_dispatch:
 
-# Harus sama dengan workflow produksi.
-# Publisher tidak boleh berjalan bersamaan dengan produksi.
+# Mencegah Publisher berjalan bersamaan dengan produksi
+# dan workflow lain yang menggunakan grup ini.
 concurrency:
   group: kantor-virtual-v8-produksi
   cancel-in-progress: false
 
-# Izin minimum secara default.
 permissions:
   contents: read
 
@@ -23,15 +22,17 @@ jobs:
 
   # ========================================================
   # JOB 0 — VALIDASI PEMICU
-  # Tidak menggunakan kredensial Drive atau YouTube.
   # ========================================================
 
   validasi_permohonan:
     name: Validasi Pemicu Publisher
 
     if: >-
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch'
+      github.ref == 'refs/heads/main' &&
+      (
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch'
+      )
 
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -48,22 +49,20 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$BRANCH" != "refs/heads/main" ]; then
-            echo "::error::Publisher hanya boleh berjalan dari branch main."
+          test "$BRANCH" = "refs/heads/main" || {
+            echo "::error::Publisher hanya boleh berjalan dari main."
             exit 1
-          fi
+          }
 
           case "$EVENT" in
             schedule)
-              echo "Pemicu otomatis terjadwal diterima."
+              echo "Pemicu otomatis diterima."
               ;;
-
             workflow_dispatch)
-              echo "Pemicu manual diterima. Hanya mode simulasi yang diizinkan."
+              echo "Pemicu manual diterima: simulasi saja."
               ;;
-
             *)
-              echo "::error::Jenis pemicu tidak dikenal."
+              echo "::error::Pemicu tidak dikenal."
               exit 1
               ;;
           esac
@@ -72,8 +71,8 @@ jobs:
 
   # ========================================================
   # JOB 1 — SIMULASI MANUAL
+  # Tidak melakukan rekonsiliasi yang mengubah manifes.
   # Tidak menggunakan kredensial YouTube.
-  # Tidak memiliki izin menulis repository.
   # ========================================================
 
   simulasi:
@@ -93,7 +92,6 @@ jobs:
       contents: read
 
     steps:
-
       - name: Checkout branch main
         uses: actions/checkout@v4
         with:
@@ -122,24 +120,17 @@ jobs:
           set -euo pipefail
 
           test -n "$DRIVE_BRIDGE_URL" || {
-            echo "::error::Variable DRIVE_BRIDGE_URL belum diatur."
+            echo "::error::DRIVE_BRIDGE_URL belum diatur."
             exit 1
           }
 
           test -n "$DRIVE_BRIDGE_SECRET" || {
-            echo "::error::Secret DRIVE_BRIDGE_SECRET belum diatur."
+            echo "::error::DRIVE_BRIDGE_SECRET belum diatur."
             exit 1
           }
 
-          test -f config/drive.json || {
-            echo "::error::config/drive.json tidak ditemukan."
-            exit 1
-          }
-
-          test -d state/manifests || {
-            echo "::error::Folder state/manifests tidak ditemukan."
-            exit 1
-          }
+          test -f config/drive.json
+          test -d state/manifests
 
           python -m json.tool config/drive.json > /dev/null
 
@@ -151,18 +142,14 @@ jobs:
               Path("config/drive.json").read_text(encoding="utf-8")
           )
 
-          wajib = ("menunggu", "disetujui", "ditolak", "pemilik")
-
-          for key in wajib:
+          for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
               if not str(cfg.get(key, "")).strip():
                   raise SystemExit(
-                      f"Konfigurasi drive.json tidak memiliki nilai {key}."
+                      f"Konfigurasi Drive tidak memiliki nilai {key}."
                   )
 
-          print("Struktur konfigurasi Drive valid.")
+          print("Konfigurasi Drive valid.")
           PY
-
-          echo "Validasi Google Drive berhasil."
 
       - name: Jalankan pengujian Publisher
         run: |
@@ -177,28 +164,28 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "Memulai simulasi Publisher YouTube v8.1."
-          echo "Mode: SIMULASI."
-          echo "Pemeriksaan persetujuan: Google Drive."
-          echo "Unggahan YouTube: DINONAKTIFKAN."
-          echo "Perubahan manifes: DINONAKTIFKAN."
+          echo "=========================================="
+          echo "SIMULASI PUBLISHER YOUTUBE v8.1"
+          echo "=========================================="
+          echo "Mode: SIMULASI"
+          echo "Pemeriksaan persetujuan: Google Drive"
+          echo "Unggahan YouTube: DINONAKTIFKAN"
+          echo "Perubahan manifes: DINONAKTIFKAN"
 
           python -m pipeline.publisher simulasi \
             --manifests state/manifests \
             --config config/drive.json
 
-          echo "Simulasi Publisher selesai."
-          echo "Tidak ada video yang diunggah."
+          echo "Simulasi selesai. Tidak ada video diunggah."
 
   # ========================================================
-  # JOB 2 — PUBLISHER OTOMATIS
-  # Hanya berjalan dari jadwal otomatis.
-  # Tidak memerlukan konfirmasi manual.
-  # Semua video tetap PRIVATE.
+  # JOB 2 — REKONSILIASI + PUBLISHER OTOMATIS
+  # Hanya dipicu jadwal.
+  # Rekonsiliasi harus berhasil sebelum unggahan dimulai.
   # ========================================================
 
   unggah_otomatis:
-    name: Publisher Otomatis YouTube PRIVATE
+    name: Rekonsiliasi dan Publisher YouTube PRIVATE
 
     needs: validasi_permohonan
 
@@ -208,21 +195,27 @@ jobs:
       github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     permissions:
       contents: write
 
     steps:
 
+      # ----------------------------------------------------
       # 1. CHECKOUT
+      # ----------------------------------------------------
+
       - name: Checkout branch main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
+      # ----------------------------------------------------
       # 2. PYTHON DAN DEPENDENSI
+      # ----------------------------------------------------
+
       - name: Siapkan Python
         uses: actions/setup-python@v5
         with:
@@ -236,18 +229,25 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      # ----------------------------------------------------
       # 3. IDENTITAS GIT
+      # ----------------------------------------------------
+
       - name: Siapkan identitas GitHub Actions
         run: |
           set -euo pipefail
 
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
           echo "Identitas Git siap."
 
-      # 4. VALIDASI KONFIGURASI DAN SECRETS
-      - name: Periksa konfigurasi Publisher
+      # ----------------------------------------------------
+      # 4. VALIDASI KONFIGURASI
+      # ----------------------------------------------------
+
+      - name: Periksa konfigurasi dan kredensial
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
           DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
@@ -259,30 +259,18 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -n "$DRIVE_BRIDGE_URL" || {
-            echo "::error::Variable DRIVE_BRIDGE_URL belum diatur."
-            exit 1
-          }
-
-          test -n "$DRIVE_BRIDGE_SECRET" || {
-            echo "::error::Secret DRIVE_BRIDGE_SECRET belum diatur."
-            exit 1
-          }
-
-          test -n "$YT_CLIENT_ID" || {
-            echo "::error::Secret YT_CLIENT_ID belum diatur."
-            exit 1
-          }
-
-          test -n "$YT_CLIENT_SECRET" || {
-            echo "::error::Secret YT_CLIENT_SECRET belum diatur."
-            exit 1
-          }
-
-          test -n "$YT_REFRESH_TOKEN" || {
-            echo "::error::Secret YT_REFRESH_TOKEN belum diatur."
-            exit 1
-          }
+          for nama in \
+            DRIVE_BRIDGE_URL \
+            DRIVE_BRIDGE_SECRET \
+            YT_CLIENT_ID \
+            YT_CLIENT_SECRET \
+            YT_REFRESH_TOKEN
+          do
+            if [ -z "${!nama:-}" ]; then
+              echo "::error::Konfigurasi $nama belum diatur."
+              exit 1
+            fi
+          done
 
           test -f config/drive.json || {
             echo "::error::config/drive.json tidak ditemukan."
@@ -290,12 +278,12 @@ jobs:
           }
 
           test -d state/manifests || {
-            echo "::error::Folder state/manifests tidak ditemukan."
+            echo "::error::state/manifests tidak ditemukan."
             exit 1
           }
 
           test -f scripts/commit_publisher_state.py || {
-            echo "::error::Skrip commit Publisher tidak ditemukan."
+            echo "::error::Skrip penyimpanan manifes tidak ditemukan."
             exit 1
           }
 
@@ -309,26 +297,74 @@ jobs:
               Path("config/drive.json").read_text(encoding="utf-8")
           )
 
-          wajib = ("menunggu", "disetujui", "ditolak", "pemilik")
-
-          for key in wajib:
+          for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
               if not str(cfg.get(key, "")).strip():
                   raise SystemExit(
-                      f"Konfigurasi drive.json tidak memiliki nilai {key}."
+                      f"Konfigurasi Drive tidak memiliki nilai {key}."
                   )
 
-          print("Struktur konfigurasi Drive valid.")
+          print("Konfigurasi Drive valid.")
           PY
 
-          echo "Validasi konfigurasi Publisher berhasil."
+          echo "Validasi konfigurasi berhasil."
 
-      # 5. PENGUJIAN WAJIB
+      # ----------------------------------------------------
+      # 5. PENGUJIAN REVIEW DAN PUBLISHER
+      # ----------------------------------------------------
+
+      - name: Jalankan pengujian Review
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_review -v
+
       - name: Jalankan pengujian Publisher
         run: |
           set -euo pipefail
           python -m unittest tests.test_publisher -v
 
-      # 6. UNGGAH OTOMATIS
+      # ----------------------------------------------------
+      # 6. REKONSILIASI KEPUTUSAN CEO
+      # Tidak ada kredensial YouTube pada tahap ini.
+      # ----------------------------------------------------
+
+      - name: Baca keputusan CEO dari Google Drive
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+
+        run: |
+          set -euo pipefail
+
+          echo "=========================================="
+          echo "REKONSILIASI REVIEW v8.1"
+          echo "=========================================="
+          echo "Sumber keputusan: Google Drive"
+          echo "Pemeriksaan: SHA-256 dan MD5"
+          echo "Unggahan YouTube: DINONAKTIFKAN"
+
+          python -m pipeline.review rekonsiliasi \
+            --manifests state/manifests \
+            --config config/drive.json
+
+          echo "Rekonsiliasi selesai."
+
+      # ----------------------------------------------------
+      # 7. SIMPAN HASIL REKONSILIASI
+      # ----------------------------------------------------
+
+      - name: Simpan hasil rekonsiliasi ke GitHub
+        run: |
+          set -euo pipefail
+
+          python scripts/commit_publisher_state.py
+
+          echo "Hasil rekonsiliasi telah disimpan."
+
+      # ----------------------------------------------------
+      # 8. UNGGAH VIDEO YANG TELAH DISETUJUI
+      # YouTube API hanya digunakan pada tahap ini.
+      # ----------------------------------------------------
+
       - name: Proses video yang telah disetujui CEO
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -341,18 +377,19 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "Memulai Publisher YouTube v8.1."
-          echo "Pemicu: JADWAL OTOMATIS."
-          echo "Sumber persetujuan: Google Drive."
-          echo "Konfirmasi GitHub Actions: TIDAK DIPERLUKAN."
-          echo "Privasi unggahan: PRIVATE."
-          echo "Publikasi publik: DINONAKTIFKAN."
+          echo "=========================================="
+          echo "PUBLISHER YOUTUBE v8.1"
+          echo "=========================================="
+          echo "Pemicu: JADWAL OTOMATIS"
+          echo "Persetujuan: GOOGLE DRIVE"
+          echo "Konfirmasi manual: TIDAK DIPERLUKAN"
+          echo "Privasi unggahan: PRIVATE"
+          echo "Publikasi publik: DINONAKTIFKAN"
 
           python -m pipeline.publisher unggah \
             --manifests state/manifests \
             --config config/drive.json \
             --setelah-simpan "python scripts/commit_publisher_state.py"
 
-          echo "Proses Publisher otomatis selesai."
+          echo "Proses Publisher selesai."
           echo "Tidak ada perintah publikasi publik."
-
