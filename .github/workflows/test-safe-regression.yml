@@ -71,6 +71,12 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Instal Playwright dan Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
       - name: Jalankan uji dashboard JavaScript
         run: |
           set -euo pipefail
