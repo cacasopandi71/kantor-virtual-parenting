@@ -317,10 +317,12 @@ class T(unittest.TestCase):
     # --------------------------------------------------
 
     def test_masih_menunggu(self):
-        self.assertEqual(
-            self.rek()[1],
-            "menunggu",
-        )
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "menunggu")
+        self.assertEqual(baru["status"], "waiting")
+        self.assertEqual(baru["stage"], "ceo")
+        self.assertNotIn("approval", baru)
 
     def test_disetujui_lolos_status_tool(self):
         self.drive.pindah(
@@ -342,6 +344,8 @@ class T(unittest.TestCase):
                 "publisher",
             ),
         )
+
+        self.assertIn("approval", baru)
 
         st.build([baru], RUN, NOW)
 
@@ -386,6 +390,38 @@ class T(unittest.TestCase):
             baru,
         )
 
+    # --------------------------------------------------
+    # KEAMANAN HAK AKSES FOLDER KEPUTUSAN
+    # --------------------------------------------------
+
+    def test_robot_bisa_menulis_folder_disetujui_ditolak(self):
+        for folder in ("F_OK", "F_NO"):
+            with self.subTest(folder=folder):
+                drive = FakeDrive(tulis={folder})
+
+                m = antar_ke_review(
+                    self.manifest_awal,
+                    self.video_path,
+                    drive,
+                    CFG["menunggu"],
+                    "2026-11-29T07:10:00+07:00",
+                )
+
+                drive.pindah(
+                    m["video"]["file_id"],
+                    folder,
+                )
+
+                with tempfile.TemporaryDirectory() as tmp:
+                    with self.assertRaises(PintuTerbuka):
+                        rekonsiliasi(
+                            m,
+                            drive,
+                            CFG,
+                            Path(tmp),
+                            "2026-11-29T07:40:00+07:00",
+                        )
+
     def test_pintu_terbuka_gagal_tertutup(self):
         self.drive.tulis = {"F_OK"}
 
@@ -401,12 +437,17 @@ class T(unittest.TestCase):
             izin_longgar=True
         )
 
+        self.assertEqual(aksi, "disetujui")
         self.assertEqual(
             baru["approval"]["tingkat"],
             "longgar",
         )
 
         st.build([baru], RUN, NOW)
+
+    # --------------------------------------------------
+    # PENOLAKAN OLEH PEMILIK
+    # --------------------------------------------------
 
     def test_ditolak_dengan_alasan(self):
         i = self.m["video"]["file_id"]
@@ -422,10 +463,12 @@ class T(unittest.TestCase):
         self.assertEqual(
             (
                 aksi,
+                baru["status"],
                 baru["approval"]["reason"],
             ),
             (
                 "ditolak",
+                "rejected",
                 "Fakta usia belum jelas",
             ),
         )
@@ -434,10 +477,37 @@ class T(unittest.TestCase):
 
         self.drive.f[i]["description"] = ""
 
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "lewati")
+
         self.assertIn(
             "tanpa alasan",
-            self.rek()[0]["approval"]["reason"],
+            baru["approval"]["reason"],
         )
+
+    def test_ditolak_tanpa_alasan(self):
+        i = self.m["video"]["file_id"]
+
+        self.drive.pindah(i, "F_NO")
+
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "ditolak")
+        self.assertEqual(baru["status"], "rejected")
+        self.assertIn(
+            "tanpa alasan",
+            baru["approval"]["reason"],
+        )
+
+        self.assertNotEqual(
+            baru["status"],
+            "approved",
+        )
+
+    # --------------------------------------------------
+    # LOKASI BERKAS DAN KONDISI DRIVE
+    # --------------------------------------------------
 
     def test_sampah_dan_folder_asing(self):
         i = self.m["video"]["file_id"]
