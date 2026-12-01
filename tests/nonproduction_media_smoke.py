@@ -6,7 +6,11 @@ All generated files live in a TemporaryDirectory and are deleted automatically.
 import shutil
 import subprocess
 import tempfile
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 from pipeline.editor import rakit
 from pipeline.qc import periksa_video
