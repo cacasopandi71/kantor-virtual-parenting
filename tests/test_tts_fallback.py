@@ -1,5 +1,4 @@
 import base64
-import io
 import os
 import sys
 import tempfile
@@ -65,7 +64,7 @@ class GoogleCloudTtsTests(unittest.TestCase):
                                 google_cloud_tts_sintesis("Halo", target)
                             self.assertFalse(target.exists())
 
-    def test_tts_chain_falls_back_and_checks_output_file(self):
+    def test_tts_chain_falls_back_after_primary_exception(self):
         def primary_fails(text, path):
             raise TimeoutError("offline")
 
@@ -80,6 +79,51 @@ class GoogleCloudTtsTests(unittest.TestCase):
             )
             self.assertEqual(selected, "google_cloud_tts")
             self.assertTrue(target.is_file())
+            self.assertGreaterEqual(target.stat().st_size, 128)
+
+    def test_tts_chain_falls_back_if_primary_returns_without_file(self):
+        def primary_returns_empty(text, path):
+            return None
+
+        def secondary_succeeds(text, path):
+            Path(path).write_bytes(b"audio" * 64)
+
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "voice.mp3"
+            selected = jalankan_rantai(
+                [("edge_tts", primary_returns_empty), ("google_cloud_tts", secondary_succeeds)],
+                "Halo", target
+            )
+            self.assertEqual(selected, "google_cloud_tts")
+            self.assertEqual(target.stat().st_size, 320)
+
+    def test_tts_chain_removes_partial_primary_output_before_fallback(self):
+        def primary_writes_partial_then_fails(text, path):
+            Path(path).write_bytes(b"partial")
+            raise TimeoutError("connection lost")
+
+        def secondary_succeeds(text, path):
+            self.assertFalse(Path(path).exists())
+            Path(path).write_bytes(b"audio" * 64)
+
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "voice.mp3"
+            selected = jalankan_rantai(
+                [("edge_tts", primary_writes_partial_then_fails), ("google_cloud_tts", secondary_succeeds)],
+                "Halo", target
+            )
+            self.assertEqual(selected, "google_cloud_tts")
+            self.assertEqual(target.stat().st_size, 320)
+
+    def test_tts_chain_rejects_all_invalid_outputs_and_cleans_partial_file(self):
+        def returns_tiny_file(text, path):
+            Path(path).write_bytes(b"tiny")
+
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "voice.mp3"
+            with self.assertRaisesRegex(RuntimeError, "semua penyedia suara gagal"):
+                jalankan_rantai([("edge_tts", returns_tiny_file)], "Halo", target)
+            self.assertFalse(target.exists())
 
 
 if __name__ == "__main__":
