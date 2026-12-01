@@ -2,6 +2,7 @@
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'private/ceo-dashboard.html'),'utf8');
+const engine=fs.readFileSync(path.join(root,'public/js/virtual-office-engine.js'),'utf8');
 const example=JSON.parse(fs.readFileSync(path.join(root,'status.example.json'),'utf8'));
 const stub=`(()=>{function mk(){const store={};const f=function(){};return new Proxy(f,{get(_,k){if(k===Symbol.toPrimitive)return()=>0;if(k==='then')return undefined;if(!(k in store)){if(['forEach','traverse'].includes(k))store[k]=()=>{};else if(k==='intersectObjects')store[k]=()=>[];else if(k==='distanceTo')store[k]=()=>1;else store[k]=mk()}return store[k]},set(_,k,v){store[k]=v;return true},apply(){return mk()},construct(){return mk()}})}window.THREE=mk()})()`;
 (async()=>{
@@ -11,6 +12,7 @@ let body=null;
 await pg.clock.install({time:new Date('2026-11-29T07:43:00+07:00')});
 await pg.route('**/*',r=>{const u=r.request().url();
  if(u.includes('three.min.js'))return r.fulfill({body:stub,contentType:'text/javascript'});
+  if(u.endsWith('/js/virtual-office-engine.js'))return r.fulfill({body:engine,contentType:'text/javascript'});
  if(u.endsWith('/ceo/status'))return body===null?r.fulfill({status:404,body:''}):r.fulfill({body,contentType:'application/json'});
  return r.fulfill({body:html,contentType:'text/html'})});
 const state=()=>pg.evaluate(()=>({badge:document.querySelector('#badge span').textContent,gemini:SVM.gemini.st,groq:SVM.groq.st,use:SVM.cerebras.use,vids:VIDS.length,rv:document.getElementById('rvb').textContent,links:Object.keys(LINKS).length}));
