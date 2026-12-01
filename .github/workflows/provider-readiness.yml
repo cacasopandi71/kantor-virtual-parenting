@@ -278,3 +278,13 @@ jobs:
         run: |
           set -euo pipefail
           python tests/nonproduction_media_smoke.py
+
+      - name: Siapkan dependensi uji review dan publisher sintetis
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Uji end-to-end approval dan pemulihan publisher sintetis
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_production_simulation -v
