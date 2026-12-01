@@ -36,8 +36,7 @@ test("public inline renderer script parses after its module import is removed", 
   const end = html.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "inline module script exists");
   const source = html.slice(start + '<script type="module">'.length, end);
-  const firstLineEnd = source.indexOf("\n");
-  const executable = source.slice(firstLineEnd + 1);
+  const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
   assert.doesNotThrow(() => new vm.Script(executable));
 });
 
