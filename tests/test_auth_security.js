@@ -2,7 +2,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const crypto=require("node:crypto");
-const auth=require("../api/_lib/auth");
+const auth=require("../api/_lib/auth.cjs");
 
 process.env.AUTH_SESSION_SECRET="unit-test-only-secret-with-at-least-32-bytes";
 process.env.CEO_GOOGLE_EMAIL="owner@example.com";
@@ -33,8 +33,6 @@ test("malformed cookie cannot bypass authentication",()=>{
   assert.equal(auth.session({headers:{cookie:"kvp_ceo_session=forged"}}),null);
 });
 
-const ceoHandler=require("../api/ceo");
-const statusHandler=require("../api/ceo-status");
 function response() {
   return {
     headers:{},statusCode:200,body:null,
@@ -43,17 +41,21 @@ function response() {
     end(v){this.body=v;}
   };
 }
-test("CEO dashboard route redirects without a valid session",()=>{
+test("CEO dashboard route redirects without a valid session",async()=>{
+  const {default:ceoHandler}=await import("../api/ceo.mjs");
   const res=response();ceoHandler({method:"GET",headers:{}},res);
   assert.equal(res.statusCode,302);
   assert.equal(res.headers.Location,"/login?next=%2Fceo");
 });
-test("status endpoint rejects anonymous visitors",()=>{
+test("status endpoint rejects anonymous visitors",async()=>{
+  const {default:statusHandler}=await import("../api/ceo-status.mjs");
   const res=response();statusHandler({method:"GET",headers:{}},res);
   assert.equal(res.statusCode,401);
   assert.equal(JSON.parse(res.body).error,"UNAUTHORIZED");
 });
-test("CEO session can read private status and dashboard",()=>{
+test("CEO session can read private status and dashboard",async()=>{
+  const {default:ceoHandler}=await import("../api/ceo.mjs");
+  const {default:statusHandler}=await import("../api/ceo-status.mjs");
   const token=auth.signed({role:"ceo",sub:"google-subject",email:"owner@example.com",exp:Math.floor(Date.now()/1000)+300});
   const req={method:"GET",headers:{cookie:auth.SESSION_COOKIE+"="+encodeURIComponent(token)}};
   const statusRes=response();statusHandler(req,statusRes);
@@ -64,7 +66,6 @@ test("CEO session can read private status and dashboard",()=>{
   assert.match(String(dashboardRes.body),/Kantor Virtual Parenting ID/);
 });
 
-const callbackHandler=require("../api/auth/callback");
 function jwtFor(privateKey,claims) {
   const header=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid:"unit-test-kid"})).toString("base64url");
   const payload=Buffer.from(JSON.stringify(claims)).toString("base64url");
@@ -72,6 +73,7 @@ function jwtFor(privateKey,claims) {
   return data+"."+crypto.sign("RSA-SHA256",Buffer.from(data),privateKey).toString("base64url");
 }
 async function runGoogleCallback(email) {
+  const {default:callbackHandler}=await import("../api/auth/callback.mjs");
   process.env.GOOGLE_CLIENT_ID="unit-test-google-client";
   process.env.GOOGLE_CLIENT_SECRET="unit-test-google-secret";
   process.env.APP_BASE_URL="https://kantor-virtual-parenting.vercel.app";
