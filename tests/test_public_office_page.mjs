@@ -10,7 +10,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes("three.js/r128/three.min.js"));
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(html.includes(room));
+  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
   assert.ok(html.includes("Seret untuk memutar"));
 });
 
@@ -56,4 +56,12 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(html.includes("engine.buildWorkstations"));
   for (const secret of ["Fadli Mokodompit", "Baiq Nurhayati", "caca.sopandi@gmail.com", "api_key", "provider_usage"]) assert.equal(engine.includes(secret), false);
   await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"));
+  for (const page of [ceo, html]) {
+    const start = page.indexOf('<script type="module">');
+    const end = page.indexOf("</script>", start);
+    assert.ok(start >= 0 && end > start, "module script exists");
+    const source = page.slice(start + '<script type="module">'.length, end);
+    const executable = source.split("\\n").filter(line => !line.trimStart().startsWith("import ")).join("\\n");
+    assert.doesNotThrow(() => new vm.Script(executable));
+  }
 });
