@@ -201,7 +201,7 @@ function redraw(){RKM.forEach(drawRack);drawSum();if(selRack>=0)refreshRack();el
 function applyStatus(j){SV.forEach(v=>{const p=has(j.services,v.id)&&isObj(j.services[v.id])?j.services[v.id]:{};v.st=typeof p.state==="string"&&has(SC_,p.state)?p.state:"unknown";v.use=typeof p.used==="number"&&isFinite(p.used)?Math.min(1,Math.max(0,p.used)):null;v.note2=String(p.note||"")});
 AG=j.agents;LINKS=isObj(j.links)?j.links:{};waitTotal=isObj(j.summary)&&Number.isInteger(j.summary.waiting_total)?j.summary.waiting_total:0;setVideos(j.videos,true);redraw()}
 function blank(){SV.forEach(v=>{v.st="unknown";v.use=null;v.note2=""});AG={};LINKS={};waitTotal=0;setVideos([],false)}
-async function pull(){let r,j;try{r=await fetch("/ceo/status",{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw 0}catch(e){live=false;redraw();paintBadge();return}
+async function pull(){let r,j;try{r=await fetch("/ceo/status",{cache:"no-store",credentials:"same-origin"});if(r.status===401){location.replace("/login");return}if(!r.ok)throw 0}catch(e){live=false;redraw();paintBadge();return}
 let err="";try{j=await r.json();err=checkSnap(j,Date.now())}catch(e){err="JSON rusak"}
 if(!err&&everLive&&isoMs(j.updated_at)<upd)err="file lebih lama dari data yang sudah dimuat";
 if(err){if(!everLive&&!bad)blank();bad=err;live=false;redraw()}else{bad="";upd=isoMs(j.updated_at);nextRun=isoMs(j.next_run_at);if(!everLive)firstV=true;live=everLive=true;applyStatus(j)}paintBadge()}
