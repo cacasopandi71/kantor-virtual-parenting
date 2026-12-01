@@ -2,22 +2,12 @@
 name: Publisher YouTube v8.1
 
 on:
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: "Pilih mode Publisher"
-        required: true
-        default: simulasi
-        type: choice
-        options:
-          - simulasi
-          - unggah
+  # Publisher otomatis memeriksa Google Drive setiap 15 menit.
+  schedule:
+    - cron: "*/15 * * * *"
 
-      konfirmasi_unggah:
-        description: "Centang hanya jika benar-benar siap mengunggah video yang disetujui. Video tetap PRIVATE."
-        required: true
-        default: false
-        type: boolean
+  # Pemicu manual hanya untuk simulasi.
+  workflow_dispatch:
 
 # Harus sama dengan workflow produksi.
 # Publisher tidak boleh berjalan bersamaan dengan produksi.
@@ -32,15 +22,16 @@ permissions:
 jobs:
 
   # ========================================================
-  # JOB 0 — VALIDASI PERMOHONAN
-  # Memastikan branch dan konfirmasi benar.
+  # JOB 0 — VALIDASI PEMICU
   # Tidak menggunakan kredensial Drive atau YouTube.
   # ========================================================
 
   validasi_permohonan:
-    name: Validasi Permohonan Publisher
+    name: Validasi Pemicu Publisher
 
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch'
 
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -49,46 +40,40 @@ jobs:
       contents: read
 
     steps:
-      - name: Periksa branch dan konfirmasi
+      - name: Periksa branch dan jenis pemicu
         env:
-          INPUT_MODE: ${{ inputs.mode }}
-          KONFIRMASI_UNGGAH: ${{ inputs.konfirmasi_unggah }}
           BRANCH: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
 
         run: |
           set -euo pipefail
 
           if [ "$BRANCH" != "refs/heads/main" ]; then
-            echo "::error::Publisher hanya boleh dijalankan dari branch main."
+            echo "::error::Publisher hanya boleh berjalan dari branch main."
             exit 1
           fi
 
-          case "$INPUT_MODE" in
-            simulasi)
-              echo "Mode simulasi diterima."
+          case "$EVENT" in
+            schedule)
+              echo "Pemicu otomatis terjadwal diterima."
               ;;
 
-            unggah)
-              if [ "$KONFIRMASI_UNGGAH" != "true" ]; then
-                echo "::error::Mode unggah memerlukan konfirmasi manual."
-                exit 1
-              fi
-
-              echo "Mode unggah dengan konfirmasi manual diterima."
+            workflow_dispatch)
+              echo "Pemicu manual diterima. Hanya mode simulasi yang diizinkan."
               ;;
 
             *)
-              echo "::error::Mode Publisher tidak dikenal."
+              echo "::error::Jenis pemicu tidak dikenal."
               exit 1
               ;;
           esac
 
-          echo "Validasi permohonan berhasil."
+          echo "Validasi pemicu berhasil."
 
   # ========================================================
-  # JOB 1 — SIMULASI
+  # JOB 1 — SIMULASI MANUAL
   # Tidak menggunakan kredensial YouTube.
-  # Tidak memiliki izin menulis ke repository.
+  # Tidak memiliki izin menulis repository.
   # ========================================================
 
   simulasi:
@@ -98,7 +83,7 @@ jobs:
 
     if: >-
       needs.validasi_permohonan.result == 'success' &&
-      inputs.mode == 'simulasi' &&
+      github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
@@ -109,14 +94,12 @@ jobs:
 
     steps:
 
-      # 1. CHECKOUT
       - name: Checkout branch main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
 
-      # 2. PYTHON DAN DEPENDENSI
       - name: Siapkan Python
         uses: actions/setup-python@v5
         with:
@@ -130,7 +113,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      # 3. VALIDASI KONFIGURASI DRIVE
       - name: Periksa konfigurasi Google Drive
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -182,13 +164,11 @@ jobs:
 
           echo "Validasi Google Drive berhasil."
 
-      # 4. UJI PUBLISHER
       - name: Jalankan pengujian Publisher
         run: |
           set -euo pipefail
           python -m unittest tests.test_publisher -v
 
-      # 5. JALANKAN SIMULASI
       - name: Simulasikan kesiapan video
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -211,20 +191,20 @@ jobs:
           echo "Tidak ada video yang diunggah."
 
   # ========================================================
-  # JOB 2 — UNGGAH
-  # Memerlukan konfirmasi manual.
-  # Video selalu diunggah PRIVATE.
+  # JOB 2 — PUBLISHER OTOMATIS
+  # Hanya berjalan dari jadwal otomatis.
+  # Tidak memerlukan konfirmasi manual.
+  # Semua video tetap PRIVATE.
   # ========================================================
 
-  unggah:
-    name: Unggah Video YouTube
+  unggah_otomatis:
+    name: Publisher Otomatis YouTube PRIVATE
 
     needs: validasi_permohonan
 
     if: >-
       needs.validasi_permohonan.result == 'success' &&
-      inputs.mode == 'unggah' &&
-      inputs.konfirmasi_unggah == true &&
+      github.event_name == 'schedule' &&
       github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
@@ -256,7 +236,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      # 3. KONFIGURASI GIT
+      # 3. IDENTITAS GIT
       - name: Siapkan identitas GitHub Actions
         run: |
           set -euo pipefail
@@ -342,14 +322,14 @@ jobs:
 
           echo "Validasi konfigurasi Publisher berhasil."
 
-      # 5. UJI PUBLISHER
+      # 5. PENGUJIAN WAJIB
       - name: Jalankan pengujian Publisher
         run: |
           set -euo pipefail
           python -m unittest tests.test_publisher -v
 
-      # 6. JALANKAN UNGGAH
-      - name: Proses unggah video yang disetujui
+      # 6. UNGGAH OTOMATIS
+      - name: Proses video yang telah disetujui CEO
         env:
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
           DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
@@ -362,13 +342,17 @@ jobs:
           set -euo pipefail
 
           echo "Memulai Publisher YouTube v8.1."
-          echo "Mode unggah: PRIVATE."
+          echo "Pemicu: JADWAL OTOMATIS."
           echo "Sumber persetujuan: Google Drive."
-          echo "Konfirmasi manual: DITERIMA."
+          echo "Konfirmasi GitHub Actions: TIDAK DIPERLUKAN."
+          echo "Privasi unggahan: PRIVATE."
+          echo "Publikasi publik: DINONAKTIFKAN."
 
           python -m pipeline.publisher unggah \
             --manifests state/manifests \
             --config config/drive.json \
             --setelah-simpan "python scripts/commit_publisher_state.py"
 
-          echo "Proses Publisher selesai."
+          echo "Proses Publisher otomatis selesai."
+          echo "Tidak ada perintah publikasi publik."
+
