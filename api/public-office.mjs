@@ -43,7 +43,7 @@ export function project(snapshot, now = Date.now()) {
     const agent = snapshot.agents[id];
     let state = agent && STATES.has(agent.state) ? agent.state : null;
     if (!state) {
-      const relevant = snapshot.videos.filter(v => v && v.stage === id)
+      const relevant = (Array.isArray(snapshot.videos) ? snapshot.videos : []).filter(v => v && v.stage === id)
         .sort((a,b) => Date.parse(b.updated_at || "") - Date.parse(a.updated_at || ""));
       if (relevant.length) state = VIDEO_STATE[relevant[0].status] || "unknown";
     }
