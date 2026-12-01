@@ -12,6 +12,9 @@
     },
     "api/public-office.mjs": {
       "includeFiles": "private/status.json"
+    },
+    "api/public-office-event.mjs": {
+      "includeFiles": "private/status.json"
     }
   },
   "rewrites": [
