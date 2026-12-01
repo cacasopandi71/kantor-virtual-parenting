@@ -5,8 +5,12 @@ Only provider names and validation metadata are printed; generated text stays in
 and the LLM cache is removed with the temporary directory.
 """
 import json
+import sys
 import tempfile
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 from pipeline.llm_router import Router
 from pipeline.penjaga import jaga_skrip
