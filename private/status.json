@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-01T05:58:13+07:00",
-  "next_run_at": "2026-12-02T05:58:13+07:00",
+  "updated_at": "2026-12-02T05:21:15+07:00",
+  "next_run_at": "2026-12-03T05:21:15+07:00",
   "summary": {
-    "waiting_total": 1
+    "waiting_total": 2
   },
   "links": {
     "review_folder": "https://drive.google.com/drive/folders/1pwiixNMoqrJhWFJYyyulbzVQwVHDzMIY"
@@ -96,13 +96,22 @@
       "note": "Produksi online v8.1 selesai"
     },
     "arsip": {
-      "note": "1 video menunggu review"
+      "note": "2 video menunggu review"
     },
     "ceo": {
-      "note": "1 video menunggu review"
+      "note": "2 video menunggu review"
     }
   },
   "videos": [
+    {
+      "id": "20261202-3a102060",
+      "title": "Permainan 5 Menit: Menyusun Balok untuk Motorik Halus",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-02T05:21:04+07:00",
+      "url": "https://drive.google.com/file/d/183XVyE6FKVlQIu-jwlRgKTi1TgSsu_wa/view"
+    },
     {
       "id": "20261201-68cb14b8",
       "title": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",

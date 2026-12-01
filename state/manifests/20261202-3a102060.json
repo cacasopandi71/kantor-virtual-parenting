@@ -1,0 +1,133 @@
+{
+  "id": "20261202-3a102060",
+  "title": "Permainan 5 Menit: Menyusun Balok untuk Motorik Halus",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-02T05:21:04+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, iddea_photo\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "237643",
+        "url": "https://pixabay.com/videos/id-237643/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      }
+    ],
+    "script_sha256": "06e5f6d37c32923b006594b75a1803583635dc4a23d9bb5b800242860120ef65",
+    "llm_provider": "groq",
+    "research_provider": "groq",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 14.1,
+      "ukuran_byte": 9960917,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Aktivitas menyusun balok selama 5 menit sebagai cara sederhana untuk merangsang motorik halus, koordinasi mata‑tangan, dan rasa pencapaian pada anak prasekolah.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Stimulasi melalui bermain, termasuk aktivitas menyusun balok, merupakan bagian penting dari kebutuhan dasar anak untuk mengasah kemampuan fisik dan kognitif.",
+          "sumber_id": "idai-bermain-dan-stimulasi"
+        },
+        {
+          "teks": "Motorik halus mulai berkembang pesat pada usia 2‑4 tahun; anak dapat menumpuk balok dan mengatur posisi benda dengan kontrol tangan yang semakin terkoordinasi.",
+          "sumber_id": "cdc-developmental-milestones"
+        },
+        {
+          "teks": "Pengasuhan yang responsif—memberi pujian, mengamati minat anak, dan menyediakan lingkungan aman—mendukung rasa percaya diri dan motivasi belajar pada kegiatan bermain singkat.",
+          "sumber_id": "who-nurturing-care"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menggunakan balok yang terlalu kecil atau tajam yang dapat menimbulkan bahaya tersedak atau luka.",
+        "Menerapkan tekanan berlebih atau memaksa anak menyelesaikan tugas dalam waktu yang tidak realistis.",
+        "Mengabaikan sinyal kelelahan atau frustrasi anak selama bermain."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Permainan 5 Menit: Menyusun Balok untuk Motorik Halus",
+    "hook": "Cukup 5 menit, balok jadi alat ajaib untuk mengasah tangan kecil si kecil!",
+    "usia": "2‑5 tahun",
+    "rujukan_profesional": "",
+    "adegan": [
+      {
+        "narasi": "Ajak anak duduk di lantai, siapkan balok berwarna. Mulailah dengan menumpuk satu demi satu selama lima menit. Beri pujian setiap keberhasilan, perhatikan antusiasme, dan beri ruang bila ia lelah.",
+        "kata_kunci_visual": "building blocks, child hands",
+        "klaim": [
+          {
+            "teks": "Stimulasi melalui bermain, termasuk aktivitas menyusun balok, merupakan bagian penting dari kebutuhan dasar anak untuk mengasah kemampuan fisik dan kognitif.",
+            "sumber_id": "idai-bermain-dan-stimulasi"
+          },
+          {
+            "teks": "Motorik halus mulai berkembang pesat pada usia 2‑4 tahun; anak dapat menumpuk balok dan mengatur posisi benda dengan kontrol tangan yang semakin terkoordinasi.",
+            "sumber_id": "cdc-developmental-milestones"
+          },
+          {
+            "teks": "Pengasuhan yang responsif—memberi pujian, mengamati minat anak, dan menyediakan lingkungan aman—mendukung rasa percaya diri dan motivasi belajar pada kegiatan bermain singkat.",
+            "sumber_id": "who-nurturing-care"
+          }
+        ]
+      }
+    ],
+    "id": "20261202-3a102060",
+    "pilar": "permainan_5_menit",
+    "sumber": [
+      {
+        "id": "who-nurturing-care",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "id": "idai-bermain-dan-stimulasi",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/183XVyE6FKVlQIu-jwlRgKTi1TgSsu_wa/view",
+  "video": {
+    "file_id": "183XVyE6FKVlQIu-jwlRgKTi1TgSsu_wa",
+    "sha256": "f7edd569db677fcae68609d884c7bbaa5191afdd1133419c5650e4017f6977c8",
+    "md5": "08ba95ee49e3e738f6df2ca65637e95c"
+  },
+  "manifest_drive": {
+    "file_id": "1aEnyAjkrnH-Bv0cF4B7XbspC_kAB76V1",
+    "url": "https://drive.google.com/file/d/1aEnyAjkrnH-Bv0cF4B7XbspC_kAB76V1/view"
+  }
+}
