@@ -4,7 +4,7 @@
 
 `GitHub Actions → Manajer → Peneliti → Penulis → Penjaga Fakta → Sutradara Pixabay (Mixkit manual) → Pengisi Suara Edge-TTS → Editor FFmpeg → QC → Google Drive Menunggu-Review`
 
-Publisher YouTube tetap workflow terpisah. Ia hanya boleh dijalankan setelah `pipeline.review` merekonsiliasi keputusan pemilik dari folder Drive Disetujui dan memverifikasi checksum.
+Publisher YouTube tetap workflow terpisah. Ia hanya boleh memproses video setelah `pipeline.review` merekonsiliasi keputusan pemilik dari folder Drive Disetujui dan memverifikasi checksum. Setelah unggahan, Publisher memverifikasi status PRIVATE. Siklus terjadwal berikutnya juga membaca status YouTube untuk mendeteksi video yang sudah ditayangkan manual oleh pemilik.
 
 ## Modul utama
 
@@ -39,7 +39,7 @@ Klip Pixabay dan Mixkit dicatat dengan provider, ID, URL halaman, dan nama kreat
 
 Manifes disimpan sebagai JSON di `state/manifests/`. Workflow produksi memiliki concurrency group tunggal dan `cancel-in-progress: false`, sehingga dua job produksi tidak menulis manifes bersamaan. `review.py` menulis manifes secara atomik menggunakan file sementara lalu `os.replace`.
 
-Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke branch pemicu workflow. Untuk cron, branch pemicu adalah branch default GitHub. Jangan menjalankan beberapa workflow yang menulis state pada group berbeda.
+Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke branch pemicu workflow. Workflow rekonsiliasi dan Publisher juga membangun ulang `public/status.json` setelah perubahan manifes, lalu menyimpan status dashboard ke `main`. `tools/refresh_status.py` menghasilkan snapshot baca-saja dengan jadwal pemeriksaan berikutnya 15 menit. Untuk cron, branch pemicu adalah branch default GitHub. Jangan menjalankan beberapa workflow yang menulis state pada group berbeda.
 
 ## Menjalankan online
 
@@ -66,3 +66,12 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 Pixabay Video API memakai endpoint `https://pixabay.com/api/videos/`. Hasil pencarian wajib di-cache 24 jam dan penggunaan API tidak boleh berupa kueri otomatis berlebihan atau unduhan massal. Pipeline memilih klip potret bila tersedia; bila tidak, FFmpeg melakukan crop ke 9:16.
 
 Mixkit bukan API fallback otomatis. Operator mengunduh klip yang berlabel **Free License**, menyimpannya pada `assets/mixkit/`, dan mendaftarkannya di `config/mixkit_fallback.json`. Sistem hanya memakai file lokal dengan `commercial_use: true`, URL halaman Mixkit, nama kreator, dan lisensi yang bukan Restricted License.
+
+
+## Sinkronisasi publikasi manual
+
+- Publisher terjadwal membaca keputusan CEO dari Google Drive, memverifikasi file dan checksum, lalu mengunggah video yang disetujui sebagai `PRIVATE`.
+- Setelah proses unggah, langkah sinkronisasi membaca status video dari YouTube Data API. Langkah ini tidak mengubah privacy status dan tidak memanggil operasi publikasi.
+- Jika pemilik mengubah video menjadi `PUBLIC` secara manual melalui YouTube Studio, siklus Publisher berikutnya mencatat manifes sebagai `published`.
+- Rekonsiliasi review manual maupun otomatis membangun ulang dashboard sehingga status persetujuan tidak menunggu produksi video berikutnya.
+- Jika status YouTube tidak dapat diverifikasi atau nilainya bukan `private`/ `public` yang dikenal, proses berhenti atau menandai error; sistem tidak mengubah privasi video.

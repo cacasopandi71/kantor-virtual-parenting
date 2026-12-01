@@ -1,0 +1,83 @@
+name: Safe End-to-End Regression Tests
+
+on:
+  push:
+    branches:
+      - fix/publisher-publication-sync
+    paths:
+      - "pipeline/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/**"
+      - "config/**"
+      - "requirements.txt"
+      - "public/**"
+      - "scripts/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "pipeline/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/**"
+      - "config/**"
+      - "requirements.txt"
+      - "public/**"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safe-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Unit tests pipeline, review, publisher, dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Jalankan seluruh unit test Python
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -v
+
+      - name: Validasi contoh status dashboard
+        run: |
+          set -euo pipefail
+          python tools/status_tool.py validate status.example.json
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instal Playwright dan Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Jalankan uji dashboard JavaScript
+        run: |
+          set -euo pipefail
+          node tests/test_dashboard.js

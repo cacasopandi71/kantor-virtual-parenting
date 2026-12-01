@@ -160,3 +160,18 @@ jobs:
           python scripts/commit_publisher_state.py
 
           echo "Penyimpanan manifes selesai."
+
+      - name: Perbarui status dashboard setelah rekonsiliasi manual
+        run: |
+          set -euo pipefail
+          python tools/refresh_status.py \
+            --manifests state/manifests \
+            --config config/drive.json \
+            --out public/status.json
+          git add -f public/status.json
+          if git diff --cached --quiet; then
+            echo "Status dashboard tidak berubah."
+          else
+            git commit -m "chore: perbarui dashboard setelah review manual"
+            git push origin HEAD:main
+          fi

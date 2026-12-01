@@ -99,7 +99,7 @@ Jika satu manifes tidak lolos, `build` gagal dan `status.json` lama tidak diubah
 - Hanya pemilik kanal yang menyetujui atau menolak. Arsip hanya membaca keputusan itu.
 - Keputusan terikat pada `file_id` dan `sha256`. Jika video berubah, tinjau ulang.
 - Pemeriksaan skrip hanya menguji **konsistensi catatan**. Siapa pun yang bisa mengubah manifes bisa memalsukannya.
-- Publisher (belum dibuat) harus: mengambil keputusan dari sumber yang hanya bisa ditulis pemilik, menghitung ulang checksum file yang akan diunggah, mengunggah sebagai `private`, dan mencegah unggahan ganda.
+- Publisher harus: mengambil keputusan dari Google Drive, menghitung ulang checksum file yang akan diunggah, mengunggah sebagai `private`, memverifikasi status unggahan, mencegah unggahan ganda, dan merekonsiliasi status publikasi manual dari YouTube.
 
 ## Tombol di dasbor
 
@@ -124,3 +124,8 @@ Contoh jadwal ada di `contoh/workflow-status.yml`. Pengambilan manifes dan pener
 Akses diberikan hanya kepada akun CEO/pemilik yang menjadi anggota project/team Vercel. Periksa keanggotaan team secara berkala; setiap anggota team yang memiliki akses dapat melewati autentikasi. `X-Robots-Tag: noindex` hanya mencegah pengindeksan mesin pencari dan **bukan** mekanisme kontrol akses.
 
 Sebelum rilis, verifikasi pengaturan project melalui Vercel API/dashboard dan uji URL produksi serta preview dalam sesi browser tanpa autentikasi. Permintaan harus ditolak atau diarahkan ke autentikasi. Jangan menganggap dashboard aman hanya karena halaman utama tidak menampilkan tautan secara langsung.
+
+
+## Pembaruan status setelah review dan publikasi
+
+Workflow rekonsiliasi dan Publisher menjalankan `tools/refresh_status.py` setelah perubahan manifes. Skrip membangun ulang snapshot dari seluruh manifes aktif, tidak menyalin checksum atau data approval, dan menetapkan pemeriksaan Publisher berikutnya 15 menit setelah snapshot dibuat. Status dashboard tetap merupakan proyeksi baca-saja; keputusan CEO hanya berasal dari Google Drive.
