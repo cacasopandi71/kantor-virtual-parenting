@@ -63,7 +63,7 @@ test("CEO session can read private status and dashboard",async()=>{
   assert.equal(JSON.parse(statusRes.body).schema_version,2);
   const dashboardRes=response();ceoHandler(req,dashboardRes);
   assert.equal(dashboardRes.statusCode,200);
-  assert.match(String(dashboardRes.body),/Kantor Virtual Parenting ID/);
+  assert.match(String(dashboardRes.body),/Kantor Virtual Albiruni Studio/);
 });
 
 function jwtFor(privateKey,claims) {
