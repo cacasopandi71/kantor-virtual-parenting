@@ -54,6 +54,7 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 
 - Konfigurasi utama sudah menunjuk `gemini-4-hydrogen` sebagai fallback pertama setelah Groq; OpenRouter Free tetap fallback kedua.
 - Verifikasi pascamerge 1 Desember 2026: API key diterima dan endpoint daftar model menampilkan `gemini-4-hydrogen`, tetapi permintaan teks sintetis melalui Chat Completions menerima HTTP 503 setelah dua retry terbatas. Skenario Gemini ditandai `DEGRADED`; pengujian independen OpenRouter Free berhasil. Ini menunjukkan model terdaftar tetapi kapasitas generate belum dapat diandalkan pada saat uji.
+- Pengujian ulang pada 1 Desember 2026 pukul 08:03 UTC berhasil untuk ketiga skenario: Groq `PASS`, Gemini 4 Hydrogen `PASS` (setelah satu retry HTTP 503), dan OpenRouter Free `PASS`. Kesimpulan: Gemini dapat digunakan, tetapi tetap perlakukan HTTP 503 sebagai gangguan sementara dan pertahankan retry/fallback.
 - Jangan menjalankan ulang smoke test berulang kali hanya untuk mengejar respons; tunggu kapasitas pulih. Router produksi akan melanjutkan ke OpenRouter bila Gemini gagal. Belum ada konten produksi yang dibuat dalam smoke test ini.
 
 ## Status dan dasbor
