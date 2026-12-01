@@ -6,15 +6,9 @@
     "tonggak_perkembangan"
   ],
   "sumber_fakta": {
-    "IDAI": [
-      "idai.or.id"
-    ],
-    "WHO": [
-      "who.int"
-    ],
-    "CDC": [
-      "cdc.gov"
-    ]
+    "IDAI": ["idai.or.id"],
+    "WHO": ["who.int"],
+    "CDC": ["cdc.gov"]
   },
   "skrip": {
     "maks_kata": 150,
@@ -24,10 +18,7 @@
     ]
   },
   "qa": {
-    "skala": [
-      1,
-      5
-    ],
+    "skala": [1, 5],
     "ambang_minimum": 4,
     "maks_tulis_ulang": 2
   },
@@ -40,8 +31,7 @@
   ],
   "rantai_tts": [
     "edge_tts",
-    "gemini_tts",
-    "local_tts"
+    "google_cloud_tts"
   ],
   "rantai_footage": [
     "pixabay",
@@ -57,14 +47,19 @@
     "cerebras": {
       "base_url": "https://api.cerebras.ai/v1",
       "kunci_env": "CEREBRAS_API_KEY",
-      "model": "GANTI"
+      "model": "gpt-oss-120b"
     },
     "mistral": {
       "base_url": "https://api.mistral.ai/v1",
       "kunci_env": "MISTRAL_API_KEY",
-      "model": "GANTI"
+      "model": "mistral-small-latest"
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "kunci_env": "GEMINI_API_KEY",
+      "model": "gemini-3.8-flash"
     }
   },
-  "catatan_penyedia": "Nama model diambil dari catatan Anda dan belum saya verifikasi; cek di konsol penyedia. Penyedia bermodel GANTI dilewati.",
+  "catatan_penyedia": "Groq menjadi utama; Cerebras, Mistral, dan Gemini menjadi fallback OpenAI-compatible. Provider hanya dapat dipakai bila API key terkait tersedia di environment. OpenRouter tetap opsional dan belum diaktifkan.",
   "catatan_footage": "Pixabay API adalah sumber otomatis utama; Mixkit hanya katalog cadangan manual yang harus diperiksa lisensinya."
 }
