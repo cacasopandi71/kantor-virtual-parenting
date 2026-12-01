@@ -44,6 +44,19 @@ test("public office supports reduced motion and freshness states", () => {
 test("public 3D renderer JavaScript parses successfully", () => {
   const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)];
   const inline = scripts.map(match => match[1]).find(source => source.includes('"use strict"'));
+  const executable = inline?.replace(/^\\s*import\\s+\\{[^}]+\\}\\s+from\\s+["\'][^"\']+["\'];?\\s*/m, "");
   assert.ok(inline, "inline 3D renderer script exists");
-  assert.doesNotThrow(() => new vm.Script(inline));
+  assert.doesNotThrow(() => new vm.Script(executable));
+});
+
+test("CEO and public office load the same shared 3D engine", () => {
+  const ceo = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+  const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+  assert.match(ceo, /createVirtualOfficeEngine/);
+  assert.match(ceo, /\/js\/virtual-office-engine\.js/);
+  assert.match(html, /createVirtualOfficeEngine/);
+  assert.match(html, /\/js\/virtual-office-engine\.js/);
+  assert.match(engine, /export function createVirtualOfficeEngine/);
+  assert.match(engine, /function createAvatar/);
+  assert.doesNotMatch(engine, /Fadli Mokodompit|Baiq Nurhayati|caca\.sopandi@gmail\.com|api_key|provider_usage/);
 });
