@@ -28,7 +28,7 @@ class T(unittest.TestCase):
     def test_lolos_dan_url_diganti(self):
         s, p = self.jalan([keluaran()])
         self.assertEqual(periksa_skrip(s), [])
-        self.assertEqual(s["sumber"][0]["url"], SUMBER[0]["url"])  # URL karangan model dibuang
+        self.assertEqual(s["sumber"][0]["url"], SUMBER[0]["url"])
 
     def test_tulis_ulang(self):
         s, _ = self.jalan(["bukan json", keluaran("Ini pasti autis."), keluaran()])
@@ -42,8 +42,10 @@ class T(unittest.TestCase):
         with self.assertRaises(RouterError):
             self.jalan(["x"] * 3, maks_percobaan=3)
 
-    def test_rantai_melewati_model_ganti(self):
-        self.assertEqual([n for n, _ in bangun_rantai(CFG)], ["groq"])
+    def test_rantai_llm_memiliki_provider_fallback_terkonfigurasi(self):
+        names = [n for n, _ in bangun_rantai(CFG)]
+        self.assertEqual(names, ["groq", "cerebras", "mistral", "gemini"])
+        self.assertEqual(len(names), len(set(names)))
 
 
 if __name__ == "__main__":
