@@ -1,6 +1,6 @@
 # Albiruni Studio — Advanced Automation & Quality Policy
 
-Status: design baseline for the Advanced / Isometric / Quality-first decision.
+Status: design baseline for the Advanced / 3D Virtual Office / Quality-first decision.
 This document preserves the current production pipeline and defines additive gates.
 It does not authorize automatic public YouTube publication.
 
@@ -79,9 +79,9 @@ them as active until their code and tests have landed.
   preserve the job for later retry.
 - No automatic provider installation or paid-plan upgrade.
 
-## 5. Isometric office presentation
+## 5. Shared 3D office presentation
 
-The public office uses abstract, role-level activity only. Room zones represent:
+The public office now uses an interactive Three.js 3D environment modeled on the CEO office layout. It uses anonymous role-level avatars and the same room concepts (work area, meeting room, reception, server room, prayer room, cafe, garden, and pool). The public renderer consumes only the sanitized `/api/public-office` projection. Room zones represent:
 - Research & Strategy
 - Production Studio
 - Quality Control
@@ -89,7 +89,7 @@ The public office uses abstract, role-level activity only. Room zones represent:
 
 Decorative character animation is not an attendance signal. The authoritative activity
 labels and freshness indicator continue to come from `/api/public-office` polling.
-The CEO 3D dashboard remains a separate authenticated experience.
+The CEO 3D dashboard remains the private, authenticated source of the richer office experience. Its identity, provider, approval, video, and internal workflow controls are not included in the public page.
 
 ## 6. Acceptance criteria
 
