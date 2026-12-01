@@ -90,7 +90,6 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
                                  rantai_tts, folder_musik="musik", font=font, on_stage=kirim_aktivitas)
     kirim_aktivitas("arsip", "working")
     try:
-        try:
         qc = periksa_video(hasil_video["video_path"])
     except Exception:
         kirim_aktivitas("arsip", "error")
