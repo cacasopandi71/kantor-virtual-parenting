@@ -33,3 +33,12 @@ def kirim_aktivitas(stage, state, now=None):
         # Jangan pernah mencetak token, body respons, judul, atau metadata pekerjaan.
         print(f"PERINGATAN: pembaruan aktivitas {stage} tidak terkirim.")
         return False
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: python -m pipeline.public_activity <stage> <state>")
+    ok = kirim_aktivitas(sys.argv[1], sys.argv[2])
+    if not ok:
+        raise SystemExit(1)
