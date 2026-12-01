@@ -59,6 +59,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Instal dependensi Node untuk Blob SDK dan pengujian
+        run: npm install --ignore-scripts --no-audit --no-fund
+
       - name: Validasi konfigurasi Vercel dan handler Node
         run: |
           node -e "JSON.parse(require('node:fs').readFileSync('vercel.json', 'utf8'))"
