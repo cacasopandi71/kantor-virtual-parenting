@@ -34,7 +34,8 @@ Tambahkan pada Settings → Secrets and variables → Actions:
 - `GROQ_API_KEY`
 - `PIXABAY_API_KEY`
 - `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET` (isi JSON service account sebagai satu secret)
-- Opsional: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`
+- Opsional LLM fallback: `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `GEMINI_API_KEY`
+- Opsional TTS fallback: `GOOGLE_TTS_API_KEY`
 
 **Variables**
 - `MUSIC_ID`: ID musik yang ada di `musik/licenses.json`.
@@ -67,12 +68,14 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 ## Batasan dan pengaman
 
 - Peneliti dan Penjaga hanya bekerja dari ringkasan sumber di `config/sumber.json`; mereka tidak membuktikan isi halaman secara independen. Pemilik harus memastikan sumber dan ringkasan benar.
-- Pipeline v8 saat ini memakai Groq sebagai LLM aktif sesuai konfigurasi contoh, Pixabay API untuk footage (Mixkit Free License sebagai cadangan manual), dan Edge-TTS untuk suara. Fallback provider lain belum dianggap aktif hanya karena tercantum di rantai konfigurasi.
+- Groq menjadi LLM utama; Cerebras, Mistral, dan Gemini tersedia sebagai fallback jika provider dan secret terkait dikonfigurasi. Edge-TTS menjadi TTS utama dengan Google Cloud TTS sebagai fallback. Fallback hanya aktif bila secret dan konfigurasi penyedia tersedia serta lolos pengujian.
 - Jika Pixabay tidak menemukan klip dan katalog Mixkit manual tidak menyediakan cadangan, atau Edge-TTS, Drive, maupun konfigurasi musik gagal, workflow berhenti; tidak ada video yang dikirim ke review.
 - QC teknis memeriksa MP4, resolusi, stream audio/video, dan durasi. QC tidak menggantikan pemeriksaan editorial manusia.
 - Review Drive tetap otoritas persetujuan. Publisher YouTube tetap workflow terpisah dan mengunggah private setelah verifikasi approval dari Drive.
 - Bila workflow dijalankan dari `main`, perubahan status dashboard akan ikut masuk ke branch produksi. Buat backup v7 sebelum penerapan.
 - Jangan pernah menaruh API key, refresh token, service-account JSON, atau file token di repositori.
+- Akses dashboard produksi dilindungi Vercel SSO. Keanggotaan tim Vercel yang diberi akses SSO dibatasi kepada pihak yang berwenang; perubahan anggota harus mengikuti persetujuan pemilik.
+- Diagnostik YouTube baca-saja mengautentikasi kanal pemilik lalu memeriksa maksimal 10 ID video dari manifes. ID yang tidak terlihat pada kanal terautentikasi dapat berasal dari kanal lain; kondisi itu bukan bukti video dihapus dan tidak memicu unggah ulang atau perubahan privasi.
 
 ## Struktur tambahan v8
 
