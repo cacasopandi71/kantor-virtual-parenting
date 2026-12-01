@@ -59,12 +59,12 @@ def main():
 
         konteks = (
             brief["topik"]
-            + "\\nSudut bahasan: " + brief["sudut_bahasan"]
-            + "\\nPoin dari sumber terkurasi: []"
-            + "\\nHindari: " + json.dumps(
+            + "\nSudut bahasan: " + brief["sudut_bahasan"]
+            + "\nPoin dari sumber terkurasi: []"
+            + "\nHindari: " + json.dumps(
                 brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False
             )
-            + "\\nBATAS UJI: permainan imajinatif saja; tanpa klaim fakta, medis, "
+            + "\nBATAS UJI: permainan imajinatif saja; tanpa klaim fakta, medis, "
               "perkembangan, diagnosis, atau kutipan sumber."
         )
         result = jaga_skrip(
