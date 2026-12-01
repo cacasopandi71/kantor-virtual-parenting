@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kantor Virtual Parenting ID</title>
+<title>Kantor Virtual Albiruni Studio</title>
 <style>
 :root{--bg:#dcebf0;--panel:#ffffffee;--ink:#15303b;--muted:#4d6a75;--line:#b9d0d8;--accent:#1b7f8c;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101c24;--panel:#1a2a34ee;--ink:#e6f1f4;--muted:#9bb5bf;--line:#2c4452;--accent:#5fd0dc;--on:#0b1a22;color-scheme:dark}}
@@ -55,7 +55,7 @@ body.open #drawer{display:flex}
 }
 #logout{position:fixed;z-index:20;right:12px;top:12px;padding:7px 13px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;text-decoration:none}#logout:hover{border-color:var(--accent)}@media(max-width:700px){#logout{top:auto;bottom:calc(78px + env(safe-area-inset-bottom,0px));right:12px}}\n</style></head><body>
 <a id="logout" href="/api/auth/logout">Keluar CEO</a>\n<canvas id="c" aria-label="Kantor virtual 3D dengan CEO dan sebelas karyawan AI, musholla, kolam renang, dan area santai"></canvas>
-<header><h1>Kantor Virtual Parenting ID</h1><p>Seret untuk memutar, gulir atau cubit untuk zoom, ketuk karyawan untuk detail.</p><div id="badge" data-s="demo"><i></i><span>DEMO</span></div></header>
+<header><h1>Kantor Virtual Albiruni Studio</h1><p>Seret untuk memutar, gulir atau cubit untuk zoom, ketuk karyawan untuk detail.</p><div id="badge" data-s="demo"><i></i><span>DEMO</span></div></header>
 <div id="modes"></div><div id="drawer" role="group" aria-label="Daftar tim dan status layanan"><div id="roster"></div><div id="leg"><b>Status layanan</b><br><i style="background:#3ddc84"></i>Normal<br><i style="background:#ffb703"></i>Terbatas<br><i style="background:#ff5252"></i>Gangguan<br><i style="background:#8fa3ad"></i>Tanpa kunci<br><i style="background:#c9a7ff"></i>Tidak diketahui<br><b>Paket video</b><br><i style="background:#ffd166"></i>Berjalan<br><i style="background:#9fd4e4"></i>Menunggu review<br><i style="background:#ff5252"></i>Gagal<br><i style="background:#2ec4b6"></i>Disetujui<br><i style="background:#b56576"></i>Ditolak<br><i style="background:#4895ef"></i>Terjadwal<br><i style="background:#3ddc84"></i>Tayang<br><i style="background:#c9a7ff"></i>Tidak diketahui<br><small>Titik di atas kepala: hijau bekerja, kuning menunggu, merah bermasalah</small></div></div>
 <div id="card" class="hide" role="region" aria-live="polite"><button id="x" aria-label="Tutup">×</button><h2 id="cn"></h2><div id="ct"></div><div id="cs"></div><p id="cd"></p><div id="ca"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -73,7 +73,7 @@ const A=[
 {n:"Halima Iha",s:"Papua (Fakfak)",r:"Arsip dan Review",t:"Google Drive",d:"Menaruh hasil di folder Menunggu-Review, lalu memindahkan yang disetujui ke Disetujui.",c:0x8ab17d,k:0x7a4b2f,h:0x0d0b0a},
 {n:"Hasan Siregar",s:"Batak Mandailing",r:"Publisher",t:"YouTube Data API v3",d:"Mengunggah video yang disetujui ke YouTube Shorts lengkap dengan judul, deskripsi, dan tag.",c:0xe9c46a,k:0xd8a070,h:0x181210},
 {n:"Noor Aini",s:"Banjar",r:"Analis Performa",t:"YouTube Analytics",d:"Membaca tayangan dan retensi, lalu memberi tahu Peneliti topik mana yang perlu diulang.",c:0x9d4edd,k:0xe6b98a,h:0x15100c},
-{n:"Pak Anwar Hakim",s:"Betawi",r:"CEO dan Pemilik",t:"Persetujuan akhir",d:"Menyetujui video sebelum tayang, menentukan arah kanal, dan menjadi imam sholat berjamaah.",c:0x1d3557,k:0xdba577,h:0x222222}
+{n:"Caca Sopandi",s:"Betawi",r:"CEO dan Pemilik",t:"Persetujuan akhir",d:"Menyetujui video sebelum tayang, menentukan arah kanal, dan menjadi imam sholat berjamaah.",c:0x1d3557,k:0xdba577,h:0x222222}
 ];
 const N=A.length;
 const cv=document.getElementById("c");
