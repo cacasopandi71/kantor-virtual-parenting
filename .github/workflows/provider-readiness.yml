@@ -9,6 +9,8 @@ on:
       - "config/pipeline.json"
       - "pipeline/providers.py"
       - "pipeline/suara.py"
+      - "pipeline/llm_router.py"
+      - "tests/llm_fallback_smoke.py"
   workflow_dispatch:
 
 permissions:
@@ -22,7 +24,7 @@ jobs:
   readiness:
     name: LLM and TTS API readiness (read-only)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -235,3 +237,12 @@ jobs:
 
           print("Read-only provider diagnostics completed; no text or audio was generated.")
           PY
+
+      - name: Uji fallback LLM dengan teks sintetis (nonproduksi)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -euo pipefail
+          python tests/llm_fallback_smoke.py
