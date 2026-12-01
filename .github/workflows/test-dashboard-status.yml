@@ -58,6 +58,15 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Validasi konfigurasi Vercel dan handler Node
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('vercel.json', 'utf8'))"
+          node --check api/auth/google.mjs
+          node --check api/auth/callback.mjs
+          node --check api/auth/logout.mjs
+          node --check api/ceo.mjs
+          node --check api/ceo-status.mjs
+
       - name: Uji keamanan autentikasi dan endpoint
         run: node --test tests/test_auth_security.js
 
