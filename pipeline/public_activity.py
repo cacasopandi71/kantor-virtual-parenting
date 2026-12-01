@@ -35,10 +35,34 @@ def kirim_aktivitas(stage, state, now=None):
         return False
 
 
+def sinkronkan_review(manifests_dir):
+    """Terbitkan status tahap CEO/Publisher/Analis dari manifes yang sudah direkonsiliasi."""
+    import json
+    from pathlib import Path
+
+    manifests = []
+    for file in sorted(Path(manifests_dir).glob("*.json")):
+        try:
+            manifests.append(json.loads(file.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    waiting = any(m.get("stage") == "ceo" and m.get("status") == "waiting" for m in manifests)
+    approved = any(m.get("status") in ("approved", "scheduled") for m in manifests)
+    publishing = any(m.get("stage") == "publisher" and m.get("status") in ("approved", "scheduled") for m in manifests)
+    published = any(m.get("status") == "published" for m in manifests)
+    kirim_aktivitas("ceo", "waiting" if waiting else "idle")
+    kirim_aktivitas("publisher", "working" if publishing else "idle")
+    kirim_aktivitas("analis", "working" if published else "idle")
+
+
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: python -m pipeline.public_activity <stage> <state>")
-    ok = kirim_aktivitas(sys.argv[1], sys.argv[2])
+    if len(sys.argv) == 3 and sys.argv[1] != "sync-review":
+        ok = kirim_aktivitas(sys.argv[1], sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "sync-review":
+        sinkronkan_review(sys.argv[2])
+        ok = True
+    else:
+        raise SystemExit("usage: python -m pipeline.public_activity <stage> <state> | sync-review <manifests_dir>")
     if not ok:
         raise SystemExit(1)
