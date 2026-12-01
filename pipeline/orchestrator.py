@@ -17,7 +17,7 @@ from .qc import periksa_video
 from .review import antar_ke_review, simpan_manifes
 from .script_schema import CFG
 from .sutradara import cari_klip, unduh
-from .suara import edge_tts_sintesis
+from .suara import edge_tts_sintesis, google_cloud_tts_sintesis
 
 WIB = timezone(timedelta(hours=7))
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,14 +61,17 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     konteks_penulisan = (brief["topik"] + "\nSudut bahasan: " + brief["sudut_bahasan"] + "\nPoin dari sumber terkurasi: " + json.dumps(brief["poin_berdasar_sumber"], ensure_ascii=False) + "\nHindari: " + json.dumps(brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False))
     hasil_jaga = jaga_skrip(router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
     skrip = hasil_jaga["skrip"]
-    # Konteks riset dicatat untuk audit; klaim final tetap diperiksa oleh Penjaga.
     musik_id = os.environ.get("MUSIC_ID", "")
     if not musik_id or musik_id not in lisensi:
         raise RuntimeError("MUSIC_ID harus menunjuk entri yang ada di musik/licenses.json")
     workdir = Path(work_root) / job_id
     workdir.mkdir(parents=True, exist_ok=True)
+    rantai_tts = [
+        ("edge_tts", edge_tts_sintesis),
+        ("google_cloud_tts", google_cloud_tts_sintesis),
+    ]
     hasil_video = produksi_video(skrip, workdir, musik_id, lisensi, cari_klip, unduh,
-                                 [("edge_tts", edge_tts_sintesis)], folder_musik="musik", font=font)
+                                 rantai_tts, folder_musik="musik", font=font)
     qc = periksa_video(hasil_video["video_path"])
     subtitle = workdir / "sub.ass"
     if not subtitle.is_file() or subtitle.stat().st_size == 0:
@@ -86,11 +89,9 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     manifes = {"id": job_id, "title": skrip["judul"], "stage": "arsip", "status": "ok",
                "note": "Produksi dan QC lolos; menyiapkan paket review", "updated_at": now,
                "production": production, "script": skrip}
-    # Simpan draft manifes lebih dahulu untuk jejak audit lokal runner; upload hanya setelah QC lolos.
     from .drive import buat_drive_dari_env
     drive = buat_drive_dari_env()
     final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
-    # Simpan manifes hanya setelah unggah Drive berhasil dan checksum diverifikasi.
     simpan_manifes(manifests_dir / f"{job_id}.json", final)
     return {"id": job_id, "title": skrip["judul"], "status": final["status"],
             "stage": final["stage"], "drive_url": final["url"], "qc": qc,

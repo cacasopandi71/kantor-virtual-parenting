@@ -1,4 +1,3 @@
-
 """Menyambungkan Sutradara, Pengisi Suara, dan Editor.
 Menghasilkan video di folder kerja dengan path absolut.
 """
@@ -22,12 +21,9 @@ def produksi_video(
     folder_musik="musik",
     font="DejaVu Sans"
 ):
-    # Semua lokasi dibuat absolut agar konsisten di seluruh pipeline.
     workdir = Path(workdir).resolve()
     workdir.mkdir(parents=True, exist_ok=True)
-
     folder_musik = Path(folder_musik).resolve()
-
     klip = []
     dipakai = []
     adegan = []
@@ -36,93 +32,44 @@ def produksi_video(
     for i, a in enumerate(skrip["adegan"]):
         k = cari(a["kata_kunci_visual"], dipakai)
         dipakai.append(k["id"])
-
         tujuan_klip = workdir / f"klip{i}.mp4"
-        berkas = Path(
-            unduh(k["file_url"], tujuan_klip)
-        ).resolve()
-
+        berkas = Path(unduh(k["file_url"], tujuan_klip)).resolve()
         if not berkas.is_file() or berkas.stat().st_size == 0:
-            raise FileNotFoundError(
-                f"Footage adegan {i} gagal diunduh: {berkas}"
-            )
+            raise FileNotFoundError(f"Footage adegan {i} gagal diunduh: {berkas}")
 
         audio = workdir / f"suara{i}.mp3"
-
-        penyedia_tts = jalankan_rantai(
-            rantai_tts,
-            a["narasi"],
-            audio
-        )
-
+        penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
         if not audio.is_file() or audio.stat().st_size == 0:
-            raise FileNotFoundError(
-                f"Audio adegan {i} gagal dibuat: {audio}"
-            )
+            raise FileNotFoundError(f"Audio adegan {i} gagal dibuat: {audio}")
 
         klip.append({
             x: k[x]
             for x in (
-                "provider",
-                "id",
-                "url",
-                "pembuat",
-                "lisensi",
-                "license_url",
-                "resolusi_sumber",
-                "orientasi_sumber"
+                "provider", "id", "url", "pembuat", "lisensi", "license_url",
+                "resolusi_sumber", "orientasi_sumber"
             )
             if x in k
         })
-
         adegan.append({
             "klip": str(berkas),
             "audio": str(audio.resolve()),
             "narasi": a["narasi"]
         })
 
-    # Validasi kredit sebelum render.
     kredit = bangun_kredit(klip, musik_id, lisensi)
-
     if musik_id not in lisensi:
-        raise RuntimeError(
-            f"Lisensi musik tidak ditemukan: {musik_id}"
-        )
-
-    musik = (
-        folder_musik / lisensi[musik_id]["berkas"]
-    ).resolve()
-
+        raise RuntimeError(f"Lisensi musik tidak ditemukan: {musik_id}")
+    musik = (folder_musik / lisensi[musik_id]["berkas"]).resolve()
     if not musik.is_file() or musik.stat().st_size == 0:
-        raise FileNotFoundError(
-            f"Berkas musik tidak ditemukan atau kosong: {musik}"
-        )
+        raise FileNotFoundError(f"Berkas musik tidak ditemukan atau kosong: {musik}")
 
-    # Nama dan lokasi MP4 final.
-    video = (
-        workdir / f"{skrip['id']}.mp4"
-    ).resolve()
-
-    info = rakit(
-        adegan,
-        video,
-        workdir,
-        musik=musik,
-        font=font
-    )
-
-    # Pastikan file benar-benar ada setelah render.
+    video = (workdir / f"{skrip['id']}.mp4").resolve()
+    info = rakit(adegan, video, workdir, musik=musik, font=font)
     if not video.is_file():
-        raise FileNotFoundError(
-            f"FFmpeg selesai tetapi video tidak ditemukan: {video}"
-        )
-
+        raise FileNotFoundError(f"FFmpeg selesai tetapi video tidak ditemukan: {video}")
     ukuran = video.stat().st_size
-
     if ukuran < 1024:
-        raise RuntimeError(
-            f"Video hasil render terlalu kecil: {ukuran} byte ({video})"
-        )
+        raise RuntimeError(f"Video hasil render terlalu kecil: {ukuran} byte ({video})")
 
     return {
         "video_path": str(video),
@@ -134,10 +81,7 @@ def produksi_video(
             "credits": kredit,
             "clips": klip,
             "sumber_fakta": [
-                {
-                    "lembaga": s["lembaga"],
-                    "url": s["url"]
-                }
+                {"lembaga": s["lembaga"], "url": s["url"]}
                 for s in skrip.get("sumber", [])
             ]
         }
@@ -146,18 +90,11 @@ def produksi_video(
 
 if __name__ == "__main__":
     import sys
-
     from .sutradara import cari_klip, unduh
-    from .suara import edge_tts_sintesis
+    from .suara import edge_tts_sintesis, google_cloud_tts_sintesis
 
-    skrip = json.load(
-        open(sys.argv[1], encoding="utf-8")
-    )
-
-    lisensi = json.load(
-        open("musik/licenses.json", encoding="utf-8")
-    )
-
+    skrip = json.load(open(sys.argv[1], encoding="utf-8"))
+    lisensi = json.load(open("musik/licenses.json", encoding="utf-8"))
     hasil = produksi_video(
         skrip,
         sys.argv[3] if len(sys.argv) > 3 else f".kerja/{skrip['id']}",
@@ -165,13 +102,9 @@ if __name__ == "__main__":
         lisensi,
         cari_klip,
         unduh,
-        [("edge_tts", edge_tts_sintesis)]
+        [
+            ("edge_tts", edge_tts_sintesis),
+            ("google_cloud_tts", google_cloud_tts_sintesis),
+        ]
     )
-
-    print(
-        json.dumps(
-            hasil,
-            ensure_ascii=False,
-            indent=2
-        )
-    )
+    print(json.dumps(hasil, ensure_ascii=False, indent=2))

@@ -2,7 +2,7 @@
 
 ## Alur produksi online
 
-`GitHub Actions → Manajer → Peneliti → Penulis → Penjaga Fakta → Sutradara Pixabay (Mixkit manual) → Pengisi Suara Edge-TTS → Editor FFmpeg → QC → Google Drive Menunggu-Review`
+`GitHub Actions → Manajer → Peneliti → Penulis → Penjaga Fakta → Sutradara Pixabay (Mixkit manual) → Edge-TTS (Google Cloud TTS fallback) → Editor FFmpeg → QC → Google Drive Menunggu-Review`
 
 Publisher YouTube tetap workflow terpisah. Ia hanya boleh memproses video setelah `pipeline.review` merekonsiliasi keputusan pemilik dari folder Drive Disetujui dan memverifikasi checksum. Setelah unggahan, Publisher memverifikasi status PRIVATE. Siklus terjadwal berikutnya juga membaca status YouTube untuk mendeteksi video yang sudah ditayangkan manual oleh pemilik.
 
@@ -15,7 +15,7 @@ Publisher YouTube tetap workflow terpisah. Ia hanya boleh memproses video setela
 | `pipeline/penulis.py` | Menghasilkan skrip JSON dan mengganti sumber model dengan entri katalog resmi |
 | `pipeline/penjaga.py` | Menilai kehangatan, akurasi, kesesuaian usia, dan verdict klaim; menulis ulang bila perlu |
 | `pipeline/sutradara.py` | Mencari video Pixabay, memprioritaskan potret, mencatat ID/URL/kreator, dan memakai katalog Mixkit Free License lokal bila perlu |
-| `pipeline/suara.py` | Membuat narasi per adegan melalui Edge-TTS |
+| `pipeline/suara.py` | Membuat narasi per adegan melalui Edge-TTS dengan Google Cloud TTS sebagai fallback |
 | `pipeline/editor.py` | Merender MP4 vertikal 1080x1920, 30 fps, subtitle ASS, musik, dan loudnorm |
 | `pipeline/qc.py` | Memeriksa MP4 dengan ffprobe: resolusi 1080x1920, 30 fps, durasi, dan stream audio/video |
 | `pipeline/produksi.py` | Menghubungkan footage, TTS, lisensi musik, kredit, dan editor |
@@ -46,7 +46,9 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 - Manual: Actions → Produksi Konten v8.1 — Pixabay + Mixkit → Run workflow.
 - Terjadwal: cron 07:17 WIB, tetapi job hanya berjalan bila repository variable `ENABLE_AUTO_PRODUCTION=true`.
 - GitHub menjalankan workflow `schedule` hanya dari branch default. Workflow melakukan checkout dan commit pada branch pemicu (untuk cron: branch default).
-- Workflow produksi memerlukan `GROQ_API_KEY`, `PIXABAY_API_KEY`, `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET`, variable `MUSIC_ID`, serta file konfigurasi aktif.
+- Produksi memerlukan `GROQ_API_KEY`, `PIXABAY_API_KEY`, `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET`, variable `MUSIC_ID`, serta file konfigurasi aktif.
+- Fallback LLM tersedia melalui `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, dan `GEMINI_API_KEY`. Tanpa key, provider tersebut dilewati saat permintaan dieksekusi. Kunci opsional harus disimpan di GitHub Actions Secrets, bukan di repository.
+- Fallback suara Google Cloud memerlukan secret opsional `GOOGLE_TTS_API_KEY`; jika tidak tersedia atau gagal, sistem mencatat kegagalan provider tanpa menampilkan nilai kunci.
 
 ## Status dan dasbor
 
@@ -55,18 +57,16 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 ## Batas implementasi v8
 
 - Provider LLM aktif ditentukan oleh `config/pipeline.json` dan secret yang tersedia. Nama model yang tidak valid atau API key kosong akan gagal dan router mencoba provider berikutnya yang dikonfigurasi.
-- Implementasi TTS produksi saat ini Edge-TTS saja; rantai TTS cadangan belum disediakan oleh workflow v8.
+- TTS utama adalah Edge-TTS; Google Cloud Text-to-Speech menjadi fallback untuk bahasa Indonesia. Keduanya perlu lolos pemeriksaan berkas audio sebelum render.
 - Pencarian footage otomatis memakai Pixabay; Mixkit hanya tersedia sebagai cadangan manual melalui katalog lokal. Ilustrasi AI belum aktif sebagai fallback.
 - QC teknis tidak memverifikasi kebenaran editorial, lisensi footage secara hukum, sinkronisasi subtitle secara semantik, atau ketiadaan seluruh frame hitam. Review manusia tetap wajib.
 - Integrasi Drive dan YouTube belum dianggap tervalidasi sampai diuji menggunakan kredensial dan kanal milik pemilik.
-
 
 ## Pixabay dan Mixkit
 
 Pixabay Video API memakai endpoint `https://pixabay.com/api/videos/`. Hasil pencarian wajib di-cache 24 jam dan penggunaan API tidak boleh berupa kueri otomatis berlebihan atau unduhan massal. Pipeline memilih klip potret bila tersedia; bila tidak, FFmpeg melakukan crop ke 9:16.
 
 Mixkit bukan API fallback otomatis. Operator mengunduh klip yang berlabel **Free License**, menyimpannya pada `assets/mixkit/`, dan mendaftarkannya di `config/mixkit_fallback.json`. Sistem hanya memakai file lokal dengan `commercial_use: true`, URL halaman Mixkit, nama kreator, dan lisensi yang bukan Restricted License.
-
 
 ## Sinkronisasi publikasi manual
 
@@ -75,7 +75,6 @@ Mixkit bukan API fallback otomatis. Operator mengunduh klip yang berlabel **Free
 - Jika pemilik mengubah video menjadi `PUBLIC` secara manual melalui YouTube Studio, siklus Publisher berikutnya mencatat manifes sebagai `published`.
 - Rekonsiliasi review manual maupun otomatis membangun ulang dashboard sehingga status persetujuan tidak menunggu produksi video berikutnya.
 - Jika status YouTube tidak dapat diverifikasi atau nilainya bukan `private`/ `public` yang dikenal, proses berhenti atau menandai error; sistem tidak mengubah privasi video.
-
 
 ## Keamanan unduhan footage dan QC akhir
 
