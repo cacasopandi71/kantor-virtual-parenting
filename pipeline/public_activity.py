@@ -1,17 +1,31 @@
 """Pengirim status aktivitas publik yang aman dan tidak memuat data pekerjaan privat."""
 import json
 import os
+import time
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+# Batasi payload pada kosakata status yang memang dipahami kantor publik.
+STAGES = frozenset({
+    "manajer", "peneliti", "penulis", "penjaga", "sutradara",
+    "pengisi_suara", "lisensi", "editor", "arsip", "ceo",
+    "publisher", "analis",
+})
+STATES = frozenset({"working", "idle", "error", "waiting"})
+MAX_ATTEMPTS = 3
 
-def kirim_aktivitas(stage, state, now=None):
-    """Kirim status tahap ke endpoint privat. Kegagalan monitoring tidak menggagalkan produksi."""
+
+def kirim_aktivitas(stage, state, now=None, attempts=MAX_ATTEMPTS):
+    """Kirim status tahap dengan retry terbatas; monitoring tidak menggagalkan produksi."""
+    if stage not in STAGES or state not in STATES:
+        return False
+
     endpoint = os.environ.get("PUBLIC_ACTIVITY_INGEST_URL", "").strip()
     secret = os.environ.get("PUBLIC_ACTIVITY_INGEST_SECRET", "")
     if not endpoint or not secret:
         return False
+
     payload = {
         "stage": stage,
         "state": state,
@@ -26,18 +40,28 @@ def kirim_aktivitas(stage, state, now=None):
         },
         method="POST",
     )
-    try:
-        with urlopen(request, timeout=8) as response:
-            return 200 <= response.status < 300
-    except (HTTPError, URLError, TimeoutError, OSError):
-        # Jangan pernah mencetak token, body respons, judul, atau metadata pekerjaan.
-        print(f"PERINGATAN: pembaruan aktivitas {stage} tidak terkirim.")
-        return False
+
+    total = max(1, min(int(attempts), MAX_ATTEMPTS))
+    for attempt in range(total):
+        try:
+            with urlopen(request, timeout=8) as response:
+                return 200 <= response.status < 300
+        except HTTPError as exc:
+            # Kesalahan konfigurasi/otorisasi tidak akan pulih dengan retry.
+            if exc.code < 500 or attempt + 1 >= total:
+                break
+        except (URLError, TimeoutError, OSError):
+            if attempt + 1 >= total:
+                break
+        time.sleep(0.25 * (2 ** attempt))
+
+    # Jangan pernah mencetak token, body respons, judul, atau metadata pekerjaan.
+    print(f"PERINGATAN: pembaruan aktivitas {stage} tidak terkirim setelah {total} percobaan.")
+    return False
 
 
 def sinkronkan_review(manifests_dir):
     """Terbitkan status tahap CEO/Publisher/Analis dari manifes yang sudah direkonsiliasi."""
-    import json
     from pathlib import Path
 
     manifests = []
