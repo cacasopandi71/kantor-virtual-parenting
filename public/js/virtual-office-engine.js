@@ -7,8 +7,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  const scene=new THREE.Scene();if(background!==null)scene.background=new THREE.Color(background);
  if(fog&&background!==null)scene.fog=new THREE.Fog(background,38,78);
  const camera=new THREE.PerspectiveCamera(45,1,.1,150);
- scene.add(new THREE.HemisphereLight(0xffffff,0x6b8a96,alpha?.95:1));
- const sun=new THREE.DirectionalLight(0xffffff,alpha?.7:.85);sun.position.set(8,alpha?14:18,10);sun.castShadow=Boolean(shadows);scene.add(sun);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x6b8a96,alpha ? 0.95 : 1));
+ const sun=new THREE.DirectionalLight(0xffffff,alpha ? 0.7 : 0.85);sun.position.set(8,alpha?14:18,10);sun.castShadow=Boolean(shadows);scene.add(sun);
  const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.75,...options});
  function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1}={}){
   const group=new THREE.Group();group.scale.setScalar(scale);const dark=material(0x2b3a42);
