@@ -47,7 +47,7 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 - Terjadwal: cron 07:17 WIB, tetapi job hanya berjalan bila repository variable `ENABLE_AUTO_PRODUCTION=true`.
 - GitHub menjalankan workflow `schedule` hanya dari branch default. Workflow melakukan checkout dan commit pada branch pemicu (untuk cron: branch default).
 - Produksi memerlukan `GROQ_API_KEY`, `PIXABAY_API_KEY`, `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET`, variable `MUSIC_ID`, serta file konfigurasi aktif.
-- Fallback LLM tersedia melalui `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, dan `GEMINI_API_KEY`. Tanpa key, provider tersebut dilewati saat permintaan dieksekusi. Kunci opsional harus disimpan di GitHub Actions Secrets, bukan di repository.
+- Fallback LLM memakai Gemini 4 Hydrogen (`gemini-4-hydrogen`) melalui `GEMINI_API_KEY`, lalu OpenRouter Free melalui `OPENROUTER_API_KEY`. Cerebras dan Mistral tetap opsional di luar rantai gratis. Gemini 4 Hydrogen Free Tier Standard mencantumkan input/output teks standar gratis, tetapi kuota dan kapasitas dapat berubah; konten Free Tier dapat digunakan Google untuk peningkatan produk. Jangan kirim data pribadi anak/keluarga atau informasi sensitif. Tanpa key, provider dilewati. Simpan semua key di GitHub Actions Secrets, bukan repository.
 - Fallback suara Google Cloud memerlukan secret opsional `GOOGLE_TTS_API_KEY`; jika tidak tersedia atau gagal, sistem mencatat kegagalan provider tanpa menampilkan nilai kunci.
 
 ## Status dan dasbor
@@ -56,7 +56,7 @@ Workflow produksi melakukan commit manifes dan `public/status.json` kembali ke b
 
 ## Batas implementasi v8
 
-- Provider LLM aktif ditentukan oleh `config/pipeline.json` dan secret yang tersedia. Nama model yang tidak valid atau API key kosong akan gagal dan router mencoba provider berikutnya yang dikonfigurasi.
+- Provider LLM aktif ditentukan oleh `config/pipeline.json` dan secret yang tersedia. Model Gemini fallback saat ini `gemini-4-hydrogen`; gunakan hanya untuk teks non-sensitif dan tanpa grounding. Nama model yang tidak valid atau API key kosong akan gagal dan router mencoba provider berikutnya yang dikonfigurasi.
 - TTS utama adalah Edge-TTS; Google Cloud Text-to-Speech menjadi fallback untuk bahasa Indonesia. Keduanya perlu lolos pemeriksaan berkas audio sebelum render.
 - Pencarian footage otomatis memakai Pixabay; Mixkit hanya tersedia sebagai cadangan manual melalui katalog lokal. Ilustrasi AI belum aktif sebagai fallback.
 - QC teknis tidak memverifikasi kebenaran editorial, lisensi footage secara hukum, sinkronisasi subtitle secara semantik, atau ketiadaan seluruh frame hitam. Review manusia tetap wajib.
