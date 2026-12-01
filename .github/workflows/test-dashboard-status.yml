@@ -80,7 +80,7 @@ jobs:
       - name: Uji proyeksi publik dan perlindungan privasi
         run: node --test tests/test_public_office.mjs
 
-      - name: Uji tampilan kantor virtual isometrik dan privasi publik
+      - name: Uji kantor virtual 3D dan privasi publik
         run: node --test tests/test_public_office_page.mjs
 
       - name: Jalankan unit test status
