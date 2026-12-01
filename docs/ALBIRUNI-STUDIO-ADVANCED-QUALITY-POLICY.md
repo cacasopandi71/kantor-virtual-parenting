@@ -81,7 +81,7 @@ them as active until their code and tests have landed.
 
 ## 5. Shared 3D office presentation
 
-The public office now uses an interactive Three.js 3D environment modeled on the CEO office layout. It uses anonymous role-level avatars and the same room concepts (work area, meeting room, reception, server room, prayer room, cafe, garden, and pool). The public renderer consumes only the sanitized `/api/public-office` projection. Room zones represent:
+Both pages now load `public/js/virtual-office-engine.js`, a shared engine module that owns the Three.js renderer, camera, lighting, and avatar construction. The CEO dashboard keeps its private identity, provider racks, workflow cards, schedules, video packages, and controls in its authenticated page layer. The public office uses anonymous role-level avatars and its own privacy-safe scene presentation; it consumes only the sanitized `/api/public-office` projection. This is the first shared-engine milestone: shared rendering and avatar primitives are in place, while extraction of every room/furniture asset into a single scene builder remains a follow-up task. Room zones represent:
 - Research & Strategy
 - Production Studio
 - Quality Control
@@ -94,6 +94,7 @@ The CEO 3D dashboard remains the private, authenticated source of the richer off
 ## 6. Acceptance criteria
 
 - Existing homepage, /office, /ceo, Google OAuth, and public activity endpoint remain intact.
+- CEO and public pages import the same shared 3D renderer/avatar module; the module contains no employee identities, credentials, or workflow data.
 - Public office remains usable on mobile and respects `prefers-reduced-motion`.
 - Public response contains only its explicit allowlist projection.
 - Existing script QA and video QC tests continue to pass.
