@@ -43,6 +43,24 @@ class T(unittest.TestCase):
         with self.assertRaises(SkripDitolak):
             self.jalan([keluaran("A."), keluaran("B.")], [nilai(klaim=("tidak_jelas",))] * 2, maks_tulis_ulang=1)
 
+    def test_penilaian_skrip_tanpa_klaim_menerima_array_kosong(self):
+        skrip = json.loads(keluaran())
+        skrip.update(id="s", pilar="permainan_5_menit")
+        skrip["adegan"][0]["klaim"] = []
+        with tempfile.TemporaryDirectory() as d:
+            output = nilai( klaim=() )
+            router = Router([("n", lambda s, p: output)], d)
+            hasil, provider = nilai_skrip(router, skrip, SUMBER)
+            self.assertEqual(hasil["klaim"], [])
+            self.assertEqual(hasil["kehangatan"], 5)
+            self.assertEqual(provider, "n")
+
+    def test_prompt_penilai_menegaskan_skala_dan_klaim_kosong(self):
+        from pipeline.penjaga import SISTEM
+        self.assertIn("1, 2, 3, 4, atau 5", SISTEM)
+        self.assertIn('"klaim":[]', SISTEM)
+        self.assertIn("jumlah elemen TEPAT", SISTEM)
+
     def test_keluaran_penilai_rusak(self):
         with tempfile.TemporaryDirectory() as d:
             r = Router([("n", lambda s, p: "bukan json")], d)
