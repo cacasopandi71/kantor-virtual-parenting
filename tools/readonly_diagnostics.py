@@ -9,6 +9,9 @@ import sys
 import urllib.parse
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
 from pipeline.drive import DriveAppsScript
 from pipeline.youtube import YouTubeNyata
 from pipeline.sutradara import API as PIXABAY_API, _ambil_json
