@@ -180,9 +180,11 @@ class T(unittest.TestCase):
     def test_pixabay_menolak_url_cdn_palsu(self):
         with tempfile.TemporaryDirectory() as d:
             payload = json.loads(json.dumps(HASIL))
-            payload["hits"][0]["videos"]["medium"]["url"] = (
-                "https://cdn.pixabay.com.attacker.example/video.mp4"
-            )
+            for hit in payload["hits"]:
+                for rendition in hit["videos"].values():
+                    rendition["url"] = (
+                        "https://cdn.pixabay.com.attacker.example/video.mp4"
+                    )
             with self.assertRaises(TanpaFootage):
                 cari_klip(
                     "toddler",
@@ -195,9 +197,10 @@ class T(unittest.TestCase):
     def test_pixabay_menolak_url_halaman_palsu(self):
         with tempfile.TemporaryDirectory() as d:
             payload = json.loads(json.dumps(HASIL))
-            payload["hits"][0]["pageURL"] = (
-                "https://pixabay.com.attacker.example/videos/id-1/"
-            )
+            for hit in payload["hits"]:
+                hit["pageURL"] = (
+                    "https://pixabay.com.attacker.example/videos/id/"
+                )
             with self.assertRaises(TanpaFootage):
                 cari_klip(
                     "toddler",
