@@ -53,7 +53,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifests", default="state/manifests")
     parser.add_argument("--config", default="config/drive.json")
-    parser.add_argument("--out", default="public/status.json")
+    parser.add_argument("--out", default="private/status.json")
     args = parser.parse_args(argv)
 
     snapshot = refresh(args.manifests, args.config, args.out)
