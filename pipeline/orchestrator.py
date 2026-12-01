@@ -113,7 +113,11 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
                "production": production, "script": skrip}
     from .drive import buat_drive_dari_env
     drive = buat_drive_dari_env()
-    final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
+    try:
+        final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
+    except Exception:
+        kirim_aktivitas("arsip", "error")
+        raise
     kirim_aktivitas("arsip", "idle")
     kirim_aktivitas("ceo", "waiting")
     kirim_aktivitas("manajer", "idle")
