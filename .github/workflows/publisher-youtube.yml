@@ -360,6 +360,22 @@ jobs:
 
           echo "Hasil rekonsiliasi telah disimpan."
 
+      # Perbarui dashboard segera setelah keputusan CEO direkonsiliasi.
+      - name: Perbarui status dashboard setelah rekonsiliasi
+        run: |
+          set -euo pipefail
+          python tools/refresh_status.py \
+            --manifests state/manifests \
+            --config config/drive.json \
+            --out public/status.json
+          git add -f public/status.json
+          if git diff --cached --quiet; then
+            echo "Status dashboard tidak berubah."
+          else
+            git commit -m "chore: perbarui status dashboard setelah review"
+            git push origin HEAD:main
+          fi
+
       # ----------------------------------------------------
       # 8. UNGGAH VIDEO YANG TELAH DISETUJUI
       # YouTube API hanya digunakan pada tahap ini.
@@ -393,3 +409,32 @@ jobs:
 
           echo "Proses Publisher selesai."
           echo "Tidak ada perintah publikasi publik."
+
+      # Periksa apakah pemilik telah menayangkan video secara manual.
+      # Sinkronisasi hanya membaca status YouTube; tidak mengubah privasi.
+      - name: Sinkronkan status publikasi manual dari YouTube
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          python -m pipeline.publisher sinkron \
+            --manifests state/manifests \
+            --config config/drive.json \
+            --setelah-simpan "python scripts/commit_publisher_state.py"
+
+      - name: Perbarui dashboard setelah sinkronisasi YouTube
+        run: |
+          set -euo pipefail
+          python tools/refresh_status.py \
+            --manifests state/manifests \
+            --config config/drive.json \
+            --out public/status.json
+          git add -f public/status.json
+          if git diff --cached --quiet; then
+            echo "Status dashboard tidak berubah."
+          else
+            git commit -m "chore: sinkronkan status dashboard YouTube"
+            git push origin HEAD:main
+          fi
