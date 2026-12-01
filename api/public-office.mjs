@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const STAGES = [
   ["manajer", "Koordinasi produksi"],
@@ -28,7 +27,7 @@ const LABELS = {
 };
 const safeInt = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
 
-function project(snapshot, now = Date.now()) {
+export function project(snapshot, now = Date.now()) {
   if (!snapshot || snapshot.schema_version !== 2 || !Array.isArray(snapshot.videos) ||
       !snapshot.agents || typeof snapshot.agents !== "object") {
     throw new Error("Snapshot status tidak valid");
