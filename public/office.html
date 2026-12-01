@@ -28,7 +28,8 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <nav id="toolbar"><button id="home">Seluruh kantor</button><button id="research">Riset</button><button id="production">Produksi</button><button id="quality">Quality Control</button></nav>
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+<script type="module">
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id), reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -38,11 +39,8 @@ const roles=[
 ["arsip","Arsip & Review"],["ceo","Editorial"],["publisher","Publikasi"],["analis","Analitik"]
 ];
 const colors=[0x3d5a80,0xe76f51,0x2a9d8f,0x264653,0xf4a261,0x588157,0xb5838d,0x6d6875,0x8ab17d,0x1d3557,0xe9c46a,0x9d4edd];
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xdcebf0);scene.fog=new THREE.Fog(0xdcebf0,38,78);
-const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,150);
-const renderer=new THREE.WebGLRenderer({canvas:$("scene"),antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-scene.add(new THREE.HemisphereLight(0xffffff,0x6b8a96,1));
-const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(8,18,10);sun.castShadow=true;scene.add(sun);
+const engine=createVirtualOfficeEngine({THREE,canvas:$("scene"),alpha:false,background:0xdcebf0,fog:true,shadows:true});
+const {scene,camera,renderer}=engine;
 const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.78,...extra});
 function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width=512;c.height=100;const g=c.getContext("2d");g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,92,22);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 38px sans-serif";g.fillText(txt,256,63);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(w,w*.195,1);sp.position.set(x,y,z);scene.add(sp);return sp}
@@ -81,15 +79,9 @@ wk.push([7.8,-3.8,-Math.PI/2]);
 const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
 roles.forEach((r,i)=>{const p=wk[seat[i]];makeDesk(p[0],p[1],p[2],colors[i])});
 // Character meshes: anonymous role avatars, no names or personal attributes.
-function character(i){const group=new THREE.Group(),body=mat(colors[i]),skin=mat(0xdba577),dark=mat(0x2b3a42);
-[-.18,.18].forEach(x=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.5,10),dark);leg.position.set(x,.25,0);group.add(leg)});
-const torso=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,1.1,20),body);torso.position.y=1.05;group.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.36,20,16),skin);head.position.y=1.9;group.add(head);
-const hair=new THREE.Mesh(new THREE.SphereGeometry(.385,20,12,0,Math.PI*2,0,Math.PI*.52),dark);hair.position.y=1.93;hair.rotation.x=-.25;group.add(hair);
-const arms=[-.5,.5].map(x=>{const a=new THREE.Group();a.position.set(x,1.5,0);const limb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.75,10),body);limb.position.y=-.35;a.add(limb);group.add(a);return a});
-const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad}));indicator.position.y=3.5;group.add(indicator);
-const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);
-label(r[1],p[0],3.05,p[1],2.3);
+function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
+const {group,arms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad}));indicator.position.y=3.5;group.add(indicator);
+const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(r[1],p[0],3.05,p[1],2.3);
 return {group,arms,indicator,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
