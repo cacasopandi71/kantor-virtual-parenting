@@ -1,55 +1,94 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#edf4ef"><meta name="robots" content="noindex">
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dcebf0"><meta name="robots" content="noindex">
 <title>Kantor Virtual Albiruni Studio</title>
 <style>
-:root{color-scheme:light;--ink:#18342c;--muted:#60756c;--green:#286b53;--paper:#edf4ef;--line:#d8e5dc;--card:#fff}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
-header{padding:22px max(22px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
-a{color:var(--green);font-weight:700;text-decoration:none}.brand{font-weight:850;font-size:18px}.wrap{width:min(1180px,calc(100% - 36px));margin:auto}
-.hero{padding:34px 0 20px}.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:800}
-h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.05em;margin:10px 0}.lead{color:var(--muted);max-width:740px}
-.live{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:white;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:800}
-.dot{width:9px;height:9px;border-radius:50%;background:#aab8b0}.live[data-state=live] .dot{background:#1ca66a;box-shadow:0 0 0 4px #1ca66a20}.live[data-state=delayed] .dot{background:#e4a52e}.live[data-state=stale] .dot,.live[data-state=unavailable] .dot{background:#d65d54}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 28px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}.stat strong{display:block;font-size:30px;letter-spacing:-.04em}.stat span{font-size:12px;color:var(--muted)}
-.office{position:relative;min-height:340px;border:1px solid #d1e0d5;border-radius:26px;overflow:hidden;background:linear-gradient(180deg,#dcece2 0 68%,#b8d0c0 68%);box-shadow:0 18px 50px #244c3610}
-.window{position:absolute;right:7%;top:9%;width:27%;height:28%;border:9px solid #fff;border-radius:12px;background:linear-gradient(135deg,#b8dce3,#fff0cf)}
-.shelf{position:absolute;left:5%;top:16%;width:14%;height:45%;background:#a77b59;border-radius:7px;box-shadow:inset 0 10px #876345}
-.desk{position:absolute;bottom:19%;height:13px;width:24%;background:#946b4d;border-radius:5px}.d1{left:8%}.d2{left:38%}.d3{right:7%}
-.monitor{position:absolute;bottom:calc(19% + 13px);width:54px;height:43px;border:5px solid #46685b;border-bottom-width:8px;border-radius:6px;background:#d8eee3}.m1{left:15%}.m2{left:46%}.m3{right:14%}
-.avatar{position:absolute;bottom:20%;width:38px;height:75px;animation:work 3.2s ease-in-out infinite;transform-origin:bottom}.avatar:before{content:"";position:absolute;left:8px;top:0;width:23px;height:23px;border-radius:50%;background:#c98e6e;box-shadow:inset 0 5px #46372f}.avatar:after{content:"";position:absolute;left:4px;top:23px;width:32px;height:48px;border-radius:12px 12px 5px 5px;background:#32765a}
-.a1{left:17%;animation-delay:-.5s}.a2{left:47%;animation-delay:-1.7s}.a3{right:13%;animation-delay:-2.4s}.a2:after{background:#d58a70}.a3:after{background:#647eaa}
-.bubble{position:absolute;top:8%;left:23%;background:white;color:var(--green);padding:8px 12px;border-radius:12px;font-size:12px;font-weight:800;box-shadow:0 7px 24px #18342c20}
-.activity{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 30px}
-.stage{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;min-height:84px}
-.stage .ico{width:40px;height:40px;flex:none;border-radius:12px;background:#e5f0e8;display:grid;place-items:center;font-size:18px}
-.stage b{display:block;font-size:13px}.stage small{color:var(--muted);font-size:11px}
-.stage[data-state=working]{border-color:#9acdb0}.stage[data-state=waiting]{border-color:#e6d09a}.stage[data-state=error]{border-color:#e8aaa4}
-.disclaimer{color:var(--muted);font-size:12px;margin:12px 0 38px}.foot{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:12px}
-@keyframes work{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-4px) rotate(-3deg)}70%{transform:translateY(1px) rotate(2deg)}}
-@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.activity{grid-template-columns:repeat(2,1fr)}.office{min-height:290px}.stage{padding:11px;gap:8px}.stage .ico{width:34px;height:34px}}
-@media(max-width:480px){.activity{grid-template-columns:1fr}.window{width:32%;height:25%}.bubble{left:5%;top:7%;font-size:10px}}
-@media(prefers-reduced-motion:reduce){.avatar{animation:none}}
+:root{color-scheme:light;--ink:#15303b;--muted:#4d6a75;--panel:#fffffff2;--line:#b9d0d8;--accent:#1b7f8c}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#dcebf0;color:var(--ink);font:14px/1.45 Nunito,"Trebuchet MS",system-ui,sans-serif}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+header{position:fixed;z-index:2;left:16px;top:12px;max-width:min(480px,calc(100% - 32px));padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(10px);pointer-events:none}
+h1{margin:0;font-size:1.15rem}header p{margin:3px 0 7px;color:var(--muted);font-size:.78rem}
+#fresh{display:inline-flex;align-items:center;gap:7px;font-size:.72rem;font-weight:800;padding:4px 9px;border-radius:99px;background:#edf3f5}
+#lamp{width:8px;height:8px;border-radius:50%;background:#8fa3ad}#fresh[data-state=live] #lamp{background:#19a66a}#fresh[data-state=delayed] #lamp{background:#ffb703}#fresh[data-state=stale],#fresh[data-state=unavailable]{color:#9d3939}#fresh[data-state=stale] #lamp,#fresh[data-state=unavailable] #lamp{background:#d9534f}
+#summary{position:fixed;right:14px;top:14px;display:grid;grid-template-columns:repeat(2,minmax(95px,1fr));gap:7px;width:min(260px,45vw)}
+.metric{padding:9px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel);backdrop-filter:blur(8px)}
+.metric b{display:block;font-size:1.2rem}.metric span{display:block;color:var(--muted);font-size:.68rem}
+#toolbar{position:fixed;right:14px;bottom:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:55vw}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99px;padding:8px 12px;background:var(--panel);color:var(--ink);font-size:.75rem;font-weight:800;backdrop-filter:blur(8px)}
+#activity{position:fixed;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(720px,68vw);pointer-events:none}
+.pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:.68rem}.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#8fa3ad}.pill[data-state=working] i{background:#19a66a}.pill[data-state=waiting] i{background:#ffb703}.pill[data-state=error] i{background:#d9534f}
+#hint{position:fixed;left:50%;bottom:15px;transform:translateX(-50%);font-size:.68rem;color:#38545e;background:#ffffffbd;padding:5px 9px;border-radius:99px;pointer-events:none}
+@media(max-width:700px){header{left:8px;top:8px;padding:9px 11px;max-width:calc(100% - 16px)}h1{font-size:1rem}header p{font-size:.68rem}#summary{top:auto;bottom:100px;right:8px;width:150px;grid-template-columns:repeat(2,1fr);gap:5px}.metric{padding:6px 8px}.metric b{font-size:1rem}.metric span{font-size:.6rem}#activity{left:8px;bottom:8px;max-width:calc(100% - 170px);gap:4px}.pill{font-size:.58rem;padding:4px 6px}#toolbar{right:8px;bottom:8px;max-width:160px}button{padding:6px 9px;font-size:.65rem}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
-<header><a class="brand" href="/">Kantor Virtual Albiruni Studio</a><a href="/">Kembali ke Beranda ↗</a></header>
-<main class="wrap"><section class="hero"><div class="eyebrow">Ruang kerja terbuka untuk publik</div><h1>Selamat datang di kantor virtual.</h1><p class="lead">Lihat gambaran aktivitas tim dan perkembangan pekerjaan yang bersumber dari status operasional studio. Informasi pribadi dan detail internal tetap terlindungi.</p><span id="live" class="live" data-state="unavailable"><i class="dot"></i><span id="liveText">Menghubungkan data aktivitas…</span></span></section>
-<div class="stats"><div class="stat"><strong id="active">—</strong><span>Pekerjaan aktif dalam snapshot</span></div><div class="stat"><strong id="waiting">—</strong><span>Menunggu peninjauan</span></div><div class="stat"><strong id="published">—</strong><span>Publikasi tercatat dalam snapshot</span></div><div class="stat"><strong id="attention">—</strong><span>Memerlukan perhatian</span></div></div>
-<section class="office" aria-label="Ilustrasi kantor virtual dengan animasi karyawan"><div class="window"></div><div class="shelf"></div><div class="bubble" id="bubble">Tim berkolaborasi</div><div class="desk d1"></div><div class="desk d2"></div><div class="desk d3"></div><div class="monitor m1"></div><div class="monitor m2"></div><div class="monitor m3"></div><div class="avatar a1"></div><div class="avatar a2"></div><div class="avatar a3"></div></section>
-<h2>Aktivitas tim</h2><div id="activity" class="activity" aria-live="polite"></div>
-<p class="disclaimer">Pembaruan mengikuti snapshot operasional terakhir yang diterbitkan sistem. Animasi karakter hanya visualisasi suasana kerja, bukan bukti kehadiran atau pemantauan individu. Tampilan publik tidak menampilkan identitas karyawan, judul konten, tautan internal, catatan kerja, atau data layanan rahasia.</p>
-</main><footer class="foot"><div class="wrap">© 2026 Caca Sopandi. Hak cipta dilindungi.</div></footer>
-<script>
-const icons={manajer:"🧭",peneliti:"🔎",penulis:"✍️",penjaga:"🛡️",sutradara:"🎨",lisensi:"©",pengisi_suara:"🎙️",editor:"🎬",arsip:"🗂️",ceo:"✓",publisher:"📤",analis:"📊"};
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function stateLabel(s){return ({working:"Sedang bekerja",idle:"Siaga",waiting:"Menunggu",error:"Perlu perhatian",unknown:"Belum ada data"})[s]||"Belum ada data"}
-function render(data){
- const fresh=data.freshness||"unavailable",label=({live:"LANGSUNG",delayed:"TERLAMBAT DIPERBARUI",stale:"DATA LAMA",unavailable:"DATA BELUM TERSEDIA"})[fresh];
- $("live").dataset.state=fresh;$("liveText").textContent=label+(data.age_seconds==null?"":" · "+Math.floor(data.age_seconds/60)+" menit lalu");
- for(const [id,key] of [["active","active_work_items"],["waiting","waiting_review"],["published","published_items_in_snapshot"],["attention","items_needing_attention"]])$(id).textContent=Number(data.summary?.[key]||0);
- $("activity").innerHTML=(data.activities||[]).map(a=>'<article class="stage" data-state="'+esc(a.state)+'"><span class="ico">'+(icons[a.id]||"•")+'</span><div><b>'+esc(a.label)+'</b><small>'+esc(a.state_label||stateLabel(a.state))+'</small></div></article>').join("");
- $("bubble").textContent=fresh==="live"?"Aktivitas diperbarui langsung":fresh==="delayed"?"Menunggu pembaruan terbaru":fresh==="stale"?"Data operasional sudah lama":"Menunggu data operasional";
+<canvas id="scene" aria-label="Kantor virtual tiga dimensi Albiruni Studio. Seret untuk memutar dan cubit atau gulir untuk memperbesar."></canvas>
+<header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span></header>
+<section id="summary" aria-label="Ringkasan aktivitas publik"><div class="metric"><b id="active">—</b><span>Pekerjaan aktif</span></div><div class="metric"><b id="waiting">—</b><span>Menunggu review</span></div><div class="metric"><b id="published">—</b><span>Publikasi tercatat</span></div><div class="metric"><b id="attention">—</b><span>Perlu perhatian</span></div></section>
+<div id="activity" aria-live="polite"></div>
+<nav id="toolbar"><button id="home">Seluruh kantor</button><button id="research">Riset</button><button id="production">Produksi</button><button id="quality">Quality Control</button></nav>
+<div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module">
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id), reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const roles=[
+["manajer","Koordinasi"],["peneliti","Riset"],["penulis","Penulis"],["penjaga","Quality & Fakta"],
+["sutradara","Visual"],["lisensi","Lisensi"],["pengisi_suara","Audio"],["editor","Editor"],
+["arsip","Arsip & Review"],["ceo","Editorial"],["publisher","Publikasi"],["analis","Analitik"]
+];
+const colors=[0x3d5a80,0xe76f51,0x2a9d8f,0x264653,0xf4a261,0x588157,0xb5838d,0x6d6875,0x8ab17d,0x1d3557,0xe9c46a,0x9d4edd];
+const engine=createVirtualOfficeEngine({THREE,canvas:$("scene"),alpha:false,background:0xdcebf0,fog:true,shadows:true});
+const {scene,camera,renderer}=engine;
+const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.78,...extra});
+function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width=512;c.height=100;const g=c.getContext("2d");g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,92,22);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 38px sans-serif";g.fillText(txt,256,63);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(w,w*.195,1);sp.position.set(x,y,z);scene.add(sp);return sp}
+const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
+const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
+const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
+const {WK:wk}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
+// Character meshes: anonymous role avatars, no names or personal attributes.
+function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
+const {group,arms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad}));indicator.position.y=3.5;group.add(indicator);
+const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(r[1],p[0],3.05,p[1],2.3);
+return {group,arms,indicator,phase:i*.9};}
+const chars=roles.map((_,i)=>character(i));
+let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
+const statusColors={working:0x3ddc84,waiting:0xffb703,error:0xff5252,idle:0x8fa3ad,unknown:0x8fa3ad};
+function renderData(data){
+const freshness=data.freshness||"unavailable",fresh=$("fresh");fresh.dataset.state=freshness;
+const words={live:"AKTUAL · diperbarui",delayed:"TERLAMBAT DIPERBARUI",stale:"DATA LAMA",unavailable:"DATA BELUM TERSEDIA"};
+$("freshText").textContent=words[freshness]+(data.age_seconds==null?"":" · "+Math.floor(data.age_seconds/60)+" menit lalu");
+const sums=data.summary||{};$("active").textContent=Number(sums.active_work_items||0);$("waiting").textContent=Number(sums.waiting_review||0);$("published").textContent=Number(sums.published_items_in_snapshot||0);$("attention").textContent=Number(sums.items_needing_attention||0);
+const safeStates=new Set(["working","waiting","error","idle","unknown"]);
+(data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
+$("activity").innerHTML=roles.map(([id,name])=>'<span class="pill" data-state="'+activity[id]+'"><i></i>'+name+'</span>').join("");
+chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";});
 }
-async function refresh(){try{const r=await fetch("/api/public-office",{cache:"no-store"});if(!r.ok)throw new Error("unavailable");render(await r.json())}catch{$("live").dataset.state="unavailable";$("liveText").textContent="Data aktivitas sementara tidak tersedia";}}
+async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia"}}
 refresh();setInterval(refresh,10000);
+// Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
+let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0;
+function place(){camera.position.set(target.x+dist*Math.sin(phi)*Math.sin(theta),target.y+dist*Math.cos(phi),target.z+dist*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+const canvas=$("scene"),points=new Map();
+canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});pointer={x:e.clientX,y:e.clientY};if(points.size===2){const a=[...points.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
+canvas.addEventListener("pointermove",e=>{if(!points.has(e.pointerId))return;const prev=points.get(e.pointerId),dx=e.clientX-prev.x,dy=e.clientY-prev.y;points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(points.size===1&&pointer){theta-=dx*.006;phi=Math.min(1.45,Math.max(.3,phi-dy*.005))}
+else if(points.size===2){const a=[...points.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch>0)dist=Math.min(52,Math.max(9,dist*pinch/d));pinch=d}});
+["pointerup","pointercancel"].forEach(ev=>canvas.addEventListener(ev,e=>{points.delete(e.pointerId);if(points.size<2)pinch=0;if(!points.size)pointer=null}));
+canvas.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(52,Math.max(9,dist+e.deltaY*.018))},{passive:false});
+function view(t,d,th,ph){target.set(...t);dist=d;theta=th;phi=ph}
+$("home").onclick=()=>view([0,1,0],innerWidth<700?42:31,.5,1);
+$("research").onclick=()=>view([-2,1,0],19,.25,1.1);
+$("production").onclick=()=>view([0,1,0],20,.8,1.1);
+$("quality").onclick=()=>view([5.8,1,0],17,.8,1.1);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,39)}
+addEventListener("resize",resize);resize();place();
+let last=0;
+function animate(ms){requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+chars.forEach((c,i)=>{const state=activity[roles[i][0]],active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});if(!reduce&&state==="working")c.group.position.y=Math.sin(t*2+c.phase)*.018;else c.group.position.y=0});
+place();renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+})();
 </script></body></html>

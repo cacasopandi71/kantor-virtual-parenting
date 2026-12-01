@@ -12,6 +12,7 @@ on:
       - "tools/refresh_status.py"
       - "tests/test_auth_security.js"
       - "tests/test_public_office.mjs"
+      - "tests/test_public_office_page.mjs"
       - "tests/test_refresh_status.py"
       - "tests/test_status_tool.py"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
@@ -78,6 +79,9 @@ jobs:
 
       - name: Uji proyeksi publik dan perlindungan privasi
         run: node --test tests/test_public_office.mjs
+
+      - name: Uji kantor virtual 3D dan privasi publik
+        run: node --test tests/test_public_office_page.mjs
 
       - name: Jalankan unit test status
         run: python -m unittest tests.test_status_tool tests.test_refresh_status -v

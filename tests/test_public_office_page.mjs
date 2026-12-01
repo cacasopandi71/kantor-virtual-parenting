@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const html = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
+const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+
+test("public office uses the shared interactive Three.js 3D engine", () => {
+  assert.ok(html.includes("three.js/r128/three.min.js"));
+  assert.ok(html.includes("createVirtualOfficeEngine"));
+  assert.ok(html.includes("virtual-office-engine.js"));
+  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
+  assert.ok(html.includes("Seret untuk memutar"));
+});
+
+test("public office maps sanitized live activity to role-level 3D avatars", () => {
+  assert.ok(html.includes('fetch("/api/public-office",{cache:"no-store"})'));
+  assert.ok(html.includes("setInterval(refresh,10000)"));
+  assert.ok(html.includes("roles.some(r=>r[0]===a.id)"));
+  assert.ok(html.includes("indicator.material.color.setHex"));
+});
+
+test("public office keeps employee identities and private controls out of the public page", () => {
+  for (const privateName of ["Fadli Mokodompit", "Baiq Nurhayati", "Cut Rahmi", "Daeng Rusdi"]) assert.equal(html.includes(privateName), false);
+  for (const privateField of ["provider_usage", "api_key", "drive.google.com", "review_folder", "employee_email"]) assert.equal(html.includes(privateField), false);
+  assert.equal(html.includes("Buka antrean Menunggu-Review"), false);
+});
+
+test("public office supports reduced motion and explicit freshness states", () => {
+  for (const marker of ["prefers-reduced-motion:reduce", "data-state=stale", "DATA LAMA", "DATA BELUM TERSEDIA"]) assert.ok(html.includes(marker));
+});
+
+test("public inline renderer script parses after its module import is removed", () => {
+  const start = html.indexOf('<script type="module">');
+  const end = html.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "inline module script exists");
+  const source = html.slice(start + '<script type="module">'.length, end);
+  const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
+  assert.doesNotThrow(() => new vm.Script(executable));
+});
+
+test("CEO and public office load the same privacy-safe 3D engine module", async () => {
+  const ceo = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+  for (const page of [ceo, html]) {
+    assert.ok(page.includes("createVirtualOfficeEngine"));
+    assert.ok(page.includes('/js/virtual-office-engine.js'));
+  }
+  assert.ok(engine.includes("export function createVirtualOfficeEngine"));
+  assert.ok(engine.includes("function createAvatar"));
+  assert.ok(engine.includes("function buildOfficeEnvironment"));
+  assert.ok(engine.includes("function buildWorkstations"));
+  assert.ok(ceo.includes("engine.buildOfficeEnvironment"));
+  assert.ok(ceo.includes("engine.buildWorkstations"));
+  assert.ok(html.includes("engine.buildOfficeEnvironment"));
+  assert.ok(html.includes("engine.buildWorkstations"));
+  for (const secret of ["Fadli Mokodompit", "Baiq Nurhayati", "caca.sopandi@gmail.com", "api_key", "provider_usage"]) assert.equal(engine.includes(secret), false);
+  await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"));
+  for (const page of [ceo, html]) {
+    const start = page.indexOf('<script type="module">');
+    const end = page.indexOf("</script>", start);
+    assert.ok(start >= 0 && end > start, "module script exists");
+    const source = page.slice(start + '<script type="module">'.length, end);
+    const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
+    assert.doesNotThrow(() => new vm.Script(executable));
+  }
+});
