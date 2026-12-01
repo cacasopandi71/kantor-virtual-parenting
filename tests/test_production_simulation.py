@@ -163,7 +163,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         )
         self.assertEqual(action, "ditolak")
         self.assertEqual(rejected["status"], "rejected")
-        self.assertNotIn("approval", rejected)
+        self.assertEqual(rejected["approval"]["decision"], "rejected")
         with self.assertRaises(PersetujuanTidakSah):
             simulasikan(rejected, self.drive, CFG, self.workdir)
         self.assertEqual(self.youtube.upload_calls, 0)
