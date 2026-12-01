@@ -1,5 +1,6 @@
 
 import hashlib
+import urllib.request
 import json
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from pipeline.editor import buat_ass, pecah_narasi, probe
 from pipeline.produksi import produksi_video
 from pipeline.suara import jalankan_rantai
-from pipeline.sutradara import TanpaFootage, cari_klip
+from pipeline.sutradara import TanpaFootage, cari_klip, unduh, _PixabayRedirectHandler
 
 
 ADA_FFMPEG = bool(
@@ -175,6 +176,108 @@ class T(unittest.TestCase):
                 tujuan.read_bytes(),
                 b"video"
             )
+
+    def test_pixabay_menolak_url_cdn_palsu(self):
+        with tempfile.TemporaryDirectory() as d:
+            payload = json.loads(json.dumps(HASIL))
+            for hit in payload["hits"]:
+                for rendition in hit["videos"].values():
+                    rendition["url"] = (
+                        "https://cdn.pixabay.com.attacker.example/video.mp4"
+                    )
+            with self.assertRaises(TanpaFootage):
+                cari_klip(
+                    "toddler",
+                    ambil_json=lambda url, header: payload,
+                    kunci="k",
+                    cache_dir=d,
+                    fallback_path=f"{d}/kosong.json",
+                )
+
+    def test_pixabay_menolak_url_halaman_palsu(self):
+        with tempfile.TemporaryDirectory() as d:
+            payload = json.loads(json.dumps(HASIL))
+            for hit in payload["hits"]:
+                hit["pageURL"] = (
+                    "https://pixabay.com.attacker.example/videos/id/"
+                )
+            with self.assertRaises(TanpaFootage):
+                cari_klip(
+                    "toddler",
+                    ambil_json=lambda url, header: payload,
+                    kunci="k",
+                    cache_dir=d,
+                    fallback_path=f"{d}/kosong.json",
+                )
+
+    def test_unduh_menolak_host_jarak_jauh_tidak_tepercaya(self):
+        with tempfile.TemporaryDirectory() as d:
+            tujuan = Path(d) / "hasil.mp4"
+            for url in (
+                "http://cdn.pixabay.com/video.mp4",
+                "https://example.com/video.mp4",
+                "https://cdn.pixabay.com.attacker.example/video.mp4",
+            ):
+                with self.subTest(url=url):
+                    with self.assertRaises(ValueError):
+                        unduh(url, tujuan)
+                    self.assertFalse(tujuan.exists())
+
+    def test_redirect_pixabay_ditolak_sebelum_request_lanjutan(self):
+        handler = _PixabayRedirectHandler()
+        request = urllib.request.Request("https://cdn.pixabay.com/video.mp4")
+        with self.assertRaisesRegex(ValueError, "Redirect footage keluar"):
+            handler.redirect_request(
+                request,
+                None,
+                302,
+                "Found",
+                {},
+                "https://169.254.169.254/latest/meta-data/",
+            )
+
+    def test_redirect_pixabay_ke_cdn_tepercaya_diizinkan(self):
+        handler = _PixabayRedirectHandler()
+        request = urllib.request.Request("https://cdn.pixabay.com/video.mp4")
+        redirect = handler.redirect_request(
+            request,
+            None,
+            302,
+            "Found",
+            {},
+            "https://cdn.pixabay.com/video-final.mp4",
+        )
+        self.assertEqual(redirect.full_url, "https://cdn.pixabay.com/video-final.mp4")
+
+    def test_mixkit_menolak_license_url_http(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            folder = root / "assets" / "mixkit"
+            folder.mkdir(parents=True)
+            (folder / "klip.mp4").write_bytes(b"video")
+            cfg = root / "mixkit.json"
+            cfg.write_text(
+                json.dumps({
+                    "clips": [{
+                        "id": "klip-1",
+                        "kata_kunci": ["parent", "toddler"],
+                        "file": "assets/mixkit/klip.mp4",
+                        "url": "https://mixkit.co/item/1/",
+                        "license_url": "http://mixkit.co/license/",
+                        "pembuat": "Kreator",
+                        "lisensi": "Mixkit Free License",
+                        "commercial_use": True
+                    }]
+                }),
+                encoding="utf-8",
+            )
+            with self.assertRaises(TanpaFootage):
+                cari_klip(
+                    "parent toddler",
+                    kunci="",
+                    fallback_path=cfg,
+                    root=root,
+                )
 
     def test_mixkit_menolak_restricted_license(self):
         with tempfile.TemporaryDirectory() as d:

@@ -17,7 +17,7 @@ Publisher YouTube tetap workflow terpisah. Ia hanya boleh memproses video setela
 | `pipeline/sutradara.py` | Mencari video Pixabay, memprioritaskan potret, mencatat ID/URL/kreator, dan memakai katalog Mixkit Free License lokal bila perlu |
 | `pipeline/suara.py` | Membuat narasi per adegan melalui Edge-TTS |
 | `pipeline/editor.py` | Merender MP4 vertikal 1080x1920, 30 fps, subtitle ASS, musik, dan loudnorm |
-| `pipeline/qc.py` | Memeriksa MP4 dengan ffprobe: resolusi, durasi, dan stream audio/video |
+| `pipeline/qc.py` | Memeriksa MP4 dengan ffprobe: resolusi 1080x1920, 30 fps, durasi, dan stream audio/video |
 | `pipeline/produksi.py` | Menghubungkan footage, TTS, lisensi musik, kredit, dan editor |
 | `pipeline/review.py` | Mengirim hasil ke Menunggu-Review dan membaca keputusan Drive |
 | `pipeline/orchestrator.py` | Menjalankan seluruh tahapan sampai Drive Menunggu-Review |
@@ -75,3 +75,12 @@ Mixkit bukan API fallback otomatis. Operator mengunduh klip yang berlabel **Free
 - Jika pemilik mengubah video menjadi `PUBLIC` secara manual melalui YouTube Studio, siklus Publisher berikutnya mencatat manifes sebagai `published`.
 - Rekonsiliasi review manual maupun otomatis membangun ulang dashboard sehingga status persetujuan tidak menunggu produksi video berikutnya.
 - Jika status YouTube tidak dapat diverifikasi atau nilainya bukan `private`/ `public` yang dikenal, proses berhenti atau menandai error; sistem tidak mengubah privasi video.
+
+
+## Keamanan unduhan footage dan QC akhir
+
+- URL halaman Pixabay harus menggunakan HTTPS dan host tepat `pixabay.com`; URL berkas video harus menggunakan HTTPS dari `cdn.pixabay.com`.
+- Redirect unduhan juga diperiksa. Unduhan jarak jauh yang keluar dari CDN HTTPS Pixabay ditolak; aset Mixkit hanya disalin dari katalog lokal di `assets/mixkit/`.
+- URL halaman dan URL lisensi Mixkit harus menggunakan HTTPS pada host Mixkit yang diizinkan.
+- QC akhir memeriksa resolusi 1080x1920, frame rate 30 fps (toleransi 0,05 fps), durasi, serta keberadaan stream audio dan video.
+- Pemeriksaan ini mengurangi risiko URL sumber yang tidak tepercaya dan file render yang salah spesifikasi. Ia tidak menggantikan pemeriksaan lisensi hukum, isi editorial, atau peninjauan manusia.

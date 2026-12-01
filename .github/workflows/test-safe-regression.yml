@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/publisher-publication-sync
+      - security/footage-download-and-qc
     paths:
       - "pipeline/**"
       - "tools/**"

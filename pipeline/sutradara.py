@@ -86,7 +86,23 @@ def _cari_pixabay(kata_kunci, dipakai=(), ambil_json=_ambil_json, kunci=None,
         # Resolusi terbesar dipilih; FFmpeg akan crop ke 9:16 jika sumber lanskap.
         nama, berkas = max(pilihan, key=lambda x: int(x[1]["width"]) * int(x[1]["height"]))
         page = v.get("pageURL", "")
-        if not page.startswith("https://pixabay.com/"):
+        page_url = urllib.parse.urlparse(page)
+        file_url = urllib.parse.urlparse(str(berkas.get("url", "")))
+        if (
+            page_url.scheme != "https"
+            or page_url.hostname != "pixabay.com"
+            or page_url.username
+            or page_url.password
+            or page_url.port not in (None, 443)
+        ):
+            continue
+        if (
+            file_url.scheme != "https"
+            or file_url.hostname != "cdn.pixabay.com"
+            or file_url.username
+            or file_url.password
+            or file_url.port not in (None, 443)
+        ):
             continue
         kandidat.append((bool(portrait), int(berkas["width"]) * int(berkas["height"]), v, nama, berkas))
 
@@ -126,12 +142,28 @@ def _cari_mixkit_manual(kata_kunci, dipakai=(), fallback_path="config/mixkit_fal
         if "GANTI" in json.dumps(item, ensure_ascii=False).upper():
             continue
         url = item.get("url", "")
-        if not isinstance(url, str) or urllib.parse.urlparse(url).hostname not in ("mixkit.co", "www.mixkit.co"):
+        page_url = urllib.parse.urlparse(url) if isinstance(url, str) else None
+        if (
+            not page_url
+            or page_url.scheme != "https"
+            or page_url.hostname not in ("mixkit.co", "www.mixkit.co")
+            or page_url.username
+            or page_url.password
+            or page_url.port not in (None, 443)
+        ):
             continue
         if not item.get("pembuat") or not item.get("lisensi"):
             continue
         license_url = item.get("license_url", "https://mixkit.co/license/")
-        if urllib.parse.urlparse(license_url).hostname not in ("mixkit.co", "www.mixkit.co"):
+        license_parsed = urllib.parse.urlparse(license_url) if isinstance(license_url, str) else None
+        if (
+            not license_parsed
+            or license_parsed.scheme != "https"
+            or license_parsed.hostname not in ("mixkit.co", "www.mixkit.co")
+            or license_parsed.username
+            or license_parsed.password
+            or license_parsed.port not in (None, 443)
+        ):
             continue
         file_rel = Path(str(item.get("file", "")))
         file_abs = (root_path / file_rel).resolve()
@@ -167,18 +199,67 @@ def cari_klip(kata_kunci, dipakai=(), ambil_json=_ambil_json, kunci=None, min_du
         raise TanpaFootage(f"{alasan}; cadangan Mixkit: {e}") from None
 
 
+class _PixabayRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Tolak redirect sebelum request berikutnya keluar ke host lain."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urllib.parse.urlparse(newurl)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname != "cdn.pixabay.com"
+            or parsed.username
+            or parsed.password
+            or parsed.port not in (None, 443)
+        ):
+            raise ValueError("Redirect footage keluar dari CDN HTTPS Pixabay")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def unduh(url, path):
-    """Unduh URL Pixabay atau salin aset Mixkit lokal yang sudah disiapkan manual."""
+    """Unduh hanya dari CDN HTTPS Pixabay atau salin aset Mixkit lokal."""
     url = str(url)
-    if not url.startswith(("https://", "http://")):
+    tujuan = Path(path)
+    tujuan.parent.mkdir(parents=True, exist_ok=True)
+
+    # Mixkit hanya boleh berasal dari file lokal yang telah dipilih manusia.
+    if "://" not in url:
         sumber = Path(url)
         if not sumber.is_file():
             raise FileNotFoundError(f"aset footage lokal tidak ditemukan: {sumber}")
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(sumber, path)
+        shutil.copyfile(sumber, tujuan)
         return path
+
+    parsed = urllib.parse.urlparse(url)
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != "cdn.pixabay.com"
+        or parsed.username
+        or parsed.password
+        or parsed.port not in (None, 443)
+    ):
+        raise ValueError("URL footage jarak jauh harus HTTPS dari cdn.pixabay.com")
+
     req = urllib.request.Request(url, headers={"User-Agent": "kantor-virtual-parenting/8"})
-    with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
-        while chunk := r.read(1 << 20):
-            f.write(chunk)
+    opener = urllib.request.build_opener(_PixabayRedirectHandler())
+    try:
+        with opener.open(req, timeout=120) as r:
+            final_url = urllib.parse.urlparse(r.geturl())
+            if (
+                final_url.scheme != "https"
+                or final_url.hostname != "cdn.pixabay.com"
+                or final_url.username
+                or final_url.password
+                or final_url.port not in (None, 443)
+            ):
+                raise ValueError("Redirect footage keluar dari CDN HTTPS Pixabay")
+            with tujuan.open("wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+    except Exception:
+        tujuan.unlink(missing_ok=True)
+        raise
+
+    if not tujuan.is_file() or tujuan.stat().st_size == 0:
+        tujuan.unlink(missing_ok=True)
+        raise IOError("Unduhan footage menghasilkan berkas kosong")
     return path
