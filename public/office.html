@@ -44,40 +44,10 @@ const {scene,camera,renderer}=engine;
 const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.78,...extra});
 function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width=512;c.height=100;const g=c.getContext("2d");g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,92,22);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 38px sans-serif";g.fillText(txt,256,63);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(w,w*.195,1);sp.position.set(x,y,z);scene.add(sp);return sp}
-function tree(x,z){box(.3,1.2,.3,0x7a5230,x,.6,z);const crown=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),mat(0x4f9d69));crown.position.set(x,1.9,z);scene.add(crown)}
-// Lantai dan area luar dibuat mengikuti tata ruang kantor 3D CEO.
-box(40,.3,24,0xa9cdd3,0,-.15,0);
-[[-18,10],[18.5,10],[-18,-10],[9,-10],[-10.5,11.5],[-6,-5.5],[9,8]].forEach(p=>tree(...p));
-// Musholla
-const mx=-14;box(7.4,.12,9.4,0x2f7d5b,mx,.06,0);
-[[-3.6,-4.6],[-3.6,4.6],[3.6,-4.6],[3.6,4.6]].forEach(p=>box(.3,3.6,.3,0xf2efe6,mx+p[0],1.8,p[1]));
-box(8,.3,10,0xf2efe6,mx,3.75,0);label("MUSHOLLA",mx,5.9,0,2.7);
-// Pool, taman dan cafe
-box(7.5,.35,5.5,0xffffff,14.5,-.08,-5);box(7,.3,5,0x4cc9f0,14.5,.05,-5);
-box(3,.4,1.1,0x8d6e63,3.5,.25,8.2);label("KAFE & TAMAN",4.5,3.1,7.6,3.2);
-for(let i=0;i<3;i++){box(1.5,.12,.7,0x8d6e63,12.5+i*2, .55,6.5);box(1.5,.6,.18,0xb5838d,12.5+i*2,.85,6.9)}
-// Ruang utama, ruang rapat, resepsionis, server room
-box(21,.16,15,0xe8e2d2,0,.01,0);
-for(const x of [-10.2,10.2])box(.16,3,15,0xf2efe6,x,1.5,0);
-for(const z of [-7.4,7.4])box(21,.16,.16,0xf2efe6,0,1.5,z);
-label("RUANG KERJA",0,4,-7.8,3.2);
-box(4.8,.1,2.1,0x8d6e63,8,.85,4.2);label("RUANG RAPAT",8,3.2,4.2,2.8);
-box(3,.04,2.6,0xb5838d,-7,.05,4.7);box(2.2,.45,.9,0xe07a5f,-7,.25,5.5);label("RESEPSIONIS",-8.7,2.6,4.2,2.7);
-box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);label("RUANG SERVER",-4.75,4,9.05,3);
-const deskPositions=[];
-function makeDesk(x,z,rot,color){const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);
-box(2,.12,1.1,0x8d6e63,0,.85,1.2,group);
-[[-.9,.75],[.9,.75],[-.9,1.65],[.9,1.65]].forEach(p=>box(.1,.85,.1,0x7a8c93,p[0],.42,p[1],group));
-box(1,.65,.06,0x1c2b33,0,1.45,1.5,group);box(.8,.1,.7,0x37474f,0,.38,0,group);
-const screen=box(.9,.55,.035,color,0,1.45,1.465,group);screen.material=mat(color,{emissive:color,emissiveIntensity:.16});
-deskPositions.push(new THREE.Vector3(x+Math.sin(rot)*1.5,0,z+Math.cos(rot)*1.5));}
-const wk=[];
-for(let i=0;i<11;i++){const r=i<6?0:1,col=r?11-i:i,x=-2+(col-2.5)*2.4,z=r?3.2:-3.2;wk.push([x,z,r?Math.PI:0])}
-wk.push([7.8,-3.8,-Math.PI/2]);
-// Seat mapping preserves the CEO dashboard arrangement: voice, editor, licensing,
-// archive, publisher, analyst, then CEO at the dedicated executive desk.
+const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
 const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
-roles.forEach((r,i)=>{const p=wk[seat[i]];makeDesk(p[0],p[1],p[2],colors[i])});
+const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
+const {WK:wk}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
 // Character meshes: anonymous role avatars, no names or personal attributes.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
 const {group,arms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad}));indicator.position.y=3.5;group.add(indicator);
