@@ -22,7 +22,13 @@ Beri skor bulat 1 sampai 5 untuk:
 - akurasi: isi sesuai ringkasan sumber, tidak melebih-lebihkan, tanpa klaim medis atau diagnosis
 - kesesuaian_usia: isi dan saran cocok untuk usia anak yang disebut
 Untuk setiap klaim (urut seperti di skrip) beri verdict: "didukung" bila ringkasan sumber jelas mendukung, "tidak_didukung" bila bertentangan atau melampaui sumber, "tidak_jelas" bila ringkasan tidak cukup.
-Keluarkan HANYA JSON: {"kehangatan":0,"akurasi":0,"kesesuaian_usia":0,"klaim":["didukung"],"catatan":["saran perbaikan singkat"]}"""
+Skor WAJIB berupa bilangan bulat 1, 2, 3, 4, atau 5 (jangan gunakan 0 dan jangan gunakan teks).
+Field "klaim" WAJIB berupa array verdict dengan jumlah elemen TEPAT sama dengan jumlah klaim dalam skrip.
+Jika skrip tidak memiliki klaim, keluarkan "klaim":[] (array kosong), bukan verdict contoh.
+Field "catatan" wajib berupa array string; boleh [] jika tidak ada catatan.
+Keluarkan HANYA satu objek JSON valid tanpa markdown atau teks lain.
+Contoh untuk skrip TANPA klaim:
+{"kehangatan":4,"akurasi":5,"kesesuaian_usia":4,"klaim":[],"catatan":[]}"""
 
 
 class SkripDitolak(Exception):
