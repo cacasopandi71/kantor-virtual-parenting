@@ -68,6 +68,7 @@ jobs:
           node --check api/ceo.mjs
           node --check api/ceo-status.mjs
           node --check api/public-office.mjs
+          node --check api/public-office-event.mjs
 
       - name: Uji keamanan autentikasi dan endpoint
         run: node --test tests/test_auth_security.js
