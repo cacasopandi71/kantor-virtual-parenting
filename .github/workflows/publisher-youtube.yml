@@ -266,7 +266,7 @@ jobs:
             DRIVE_BRIDGE_SECRET \
             YT_CLIENT_ID \
             YT_CLIENT_SECRET \
-            YT_REFRESH_TOKEN
+            YT_REFRESH_TOKEN \
             YT_EXPECTED_CHANNEL_ID
           do
             if [ -z "${!nama:-}" ]; then
