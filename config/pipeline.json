@@ -24,10 +24,7 @@
   },
   "rantai_llm": [
     "groq",
-    "cerebras",
-    "mistral",
-    "gemini",
-    "openrouter"
+    "gemini"
   ],
   "rantai_tts": [
     "edge_tts",
@@ -60,6 +57,6 @@
       "model": "gemini-3.8-flash"
     }
   },
-  "catatan_penyedia": "Groq menjadi utama; Cerebras, Mistral, dan Gemini menjadi fallback OpenAI-compatible. Provider hanya dapat dipakai bila API key terkait tersedia di environment. OpenRouter tetap opsional dan belum diaktifkan.",
+  "catatan_penyedia": "Rantai otomatis tanpa biaya: Groq sebagai utama dan Gemini sebagai fallback. Cerebras hanya menawarkan kredit percobaan satu kali dan bukan kuota gratis permanen; Mistral API memerlukan paket/Pay-as-you-go. Keduanya tidak dimasukkan ke rantai otomatis gratis. OpenRouter Free tidak diaktifkan karena batas harian rendah dan model/provider dapat berubah. Provider hanya dipakai bila secret tersedia dan lolos pemeriksaan.",
   "catatan_footage": "Pixabay API adalah sumber otomatis utama; Mixkit hanya katalog cadangan manual yang harus diperiksa lisensinya."
 }
