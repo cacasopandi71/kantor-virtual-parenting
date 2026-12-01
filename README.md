@@ -32,7 +32,7 @@ Tambahkan pada Settings → Secrets and variables → Actions:
 
 **Secrets**
 - `GROQ_API_KEY` — provider LLM utama.
-- `GEMINI_API_KEY` — fallback LLM pertama (gunakan hanya untuk materi non-sensitif).
+- `GEMINI_API_KEY` — fallback LLM pertama, dikonfigurasi ke `gemini-4-hydrogen`.
 - `OPENROUTER_API_KEY` — fallback kedua; konfigurasi dikunci ke `openrouter/free` dan menolak model berbayar.
 - `PIXABAY_API_KEY`
 - `DRIVE_BRIDGE_URL + DRIVE_BRIDGE_SECRET` (isi JSON service account sebagai satu secret).
@@ -48,7 +48,7 @@ Nama model di `config/pipeline.json` harus sesuai model yang tersedia di akun pe
 ## Kebijakan provider LLM gratis
 
 - Rantai otomatis: Groq sebagai primary, Gemini sebagai fallback pertama, lalu OpenRouter Free sebagai fallback kedua.
-- Gemini API memiliki free tier, tetapi ketentuan free tier menyatakan konten yang dikirim dapat digunakan untuk meningkatkan produk Google. Jangan kirim data pribadi anak, keluarga, identitas, atau informasi sensitif.
+- Gemini 4 Hydrogen menggunakan Free Tier Standard untuk input/output teks standar (tanpa grounding); harga resmi saat ini mencantumkan input/output gratis. Kuota, rate limit, dan kapasitas dapat berubah. Ketentuan Free Tier menyatakan konten dapat digunakan untuk meningkatkan produk Google. Jangan kirim data pribadi anak/keluarga, identitas, catatan kesehatan, atau informasi sensitif. Fallback ini hanya untuk materi non-sensitif.
 - Cerebras saat ini memberikan kredit percobaan satu kali, bukan kuota API gratis permanen; setelah kredit habis/kedaluwarsa, akses berhenti kecuali pengguna memilih pembelian kredit.
 - Mistral Free mode tidak mencakup API inference gratis; API memerlukan paket yang mencakup API atau pay-as-you-go.
 - OpenRouter Free diaktifkan sebagai fallback kedua menggunakan alias `openrouter/free`. Adapter menolak konfigurasi model OpenRouter berbayar sebelum mengirim permintaan. Ketersediaan model dan kuota gratis dapat berubah; perlakukan sebagai cadangan, bukan kapasitas produksi terjamin.
@@ -79,7 +79,7 @@ Untuk uji end-to-end online, gunakan GitHub Actions karena produksi membutuhkan 
 ## Batasan dan pengaman
 
 - Peneliti dan Penjaga hanya bekerja dari ringkasan sumber di `config/sumber.json`; mereka tidak membuktikan isi halaman secara independen. Pemilik harus memastikan sumber dan ringkasan benar.
-- Groq menjadi LLM utama, Gemini fallback pertama, dan OpenRouter Free fallback kedua. OpenRouter dikunci ke `openrouter/free`; Cerebras dan Mistral tetap di luar rantai otomatis. Edge-TTS menjadi TTS utama dengan Google Cloud TTS sebagai fallback. Fallback hanya aktif bila secret dan konfigurasi penyedia tersedia serta lolos pengujian.
+- Groq menjadi LLM utama, Gemini 4 Hydrogen fallback pertama, dan OpenRouter Free fallback kedua. OpenRouter dikunci ke `openrouter/free`; Cerebras dan Mistral tetap di luar rantai otomatis. Edge-TTS menjadi TTS utama dengan Google Cloud TTS sebagai fallback. Fallback hanya aktif bila secret dan konfigurasi penyedia tersedia serta lolos pengujian.
 - Jika Pixabay tidak menemukan klip dan katalog Mixkit manual tidak menyediakan cadangan, atau Edge-TTS, Drive, maupun konfigurasi musik gagal, workflow berhenti; tidak ada video yang dikirim ke review.
 - QC teknis memeriksa MP4, resolusi, stream audio/video, dan durasi. QC tidak menggantikan pemeriksaan editorial manusia.
 - Review Drive tetap otoritas persetujuan. Publisher YouTube tetap workflow terpisah dan mengunggah private setelah verifikasi approval dari Drive.

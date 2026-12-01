@@ -55,7 +55,7 @@
     "gemini": {
       "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
       "kunci_env": "GEMINI_API_KEY",
-      "model": "gemini-3.8-flash"
+      "model": "gemini-4-hydrogen"
     },
     "openrouter": {
       "base_url": "https://openrouter.ai/api/v1",
@@ -63,6 +63,6 @@
       "model": "openrouter/free"
     }
   },
-  "catatan_penyedia": "Rantai otomatis: Groq primary, Gemini fallback pertama, OpenRouter Free fallback kedua. OpenRouter dikunci ke model openrouter/free; konfigurasi model berbayar ditolak oleh adapter. OpenRouter Free memiliki batas kuota yang dapat berubah dan tidak dijamin sebagai kapasitas produksi. Cerebras hanya menawarkan kredit percobaan satu kali dan bukan kuota gratis permanen; Mistral API inference memerlukan paket/Pay-as-you-go. Provider hanya dipakai bila secret tersedia dan permintaan berhasil.",
+  "catatan_penyedia": "Rantai otomatis: Groq primary, Gemini 4 Hydrogen fallback pertama, OpenRouter Free fallback kedua. Gemini 4 Hydrogen memakai Free Tier Standard untuk input/output teks standar; batas kuota dan kapasitas dapat berubah. Jangan kirim data pribadi anak/keluarga karena konten Free Tier dapat digunakan Google untuk peningkatan produk. Hindari grounding dan fitur berbayar. OpenRouter Free memiliki batas kuota yang dapat berubah dan tidak dijamin sebagai kapasitas produksi. Cerebras hanya menawarkan kredit percobaan satu kali dan bukan kuota gratis permanen; Mistral API inference memerlukan paket/Pay-as-you-go. Provider hanya dipakai bila secret tersedia dan permintaan berhasil.",
   "catatan_footage": "Pixabay API adalah sumber otomatis utama; Mixkit hanya katalog cadangan manual yang harus diperiksa lisensinya."
 }

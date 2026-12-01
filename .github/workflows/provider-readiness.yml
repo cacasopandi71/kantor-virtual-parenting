@@ -177,7 +177,7 @@ jobs:
 
           gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
           if not gemini_key:
-              print("Gemini fallback: SKIPPED (optional key not configured)")
+              print("Gemini 4 Hydrogen fallback: SKIPPED (optional key not configured)")
           else:
               url = "https://generativelanguage.googleapis.com/v1beta/models?" + urlencode({"key": gemini_key})
               request = Request(url, headers={"Accept": "application/json"}, method="GET")
@@ -189,14 +189,14 @@ jobs:
                       for item in data.get("models", [])
                       if isinstance(item, dict)
                   }
-                  if "gemini-3.8-flash" in models:
-                      print("Gemini fallback: OK (key accepted; configured model available)")
+                  if "gemini-4-hydrogen" in models:
+                      print("Gemini 4 Hydrogen fallback: OK (key accepted; configured model available)")
                   else:
-                      print("Gemini fallback: REACHABLE (key accepted; configured model not listed)")
+                      print("Gemini 4 Hydrogen fallback: REACHABLE (key accepted; configured model not listed)")
               except HTTPError as exc:
-                  print(f"Gemini fallback: HTTP {exc.code} (credential or provider access check failed)")
+                  print(f"Gemini 4 Hydrogen fallback: HTTP {exc.code} (credential or provider access check failed)")
               except (URLError, TimeoutError, ValueError, OSError) as exc:
-                  print(f"Gemini fallback: ERROR ({type(exc).__name__})")
+                  print(f"Gemini 4 Hydrogen fallback: ERROR ({type(exc).__name__})")
 
           tts_key = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
           if not tts_key:
