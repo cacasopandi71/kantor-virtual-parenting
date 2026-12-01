@@ -5,7 +5,7 @@ on:
     branches:
       - security/ceo-only-dashboard
     paths:
-      - "tools/status_tool.py"
+      - "api/**"\n      - "private/**"\n      - "public/**"\n      - "vercel.json"\n      - "tools/refresh_status.py"\n      - "tests/test_auth_security.js"\n      - "tests/test_dashboard.js"\n      - "tools/status_tool.py"
       - "tests/test_status_tool.py"
       - "STATUS_SCHEMA.md"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
