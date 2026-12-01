@@ -1,3 +1,4 @@
+import { get } from "@vercel/blob";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -28,7 +29,8 @@ const LABELS = {
 const safeInt = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
 
 export function project(snapshot, now = Date.now()) {
-  if (!snapshot || snapshot.schema_version !== 2 || !Array.isArray(snapshot.videos) ||
+  if (!snapshot || ![2,3].includes(snapshot.schema_version) ||
+      (snapshot.schema_version === 2 && !Array.isArray(snapshot.videos)) ||
       !snapshot.agents || typeof snapshot.agents !== "object") {
     throw new Error("Snapshot status tidak valid");
   }
@@ -49,11 +51,14 @@ export function project(snapshot, now = Date.now()) {
     return { id, label, state, state_label: LABELS[state] || LABELS.unknown };
   });
 
-  const videos = snapshot.videos.filter(v => v && typeof v === "object");
-  const waiting = safeInt(snapshot.summary?.waiting_total);
+  const videos = Array.isArray(snapshot.videos) ? snapshot.videos.filter(v => v && typeof v === "object") : [];
+  const agentStates = Object.values(snapshot.agents).map(a => a && STATES.has(a.state) ? a.state : "unknown");
+  const waiting = Math.max(safeInt(snapshot.summary?.waiting_total), agentStates.filter(s => s === "waiting").length);
   const published = videos.filter(v => v.status === "published").length;
-  const attention = videos.filter(v => v.status === "error").length;
-  const active = videos.filter(v => ["ok", "waiting", "approved"].includes(v.status)).length;
+  const attention = videos.filter(v => v.status === "error").length + agentStates.filter(s => s === "error").length;
+  const active = snapshot.schema_version === 3
+    ? agentStates.filter(s => s === "working").length
+    : videos.filter(v => ["ok", "waiting", "approved"].includes(v.status)).length;
 
   // Whitelist only. Never return titles, IDs, notes, URLs, provider quotas,
   // review links, employee identities, credentials, or approval metadata.
@@ -72,7 +77,7 @@ export function project(snapshot, now = Date.now()) {
   };
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -84,8 +89,16 @@ export default function handler(req, res) {
     return res.end(JSON.stringify({ error: "METHOD_NOT_ALLOWED" }));
   }
   try {
-    const file = fs.readFileSync(path.join(process.cwd(), "private", "status.json"), "utf8");
-    const payload = project(JSON.parse(file));
+    let snapshot;
+    try {
+      const blob = await get("public-office/live-state.json", { access: "private" });
+      if (blob?.stream) snapshot = JSON.parse(await new Response(blob.stream).text());
+    } catch { /* first deployment falls back to bundled status */ }
+    if (!snapshot) {
+      const file = fs.readFileSync(path.join(process.cwd(), "private", "status.json"), "utf8");
+      snapshot = JSON.parse(file);
+    }
+    const payload = project(snapshot);
     res.statusCode = 200;
     return res.end(JSON.stringify(payload));
   } catch {
