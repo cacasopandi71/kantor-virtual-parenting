@@ -28,9 +28,13 @@ function verified(value) {
 }
 function cookies(req) {
   const raw = req.headers.cookie || "";
-  return Object.fromEntries(raw.split(";").map(x => x.trim()).filter(Boolean).map(x => {
-    const i = x.indexOf("="); return [x.slice(0, i), decodeURIComponent(x.slice(i + 1))];
-  }));
+  const result = {};
+  for (const item of raw.split(";").map(x => x.trim()).filter(Boolean)) {
+    const i = item.indexOf("=");
+    if (i < 1) continue;
+    try { result[item.slice(0, i)] = decodeURIComponent(item.slice(i + 1)); } catch { /* malformed cookie is ignored */ }
+  }
+  return result;
 }
 function setCookie(res, name, value, maxAge) {
   const parts = [name + "=" + encodeURIComponent(value), "Path=/", "HttpOnly", "Secure", "SameSite=Lax", "Max-Age=" + maxAge];
@@ -43,8 +47,11 @@ function clearCookie(res, name) {
   res.setHeader("Set-Cookie", prior ? [].concat(prior, value) : value);
 }
 function session(req) {
-  const value = verified(cookies(req)[SESSION_COOKIE]);
-  if (!value || value.role !== "ceo" || !value.sub || !value.email || !Number.isFinite(value.exp) || value.exp <= Math.floor(Date.now()/1000)) return null;
+  let value;
+  try { value = verified(cookies(req)[SESSION_COOKIE]); } catch { return null; }
+  if (!value || value.role !== "ceo" || typeof value.sub !== "string" ||
+      typeof value.email !== "string" || !Number.isFinite(value.exp) ||
+      value.exp <= Math.floor(Date.now()/1000)) return null;
   const allow = (process.env.CEO_GOOGLE_EMAIL || "").trim().toLowerCase();
   if (!allow || value.email.toLowerCase() !== allow) return null;
   return value;
