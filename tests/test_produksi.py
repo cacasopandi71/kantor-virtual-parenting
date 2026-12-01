@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 from pipeline.editor import buat_ass, pecah_narasi, probe
 from pipeline.produksi import produksi_video
 from pipeline.suara import jalankan_rantai
-from pipeline.sutradara import TanpaFootage, cari_klip, unduh
+from pipeline.sutradara import TanpaFootage, cari_klip, unduh, _PixabayRedirectHandler
 
 
 ADA_FFMPEG = bool(
@@ -218,6 +218,32 @@ class T(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         unduh(url, tujuan)
                     self.assertFalse(tujuan.exists())
+
+    def test_redirect_pixabay_ditolak_sebelum_request_lanjutan(self):
+        handler = _PixabayRedirectHandler()
+        request = urllib.request.Request("https://cdn.pixabay.com/video.mp4")
+        with self.assertRaisesRegex(ValueError, "Redirect footage keluar"):
+            handler.redirect_request(
+                request,
+                None,
+                302,
+                "Found",
+                {},
+                "https://169.254.169.254/latest/meta-data/",
+            )
+
+    def test_redirect_pixabay_ke_cdn_tepercaya_diizinkan(self):
+        handler = _PixabayRedirectHandler()
+        request = urllib.request.Request("https://cdn.pixabay.com/video.mp4")
+        redirect = handler.redirect_request(
+            request,
+            None,
+            302,
+            "Found",
+            {},
+            "https://cdn.pixabay.com/video-final.mp4",
+        )
+        self.assertEqual(redirect.full_url, "https://cdn.pixabay.com/video-final.mp4")
 
     def test_mixkit_menolak_license_url_http(self):
         with tempfile.TemporaryDirectory() as d:
