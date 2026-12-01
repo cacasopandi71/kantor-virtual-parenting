@@ -45,11 +45,25 @@ class RefYouTubeDuplikat(RuntimeError):
 
 
 class YouTubeNyata:
-    def __init__(self, client_id, client_secret, refresh_token):
+    def __init__(
+        self,
+        client_id,
+        client_secret,
+        refresh_token,
+        expected_channel_id,
+    ):
         if not client_id or not client_secret or not refresh_token:
             raise ValueError(
                 "Client ID, Client Secret, dan Refresh Token wajib tersedia."
             )
+
+        if not isinstance(expected_channel_id, str) or not expected_channel_id.strip():
+            raise ValueError(
+                "YT_EXPECTED_CHANNEL_ID wajib dikonfigurasi sebelum Publisher digunakan."
+            )
+
+        self.expected_channel_id = expected_channel_id.strip()
+        self._channel_info = None
 
         kred = Credentials(
             None,
@@ -66,6 +80,43 @@ class YouTubeNyata:
             credentials=kred,
             cache_discovery=False,
         )
+
+    def _verifikasi_kanal(self):
+        """Pastikan OAuth hanya terhubung ke kanal tujuan yang dikonfigurasi."""
+
+        if self._channel_info is not None:
+            return self._channel_info
+
+        hasil = (
+            self.s.channels()
+            .list(
+                part="id,contentDetails",
+                mine=True,
+                maxResults=2,
+            )
+            .execute(num_retries=MAKS_RETRY)
+        )
+        items = hasil.get("items") or []
+
+        # Jika akun memiliki beberapa kanal, jangan memilih kanal pertama
+        # secara diam-diam. Identitas harus tunggal dan eksplisit.
+        if len(items) != 1:
+            raise RuntimeError(
+                "Identitas kanal OAuth tidak tunggal atau tidak ditemukan. "
+                "Publisher dihentikan untuk pemeriksaan manual."
+            )
+
+        info = items[0]
+        channel_id = str(info.get("id") or "").strip()
+
+        if not channel_id or channel_id != self.expected_channel_id:
+            raise RuntimeError(
+                "Kanal OAuth tidak cocok dengan YT_EXPECTED_CHANNEL_ID. "
+                "Publisher dihentikan tanpa mengunggah video."
+            )
+
+        self._channel_info = info
+        return info
 
     def unggah(
         self,
@@ -88,6 +139,8 @@ class YouTubeNyata:
                 "Unggah video sebagai PRIVATE lalu tayangkan manual "
                 "melalui YouTube Studio."
             )
+
+        self._verifikasi_kanal()
 
         from googleapiclient.http import MediaFileUpload
 
@@ -139,6 +192,8 @@ class YouTubeNyata:
         if not video_id:
             raise ValueError("Video ID tidak boleh kosong.")
 
+        self._verifikasi_kanal()
+
         hasil = (
             self.s.videos()
             .list(
@@ -188,26 +243,10 @@ class YouTubeNyata:
                 for baris in str(deskripsi or "").splitlines()
             )
 
-        kanal_result = (
-            self.s.channels()
-            .list(
-                part="contentDetails",
-                mine=True,
-                maxResults=1,
-            )
-            .execute(num_retries=MAKS_RETRY)
-        )
-
-        kanal_items = kanal_result.get("items") or []
-
-        if not kanal_items:
-            raise RuntimeError(
-                "Informasi kanal YouTube pemilik tidak ditemukan."
-            )
+        kanal_info = self._verifikasi_kanal()
 
         content = (
-            kanal_items[0]
-            .get("contentDetails") or {}
+            kanal_info.get("contentDetails") or {}
         )
 
         playlists = (

@@ -154,6 +154,7 @@ class FakeYouTubeService:
             lambda **kwargs: FakeRequest({
                 "items": [
                     {
+                        "id": "UC_TARGET_TEST",
                         "contentDetails": {
                             "relatedPlaylists": {
                                 "uploads": "playlist-upload",
@@ -962,6 +963,8 @@ class T(unittest.TestCase):
         }
 
         yt = YouTubeNyata.__new__(YouTubeNyata)
+        yt.expected_channel_id = "UC_TARGET_TEST"
+        yt._channel_info = None
         yt.s = FakeYouTubeService(halaman)
 
         self.assertEqual(
@@ -999,6 +1002,8 @@ class T(unittest.TestCase):
         }
 
         yt = YouTubeNyata.__new__(YouTubeNyata)
+        yt.expected_channel_id = "UC_TARGET_TEST"
+        yt._channel_info = None
         yt.s = FakeYouTubeService(halaman)
 
         with self.assertRaises(RefYouTubeDuplikat) as konteks:
@@ -1030,6 +1035,8 @@ class T(unittest.TestCase):
         }
 
         yt = YouTubeNyata.__new__(YouTubeNyata)
+        yt.expected_channel_id = "UC_TARGET_TEST"
+        yt._channel_info = None
         yt.s = FakeYouTubeService(halaman)
 
         self.assertIsNone(yt.cari_ref("kv-v1"))
@@ -1040,6 +1047,8 @@ class T(unittest.TestCase):
         }
 
         yt = YouTubeNyata.__new__(YouTubeNyata)
+        yt.expected_channel_id = "UC_TARGET_TEST"
+        yt._channel_info = None
         yt.s = FakeYouTubeService(halaman)
 
         with self.assertRaisesRegex(

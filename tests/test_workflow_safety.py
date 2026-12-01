@@ -27,6 +27,14 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertIn("github.event_name == 'schedule'", workflow)
         self.assertIn("python -m pipeline.publisher simulasi", workflow)
 
+    def test_publisher_requires_expected_youtube_channel_variable(self):
+        workflow = (ROOT / ".github/workflows/publisher-youtube.yml").read_text(
+            encoding="utf-8"
+        )
+        publisher = (ROOT / "pipeline/publisher.py").read_text(encoding="utf-8")
+        self.assertGreaterEqual(workflow.count("YT_EXPECTED_CHANNEL_ID"), 4)
+        self.assertIn('os.environ["YT_EXPECTED_CHANNEL_ID"]', publisher)
+
 
 if __name__ == "__main__":
     unittest.main()
