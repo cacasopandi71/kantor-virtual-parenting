@@ -199,6 +199,22 @@ def cari_klip(kata_kunci, dipakai=(), ambil_json=_ambil_json, kunci=None, min_du
         raise TanpaFootage(f"{alasan}; cadangan Mixkit: {e}") from None
 
 
+class _PixabayRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Tolak redirect sebelum request berikutnya keluar ke host lain."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urllib.parse.urlparse(newurl)
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname != "cdn.pixabay.com"
+            or parsed.username
+            or parsed.password
+            or parsed.port not in (None, 443)
+        ):
+            raise ValueError("Redirect footage keluar dari CDN HTTPS Pixabay")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def unduh(url, path):
     """Unduh hanya dari CDN HTTPS Pixabay atau salin aset Mixkit lokal."""
     url = str(url)
@@ -224,8 +240,9 @@ def unduh(url, path):
         raise ValueError("URL footage jarak jauh harus HTTPS dari cdn.pixabay.com")
 
     req = urllib.request.Request(url, headers={"User-Agent": "kantor-virtual-parenting/8"})
+    opener = urllib.request.build_opener(_PixabayRedirectHandler())
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with opener.open(req, timeout=120) as r:
             final_url = urllib.parse.urlparse(r.geturl())
             if (
                 final_url.scheme != "https"
