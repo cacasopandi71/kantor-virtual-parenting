@@ -8,7 +8,7 @@ const STATES = new Set(["working","idle","waiting","error"]);
 const safeState = state => STATES.has(state) ? state : null;
 function authorized(req) {
   const expected = process.env.PUBLIC_ACTIVITY_INGEST_SECRET || "";
-  const supplied = String(req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i,"");
   if (!expected || !supplied) return false;
   const a=Buffer.from(expected), b=Buffer.from(supplied);
   return a.length===b.length && crypto.timingSafeEqual(a,b);
