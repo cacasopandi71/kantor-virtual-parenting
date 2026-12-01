@@ -8,7 +8,7 @@
     "api/ceo-status.js": { "includeFiles": "private/status.json" }
   },
   "rewrites": [
-    { "source": "/ceo", "destination": "/api/ceo" },
+    { "source": "/ceo", "destination": "/api/ceo" },\n    { "source": "/ceo/", "destination": "/api/ceo" },
     { "source": "/ceo/status", "destination": "/api/ceo-status" },
     { "source": "/login", "destination": "/login.html" }
   ]
