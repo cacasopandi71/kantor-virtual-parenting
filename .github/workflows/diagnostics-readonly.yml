@@ -1,0 +1,58 @@
+name: Read-only Integration Diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/readonly_diagnostics.py"
+      - "tests/test_readonly_diagnostics.py"
+      - ".github/workflows/diagnostics-readonly.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readonly-integration-diagnostics
+  cancel-in-progress: true
+
+jobs:
+  diagnostics:
+    name: Read-only Google Drive, YouTube and Pixabay checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Uji unit diagnostik
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_readonly_diagnostics -v
+
+      - name: Jalankan pemeriksaan integrasi baca-saja
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: |
+          set -euo pipefail
+          python tools/readonly_diagnostics.py
