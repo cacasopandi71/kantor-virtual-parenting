@@ -39,6 +39,29 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check edge-tts
 
+      - name: Uji sintesis Edge-TTS nonproduksi
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import asyncio
+          import tempfile
+          from pathlib import Path
+          import edge_tts
+
+          async def main():
+              with tempfile.TemporaryDirectory(prefix="kvp-tts-smoke-") as folder:
+                  target = Path(folder) / "edge-tts-smoke.mp3"
+                  await edge_tts.Communicate(
+                      "Halo, ini adalah uji suara sistem Kantor Virtual Parenting.",
+                      "id-ID-ArdiNeural",
+                      rate="+0%",
+                  ).save(str(target))
+                  if not target.is_file() or target.stat().st_size < 128:
+                      raise SystemExit("Edge-TTS tidak menghasilkan audio uji yang valid")
+                  print(f"Edge-TTS primary: OK (non-production sample, {target.stat().st_size} bytes)")
+          asyncio.run(main())
+          PY
+
       - name: Periksa provider tanpa membuat konten
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
