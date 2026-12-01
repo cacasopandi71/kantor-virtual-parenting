@@ -342,7 +342,7 @@ class T(unittest.TestCase):
             jalankan_rantai(
                 [
                     ("a", mati),
-                    ("b", lambda teks, path: None)
+                    ("b", lambda teks, path: Path(path).write_bytes(b"audio" * 64))
                 ],
                 "x",
                 "y"

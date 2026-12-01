@@ -1,0 +1,180 @@
+name: Read-only AI Provider Readiness
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/provider-readiness.yml"
+      - "config/pipeline.json"
+      - "pipeline/providers.py"
+      - "pipeline/suara.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-readiness-readonly
+  cancel-in-progress: true
+
+jobs:
+  readiness:
+    name: LLM and TTS API readiness (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Periksa dependensi Edge-TTS
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check edge-tts
+
+      - name: Periksa provider tanpa membuat konten
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import importlib.util
+          import json
+          import os
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          failures = []
+
+          def check_openai_compatible(label, env_name, endpoint, model, required=False):
+              key = os.environ.get(env_name, "").strip()
+              if not key:
+                  status = "MISSING (required)" if required else "SKIPPED (optional key not configured)"
+                  print(f"{label}: {status}")
+                  if required:
+                      failures.append(f"{label}: API key missing")
+                  return
+
+              request = Request(
+                  endpoint,
+                  headers={
+                      "Authorization": "Bearer " + key,
+                      "Accept": "application/json",
+                      "User-Agent": "KantorVirtualParenting-ReadOnlyDiagnostics/1.0",
+                  },
+                  method="GET",
+              )
+              try:
+                  with urlopen(request, timeout=20) as response:
+                      data = json.loads(response.read().decode("utf-8"))
+                  items = data.get("data", []) if isinstance(data, dict) else []
+                  available = {
+                      str(item.get("id", ""))
+                      for item in items
+                      if isinstance(item, dict)
+                  }
+                  if model in available:
+                      print(f"{label}: OK (key accepted; configured model available)")
+                  else:
+                      print(f"{label}: REACHABLE (key accepted; configured model not listed)")
+                      if required:
+                          failures.append(f"{label}: configured model not listed")
+              except HTTPError as exc:
+                  print(f"{label}: HTTP {exc.code} (credential or provider access check failed)")
+                  if required:
+                      failures.append(f"{label}: HTTP {exc.code}")
+              except (URLError, TimeoutError, ValueError, OSError) as exc:
+                  print(f"{label}: ERROR ({type(exc).__name__})")
+                  if required:
+                      failures.append(f"{label}: {type(exc).__name__}")
+
+          check_openai_compatible(
+              "Groq primary", "GROQ_API_KEY",
+              "https://api.groq.com/openai/v1/models",
+              "openai/gpt-oss-120b", required=True
+          )
+          check_openai_compatible(
+              "Cerebras fallback", "CEREBRAS_API_KEY",
+              "https://api.cerebras.ai/v1/models",
+              "gpt-oss-120b"
+          )
+          check_openai_compatible(
+              "Mistral fallback", "MISTRAL_API_KEY",
+              "https://api.mistral.ai/v1/models",
+              "mistral-small-latest"
+          )
+
+          gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+          if not gemini_key:
+              print("Gemini fallback: SKIPPED (optional key not configured)")
+          else:
+              url = "https://generativelanguage.googleapis.com/v1beta/models?" + urlencode({"key": gemini_key})
+              request = Request(url, headers={"Accept": "application/json"}, method="GET")
+              try:
+                  with urlopen(request, timeout=20) as response:
+                      data = json.loads(response.read().decode("utf-8"))
+                  models = {
+                      str(item.get("name", "")).removeprefix("models/")
+                      for item in data.get("models", [])
+                      if isinstance(item, dict)
+                  }
+                  if "gemini-3.8-flash" in models:
+                      print("Gemini fallback: OK (key accepted; configured model available)")
+                  else:
+                      print("Gemini fallback: REACHABLE (key accepted; configured model not listed)")
+              except HTTPError as exc:
+                  print(f"Gemini fallback: HTTP {exc.code} (credential or provider access check failed)")
+              except (URLError, TimeoutError, ValueError, OSError) as exc:
+                  print(f"Gemini fallback: ERROR ({type(exc).__name__})")
+
+          tts_key = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
+          if not tts_key:
+              print("Google Cloud TTS fallback: SKIPPED (optional key not configured)")
+          else:
+              url = "https://texttospeech.googleapis.com/v1/voices?" + urlencode({
+                  "languageCode": "id-ID",
+                  "key": tts_key,
+              })
+              request = Request(url, headers={"Accept": "application/json"}, method="GET")
+              try:
+                  with urlopen(request, timeout=20) as response:
+                      data = json.loads(response.read().decode("utf-8"))
+                  voices = {
+                      str(item.get("name", ""))
+                      for item in data.get("voices", [])
+                      if isinstance(item, dict)
+                  }
+                  if "id-ID-Chirp3-HD-Orus" in voices:
+                      print("Google Cloud TTS fallback: OK (key accepted; Indonesian voice available)")
+                  else:
+                      print("Google Cloud TTS fallback: REACHABLE (key accepted; configured voice not listed)")
+              except HTTPError as exc:
+                  print(f"Google Cloud TTS fallback: HTTP {exc.code} (credential or API access check failed)")
+              except (URLError, TimeoutError, ValueError, OSError) as exc:
+                  print(f"Google Cloud TTS fallback: ERROR ({type(exc).__name__})")
+
+          if importlib.util.find_spec("edge_tts"):
+              print("Edge-TTS primary: package available (no synthesis request sent)")
+          else:
+              print("Edge-TTS primary: package missing")
+
+          if failures:
+              print("Required provider readiness: FAILED")
+              for failure in failures:
+                  print(f"- {failure}")
+              raise SystemExit(1)
+
+          print("Read-only provider diagnostics completed; no text or audio was generated.")
+          PY
