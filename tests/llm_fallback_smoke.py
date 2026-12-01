@@ -6,6 +6,7 @@ temporary cache directory that is automatically removed.
 """
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,12 +34,24 @@ def force_failure(_system, _prompt):
 
 def traced_provider(name, provider):
     def call(system, prompt):
-        try:
-            return provider(system, prompt)
-        except Exception as exc:
-            # Print only sanitized provider diagnostics; never print response text or credentials.
-            print(f"{name} attempt diagnostic: {type(exc).__name__}: {_detail_error(exc)}")
-            raise
+        # Temporary provider overload/rate limits should not immediately mark a
+        # configured fallback as broken. Retry only transient HTTP statuses.
+        for attempt in range(3):
+            try:
+                return provider(system, prompt)
+            except Exception as exc:
+                status = (
+                    getattr(exc, "code", None)
+                    or getattr(exc, "status_code", None)
+                )
+                if status in (429, 500, 502, 503, 504) and attempt < 2:
+                    print(f"{name} transient HTTP {status}; retry {attempt + 1}/2")
+                    time.sleep(3 * (attempt + 1))
+                    continue
+                # Print only sanitized provider diagnostics; never print response text or credentials.
+                print(f"{name} attempt diagnostic: {type(exc).__name__}: {_detail_error(exc)}")
+                raise
+        raise RuntimeError(f"{name} retries exhausted")
     return call
 
 
