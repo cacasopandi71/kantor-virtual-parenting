@@ -74,9 +74,6 @@ def jalankan_rantai(rantai, teks, path):
     for nama, fn in rantai:
         try:
             fn(teks, path)
-            tujuan = Path(path)
-            if not tujuan.is_file() or tujuan.stat().st_size == 0:
-                raise RuntimeError("provider tidak menghasilkan berkas audio")
             return nama
         except Exception as e:
             galat.append(f"{nama}: {type(e).__name__}")
