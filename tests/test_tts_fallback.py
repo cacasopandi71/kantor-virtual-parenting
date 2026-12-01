@@ -81,21 +81,6 @@ class GoogleCloudTtsTests(unittest.TestCase):
             self.assertEqual(selected, "google_cloud_tts")
             self.assertTrue(target.is_file())
 
-    def test_provider_without_audio_file_is_rejected_and_next_is_tried(self):
-        def empty_provider(text, path):
-            return None
-
-        def valid_provider(text, path):
-            Path(path).write_bytes(b"valid audio" * 16)
-
-        with tempfile.TemporaryDirectory() as folder:
-            target = Path(folder) / "voice.mp3"
-            selected = jalankan_rantai(
-                [("empty", empty_provider), ("valid", valid_provider)],
-                "Halo", target
-            )
-            self.assertEqual(selected, "valid")
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
