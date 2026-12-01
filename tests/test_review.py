@@ -464,30 +464,37 @@ class T(unittest.TestCase):
             (
                 aksi,
                 baru["status"],
+                baru["stage"],
                 baru["approval"]["reason"],
             ),
             (
                 "ditolak",
                 "rejected",
+                "ceo",
                 "Fakta usia belum jelas",
             ),
         )
 
         st.build([baru], RUN, NOW)
 
+        # Keputusan yang sudah ditolak tidak diproses ulang.
         self.drive.f[i]["description"] = ""
 
-        baru, aksi = self.rek()
+        hasil, aksi = self.rek(baru)
 
         self.assertEqual(aksi, "lewati")
-
-        self.assertIn(
-            "tanpa alasan",
-            baru["approval"]["reason"],
+        self.assertEqual(hasil["status"], "rejected")
+        self.assertEqual(
+            hasil["approval"]["reason"],
+            "Fakta usia belum jelas",
         )
 
     def test_ditolak_tanpa_alasan(self):
         i = self.m["video"]["file_id"]
+
+        # Kosongkan deskripsi agar tidak menggunakan judul
+        # sebagai alasan penolakan.
+        self.drive.f[i]["description"] = ""
 
         self.drive.pindah(i, "F_NO")
 
@@ -495,9 +502,16 @@ class T(unittest.TestCase):
 
         self.assertEqual(aksi, "ditolak")
         self.assertEqual(baru["status"], "rejected")
-        self.assertIn(
-            "tanpa alasan",
+        self.assertEqual(baru["stage"], "ceo")
+
+        self.assertEqual(
+            baru["approval"]["decision"],
+            "rejected",
+        )
+
+        self.assertEqual(
             baru["approval"]["reason"],
+            "Dipindahkan ke folder Ditolak tanpa alasan tertulis",
         )
 
         self.assertNotEqual(
