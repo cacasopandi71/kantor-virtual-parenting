@@ -115,3 +115,12 @@ python tools/status_tool.py validate status.json
 Membutuhkan Python 3.11 atau lebih baru, tanpa paket tambahan. Waktu di `contoh/run.json` bersifat tetap: setelah `next_run_at` lewat, `build` akan menolaknya sampai nilainya diperbarui. `status.example.json` berisi tautan dan checksum pengganti, bukan data asli.
 
 Contoh jadwal ada di `contoh/workflow-status.yml`. Pengambilan manifes dan penerbitan file masih harus dilengkapi.
+
+
+## Perlindungan akses dashboard CEO
+
+`public/` adalah direktori output statis Vercel. Karena `public/status.json` memuat status operasional dan tautan Google Drive, direktori ini **bukan data publik**. Project Vercel wajib mengaktifkan **Vercel Authentication (SSO Protection) dengan cakupan `All Deployments`** (`ssoProtection.deploymentType = all`). Cakupan ini harus melindungi production, preview, URL deployment, dan custom domains. Jangan membuat bypass link atau menonaktifkan perlindungan untuk URL mana pun.
+
+Akses diberikan hanya kepada akun CEO/pemilik yang menjadi anggota project/team Vercel. Periksa keanggotaan team secara berkala; setiap anggota team yang memiliki akses dapat melewati autentikasi. `X-Robots-Tag: noindex` hanya mencegah pengindeksan mesin pencari dan **bukan** mekanisme kontrol akses.
+
+Sebelum rilis, verifikasi pengaturan project melalui Vercel API/dashboard dan uji URL produksi serta preview dalam sesi browser tanpa autentikasi. Permintaan harus ditolak atau diarahkan ke autentikasi. Jangan menganggap dashboard aman hanya karena halaman utama tidak menampilkan tautan secara langsung.

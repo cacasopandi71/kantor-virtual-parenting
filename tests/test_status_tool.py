@@ -35,6 +35,18 @@ class T(unittest.TestCase):
         self.assertEqual(s["agents"]["arsip"]["note"], "1 video menunggu review")
         self.assertNotIn("sha256", json.dumps(s))
 
+    def test_status_hanya_memuat_bidang_tampilan(self):
+        snap = t.build(MS, RUN, NOW)
+        for video in snap["videos"]:
+            self.assertTrue(set(video).issubset({"id", "title", "stage", "status", "note", "updated_at", "url"}))
+            self.assertNotIn("file_id", video)
+            self.assertNotIn("youtube_id", video)
+            self.assertNotIn("approval", video)
+            self.assertNotIn("sha256", video)
+        serialized = json.dumps(snap)
+        self.assertNotIn("sha256", serialized)
+        self.assertNotIn("file_id", serialized)
+
     def test_persetujuan(self):
         t.build([approved()], RUN, NOW)
         self.bad([approved(approval={})])

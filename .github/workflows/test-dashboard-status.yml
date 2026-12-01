@@ -1,0 +1,50 @@
+name: Test Dashboard Status
+
+on:
+  push:
+    branches:
+      - security/ceo-only-dashboard
+    paths:
+      - "tools/status_tool.py"
+      - "tests/test_status_tool.py"
+      - "STATUS_SCHEMA.md"
+      - "docs/KEAMANAN_DASHBOARD_CEO.md"
+      - ".github/workflows/test-dashboard-status.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/status_tool.py"
+      - "tests/test_status_tool.py"
+      - "STATUS_SCHEMA.md"
+      - "docs/KEAMANAN_DASHBOARD_CEO.md"
+      - ".github/workflows/test-dashboard-status.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-status-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-status:
+    name: Uji validasi status dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Jalankan unit test status
+        run: python -m unittest tests.test_status_tool -v
+
+      - name: Validasi contoh status
+        run: python tools/status_tool.py validate status.example.json
