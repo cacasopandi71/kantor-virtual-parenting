@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
+
+async function withServer(run) {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    if (url.pathname === "/api/public-office") {
+      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      return res.end(JSON.stringify({ error: "fixture telemetry unavailable" }));
+    }
+    const pathname = url.pathname === "/" || url.pathname === "/office" || url.pathname === "/office/" ? "/office.html" : url.pathname;
+    const file = path.resolve(root, "." + pathname);
+    if (!file.startsWith(root + path.sep)) {
+      res.writeHead(403); return res.end("forbidden");
+    }
+    fs.readFile(file, (error, data) => {
+      if (error) { res.writeHead(404); return res.end("not found"); }
+      res.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+      res.end(data);
+    });
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  try { await run("http://127.0.0.1:" + server.address().port); }
+  finally { await new Promise(resolve => server.close(resolve)); }
+}
+
+test("public office renders a real WebGL frame using the checked-in Three.js bundle", async () => {
+  await withServer(async base => {
+    const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-dev-shm-usage"] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.goto(base + "/office", { waitUntil: "networkidle" });
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector("#scene");
+        return canvas && canvas.width > 0 && canvas.height > 0 && window.THREE && !document.querySelector("#renderError:not([hidden])");
+      }, { timeout: 15000 });
+      await page.waitForTimeout(500);
+      const rendered = await page.evaluate(() => {
+        const canvas = document.querySelector("#scene");
+        const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+        if (!gl) return { hasContext: false };
+        const pixels = new Uint8Array(4);
+        gl.readPixels(Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        return {
+          hasContext: true,
+          width: canvas.width,
+          height: canvas.height,
+          version: gl.getParameter(gl.VERSION),
+          pixel: Array.from(pixels),
+          png: canvas.toDataURL("image/png").length
+        };
+      });
+      assert.equal(rendered.hasContext, true, "WebGL context must be available");
+      assert.ok(rendered.width >= 640 && rendered.height >= 400, "canvas must have a real drawing size");
+      assert.ok(rendered.version.includes("WebGL"), "browser must expose a WebGL implementation");
+      assert.ok(rendered.png > 1000, "canvas must produce a non-empty image");
+      assert.deepEqual(errors, [], "3D page must not throw browser errors");
+      assert.equal(await page.locator("#renderError").isVisible(), false);
+      await page.screenshot({ path: "/tmp/albiruni-office-webgl.png", fullPage: true });
+    } finally { await browser.close(); }
+  });
+});
+
+test("public office shows an accessible fallback when its local Three.js bundle cannot load", async () => {
+  await withServer(async base => {
+    const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+    try {
+      const page = await browser.newPage();
+      await page.route("**/vendor/three-r128.min.js", route => route.abort());
+      await page.goto(base + "/office", { waitUntil: "networkidle" });
+      await page.locator("#renderError").waitFor({ state: "visible", timeout: 10000 });
+      assert.match(await page.locator("#renderError").innerText(), /Ruang 3D belum dapat ditampilkan/);
+      assert.equal(await page.locator("#renderError").getAttribute("role"), "alert");
+    } finally { await browser.close(); }
+  });
+});
