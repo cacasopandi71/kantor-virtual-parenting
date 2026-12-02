@@ -73,3 +73,7 @@ test("public office clears previous activity and counters when telemetry becomes
   assert.ok(html.includes('["active","waiting","published","attention"].forEach(id=>$(id).textContent="—")'));
   assert.ok(html.includes("c.indicator.visible=false"));
 });
+
+test("public office resets all roles before applying a partial activity snapshot", () => {
+  assert.ok(html.includes('function renderData(data){\nactivity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));'));
+});
