@@ -644,6 +644,7 @@ class T(unittest.TestCase):
             "menunggu_pemrosesan",
         )
         self.assertEqual(self.disimpan[-1]["youtube_id"], "yt1")
+        self.assertIn("perlu dilanjutkan", self.disimpan[-1]["note"])
 
     def test_adopsi_video_wajib_lolos_verifikasi_public(self):
         m = dict(
