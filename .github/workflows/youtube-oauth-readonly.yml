@@ -1,0 +1,83 @@
+name: YouTube OAuth Read-only Verification
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/youtube_oauth_readonly.py"
+      - "tests/test_youtube_oauth_readonly.py"
+      - ".github/workflows/youtube-oauth-readonly.yml"
+      - "pipeline/youtube.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: youtube-oauth-readonly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-test:
+    name: Uji lokal tanpa koneksi YouTube
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instal dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Jalankan pengujian OAuth read-only
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_youtube_oauth_readonly -v
+
+  live-read-only:
+    name: Verifikasi OAuth dan kanal aktual (read-only)
+    if: github.event_name == 'workflow_dispatch' && github.actor == 'cacasopandi71'
+    needs: unit-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instal dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Verifikasi kanal YouTube melalui OAuth (GET saja)
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
+        run: |
+          set -euo pipefail
+          python tools/youtube_oauth_readonly.py
