@@ -10,7 +10,7 @@ const safeState = state => STATES.has(state) ? state : null;
 
 function authorized(req) {
   const expected = process.env.PUBLIC_ACTIVITY_INGEST_SECRET || "";
-  const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i,"");
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
   if (!expected || !supplied) return false;
   const a=Buffer.from(expected), b=Buffer.from(supplied);
   return a.length===b.length && crypto.timingSafeEqual(a,b);
@@ -21,17 +21,24 @@ function fallbackState() {
   catch { return {schema_version:3,updated_at:null,agents:{},videos:[],summary:{}}; }
 }
 
-async function readBlobState() {
+/**
+ * Read the live snapshot. Vercel Blob get() returns null when the pathname
+ * does not exist; only that missing-object case may use the bundled seed.
+ */
+export async function readBlobState(getBlob = get, loadFallback = fallbackState) {
   try {
-    const item = await get(PATH,{access:"private"});
+    const item = await getBlob(PATH,{access:"private"});
+    if (item === null) return { snapshot:loadFallback(), etag:null };
     if (item?.stream) {
-      return { snapshot:JSON.parse(await new Response(item.stream).text()), etag:item.etag || null };
+      const snapshot = JSON.parse(await new Response(item.stream).text());
+      // The SDK exposes the ETag under item.blob.etag.
+      return { snapshot, etag:item.blob?.etag || item.etag || null };
     }
     throw new Error("Blob state returned no stream");
   } catch (error) {
     // Only a genuinely missing blob may fall back to the bundled initial snapshot.
     if (error?.status === 404 || error?.statusCode === 404 || error?.code === "blob_not_found" || error?.name === "BlobNotFoundError") {
-      return { snapshot:fallbackState(), etag:null };
+      return { snapshot:loadFallback(), etag:null };
     }
     throw error;
   }
