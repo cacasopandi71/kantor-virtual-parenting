@@ -32,6 +32,27 @@ def _json_file(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+
+
+def _run_with_activity(stages, fn, *args, **kwargs):
+    """Emit one lifecycle state to each role participating in a synchronous stage."""
+    if isinstance(stages, str):
+        stages = (stages,)
+    else:
+        stages = tuple(stages)
+    for stage in stages:
+        kirim_aktivitas(stage, "working")
+    try:
+        result = fn(*args, **kwargs)
+    except Exception:
+        for stage in stages:
+            kirim_aktivitas(stage, "error")
+        raise
+    for stage in stages:
+        kirim_aktivitas(stage, "idle")
+    return result
+
+
 def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
              musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
              manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans"):
@@ -58,16 +79,10 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
             terdahulu.append(_json_file(p))
         except (OSError, ValueError):
             continue
-    kirim_aktivitas("peneliti", "working")
-    brief = teliti(router_penulis, sumber, topik, pilar, usia, judul_terbaru(terdahulu))
-    kirim_aktivitas("peneliti", "idle")
+    brief = _run_with_activity("peneliti", teliti, router_penulis, sumber, topik, pilar, usia, judul_terbaru(terdahulu))
     job_id = id_job()
     konteks_penulisan = (brief["topik"] + "\nSudut bahasan: " + brief["sudut_bahasan"] + "\nPoin dari sumber terkurasi: " + json.dumps(brief["poin_berdasar_sumber"], ensure_ascii=False) + "\nHindari: " + json.dumps(brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False))
-    kirim_aktivitas("penulis", "working")
-    kirim_aktivitas("penjaga", "working")
-    hasil_jaga = jaga_skrip(router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
-    kirim_aktivitas("penulis", "idle")
-    kirim_aktivitas("penjaga", "idle")
+    hasil_jaga = _run_with_activity(("penulis", "penjaga"), jaga_skrip, router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
     skrip = hasil_jaga["skrip"]
     musik_id = os.environ.get("MUSIC_ID", "")
     if not musik_id or musik_id not in lisensi:
@@ -81,9 +96,14 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     hasil_video = produksi_video(skrip, workdir, musik_id, lisensi, cari_klip, unduh,
                                  rantai_tts, folder_musik="musik", font=font, on_stage=kirim_aktivitas)
     kirim_aktivitas("arsip", "working")
-    qc = periksa_video(hasil_video["video_path"])
+    try:
+        qc = periksa_video(hasil_video["video_path"])
+    except Exception:
+        kirim_aktivitas("arsip", "error")
+        raise
     subtitle = workdir / "sub.ass"
     if not subtitle.is_file() or subtitle.stat().st_size == 0:
+        kirim_aktivitas("arsip", "error")
         raise RuntimeError("subtitle ASS tidak ditemukan atau kosong setelah render")
     qc["subtitle_ass"] = True
     production = dict(hasil_video["production"])
@@ -100,7 +120,11 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
                "production": production, "script": skrip}
     from .drive import buat_drive_dari_env
     drive = buat_drive_dari_env()
-    final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
+    try:
+        final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
+    except Exception:
+        kirim_aktivitas("arsip", "error")
+        raise
     kirim_aktivitas("arsip", "idle")
     kirim_aktivitas("ceo", "waiting")
     kirim_aktivitas("manajer", "idle")
