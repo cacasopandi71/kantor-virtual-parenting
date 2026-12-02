@@ -36,8 +36,8 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
 (()=>{
 "use strict";
-try {
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
+try {
 if(!window.THREE)throw new Error("Library Three.js lokal tidak berhasil dimuat.");
 const $=id=>document.getElementById(id), reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const roles=[
