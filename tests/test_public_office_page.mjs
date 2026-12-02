@@ -65,3 +65,124 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
     assert.doesNotThrow(() => new vm.Script(executable));
   }
 });
+
+test("public office provides accessible immersive room navigation", () => {
+  for (const id of ["home", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"]) {
+    assert.ok(html.includes('id="' + id + '"'));
+  }
+  assert.ok(html.includes('aria-label="Navigasi ruang kantor"'));
+  assert.ok(html.includes('aria-pressed="false"'));
+  assert.ok(html.includes('function angleDelta(from,to)'));
+  assert.ok(html.includes("camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph}"));
+  assert.ok(html.includes("function focusRole(index)"));
+  assert.ok(html.includes('button[data-role]'));
+  assert.ok(html.includes("angleDelta(theta,camGoal.theta)"));
+});
+
+test("public office room navigation respects reduced-motion preferences", () => {
+  assert.ok(html.includes('reduce?1:Math.min(1,dt*4)'));
+  assert.ok(html.includes('matchMedia("(prefers-reduced-motion:reduce)")'));
+});
+
+test("public office pauses its render loop while the tab is hidden", () => {
+  assert.ok(html.includes("function startRender()"));
+  assert.ok(html.includes("function stopRender()"));
+  assert.ok(html.includes("cancelAnimationFrame(animationFrame)"));
+  assert.ok(html.includes('document.addEventListener("visibilitychange"'));
+  assert.ok(html.includes('if(document.hidden){stopRender();stopTour("Tur dijeda · tab tidak aktif")}else startRender()'));
+});
+
+test("public office keeps role focus controls stable across telemetry refreshes", () => {
+  assert.ok(html.includes("function renderActivityControls()"));
+  assert.ok(html.includes("if(!root.children.length)"));
+  assert.ok(html.includes("roles.forEach(([id])=>{const b=root.querySelector"));
+  assert.ok(html.includes("renderActivityControls();"));
+});
+
+test("public office allows manual orbit and zoom to interrupt camera transitions", () => {
+  assert.ok(html.includes('role="group" aria-live="polite"'));
+  assert.ok(html.includes('pointerdown",e=>{stopTour("Tur dihentikan · kamera manual");camGoal=null;'));
+  assert.ok(html.includes('wheel",e=>{e.preventDefault();stopTour("Tur dihentikan · zoom manual");camGoal=null;'));
+});
+
+test("public avatars use distinct restrained motion for actual activity states", () => {
+  assert.ok(html.includes("const {group,hip,arms}=avatar"));
+  assert.ok(html.includes('state==="working"&&!reduce'));
+  assert.ok(html.includes('state==="waiting"?.045'));
+  assert.ok(html.includes('state==="error"?-.07'));
+  assert.ok(html.includes('state==="idle"?Math.sin(t*.8+c.phase)*.012'));
+  assert.ok(html.includes('state==="error"?.78+.22*Math.sin(t*5+c.phase)'));
+  assert.ok(html.includes('state==="working"?.9+.1*Math.sin(t*3+c.phase)'));
+  assert.ok(html.includes('c.indicator.scale.setScalar(1)'));
+});
+
+test("public avatar activity animation remains still for unknown state and reduced motion", () => {
+  assert.ok(html.includes('known=state!=="unknown"'));
+  assert.ok(html.includes('if(!reduce&&known)'));
+  assert.ok(html.includes('c.group.position.y=0;c.indicator.material.opacity=1'));
+});
+
+test("public workstations reflect only the received role activity state", () => {
+  assert.ok(html.includes("SC:screens"));
+  assert.ok(html.includes("const screen=screens[seat[i]]"));
+  assert.ok(html.includes('screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])'));
+});
+
+test("public workstation status mapping follows the same anonymous role-to-desk assignment", () => {
+  assert.ok(html.includes("const seat=[0,1,2,3,4,7,5,6,8,11,9,10]"));
+  assert.ok(html.includes("const screen=screens[seat[i]]"));
+  assert.ok(html.includes('state==="unknown"?0x37474f:statusColors[state]'));
+});
+
+test("public office offers an accessible visitor-controlled camera tour", () => {
+  for (const id of ["tour", "tourPrev", "tourToggle", "tourNext", "tourStatus"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.ok(html.includes('aria-label="Tur kamera kantor"'));
+  assert.ok(html.includes('aria-live="polite"'));
+  assert.ok(html.includes('const tourStops=[["home","Seluruh kantor"]'));
+  assert.ok(html.includes("function startTour()"));
+  assert.ok(html.includes("function stopTour(message="));
+  assert.ok(html.includes("function scheduleTour()"));
+  assert.ok(html.includes("showTourStop(tourIndex+1)"));
+});
+
+test("manual camera and room navigation interrupt the guided tour", () => {
+  assert.ok(html.includes('stopTour("Tur dihentikan · kamera manual")'));
+  assert.ok(html.includes('stopTour("Tur dihentikan · zoom manual")'));
+  assert.ok(html.includes('stopTour("Tur dihentikan · navigasi manual")'));
+  assert.ok(html.includes('stopTour("Tur dihentikan · fokus peran")'));
+});
+
+test("guided tour pauses when the public office tab becomes hidden", () => {
+  assert.ok(html.includes('stopTour("Tur dijeda · tab tidak aktif")'));
+  assert.ok(html.includes('if(document.hidden){stopRender();stopTour('));
+});
+
+test("resuming a paused camera tour keeps the current room before advancing", () => {
+  assert.ok(html.includes('if(tourIndex<0)showTourStop(0);else $("tourStatus").textContent=(tourIndex+1)+"/"+tourStops.length'));
+  assert.ok(html.includes("scheduleTour()}"));
+});
+
+test("guided camera tour covers all nine published office navigation stops in order", () => {
+  const expected = ["home", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"];
+  const match = html.match(/const tourStops=\[(.*?)\];let tourIndex/s);
+  assert.ok(match, "tour stop list exists");
+  for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
+  assert.equal((match[1].match(/\["/g) || []).length, expected.length);
+});
+
+test("public office resets omitted roles to unknown on partial telemetry snapshots", () => {
+  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));\nconst freshness='));
+  assert.ok(html.includes("renderActivityControls();"));
+});
+
+test("public office clears stale activity and summary when telemetry is unavailable", () => {
+  assert.ok(html.includes("function markUnavailable()"));
+  assert.ok(html.includes('["active","waiting","published","attention"].forEach(id=>$(id).textContent="—")'));
+  assert.ok(html.includes('c.indicator.visible=false'));
+  assert.ok(html.includes('screen.material.color.setHex(0x37474f)'));
+  assert.ok(html.includes('markUnavailable()'));
+});
+test("public office never animates or counts stale telemetry as current activity", () => {
+  assert.ok(html.includes('if(freshness==="stale"||freshness==="unavailable"){markUnavailable();return;}'));
+});
+
