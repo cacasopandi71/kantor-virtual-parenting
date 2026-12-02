@@ -232,6 +232,27 @@ def _galat(m, catatan, now):
     )
 
 
+def _verifikasi_aktor_keputusan(drive, file_id, folder_asal, folder_tujuan):
+    """Menerima keputusan hanya dari event MOVE CEO yang eksplisit."""
+    if not hasattr(drive, "approval_activity"):
+        return False
+    try:
+        data = drive.approval_activity(file_id)
+    except Exception:
+        return False
+    if not isinstance(data, dict) or data.get("bridge_owner_is_ceo") is not True:
+        return False
+    events = data.get("events")
+    if not isinstance(events, list):
+        return False
+    for event in events:
+        if not isinstance(event, dict) or event.get("actor_is_bridge_owner") is not True:
+            continue
+        if folder_tujuan in (event.get("added_parents") or []) and folder_asal in (event.get("removed_parents") or []):
+            return True
+    return False
+
+
 def _verifikasi_video(m, drive, info, workdir):
     """
     Memeriksa integritas video di Drive menggunakan:
@@ -321,15 +342,9 @@ def rekonsiliasi(
             izin_longgar
         )
 
-        actor = (info.get("lastModifyingUser") or {}).get("emailAddress")
-        owner = str(cfg.get("pemilik") or "").strip().casefold()
-        if not owner or not actor or str(actor).strip().casefold() != owner:
+        if not _verifikasi_aktor_keputusan(drive, v["file_id"], cfg["menunggu"], cfg["disetujui"]):
             return (
-                _galat(
-                    m,
-                    "Keputusan Drive bukan perubahan terakhir oleh akun CEO terverifikasi",
-                    now,
-                ),
+                _galat(m, "Aktivitas pemindahan ke Disetujui tidak dapat diverifikasi sebagai tindakan CEO", now),
                 "aktor_tidak_sah",
             )
 
@@ -374,15 +389,9 @@ def rekonsiliasi(
             izin_longgar
         )
 
-        actor = (info.get("lastModifyingUser") or {}).get("emailAddress")
-        owner = str(cfg.get("pemilik") or "").strip().casefold()
-        if not owner or not actor or str(actor).strip().casefold() != owner:
+        if not _verifikasi_aktor_keputusan(drive, v["file_id"], cfg["menunggu"], cfg["ditolak"]):
             return (
-                _galat(
-                    m,
-                    "Keputusan Drive bukan perubahan terakhir oleh akun CEO terverifikasi",
-                    now,
-                ),
+                _galat(m, "Aktivitas pemindahan ke Ditolak tidak dapat diverifikasi sebagai tindakan CEO", now),
                 "aktor_tidak_sah",
             )
 
