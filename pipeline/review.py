@@ -283,7 +283,7 @@ def _verifikasi_manifest_pendamping(m, drive, folder_menunggu, workdir):
 
 
 def _verifikasi_aktor_keputusan(drive, file_id, folder_asal, folder_tujuan):
-    """Menerima keputusan hanya dari event MOVE CEO yang eksplisit."""
+    """Hanya menerima event MOVE terbaru jika dilakukan oleh CEO ke folder keputusan."""
     if not hasattr(drive, "approval_activity"):
         return False
     try:
@@ -293,14 +293,33 @@ def _verifikasi_aktor_keputusan(drive, file_id, folder_asal, folder_tujuan):
     if not isinstance(data, dict) or data.get("bridge_owner_is_ceo") is not True:
         return False
     events = data.get("events")
-    if not isinstance(events, list):
+    if not isinstance(events, list) or not events:
         return False
+
+    terbaru = None
+    waktu_terbaru = None
     for event in events:
-        if not isinstance(event, dict) or event.get("actor_is_bridge_owner") is not True:
+        if not isinstance(event, dict):
             continue
-        if folder_tujuan in (event.get("added_parents") or []) and folder_asal in (event.get("removed_parents") or []):
-            return True
-    return False
+        timestamp = event.get("timestamp")
+        if not isinstance(timestamp, str) or not timestamp.strip():
+            return False
+        try:
+            waktu = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+            if waktu.tzinfo is None:
+                return False
+        except ValueError:
+            return False
+        if waktu_terbaru is None or waktu > waktu_terbaru:
+            terbaru = event
+            waktu_terbaru = waktu
+
+    return bool(
+        terbaru
+        and terbaru.get("actor_is_bridge_owner") is True
+        and folder_tujuan in (terbaru.get("added_parents") or [])
+        and folder_asal in (terbaru.get("removed_parents") or [])
+    )
 
 
 def _verifikasi_video(m, drive, info, workdir):
