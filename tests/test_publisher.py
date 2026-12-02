@@ -829,7 +829,7 @@ class T(unittest.TestCase):
             self.yt.v[i] = {
                 "judul": "Video duplikat",
                 "deskripsi": f"Isi video\n(ref: {ref})",
-                "privasi": "private",
+                "privasi": "public",
                 "publish_at": None,
                 "unggah": "processed",
             }
