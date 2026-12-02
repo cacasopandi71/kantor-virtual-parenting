@@ -28,7 +28,7 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertIn("for attempt in $(seq 1 15)", workflow)
         self.assertIn('"menunggu_pemrosesan"', workflow)
         self.assertIn('status_sebelumnya == "menunggu_pemrosesan"', publisher)
-        self.assertIn('yid = m.get("youtube_id")', publisher)
+        self.assertIn('yid = m["youtube_id"]', publisher)
         self.assertIn('max_attempts=6', publisher)
         self.assertIn('v.note.includes("masih diproses")', dashboard)
         self.assertIn("Lanjutkan Pemrosesan YouTube", dashboard)
