@@ -4,6 +4,9 @@ All external boundaries are replaced with in-memory fakes. This test must never
 instantiate the real Drive or YouTube clients and must never access credentials.
 """
 import hashlib
+import hmac
+import json
+import os
 import sys
 import tempfile
 import unittest
@@ -40,8 +43,9 @@ class FakeYouTube:
         self.videos[video_id] = {
             "judul": judul,
             "deskripsi": deskripsi,
-            "privasi": "private",
+            "privasi": "public",
             "unggah": "processed",
+            "pemrosesan": "succeeded",
         }
         if self.interrupt_after_acceptance:
             self.interrupt_after_acceptance = False
@@ -68,6 +72,7 @@ class FakeYouTube:
         return {
             "privasi": video["privasi"],
             "unggah": video["unggah"],
+            "pemrosesan": video.get("pemrosesan", "succeeded"),
         }
 
 
@@ -81,6 +86,8 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         self.drive = FakeDrive()
         self.saved_manifests = []
         self.youtube = FakeYouTube()
+        prior_secret = os.environ.get("CEO_APPROVAL_SIGNING_SECRET")
+        self.addCleanup(lambda: os.environ.pop("CEO_APPROVAL_SIGNING_SECRET", None) if prior_secret is None else os.environ.__setitem__("CEO_APPROVAL_SIGNING_SECRET", prior_secret))
 
         initial = {
             "id": "e2e-synthetic-001",
@@ -98,25 +105,41 @@ class EndToEndApprovalRecovery(unittest.TestCase):
             WAKTU,
         )
 
-    def approve_in_drive(self):
+    def approve_from_dashboard(self):
         self.drive.pindah(
             self.waiting_manifest["video"]["file_id"],
             CFG["disetujui"],
         )
-        approved, action = rekonsiliasi(
-            self.waiting_manifest,
-            self.drive,
-            CFG,
-            self.workdir,
-            WAKTU,
+        self.drive.pindah(
+            self.waiting_manifest["manifest_drive"]["file_id"],
+            CFG["disetujui"],
         )
-        self.assertEqual(action, "disetujui")
-        self.assertEqual(approved["status"], "approved")
-        self.assertEqual(approved["stage"], "publisher")
-        return approved
+        secret = "unit-test-approval-secret-at-least-32-bytes"
+        os.environ["CEO_APPROVAL_SIGNING_SECRET"] = secret
+        event = {
+            "content_id": self.waiting_manifest["id"],
+            "decision": "approved",
+            "decided_at": WAKTU,
+            "decided_by": "caca.sopandi@gmail.com",
+            "file_id": self.waiting_manifest["video"]["file_id"],
+            "manifest_file_id": self.waiting_manifest["manifest_drive"]["file_id"],
+            "method": "dashboard",
+            "sha256": self.waiting_manifest["video"]["sha256"],
+        }
+        payload = json.dumps(
+            event, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        signature = hmac.new(secret.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+        return {
+            **self.waiting_manifest,
+            "stage": "publisher",
+            "status": "approved",
+            "updated_at": WAKTU,
+            "approval": {**event, "signature": signature},
+        }
 
-    def test_approved_review_to_private_upload_simulation(self):
-        approved = self.approve_in_drive()
+    def test_dashboard_approved_review_to_public_upload_simulation(self):
+        approved = self.approve_from_dashboard()
 
         before = dict(approved)
         simulated, action = simulasikan(
@@ -141,7 +164,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         self.assertEqual(published["status"], "scheduled")
         self.assertEqual(published["publikasi"]["status"], "selesai")
         self.assertEqual(published["youtube_id"], "synthetic-1")
-        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "private")
+        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "public")
         self.assertEqual(self.youtube.upload_calls, 1)
         self.assertEqual(
             [item["publikasi"]["status"] for item in self.saved_manifests],
@@ -170,7 +193,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         self.assertEqual(self.youtube.videos, {})
 
     def test_interrupted_upload_is_adopted_without_duplicate_upload(self):
-        approved = self.approve_in_drive()
+        approved = self.approve_from_dashboard()
         self.youtube.interrupt_after_acceptance = True
 
         with self.assertRaises(TimeoutError):
@@ -206,7 +229,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         self.assertEqual(recovered["publikasi"]["status"], "selesai")
         self.assertEqual(self.youtube.upload_calls, 1)
         self.assertEqual(len(self.youtube.videos), 1)
-        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "private")
+        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "public")
 
 
 if __name__ == "__main__":
