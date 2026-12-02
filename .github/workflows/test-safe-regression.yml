@@ -14,6 +14,7 @@ on:
       - "requirements.txt"
       - "public/**"
       - "scripts/**"
+      - "cloudflare/**"
   pull_request:
     branches:
       - main
@@ -26,6 +27,7 @@ on:
       - "requirements.txt"
       - "public/**"
       - "scripts/**"
+      - "cloudflare/**"
 
 permissions:
   contents: read
@@ -38,7 +40,7 @@ jobs:
   regression:
     name: Unit tests pipeline, review, publisher, dashboard
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -87,3 +89,8 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/test_cloudflare_worker.mjs
+
+      - name: Validasi bundel Worker tanpa deploy
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/albiruni-worker-dry-run --config cloudflare/worker/wrangler.jsonc
