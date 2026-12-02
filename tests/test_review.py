@@ -341,6 +341,30 @@ class T(unittest.TestCase):
         self.assertEqual(baru["stage"], "ceo")
         self.assertNotIn("approval", baru)
 
+    def test_manifest_pendamping_harus_cocok_dengan_video(self):
+        manifest_id = self.m["manifest_drive"]["file_id"]
+        isi = json.loads(self.drive.f[manifest_id]["b"].decode("utf-8"))
+        isi["video"]["file_id"] = "video-lain"
+        self.drive.f[manifest_id]["b"] = json.dumps(isi).encode("utf-8")
+
+        self.drive.pindah(self.m["video"]["file_id"], "F_OK")
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "manifest_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_manifest_pendamping_harus_tetap_di_folder_menunggu(self):
+        manifest_id = self.m["manifest_drive"]["file_id"]
+        self.drive.pindah(manifest_id, "F_OK")
+        self.drive.pindah(self.m["video"]["file_id"], "F_OK")
+
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "manifest_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
     def test_disetujui_lolos_status_tool(self):
         self.drive.pindah(
             self.m["video"]["file_id"],
