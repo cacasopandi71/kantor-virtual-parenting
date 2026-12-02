@@ -3,6 +3,11 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
   "functions": {
     "api/ceo.mjs": {
       "includeFiles": "private/ceo-dashboard.html"
