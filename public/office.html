@@ -55,6 +55,8 @@ const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.
 return {group,arms,indicator,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
+function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
+renderActivityControls();
 const statusColors={working:0x3ddc84,waiting:0xffb703,error:0xff5252,idle:0x8fa3ad,unknown:0x8fa3ad};
 function renderData(data){
 const freshness=data.freshness||"unavailable",fresh=$("fresh");fresh.dataset.state=freshness;
@@ -63,7 +65,7 @@ $("freshText").textContent=words[freshness]+(data.age_seconds==null?"":" · "+Ma
 const sums=data.summary||{};$("active").textContent=Number(sums.active_work_items||0);$("waiting").textContent=Number(sums.waiting_review||0);$("published").textContent=Number(sums.published_items_in_snapshot||0);$("attention").textContent=Number(sums.items_needing_attention||0);
 const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
-$("activity").innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="'+activity[id]+'" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");
+renderActivityControls();
 chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";});
 }
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia"}}
