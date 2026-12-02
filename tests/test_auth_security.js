@@ -64,6 +64,7 @@ test("CEO session can read private status and dashboard",async()=>{
   const dashboardRes=response();ceoHandler(req,dashboardRes);
   assert.equal(dashboardRes.statusCode,200);
   assert.match(String(dashboardRes.body),/Kantor Virtual Albiruni Studio/);
+  assert.match(String(dashboardRes.body),/Lanjutkan Pemrosesan YouTube/);
 });
 
 
