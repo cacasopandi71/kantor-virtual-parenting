@@ -5,6 +5,7 @@ on:
     branches:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
+      - fix/3d-office-local-threejs-and-webgl-guard
     paths:
       - "pipeline/**"
       - "tools/**"
