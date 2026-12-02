@@ -420,6 +420,40 @@ class TestDriveAppsScript(unittest.TestCase):
             )
 
     @patch("pipeline.drive.requests.post")
+    def test_download_chunk_tidak_melebihi_batas_bridge(self, post):
+        isi = b"x" * 300_000
+        potongan = [isi[i:i + 256 * 1024] for i in range(0, len(isi), 256 * 1024)]
+        post.side_effect = [
+            response_json({"ok": True, "result": {"size": len(isi)}}),
+            *[
+                response_json({
+                    "ok": True,
+                    "result": {
+                        "data_b64": base64.b64encode(chunk).decode(),
+                        "start": start,
+                        "end": start + len(chunk) - 1,
+                    },
+                })
+                for start, chunk in (
+                    (0, potongan[0]),
+                    (len(potongan[0]), potongan[1]),
+                )
+            ],
+        ]
+
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "hasil.mp4"
+            self.client.unduh("video123", path)
+            self.assertEqual(path.read_bytes(), isi)
+
+        requests = [
+            json.loads(call.kwargs["json"]["payload"])
+            for call in post.call_args_list[1:]
+        ]
+        self.assertEqual([item["length"] for item in requests], [262144, 37856])
+        self.assertTrue(all(item["length"] <= 262144 for item in requests))
+
+    @patch("pipeline.drive.requests.post")
     def test_download_base64_tidak_valid(self, post):
         post.side_effect = [
             response_json({
