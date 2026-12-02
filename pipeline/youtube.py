@@ -4,7 +4,7 @@
 Fitur:
 - OAuth menggunakan akun pemilik kanal.
 - Unggah resumable.
-- Privasi unggahan selalu private.
+- Privasi unggahan PUBLIC setelah persetujuan CEO terverifikasi.
 - Retry terbatas untuk gangguan sementara.
 - Pencarian ref menggunakan seluruh pagination.
 - Deteksi lebih dari satu video dengan ref yang sama.
@@ -127,11 +127,7 @@ class YouTubeNyata:
         kategori="26",
         untuk_anak=False,
     ):
-        """Unggah video secara resumable dengan privasi private.
-
-        Penjadwalan otomatis dinonaktifkan. Pemilik kanal menayangkan
-        video secara manual melalui YouTube Studio.
-        """
+        """Unggah video secara resumable dengan privasi PUBLIC setelah approval sah."""
 
         if publish_at:
             raise ValueError(
@@ -145,12 +141,12 @@ class YouTubeNyata:
         from googleapiclient.http import MediaFileUpload
 
         status = {
-            "privacyStatus": "private",
+            "privacyStatus": "public",
             "selfDeclaredMadeForKids": bool(untuk_anak),
         }
 
-        # Jangan menambahkan publishAt. Video harus tetap PRIVATE
-        # sampai pemilik kanal menayangkannya secara manual.
+        # Visibilitas PUBLIC ditetapkan pada saat insert, setelah
+        # endpoint CEO menyimpan approval yang ditandatangani.
 
         body = {
             "snippet": {
@@ -197,7 +193,7 @@ class YouTubeNyata:
         hasil = (
             self.s.videos()
             .list(
-                part="status",
+                part="status,processingDetails",
                 id=video_id,
             )
             .execute(num_retries=MAKS_RETRY)
@@ -209,10 +205,12 @@ class YouTubeNyata:
             return None
 
         data = items[0].get("status") or {}
+        processing = items[0].get("processingDetails") or {}
 
         return {
             "privasi": data.get("privacyStatus"),
             "unggah": data.get("uploadStatus"),
+            "pemrosesan": processing.get("processingStatus"),
         }
 
     def cari_ref(self, ref):
