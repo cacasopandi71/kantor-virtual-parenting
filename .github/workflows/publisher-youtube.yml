@@ -1,216 +1,59 @@
-
 name: Publisher YouTube v8.1
 
 on:
-  # Setiap unggahan memerlukan persetujuan eksplisit pada saat menjalankan workflow.
+  # Hanya endpoint CEO dashboard yang mengirim ID konten setelah approval tersimpan
+  # dan pasangan file terverifikasi berada di folder Disetujui.
   workflow_dispatch:
     inputs:
-      konfirmasi_unggah:
-        description: "Centang hanya jika CEO menyetujui unggahan video PRIVATE ke YouTube pada eksekusi ini."
+      content_id:
+        description: "ID paket konten yang disetujui CEO melalui dashboard"
         required: true
-        default: false
-        type: boolean
+        type: string
 
-# Mencegah Publisher berjalan bersamaan dengan produksi
-# dan workflow lain yang menggunakan grup ini.
 concurrency:
   group: kantor-virtual-v8-produksi
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-
-  # ========================================================
-  # JOB 0 — VALIDASI PEMICU
-  # ========================================================
-
-  validasi_permohonan:
-    name: Validasi Pemicu Publisher
-
+  validasi:
+    name: Validasi persetujuan dashboard
     if: >-
+      github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch'
-
+      github.actor == 'cacasopandi71'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-
-    permissions:
-      contents: read
-
     steps:
-      - name: Periksa branch dan jenis pemicu
+      - name: Validasi ID konten
         env:
-          BRANCH: ${{ github.ref }}
-          EVENT: ${{ github.event_name }}
-
+          CONTENT_ID: ${{ inputs.content_id }}
         run: |
           set -euo pipefail
-
-          test "$BRANCH" = "refs/heads/main" || {
-            echo "::error::Publisher hanya boleh berjalan dari main."
+          [[ "$CONTENT_ID" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$ ]] || {
+            echo "::error::ID konten tidak valid."
             exit 1
           }
+          echo "ID konten valid; persetujuan kriptografis diverifikasi oleh Publisher."
 
-          test "$EVENT" = "workflow_dispatch" || {
-            echo "::error::Publisher hanya menerima pemicu manual."
-            exit 1
-          }
-
-          echo "Pemicu manual diterima; persetujuan unggah diperiksa per eksekusi."
-
-          echo "Validasi pemicu berhasil."
-
-  # ========================================================
-  # JOB 1 — SIMULASI MANUAL
-  # Tidak melakukan rekonsiliasi yang mengubah manifes.
-  # Tidak menggunakan kredensial YouTube.
-  # ========================================================
-
-  simulasi:
-    name: Simulasi Publisher
-
-    needs: validasi_permohonan
-
+  unggah:
+    name: Publisher YouTube PUBLIC — approval CEO dashboard
+    needs: validasi
     if: >-
-      needs.validasi_permohonan.result == 'success' &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.konfirmasi_unggah != true &&
-      github.ref == 'refs/heads/main'
-
+      needs.validasi.result == 'success' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'cacasopandi71'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    permissions:
-      contents: read
-
+    timeout-minutes: 60
     steps:
-      - name: Checkout branch main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-
-      - name: Siapkan Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements.txt
-
-      - name: Pasang dependensi
-        run: |
-          set -euo pipefail
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-
-      - name: Periksa konfigurasi Google Drive
-        env:
-          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
-          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
-
-        run: |
-          set -euo pipefail
-
-          test -n "$DRIVE_BRIDGE_URL" || {
-            echo "::error::DRIVE_BRIDGE_URL belum diatur."
-            exit 1
-          }
-
-          test -n "$DRIVE_BRIDGE_SECRET" || {
-            echo "::error::DRIVE_BRIDGE_SECRET belum diatur."
-            exit 1
-          }
-
-          test -f config/drive.json
-          test -d state/manifests
-
-          python -m json.tool config/drive.json > /dev/null
-
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          cfg = json.loads(
-              Path("config/drive.json").read_text(encoding="utf-8")
-          )
-
-          for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
-              if not str(cfg.get(key, "")).strip():
-                  raise SystemExit(
-                      f"Konfigurasi Drive tidak memiliki nilai {key}."
-                  )
-
-          print("Konfigurasi Drive valid.")
-          PY
-
-      - name: Jalankan pengujian Publisher
-        run: |
-          set -euo pipefail
-          python -m unittest tests.test_publisher -v
-
-      - name: Simulasikan kesiapan video
-        env:
-          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
-          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
-
-        run: |
-          set -euo pipefail
-
-          echo "=========================================="
-          echo "SIMULASI PUBLISHER YOUTUBE v8.1"
-          echo "=========================================="
-          echo "Mode: SIMULASI"
-          echo "Pemeriksaan persetujuan: Google Drive"
-          echo "Unggahan YouTube: DINONAKTIFKAN"
-          echo "Perubahan manifes: DINONAKTIFKAN"
-
-          python -m pipeline.publisher simulasi \
-            --manifests state/manifests \
-            --config config/drive.json
-
-          echo "Simulasi selesai. Tidak ada video diunggah."
-
-  # ========================================================
-  # JOB 2 — PUBLISHER DENGAN PERSETUJUAN EKSPLISIT PER EKSEKUSI
-  # Tidak ada pemicu jadwal; unggahan memerlukan checkbox manual CEO.
-  # ========================================================
-
-  unggah_otomatis:
-    name: Publisher YouTube PRIVATE — persetujuan manual
-
-    needs: validasi_permohonan
-
-    if: >-
-      needs.validasi_permohonan.result == 'success' &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.konfirmasi_unggah == true &&
-      github.actor == 'cacasopandi71' &&
-      github.ref == 'refs/heads/main'
-
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-
-    permissions:
-      contents: write
-
-    steps:
-
-      # ----------------------------------------------------
-      # 1. CHECKOUT
-      # ----------------------------------------------------
-
-      - name: Checkout branch main
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
-      # ----------------------------------------------------
-      # 2. PYTHON DAN DEPENDENSI
-      # ----------------------------------------------------
-
       - name: Siapkan Python
         uses: actions/setup-python@v5
         with:
@@ -218,202 +61,104 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Pasang dependensi
+      - name: Instal dependensi
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      # ----------------------------------------------------
-      # 3. IDENTITAS GIT
-      # ----------------------------------------------------
-
-      - name: Siapkan identitas GitHub Actions
-        run: |
-          set -euo pipefail
-
-          git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
-          echo "Identitas Git siap."
-
-      # ----------------------------------------------------
-      # 4. VALIDASI KONFIGURASI
-      # ----------------------------------------------------
-
-      - name: Periksa konfigurasi dan kredensial
+      - name: Validasi konfigurasi dan paket target
         env:
+          CONTENT_ID: ${{ inputs.content_id }}
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
           DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
-
+          CEO_APPROVAL_SIGNING_SECRET: ${{ secrets.CEO_APPROVAL_SIGNING_SECRET }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
-          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
-          PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
-
         run: |
           set -euo pipefail
-
-          for nama in \
-            DRIVE_BRIDGE_URL \
-            DRIVE_BRIDGE_SECRET \
-            YT_CLIENT_ID \
-            YT_CLIENT_SECRET \
-            YT_REFRESH_TOKEN \
-            YT_EXPECTED_CHANNEL_ID
-          do
-            if [ -z "${!nama:-}" ]; then
-              echo "::error::Konfigurasi $nama belum diatur."
+          for name in DRIVE_BRIDGE_URL DRIVE_BRIDGE_SECRET CEO_APPROVAL_SIGNING_SECRET YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN YT_EXPECTED_CHANNEL_ID; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Konfigurasi $name belum diatur."
               exit 1
             fi
           done
-
-          test -f config/drive.json || {
-            echo "::error::config/drive.json tidak ditemukan."
+          test -f "state/manifests/$CONTENT_ID.json" || {
+            echo "::error::Manifes paket target tidak ditemukan."
             exit 1
           }
-
-          test -d state/manifests || {
-            echo "::error::state/manifests tidak ditemukan."
-            exit 1
-          }
-
-          test -f scripts/commit_publisher_state.py || {
-            echo "::error::Skrip penyimpanan manifes tidak ditemukan."
-            exit 1
-          }
-
-          python -m json.tool config/drive.json > /dev/null
-
-          python - <<'PY'
-          import json
+          python - "$CONTENT_ID" <<'PY'
+          import json, sys
           from pathlib import Path
-
-          cfg = json.loads(
-              Path("config/drive.json").read_text(encoding="utf-8")
-          )
-
-          for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
-              if not str(cfg.get(key, "")).strip():
-                  raise SystemExit(
-                      f"Konfigurasi Drive tidak memiliki nilai {key}."
-                  )
-
-          print("Konfigurasi Drive valid.")
+          content_id = sys.argv[1]
+          m = json.loads(Path(f"state/manifests/{content_id}.json").read_text(encoding="utf-8"))
+          if m.get("id") != content_id or m.get("stage") != "publisher" or m.get("status") != "approved":
+              raise SystemExit("Manifes bukan paket approved pada tahap publisher.")
+          print("Manifes target ditemukan; tanda tangan dan Drive diverifikasi pada Publisher.")
           PY
 
-          echo "Validasi konfigurasi berhasil."
-
-      # ----------------------------------------------------
-      # 5. PENGUJIAN REVIEW DAN PUBLISHER
-      # ----------------------------------------------------
-
-      - name: Jalankan pengujian Review
+      - name: Jalankan pengujian keamanan Review dan Publisher
         run: |
           set -euo pipefail
           python -m unittest tests.test_review -v
-
-      - name: Jalankan pengujian Publisher
-        run: |
-          set -euo pipefail
           python -m unittest tests.test_publisher -v
 
-      # ----------------------------------------------------
-      # 6. REKONSILIASI KEPUTUSAN CEO
-      # Tidak ada kredensial YouTube pada tahap ini.
-      # ----------------------------------------------------
-
-      - name: Baca keputusan CEO dari Google Drive
+      - name: Unggah hanya paket yang disetujui
         env:
+          CONTENT_ID: ${{ inputs.content_id }}
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
           DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
-
-        run: |
-          set -euo pipefail
-
-          echo "=========================================="
-          echo "REKONSILIASI REVIEW v8.1"
-          echo "=========================================="
-          echo "Sumber keputusan: Google Drive"
-          echo "Pemeriksaan: SHA-256 dan MD5"
-          echo "Unggahan YouTube: DINONAKTIFKAN"
-
-          python -m pipeline.review rekonsiliasi \
-            --manifests state/manifests \
-            --config config/drive.json
-
-          echo "Rekonsiliasi selesai."
-
-      # ----------------------------------------------------
-      # 7. SIMPAN HASIL REKONSILIASI
-      # ----------------------------------------------------
-
-      - name: Simpan hasil rekonsiliasi ke GitHub
-        run: |
-          set -euo pipefail
-
-          python scripts/commit_publisher_state.py
-
-          echo "Hasil rekonsiliasi telah disimpan."
-
-      # Perbarui dashboard segera setelah keputusan CEO direkonsiliasi.
-      - name: Perbarui status dashboard setelah rekonsiliasi
-        run: |
-          set -euo pipefail
-          python tools/refresh_status.py \
-            --manifests state/manifests \
-            --config config/drive.json \
-            --out private/status.json
-          git add -f private/status.json
-          if git diff --cached --quiet; then
-            echo "Status dashboard tidak berubah."
-          else
-            git commit -m "chore: perbarui status dashboard setelah review"
-            git push origin HEAD:main
-          fi
-
-      # ----------------------------------------------------
-      # 8. UNGGAH VIDEO YANG TELAH DISETUJUI
-      # YouTube API hanya digunakan pada tahap ini.
-      # ----------------------------------------------------
-
-      - name: Proses video yang telah disetujui CEO
-        env:
-          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
-          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
-
+          CEO_APPROVAL_SIGNING_SECRET: ${{ secrets.CEO_APPROVAL_SIGNING_SECRET }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
-
         run: |
           set -euo pipefail
+          # Polling berulang tetap memakai youtube_id yang telah tersimpan.
+          # Maksimum 15 putaran; tidak pernah memulai upload kedua untuk ID pending.
+          selesai=false
+          for attempt in $(seq 1 15); do
+            python -m pipeline.publisher unggah \
+              --manifests state/manifests \
+              --config config/drive.json \
+              --id "$CONTENT_ID" \
+              --setelah-simpan "python scripts/commit_publisher_state.py"
 
-          echo "=========================================="
-          echo "PUBLISHER YOUTUBE v8.1"
-          echo "=========================================="
-          echo "Pemicu: MANUAL"
-          echo "Persetujuan: KONFIRMASI CEO PADA EKSEKUSI INI + REVIEW GOOGLE DRIVE"
-          echo "Konfirmasi manual: WAJIB"
-          echo "Privasi unggahan: PRIVATE"
-          echo "Publikasi publik: DINONAKTIFKAN"
+            publication_status="$(python - "$CONTENT_ID" <<'PY'
+          import json, sys
+          from pathlib import Path
+          manifest = json.loads(Path(f"state/manifests/{sys.argv[1]}.json").read_text(encoding="utf-8"))
+          print((manifest.get("publikasi") or {}).get("status", "unknown"))
+          PY
+          )"
 
-          python -m pipeline.publisher unggah \
-            --manifests state/manifests \
-            --config config/drive.json \
-            --setelah-simpan "python scripts/commit_publisher_state.py"
+            if [ "$publication_status" = "selesai" ]; then
+              selesai=true
+              echo "Pemrosesan YouTube berhasil diverifikasi."
+              break
+            fi
 
-          echo "Proses Publisher selesai."
-          echo "Tidak ada perintah publikasi publik."
+            if [ "$publication_status" != "menunggu_pemrosesan" ]; then
+              echo "::error::Status Publisher tidak dapat dilanjutkan dengan aman: $publication_status"
+              exit 1
+            fi
 
-      # Periksa apakah pemilik telah menayangkan video secara manual.
-      # Sinkronisasi hanya membaca status YouTube; tidak mengubah privasi.
-      - name: Sinkronkan status publikasi manual dari YouTube
+            if [ "$attempt" -lt 15 ]; then
+              echo "YouTube masih memproses video; melanjutkan polling aman ($attempt/15)."
+              sleep 60
+            fi
+          done
+
+          if [ "$selesai" != true ]; then
+            echo "::warning::YouTube masih memproses video setelah batas polling. youtube_id sudah tersimpan; jalankan ulang workflow untuk melanjutkan tanpa upload ulang."
+          fi
+
+      - name: Sinkronkan status pemrosesan YouTube
         env:
+          CONTENT_ID: ${{ inputs.content_id }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
@@ -423,21 +168,10 @@ jobs:
           python -m pipeline.publisher sinkron \
             --manifests state/manifests \
             --config config/drive.json \
+            --id "$CONTENT_ID" \
             --setelah-simpan "python scripts/commit_publisher_state.py"
 
-      - name: Sinkronkan aktivitas publik setelah Publisher
-        env:
-          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
-          PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
-        run: |
-          set -euo pipefail
-          if [ -n "${PUBLIC_ACTIVITY_INGEST_URL:-}" ] && [ -n "${PUBLIC_ACTIVITY_INGEST_SECRET:-}" ]; then
-            python -m pipeline.public_activity sync-review state/manifests
-          else
-            echo "Aktivitas publik belum diaktifkan."
-          fi
-
-      - name: Perbarui dashboard setelah sinkronisasi YouTube
+      - name: Perbarui status dashboard
         run: |
           set -euo pipefail
           python tools/refresh_status.py \
@@ -448,6 +182,18 @@ jobs:
           if git diff --cached --quiet; then
             echo "Status dashboard tidak berubah."
           else
-            git commit -m "chore: sinkronkan status dashboard YouTube"
+            git commit -m "chore: perbarui status dashboard setelah Publisher"
             git push origin HEAD:main
+          fi
+
+      - name: Sinkronkan aktivitas publik
+        env:
+          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
+          PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -n "${PUBLIC_ACTIVITY_INGEST_SECRET:-}" ]; then
+            python -m pipeline.public_activity sync-review state/manifests
+          else
+            echo "Telemetri publik tidak dikonfigurasi; tidak ada data sintetis yang dikirim."
           fi

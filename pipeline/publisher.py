@@ -2,10 +2,10 @@
 """Publisher YouTube v8.1.
 
 Aturan keamanan:
-- Keputusan persetujuan diverifikasi melalui Google Drive.
-- Klaim approval pada manifes tidak cukup tanpa pemeriksaan Drive.
+- Keputusan persetujuan harus memiliki tanda tangan HMAC dari endpoint CEO dashboard.
+- Video dan JSON pendamping harus berada di folder Disetujui.
 - SHA-256 berkas dihitung ulang setelah diunduh.
-- Unggahan selalu private.
+- Unggahan selalu public setelah persetujuan CEO yang sah.
 - Niat unggah harus disimpan secara tahan lama sebelum unggah.
 - Jika proses sebelumnya terputus, cari video menggunakan ref.
 - Jika ref tidak ditemukan, jangan unggah ulang otomatis.
@@ -15,7 +15,12 @@ Aturan keamanan:
 - Mode simulasi tidak menghubungi YouTube dan tidak mengubah manifes.
 """
 
+import hashlib
+import hmac
+import json
+import os
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -92,16 +97,20 @@ def _sudah_diunggah(m):
             "youtube_id tersedia tetapi catatan publikasi tidak ada"
         )
 
-    if publikasi.get("status") != "selesai":
-        raise StatusPublikasiTidakSah(
-            "youtube_id tersedia tetapi status publikasi bukan selesai"
-        )
-
     ref = _ref_manifes(m)
 
     if publikasi.get("ref") != ref:
         raise StatusPublikasiTidakSah(
             "ref publikasi tidak cocok dengan ID manifes"
+        )
+
+    if publikasi.get("status") == "menunggu_pemrosesan":
+        # ID sudah diketahui dan harus direkonsiliasi, bukan diunggah ulang.
+        return False
+
+    if publikasi.get("status") != "selesai":
+        raise StatusPublikasiTidakSah(
+            "youtube_id tersedia tetapi status publikasi bukan selesai/menunggu_pemrosesan"
         )
 
     return True
@@ -135,6 +144,56 @@ def bangun_deskripsi(m, ref):
     return "\n\n".join(bagian)
 
 
+def _verifikasi_tanda_tangan_dashboard(m):
+    """Verifikasi catatan persetujuan yang ditandatangani endpoint CEO."""
+    a = m.get("approval") or {}
+    secret = os.environ.get("CEO_APPROVAL_SIGNING_SECRET", "")
+    if not secret or len(secret.encode("utf-8")) < 32:
+        raise PersetujuanTidakSah(
+            "secret tanda tangan persetujuan CEO belum dikonfigurasi"
+        )
+    event = {
+        "content_id": m.get("id"),
+        "decision": a.get("decision"),
+        "decided_at": a.get("decided_at"),
+        "decided_by": a.get("decided_by"),
+        "file_id": a.get("file_id"),
+        "manifest_file_id": a.get("manifest_file_id"),
+        "method": a.get("method"),
+        "sha256": a.get("sha256"),
+    }
+    if (
+        a.get("method") != "dashboard"
+        or a.get("decision") != "approved"
+        or a.get("file_id") != (m.get("video") or {}).get("file_id")
+        or a.get("manifest_file_id") != (m.get("manifest_drive") or {}).get("file_id")
+        or a.get("sha256") != (m.get("video") or {}).get("sha256")
+        or not isinstance(a.get("decided_by"), str)
+        or not a.get("decided_by")
+        or not isinstance(a.get("decided_at"), str)
+        or not a.get("decided_at")
+    ):
+        raise PersetujuanTidakSah(
+            "catatan persetujuan dashboard tidak cocok dengan paket"
+        )
+    payload = json.dumps(
+        event,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    expected = hmac.new(
+        secret.encode("utf-8"),
+        payload,
+        hashlib.sha256,
+    ).hexdigest()
+    supplied = str(a.get("signature") or "")
+    if not hmac.compare_digest(expected, supplied):
+        raise PersetujuanTidakSah(
+            "tanda tangan persetujuan CEO tidak valid"
+        )
+
+
 def verifikasi_persetujuan(
     m,
     drive,
@@ -150,34 +209,41 @@ def verifikasi_persetujuan(
         )
 
     v = m.get("video") or {}
-    a = m.get("approval") or {}
+    manifest_drive = m.get("manifest_drive") or {}
+    manifest_file_id = manifest_drive.get("file_id")
 
-    if (
-        not v.get("file_id")
-        or not v.get("sha256")
-        or a.get("decision") != "approved"
-        or a.get("file_id") != v.get("file_id")
-        or a.get("sha256") != v.get("sha256")
-    ):
+    if not v.get("file_id") or not v.get("sha256") or not manifest_file_id:
         raise PersetujuanTidakSah(
-            "catatan persetujuan di manifes tidak konsisten"
+            "referensi video, JSON pendamping, atau checksum tidak lengkap"
         )
 
-    folder_disetujui = cfg.get("disetujui")
+    _verifikasi_tanda_tangan_dashboard(m)
 
+    folder_disetujui = cfg.get("disetujui")
     if not folder_disetujui:
         raise PersetujuanTidakSah(
             "folder Disetujui tidak dikonfigurasi"
         )
 
     info = drive.info(v["file_id"])
-
+    manifest_info = drive.info(manifest_file_id)
     if (
         info.get("trashed")
         or folder_disetujui not in (info.get("parents") or [])
+        or info.get("name") != f"{m['id']}.mp4"
+        or info.get("mimeType") not in (None, "video/mp4")
     ):
         raise PersetujuanTidakSah(
-            "berkas tidak berada di folder Disetujui"
+            "video tidak berada di folder Disetujui atau metadata tidak cocok"
+        )
+    if (
+        manifest_info.get("trashed")
+        or folder_disetujui not in (manifest_info.get("parents") or [])
+        or manifest_info.get("name") != f"{m['id']}.json"
+        or manifest_info.get("mimeType") not in (None, "application/json")
+    ):
+        raise PersetujuanTidakSah(
+            "JSON pendamping tidak berada di folder Disetujui atau metadata tidak cocok"
         )
 
     _pintu(drive, folder_disetujui, izin_longgar)
@@ -217,7 +283,7 @@ def simulasikan(
     publikasi = m.get("publikasi") or {}
     status_sebelumnya = publikasi.get("status")
 
-    if status_sebelumnya not in (None, "", "mengunggah"):
+    if status_sebelumnya not in (None, "", "mengunggah", "menunggu_pemrosesan"):
         raise StatusPublikasiTidakSah(
             f"status publikasi tidak dapat diproses: "
             f"{status_sebelumnya}"
@@ -225,12 +291,18 @@ def simulasikan(
 
     ref = _ref_manifes(m)
 
-    if status_sebelumnya == "mengunggah":
+    if status_sebelumnya in ("mengunggah", "menunggu_pemrosesan"):
         if publikasi.get("ref") != ref:
             raise StatusPublikasiTidakSah(
-                "ref pada status mengunggah tidak cocok "
+                "ref pada status unggah/pemrosesan tidak cocok "
                 "dengan ID manifes"
             )
+        if status_sebelumnya == "menunggu_pemrosesan":
+            yid = m.get("youtube_id")
+            if not isinstance(yid, str) or not yid.strip():
+                raise StatusPublikasiTidakSah(
+                    "status menunggu_pemrosesan wajib memiliki youtube_id"
+                )
 
         raise UnggahPerluRekonsiliasi(
             "manifes masih berstatus mengunggah. "
@@ -253,41 +325,62 @@ def simulasikan(
         path.unlink(missing_ok=True)
 
 
-def _verifikasi_video_private(yt, video_id):
-    """Pastikan video benar-benar ada, PRIVATE, dan selesai diproses."""
+def _verifikasi_video_public(
+    yt,
+    video_id,
+    max_attempts=6,
+    interval_seconds=10,
+):
+    """Verifikasi PUBLIC dengan polling terbatas.
+
+    Mengembalikan None jika YouTube masih memproses setelah batas polling.
+    Status gagal/tidak dikenal tetap fail-closed.
+    """
 
     if not isinstance(video_id, str) or not video_id.strip():
         raise VerifikasiYouTubeGagal(
             "YouTube tidak memberikan ID video yang valid untuk diverifikasi."
         )
 
-    try:
-        status = yt.status(video_id)
-    except Exception as exc:
-        raise VerifikasiYouTubeGagal(
-            "Tidak dapat memverifikasi status video melalui YouTube."
-        ) from exc
+    for attempt in range(max_attempts):
+        try:
+            status = yt.status(video_id)
+        except Exception as exc:
+            raise VerifikasiYouTubeGagal(
+                "Tidak dapat memverifikasi status video melalui YouTube."
+            ) from exc
 
-    if not isinstance(status, dict):
-        raise VerifikasiYouTubeGagal(
-            "YouTube tidak mengembalikan status video yang dapat diverifikasi."
-        )
+        if not isinstance(status, dict):
+            raise VerifikasiYouTubeGagal(
+                "YouTube tidak mengembalikan status video yang dapat diverifikasi."
+            )
 
-    privasi = status.get("privasi")
-    unggah = status.get("unggah")
+        privasi = status.get("privasi")
+        unggah = status.get("unggah")
+        pemrosesan = status.get("pemrosesan")
 
-    if privasi != "private":
-        raise VerifikasiYouTubeGagal(
-            "Verifikasi ditolak: video tidak berstatus PRIVATE."
-        )
+        if privasi != "public":
+            raise VerifikasiYouTubeGagal(
+                "Verifikasi ditolak: video tidak berstatus PUBLIC."
+            )
 
-    if unggah not in ("uploaded", "processed"):
-        raise VerifikasiYouTubeGagal(
-            "Verifikasi ditolak: status pemrosesan video belum selesai "
-            "atau tidak dikenal."
-        )
+        if unggah in ("failed", "rejected", "deleted") or pemrosesan in ("failed", "terminated"):
+            raise VerifikasiYouTubeGagal(
+                "Verifikasi ditolak: YouTube melaporkan kegagalan unggah/pemrosesan."
+            )
 
-    return status
+        if unggah in ("uploaded", "processed") and pemrosesan == "succeeded":
+            return status
+
+        if unggah != "uploaded" or pemrosesan != "processing":
+            raise VerifikasiYouTubeGagal(
+                "Verifikasi ditolak: status unggah/pemrosesan YouTube tidak dikenal."
+            )
+
+        if attempt + 1 < max_attempts:
+            time.sleep(interval_seconds)
+
+    return None
 
 
 def publikasikan(
@@ -308,8 +401,7 @@ def publikasikan(
     if publish_at:
         raise ValueError(
             "Penjadwalan publikasi otomatis dinonaktifkan. "
-            "Gunakan unggahan PRIVATE dan tayangkan manual "
-            "melalui YouTube Studio."
+            "Visibilitas PUBLIC ditetapkan hanya setelah persetujuan CEO dashboard sah."
         )
 
     now = now or _wib()
@@ -320,7 +412,7 @@ def publikasikan(
     publikasi = m.get("publikasi") or {}
     status_sebelumnya = publikasi.get("status")
 
-    if status_sebelumnya not in (None, "", "mengunggah"):
+    if status_sebelumnya not in (None, "", "mengunggah", "menunggu_pemrosesan"):
         raise StatusPublikasiTidakSah(
             f"status publikasi tidak dapat diproses: "
             f"{status_sebelumnya}"
@@ -328,12 +420,18 @@ def publikasikan(
 
     ref = _ref_manifes(m)
 
-    if status_sebelumnya == "mengunggah":
+    if status_sebelumnya in ("mengunggah", "menunggu_pemrosesan"):
         if publikasi.get("ref") != ref:
             raise StatusPublikasiTidakSah(
-                "ref pada status mengunggah tidak cocok "
+                "ref pada status unggah/pemrosesan tidak cocok "
                 "dengan ID manifes"
             )
+        if status_sebelumnya == "menunggu_pemrosesan":
+            saved_id = m.get("youtube_id")
+            if not isinstance(saved_id, str) or not saved_id.strip():
+                raise StatusPublikasiTidakSah(
+                    "status menunggu_pemrosesan wajib memiliki youtube_id"
+                )
 
     path = verifikasi_persetujuan(
         m,
@@ -346,7 +444,11 @@ def publikasikan(
     try:
         yid = None
 
-        if status_sebelumnya == "mengunggah":
+        if status_sebelumnya == "menunggu_pemrosesan":
+            # Gunakan ID yang telah disimpan; jangan mencari/mengunggah ulang.
+            yid = m["youtube_id"]
+            aksi = "dilanjutkan"
+        elif status_sebelumnya == "mengunggah":
             yid = yt.cari_ref(ref)
 
             if not yid:
@@ -387,18 +489,36 @@ def publikasikan(
 
             aksi = "diunggah"
 
-        _verifikasi_video_private(yt, yid)
-
-        catatan = (
-            "Diunggah private, menunggu Anda "
-            "menayangkan di YouTube Studio"
-        )
-
-        baru = dict(
+        # Simpan ID segera setelah YouTube mengembalikannya. Jika proses
+        # pemrosesan memerlukan waktu lebih lama, retry berikutnya memakai ID ini.
+        menunggu = dict(
             m,
             youtube_id=yid,
+            note="Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+            updated_at=now,
+            publikasi={
+                "status": "menunggu_pemrosesan",
+                "ref": ref,
+                "mulai": publikasi.get("mulai", now),
+            },
+        )
+        simpan(menunggu)
+
+        status_akhir = _verifikasi_video_public(yt, yid)
+        if status_akhir is None:
+            pending = dict(
+                menunggu,
+                status="approved",
+                note="Video sudah diterima YouTube dan masih diproses. Jalankan rekonsiliasi Publisher; jangan unggah ulang.",
+                updated_at=now,
+            )
+            simpan(pending)
+            return pending, "menunggu_pemrosesan"
+
+        baru = dict(
+            menunggu,
             status="scheduled",
-            note=catatan,
+            note="Video telah diunggah PUBLIC dan pemrosesannya berhasil",
             updated_at=now,
             publikasi={
                 "status": "selesai",
@@ -445,7 +565,7 @@ def sinkron_tayang(m, yt, now=None):
             "gagal",
         )
 
-    if s.get("privasi") == "public":
+    if s.get("privasi") == "public" and s.get("pemrosesan") == "succeeded":
         return (
             dict(
                 m,
@@ -456,16 +576,16 @@ def sinkron_tayang(m, yt, now=None):
             "tayang",
         )
 
-    if s.get("privasi") == "private":
-        return m, "belum"
+    if s.get("privasi") == "public" and s.get("pemrosesan") in (None, "processing"):
+        return m, "belum_diproses"
 
     return (
         dict(
             m,
             status="error",
             note=(
-                "Privasi video tidak sesuai kebijakan. "
-                "Video harus PRIVATE sampai ditayangkan manual."
+                "Privasi atau pemrosesan video tidak sesuai kebijakan. "
+                "Video harus PUBLIC dan pemrosesannya berhasil."
             ),
             updated_at=now,
         ),
@@ -506,6 +626,12 @@ def main(argv=None):
     ap.add_argument(
         "--config",
         default="config/drive.json",
+    )
+
+    ap.add_argument(
+        "--id",
+        dest="content_id",
+        help="Batasi Publisher pada satu ID konten yang telah disetujui CEO.",
     )
 
     ap.add_argument(
@@ -551,8 +677,18 @@ def main(argv=None):
     jumlah_dilewati = 0
     jumlah_sudah = 0
 
+    daftar_manifes = list(muat_manifes(x.manifests))
+    if x.content_id:
+        daftar_manifes = [
+            (p, m) for p, m in daftar_manifes
+            if m.get("id") == x.content_id
+        ]
+        if len(daftar_manifes) != 1:
+            print("ID konten tidak ditemukan atau tidak unik.", file=sys.stderr)
+            return 1
+
     with tempfile.TemporaryDirectory() as d:
-        for p, m in muat_manifes(x.manifests):
+        for p, m in daftar_manifes:
 
             def simpan(baru, p=p):
                 simpan_manifes(p, baru)

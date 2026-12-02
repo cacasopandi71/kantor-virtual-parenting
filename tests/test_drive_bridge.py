@@ -420,6 +420,40 @@ class TestDriveAppsScript(unittest.TestCase):
             )
 
     @patch("pipeline.drive.requests.post")
+    def test_download_chunk_tidak_melebihi_batas_bridge(self, post):
+        isi = b"x" * 300_000
+        potongan = [isi[i:i + 256 * 1024] for i in range(0, len(isi), 256 * 1024)]
+        post.side_effect = [
+            response_json({"ok": True, "result": {"size": len(isi)}}),
+            *[
+                response_json({
+                    "ok": True,
+                    "result": {
+                        "data_b64": base64.b64encode(chunk).decode(),
+                        "start": start,
+                        "end": start + len(chunk) - 1,
+                    },
+                })
+                for start, chunk in (
+                    (0, potongan[0]),
+                    (len(potongan[0]), potongan[1]),
+                )
+            ],
+        ]
+
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "hasil.mp4"
+            self.client.unduh("video123", path)
+            self.assertEqual(path.read_bytes(), isi)
+
+        requests = [
+            json.loads(call.kwargs["json"]["payload"])
+            for call in post.call_args_list[1:]
+        ]
+        self.assertEqual([item["length"] for item in requests], [262144, 37856])
+        self.assertTrue(all(item["length"] <= 262144 for item in requests))
+
+    @patch("pipeline.drive.requests.post")
     def test_download_base64_tidak_valid(self, post):
         post.side_effect = [
             response_json({
@@ -554,6 +588,77 @@ class TestDriveAppsScript(unittest.TestCase):
             payload["action"],
             "delete_test_file",
         )
+
+
+    # --------------------------------------------------
+    # PERSETUJUAN CEO — PEMINDAHAN PASANGAN VIDEO + JSON
+    # --------------------------------------------------
+
+    @patch("pipeline.drive.requests.post")
+    def test_approve_and_move_pair_sends_exact_package_references(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {
+                "content_id": "paket-123",
+                "video_file_id": "drive-video",
+                "manifest_file_id": "drive-json",
+                "destination": "approved",
+                "video_moved": True,
+                "manifest_moved": True,
+                "already_moved": False,
+            },
+        })
+
+        result = self.client.approve_and_move_pair(
+            "paket-123",
+            "drive-video",
+            "drive-json",
+            "a" * 64,
+        )
+
+        self.assertTrue(result["video_moved"])
+        self.assertTrue(result["manifest_moved"])
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload, {
+            "action": "approve_and_move_pair",
+            "content_id": "paket-123",
+            "video_file_id": "drive-video",
+            "manifest_file_id": "drive-json",
+            "sha256": "a" * 64,
+        })
+
+    @patch("pipeline.drive.requests.post")
+    def test_approve_and_move_pair_does_not_silence_bridge_rejection(self, post):
+        post.return_value = response_json({
+            "ok": False,
+            "error": "Isi JSON pendamping tidak cocok",
+        })
+
+        with self.assertRaisesRegex(
+            DriveBridgeError,
+            "JSON pendamping tidak cocok",
+        ):
+            self.client.approve_and_move_pair(
+                "paket-123",
+                "drive-video",
+                "drive-json",
+                "a" * 64,
+            )
+
+    @patch("pipeline.drive.requests.post")
+    def test_approve_and_move_pair_requires_bridge_success_response(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": [],
+        })
+
+        with self.assertRaisesRegex(DriveBridgeError, "bukan objek JSON"):
+            self.client.approve_and_move_pair(
+                "paket-123",
+                "drive-video",
+                "drive-json",
+                "a" * 64,
+            )
 
 
 if __name__ == "__main__":

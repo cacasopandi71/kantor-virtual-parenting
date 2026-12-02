@@ -106,6 +106,11 @@ class FakeDrive:
             "parents": f["parents"],
             "description": f["description"],
             "trashed": f["trashed"],
+            "mimeType": (
+                "video/mp4" if f["name"].endswith(".mp4")
+                else "application/json" if f["name"].endswith(".json")
+                else "application/octet-stream"
+            ),
             "md5Checksum": hashlib.md5(
                 f["b"]
             ).hexdigest(),
