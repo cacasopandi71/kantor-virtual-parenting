@@ -30,7 +30,7 @@ From the repository root:
 ```sh
 npm install --prefix cloudflare/mcp
 node --test cloudflare/mcp/tests/tools.test.mjs
-npx --yes wrangler@4 deploy --dry-run --outdir /tmp/albiruni-mcp-dry-run --config cloudflare/mcp/wrangler.jsonc
+npx --yes wrangler@4.169.1 deploy --dry-run --outdir /tmp/albiruni-mcp-dry-run --config cloudflare/mcp/wrangler.jsonc
 ```
 
 Local preview:
