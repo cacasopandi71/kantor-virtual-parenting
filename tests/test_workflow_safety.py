@@ -18,6 +18,21 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertIn("github.actor == 'cacasopandi71'", workflow)
         self.assertIn("--id \"$CONTENT_ID\"", workflow)
 
+    def test_youtube_processing_retry_is_bounded_and_reuses_saved_id(self):
+        workflow = (ROOT / ".github/workflows/publisher-youtube.yml").read_text(
+            encoding="utf-8"
+        )
+        publisher = (ROOT / "pipeline/publisher.py").read_text(encoding="utf-8")
+        dashboard = (ROOT / "private/ceo-dashboard.html").read_text(encoding="utf-8")
+
+        self.assertIn("for attempt in $(seq 1 15)", workflow)
+        self.assertIn('publication_status="menunggu_pemrosesan"', workflow)
+        self.assertIn('status_sebelumnya == "menunggu_pemrosesan"', publisher)
+        self.assertIn('yid = m.get("youtube_id")', publisher)
+        self.assertIn('max_attempts=6', publisher)
+        self.assertIn('v.note.includes("masih diproses")', dashboard)
+        self.assertIn("Lanjutkan Pemrosesan YouTube", dashboard)
+
     def test_scheduled_content_production_remains_opt_in(self):
         workflow = (ROOT / ".github/workflows/produksi-v8.yml").read_text(
             encoding="utf-8"
