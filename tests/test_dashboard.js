@@ -19,7 +19,7 @@ const state=()=>pg.evaluate(()=>({badge:document.querySelector('#badge span').te
 const open=async v=>{body=v===null?null:typeof v==='string'?v:JSON.stringify(v);await pg.goto('http://dasbor.test/');await pg.waitForTimeout(400);return state()};
 const poll=async v=>{body=v===null?null:typeof v==='string'?v:JSON.stringify(v);await pg.evaluate(()=>pull());return state()};
 let s,n=0;const ok=(name,c)=>{assert(c,name+' '+JSON.stringify(s));n++;console.log('lulus:',name)};
-s=await open(null);ok('tanpa file = DEMO',s.badge.startsWith('DEMO'));
+s=await open(null);ok('tanpa file = DEMO',s.badge.startsWith('DEMO'));await pg.evaluate(()=>goReview());s=await state();ok('data demo tidak pernah menampilkan tombol persetujuan',!s.approval);
 s=await open({...example,schema_version:1});ok('versi 1 ditolak dan data demo dihapus',s.badge.startsWith('TIDAK VALID')&&s.gemini==='unknown'&&s.vids===0);
 s=await open('{rusak');ok('JSON rusak ditandai',s.badge.includes('JSON rusak')&&s.vids===0);
 s=await open({...example,updated_at:'2026-11-29T08:15:00+07:00'});ok('waktu masa depan ditolak',s.badge.includes('masa depan'));
@@ -37,7 +37,7 @@ await pg.screenshot({path:process.argv[2]||'/tmp/ui.png'});
 await pg.clock.setSystemTime(new Date('2026-11-30T09:00:00+07:00'));s=await poll(example);ok('masih dalam toleransi',s.badge.startsWith('LANGSUNG'));
 await pg.clock.setSystemTime(new Date('2026-11-30T09:30:00+07:00'));s=await poll(example);ok('jadwal terlewat = KEDALUWARSA',s.badge.startsWith('KEDALUWARSA'));
 await pg.evaluate(()=>goReview());s=await state();ok('tombol persetujuan tetap tersedia saat snapshot layanan kedaluwarsa',s.badge.startsWith('KEDALUWARSA')&&s.approval);
-s=await poll(null);ok('TERPUTUS',s.badge.startsWith('TERPUTUS'));
+s=await poll(null);ok('TERPUTUS',s.badge.startsWith('TERPUTUS'));await pg.evaluate(()=>goReview());s=await state();ok('tombol tetap tersedia setelah koneksi putus jika snapshot valid pernah diterima',s.badge.startsWith('TERPUTUS')&&s.approval);
 ok('urutan tahap: lisensi sebelum suara',await pg.evaluate(()=>STAGE.indexOf('lisensi')<STAGE.indexOf('pengisi_suara')&&SAI[5]===7));
 assert.deepStrictEqual(errs,[]);console.log(n+' uji dasbor lulus, tanpa error halaman');await b.close();
 })().catch(e=>{console.error(e.message);process.exit(1)});
