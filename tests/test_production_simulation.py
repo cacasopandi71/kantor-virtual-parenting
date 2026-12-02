@@ -168,7 +168,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         self.assertEqual(self.youtube.upload_calls, 1)
         self.assertEqual(
             [item["publikasi"]["status"] for item in self.saved_manifests],
-            ["mengunggah", "selesai"],
+            ["mengunggah", "menunggu_pemrosesan", "selesai"],
         )
         self.assertEqual(self.youtube.status_calls, ["synthetic-1"])
 
