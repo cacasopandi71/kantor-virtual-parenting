@@ -10,10 +10,10 @@ Visibilitas YouTube yang ditetapkan adalah **PUBLIC**, tetapi implementasi tidak
 
 1. Dashboard hanya menampilkan tombol untuk paket video yang benar-benar berada pada tahap CEO dan berstatus menunggu.
 2. CEO meninjau video, metadata, thumbnail, dan kelengkapan paket.
-3. Satu klik mengirim permintaan POST same-origin ke endpoint CEO yang memvalidasi sesi, email allowlist, metode, Origin/Fetch Metadata, dan idempotency key.
-4. Backend membuat catatan persetujuan yang mengikat identitas Google CEO, waktu server, ID paket, ID video, ID JSON pendamping, dan checksum video.
-5. Backend memanggil Drive Bridge melalui HMAC bertimestamp dan nonce. Bridge memverifikasi kedua file masih berada di folder Menunggu-Review, nama/MIME/relasi paket cocok, lalu memindahkan video dan JSON ke Disetujui. Operasi harus idempotent; keadaan parsial harus dapat dipulihkan dan tidak boleh memicu upload.
-6. Setelah kedua file dan catatan persetujuan terverifikasi, backend meminta GitHub Actions menjalankan Publisher untuk paket tersebut. Trigger harus terbatas pada workflow dan branch yang diizinkan.
+3. Satu klik mengirim permintaan POST same-origin ke `/api/ceo-approve`. Endpoint memvalidasi sesi CEO, email allowlist, Origin/Fetch Metadata, ID konten, dan status manifes.
+4. Backend menyimpan catatan persetujuan ke manifes GitHub melalui Contents API. Catatan mengikat identitas Google CEO, waktu server, ID paket, ID video, ID JSON pendamping, checksum, metode dashboard, dan tanda tangan HMAC.
+5. Backend memanggil operasi `approve_and_move_pair` pada Drive Bridge melalui HMAC bertimestamp dan nonce. Bridge memverifikasi kedua file berada di Menunggu-Review atau Disetujui, nama/MIME/relasi paket cocok, SHA-256 dan MD5 konsisten, lalu memindahkan video dan JSON ke Disetujui. Operasi idempotent dan dapat melanjutkan keadaan parsial.
+6. Setelah kedua file dan catatan persetujuan terverifikasi, backend memicu workflow `Publisher YouTube v8.1` melalui `workflow_dispatch` dengan satu `content_id`. Workflow hanya menerima branch `main` dan actor GitHub CEO.
 7. Publisher memverifikasi catatan persetujuan server-side, lokasi kedua file, checksum, channel ID, dan idempotency sebelum memanggil YouTube Data API.
 8. YouTube menerima privacyStatus PUBLIC pada permintaan insert. Publisher memverifikasi status privasi dan pemrosesan sebelum menandai paket selesai.
 9. Dashboard menampilkan status aktual. Gagal, timeout, atau status yang tidak pasti harus berhenti tertutup dan dapat direkonsiliasi tanpa unggah ganda.
@@ -32,10 +32,11 @@ Visibilitas YouTube yang ditetapkan adalah **PUBLIC**, tetapi implementasi tidak
 Variabel/secret server-side yang diperlukan:
 - `DRIVE_BRIDGE_URL` (URL Apps Script Bridge yang sudah dipakai workflow).
 - `DRIVE_BRIDGE_SECRET` (secret HMAC yang sama dengan GitHub Actions).
-- `GITHUB_ACTIONS_TOKEN` (fine-grained token milik akun CEO, dibatasi ke repository ini dan izin Actions: write; tidak pernah dikirim ke browser).
+- `GITHUB_ACTIONS_TOKEN` (fine-grained token milik akun CEO, dibatasi ke repository ini dengan Contents: read/write dan Actions: write; tidak pernah dikirim ke browser).
+- `CEO_APPROVAL_SIGNING_SECRET` (secret minimal 32 byte yang sama di Vercel dan GitHub Actions; hanya untuk tanda tangan persetujuan).
 - Konfigurasi ID folder Drive dan `YT_EXPECTED_CHANNEL_ID` tetap menjadi sumber konfigurasi yang tervalidasi.
 
-Token GitHub hanya digunakan backend untuk dispatch workflow Publisher. Nilainya tidak boleh ditulis ke log, respons API, file repo, atau HTML.
+Token GitHub digunakan backend untuk membaca/memperbarui manifes dan dispatch workflow Publisher. Nilainya tidak boleh ditulis ke log, respons API, file repo, atau HTML.
 
 ## Batas keselamatan implementasi
 
