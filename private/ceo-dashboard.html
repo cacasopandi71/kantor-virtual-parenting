@@ -193,16 +193,17 @@ function safeUrl(u){try{const x=new URL(String(u));return x.protocol==="https:"&
 function acts(list){const el=document.getElementById("ca");el.innerHTML="";list.forEach(a=>{if(!a[1])return;const k=document.createElement("a");k.href=a[1];k.target="_blank";k.rel="noopener noreferrer";k.textContent=a[0];if(a[2])k.className="pri";el.appendChild(k)})}
 function addApprovalButton(v){
 const el=document.getElementById("ca"),b=document.createElement("button");
-b.type="button";b.className="pri";b.textContent="Setujui & Upload ke YouTube";
-b.setAttribute("aria-label","Setujui dan unggah video "+v.title);
+const resume=v.stage==="publisher"&&v.status==="approved"&&v.note.includes("masih diproses");
+b.type="button";b.className="pri";b.textContent=resume?"Lanjutkan Pemrosesan YouTube":"Setujui & Upload ke YouTube";
+b.setAttribute("aria-label",(resume?"Lanjutkan pemrosesan YouTube ":"Setujui dan unggah video ")+v.title);
 b.onclick=async()=>{
 b.disabled=true;b.textContent="Menyimpan persetujuan…";
 try{
 const response=await fetch("/api/ceo-approve",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({content_id:v.id})});
 let result={};try{result=await response.json()}catch(e){}
 if(!response.ok)throw new Error(result.error||"APPROVAL_FAILED");
-b.textContent="Disetujui · Publisher dimulai";
-cd.textContent="Persetujuan CEO tercatat. Video dan JSON telah diverifikasi untuk dipindahkan ke Disetujui; Publisher sedang dijalankan.";
+b.textContent=resume?"Publisher dilanjutkan":"Disetujui · Publisher dimulai";
+cd.textContent=resume?"Persetujuan CEO tetap sah. Publisher dilanjutkan menggunakan ID YouTube yang sudah tersimpan; unggahan tidak diulang.":"Persetujuan CEO tercatat. Video dan JSON telah diverifikasi untuk dipindahkan ke Disetujui; Publisher sedang dijalankan.";
 cs.textContent="Persetujuan tersimpan · "+new Date().toLocaleString("id-ID");
 }catch(error){
 b.disabled=false;b.textContent="Coba lagi · Setujui & Upload ke YouTube";
@@ -229,7 +230,7 @@ function stl(i){const t=agState(i);return t?" · Status: "+STL[t]:""}
 // tombol cepat Review (N): terbang ke meja CEO dan buka video yang menunggu, satu per klik
 const JUDUL=document.title;
 let rvI=0;
-const isReview=v=>v.status==="waiting"&&v.stage==="ceo";
+const isReview=v=>(v.status==="waiting"&&v.stage==="ceo")||(v.status==="approved"&&v.stage==="publisher"&&v.note.includes("masih diproses"));
 function nReview(){return Math.max(waitTotal,VIDS.filter(isReview).length)}
 function paintReview(){const n=nReview();
 document.title=(everLive&&n>0?"("+n+") ":"")+JUDUL;
@@ -245,9 +246,9 @@ m.rotation.y=reduce?0:s*1.5;m.rotation.z=v.status==="error"&&!reduce?Math.sin(s*
 function showVideo(id){sel=-1;selRack=-1;selVid=id;selSch=false;refreshVideo();card.classList.remove("hide")}
 function refreshVideo(){const o=VMAP.get(selVid);if(!o){hide();return}const v=o.v,a=A[SAI[v.idx]];
 cn.textContent="Video · "+v.title;ct.innerHTML="";[VSL[v.status],"Tahap: "+a.r].forEach(t=>{const q=document.createElement("span");q.className="tag";q.textContent=t;ct.appendChild(q)});
-cs.textContent="Sekarang di meja "+a.n+(isNaN(v.t)?"":" · diperbarui "+ago(Date.now()-v.t));const wait=v.stage==="ceo"&&v.status==="waiting",rv=safeUrl(LINKS.review_folder);
+cs.textContent="Sekarang di meja "+a.n+(isNaN(v.t)?"":" · diperbarui "+ago(Date.now()-v.t));const wait=isReview(v),rv=safeUrl(LINKS.review_folder);
 const fresh=everLive&&!bad&&Date.now()-upd<=GRACE_MS&&Date.now()-upd>=-SKEW_MS;
-cd.textContent=(v.note||"Belum ada catatan untuk video ini.").replace(/([^.!?])$/,"$1.")+(wait?" Periksa konten, lalu gunakan tombol persetujuan CEO di dashboard.":"");
+cd.textContent=(v.note||"Belum ada catatan untuk video ini.").replace(/([^.!?])$/,"$1.")+(wait?(v.stage==="publisher"?" Persetujuan sudah tercatat; lanjutkan pemeriksaan status tanpa mengunggah ulang.":" Periksa konten, lalu gunakan tombol persetujuan CEO di dashboard."):"");
 if(wait){acts(v.url?[["Tinjau video di Drive",v.url,1],["Buka antrean review",rv,0]]:[["Buka antrean review",rv,1]]);if(fresh&&live&&VK)addApprovalButton(v)}else acts([["Buka di Drive",v.url,0]])}
 // data demo: dipakai sampai status.json pertama berhasil dimuat
 const DEMO=[{id:"d1",title:"5 tanda anak siap toilet training",stage:"penulis",status:"ok"},{id:"d2",title:"Cara mengenalkan makanan padat",stage:"sutradara",status:"ok"},{id:"d3",title:"Main sensori untuk balita di rumah",stage:"ceo",status:"waiting"}];
