@@ -83,6 +83,7 @@ const blobStorage = {
   read: readBlobState,
   write: (snapshot,etag) => put(PATH,JSON.stringify(snapshot),{
     access:"private",
+    addRandomSuffix:false,
     allowOverwrite:Boolean(etag),
     ...(etag ? {ifMatch:etag} : {}),
     contentType:"application/json",
