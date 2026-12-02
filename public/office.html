@@ -61,6 +61,7 @@ function renderActivityControls(){const root=$("activity");if(!root.children.len
 renderActivityControls();
 const statusColors={working:0x3ddc84,waiting:0xffb703,error:0xff5252,idle:0x8fa3ad,unknown:0x8fa3ad};
 function renderData(data){
+activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 const freshness=data.freshness||"unavailable",fresh=$("fresh");fresh.dataset.state=freshness;
 const words={live:"AKTUAL · diperbarui",delayed:"TERLAMBAT DIPERBARUI",stale:"DATA LAMA",unavailable:"DATA BELUM TERSEDIA"};
 $("freshText").textContent=words[freshness]+(data.age_seconds==null?"":" · "+Math.floor(data.age_seconds/60)+" menit lalu");
@@ -70,7 +71,13 @@ const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 renderActivityControls();
 chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
 }
-async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia"}}
+function markUnavailable(){
+activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
+["active","waiting","published","attention"].forEach(id=>$(id).textContent="—");
+renderActivityControls();
+chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;const screen=screens[seat[i]];if(screen)screen.material.color.setHex(0x37474f)});
+}
+async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
 refresh();setInterval(refresh,10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
 let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
