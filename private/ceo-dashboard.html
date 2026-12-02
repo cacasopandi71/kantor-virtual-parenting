@@ -251,7 +251,7 @@ cd.textContent=(v.note||"Belum ada catatan untuk video ini.").replace(/([^.!?])$
 if(wait){acts(v.url?[["Tinjau video di Drive",v.url,1],["Buka antrean review",rv,0]]:[["Buka antrean review",rv,1]]);
 // Kesegaran status layanan tidak boleh mengunci antrean CEO. Endpoint POST
 // membaca ulang manifes di GitHub dan memverifikasi Drive sebelum tindakan apa pun.
-if(!bad&&VK)addApprovalButton(v)}else acts([["Buka di Drive",v.url,0]])}
+if(everLive&&!bad&&VK)addApprovalButton(v)}else acts([["Buka di Drive",v.url,0]])}
 // data demo: dipakai sampai status.json pertama berhasil dimuat
 const DEMO=[{id:"d1",title:"5 tanda anak siap toilet training",stage:"penulis",status:"ok"},{id:"d2",title:"Cara mengenalkan makanan padat",stage:"sutradara",status:"ok"},{id:"d3",title:"Main sensori untuk balita di rumah",stage:"ceo",status:"waiting"}];
 function demoVid(){const v=DEMO[Math.floor(Math.random()*DEMO.length)],r=Math.random();
