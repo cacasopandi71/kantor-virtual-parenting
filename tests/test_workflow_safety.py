@@ -59,6 +59,23 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertGreaterEqual(workflow.count("YT_EXPECTED_CHANNEL_ID"), 4)
         self.assertIn('os.environ["YT_EXPECTED_CHANNEL_ID"]', publisher)
 
+    def test_drive_bridge_health_workflow_is_read_only_and_manual(self):
+        workflow = (ROOT / ".github/workflows/drive-bridge-health.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertIn("contents: read", workflow)
+        self.assertIn("github.ref == 'refs/heads/main'", workflow)
+        self.assertIn("github.actor == 'cacasopandi71'", workflow)
+        self.assertIn('DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}', workflow)
+        self.assertIn('DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}', workflow)
+        self.assertIn("DriveAppsScript().health()", workflow)
+        self.assertNotIn("approve_and_move_pair", workflow)
+        self.assertNotIn("create_upload", workflow)
+        self.assertNotIn("delete_test_file", workflow)
+        self.assertNotIn("publisher-youtube.yml", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
