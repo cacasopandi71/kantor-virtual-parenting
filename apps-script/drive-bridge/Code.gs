@@ -172,8 +172,8 @@ function approvalActivity_(id) {
       events.push({
         actor_is_bridge_owner: Boolean(user && user.isCurrentUser),
         actor_person_name: user && user.personName ? user.personName : null,
-        added_parents: (detail.move.addedParents || []).map(function(p) { return p.driveItem && p.driveItem.name ? String(p.driveItem.name).replace(/^items\\//, '') : null; }).filter(Boolean),
-        removed_parents: (detail.move.removedParents || []).map(function(p) { return p.driveItem && p.driveItem.name ? String(p.driveItem.name).replace(/^items\\//, '') : null; }).filter(Boolean),
+        added_parents: (detail.move.addedParents || []).map(function(p) { var name = p.driveItem && p.driveItem.name ? String(p.driveItem.name) : ''; return name.indexOf('items/') === 0 ? name.substring(6) : (name || null); }).filter(Boolean),
+        removed_parents: (detail.move.removedParents || []).map(function(p) { var name = p.driveItem && p.driveItem.name ? String(p.driveItem.name) : ''; return name.indexOf('items/') === 0 ? name.substring(6) : (name || null); }).filter(Boolean),
         timestamp: action.timestamp || activity.timestamp || null
       });
     });
