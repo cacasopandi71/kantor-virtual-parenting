@@ -15,6 +15,7 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertIn("konfirmasi_unggah:", workflow)
         self.assertIn("default: false", workflow)
         self.assertIn("inputs.konfirmasi_unggah == true", workflow)
+        self.assertIn("github.actor == 'cacasopandi71'", workflow)
 
     def test_scheduled_content_production_remains_opt_in(self):
         workflow = (ROOT / ".github/workflows/produksi-v8.yml").read_text(
