@@ -83,3 +83,11 @@ test("public office room navigation respects reduced-motion preferences", () => 
   assert.ok(html.includes('reduce?1:Math.min(1,dt*4)'));
   assert.ok(html.includes('matchMedia("(prefers-reduced-motion:reduce)")'));
 });
+
+test("public office pauses its render loop while the tab is hidden", () => {
+  assert.ok(html.includes("function startRender()"));
+  assert.ok(html.includes("function stopRender()"));
+  assert.ok(html.includes("cancelAnimationFrame(animationFrame)"));
+  assert.ok(html.includes('document.addEventListener("visibilitychange"'));
+  assert.ok(html.includes("if(document.hidden)stopRender();else startRender()"));
+});
