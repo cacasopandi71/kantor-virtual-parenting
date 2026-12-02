@@ -91,3 +91,10 @@ test("public office pauses its render loop while the tab is hidden", () => {
   assert.ok(html.includes('document.addEventListener("visibilitychange"'));
   assert.ok(html.includes("if(document.hidden)stopRender();else startRender()"));
 });
+
+test("public office keeps role focus controls stable across telemetry refreshes", () => {
+  assert.ok(html.includes("function renderActivityControls()"));
+  assert.ok(html.includes("if(!root.children.length)"));
+  assert.ok(html.includes("roles.forEach(([id])=>{const b=root.querySelector"));
+  assert.ok(html.includes("renderActivityControls();"));
+});
