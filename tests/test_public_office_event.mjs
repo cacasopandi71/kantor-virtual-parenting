@@ -1,6 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeEvent } from "../api/public-office-event.mjs";
+import { mergeEvent, readBlobState } from "../api/public-office-event.mjs";
+
+test("missing Blob returns the bundled seed snapshot for first event write", async () => {
+  const seed = { schema_version:3, updated_at:null, agents:{}, videos:[], summary:{} };
+  const result = await readBlobState(async () => null, () => seed);
+  assert.equal(result.snapshot, seed);
+  assert.equal(result.etag, null);
+});
+
+test("existing Blob reads the SDK ETag from blob.etag", async () => {
+  const snapshot = { schema_version:3, updated_at:"2026-12-02T00:00:00.000Z", agents:{}, videos:[], summary:{} };
+  const stream = new Response(JSON.stringify(snapshot)).body;
+  const result = await readBlobState(async () => ({
+    stream,
+    blob: { etag:"sdk-etag-v1" }
+  }), () => { throw new Error("fallback must not run"); });
+  assert.deepEqual(result.snapshot, snapshot);
+  assert.equal(result.etag, "sdk-etag-v1");
+});
+
+test("unexpected Blob read errors do not silently fall back", async () => {
+  await assert.rejects(
+    () => readBlobState(async () => { throw new Error("permission denied"); }, () => ({})),
+    /permission denied/
+  );
+});
 
 test("newer event updates only its own stage and preserves private snapshot fields", () => {
   const current = {
@@ -97,4 +122,49 @@ test("concurrent writes retry with the latest ETag and preserve both stage updat
   assert.equal(snapshot.agents.peneliti.state,"working");
   assert.equal(snapshot.agents.editor.state,"working");
   assert.ok(one.attempts + two.attempts >= 3);
+});
+
+test("simultaneous first Blob creation retries after blob_already_exists and preserves both events", async () => {
+  const { applyEvent } = await import("../api/public-office-event.mjs");
+  const seed = { schema_version:3, updated_at:null, agents:{}, videos:[], summary:{} };
+  let snapshot = null;
+  let etag = null;
+  let reads = 0;
+  let writes = 0;
+  const storage = {
+    async read() {
+      reads++;
+      return snapshot
+        ? { snapshot:structuredClone(snapshot), etag }
+        : { snapshot:structuredClone(seed), etag:null };
+    },
+    async write(next, observedEtag) {
+      writes++;
+      if (observedEtag === null && snapshot === null) {
+        // Simulate another request winning the initial create between read and put.
+        snapshot = {
+          ...structuredClone(seed),
+          updated_at:"2026-12-02T00:00:00.500Z",
+          agents:{peneliti:{state:"working",updated_at:"2026-12-02T00:00:00.500Z"}}
+        };
+        etag = "created-by-concurrent-writer";
+        const error = new Error("Blob already exists");
+        error.code = "blob_already_exists";
+        throw error;
+      }
+      assert.equal(observedEtag, etag);
+      snapshot = structuredClone(next);
+      etag = "etag-after-retry";
+    }
+  };
+  const result = await applyEvent({
+    stage:"editor", state:"working", at:"2026-12-02T00:00:01.000Z"
+  }, storage);
+  assert.equal(result.accepted, true);
+  assert.equal(result.stale, false);
+  assert.equal(result.attempts, 2);
+  assert.equal(reads, 2);
+  assert.equal(writes, 2);
+  assert.equal(snapshot.agents.peneliti.state, "working");
+  assert.equal(snapshot.agents.editor.state, "working");
 });
