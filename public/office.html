@@ -13,19 +13,19 @@ h1{margin:0;font-size:1.15rem}header p{margin:3px 0 7px;color:var(--muted);font-
 #summary{position:fixed;right:14px;top:14px;display:grid;grid-template-columns:repeat(2,minmax(95px,1fr));gap:7px;width:min(260px,45vw)}
 .metric{padding:9px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel);backdrop-filter:blur(8px)}
 .metric b{display:block;font-size:1.2rem}.metric span{display:block;color:var(--muted);font-size:.68rem}
-#toolbar{position:fixed;right:14px;bottom:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:55vw}
+#toolbar{position:fixed;right:14px;bottom:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:66vw}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99px;padding:8px 12px;background:var(--panel);color:var(--ink);font-size:.75rem;font-weight:800;backdrop-filter:blur(8px)}
-#activity{position:fixed;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(720px,68vw);pointer-events:none}
+#activity{position:fixed;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(720px,68vw);pointer-events:auto}#activity .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font:600 .68rem/1.45 inherit;color:var(--ink);cursor:pointer;backdrop-filter:blur(8px)}#activity .pill[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px #1b7f8c22}#activity .pill:focus-visible,#toolbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:.68rem}.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#8fa3ad}.pill[data-state=working] i{background:#19a66a}.pill[data-state=waiting] i{background:#ffb703}.pill[data-state=error] i{background:#d9534f}
 #hint{position:fixed;left:50%;bottom:15px;transform:translateX(-50%);font-size:.68rem;color:#38545e;background:#ffffffbd;padding:5px 9px;border-radius:99px;pointer-events:none}
-@media(max-width:700px){header{left:8px;top:8px;padding:9px 11px;max-width:calc(100% - 16px)}h1{font-size:1rem}header p{font-size:.68rem}#summary{top:auto;bottom:100px;right:8px;width:150px;grid-template-columns:repeat(2,1fr);gap:5px}.metric{padding:6px 8px}.metric b{font-size:1rem}.metric span{font-size:.6rem}#activity{left:8px;bottom:8px;max-width:calc(100% - 170px);gap:4px}.pill{font-size:.58rem;padding:4px 6px}#toolbar{right:8px;bottom:8px;max-width:160px}button{padding:6px 9px;font-size:.65rem}#hint{display:none}}
+@media(max-width:700px){header{left:8px;top:8px;padding:9px 11px;max-width:calc(100% - 16px)}h1{font-size:1rem}header p{font-size:.68rem}#summary{top:auto;bottom:100px;right:8px;width:150px;grid-template-columns:repeat(2,1fr);gap:5px}.metric{padding:6px 8px}.metric b{font-size:1rem}.metric span{font-size:.6rem}#activity{left:8px;bottom:8px;max-width:calc(100% - 170px);gap:4px}.pill{font-size:.58rem;padding:4px 6px}#toolbar{right:8px;bottom:8px;max-width:210px;max-height:42vh;overflow-y:auto}#activity{max-width:calc(100% - 230px)}button{padding:6px 9px;font-size:.65rem}#activity .pill{font-size:.58rem;padding:4px 6px}#hint{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
 <canvas id="scene" aria-label="Kantor virtual tiga dimensi Albiruni Studio. Seret untuk memutar dan cubit atau gulir untuk memperbesar."></canvas>
 <header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span></header>
 <section id="summary" aria-label="Ringkasan aktivitas publik"><div class="metric"><b id="active">—</b><span>Pekerjaan aktif</span></div><div class="metric"><b id="waiting">—</b><span>Menunggu review</span></div><div class="metric"><b id="published">—</b><span>Publikasi tercatat</span></div><div class="metric"><b id="attention">—</b><span>Perlu perhatian</span></div></section>
-<div id="activity" aria-live="polite"></div>
-<nav id="toolbar"><button id="home">Seluruh kantor</button><button id="research">Riset</button><button id="production">Produksi</button><button id="quality">Quality Control</button></nav>
+<div id="activity" aria-live="polite" aria-label="Pilih peran untuk melihat area kerjanya"></div>
+<nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh kantor</button><button id="research" aria-pressed="false">Riset</button><button id="production" aria-pressed="false">Produksi</button><button id="quality" aria-pressed="false">Quality Control</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button></nav>
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
@@ -63,14 +63,15 @@ $("freshText").textContent=words[freshness]+(data.age_seconds==null?"":" · "+Ma
 const sums=data.summary||{};$("active").textContent=Number(sums.active_work_items||0);$("waiting").textContent=Number(sums.waiting_review||0);$("published").textContent=Number(sums.published_items_in_snapshot||0);$("attention").textContent=Number(sums.items_needing_attention||0);
 const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
-$("activity").innerHTML=roles.map(([id,name])=>'<span class="pill" data-state="'+activity[id]+'"><i></i>'+name+'</span>').join("");
+$("activity").innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="'+activity[id]+'" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");
 chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";});
 }
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia"}}
 refresh();setInterval(refresh,10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
-let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0;
+let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
 function place(){camera.position.set(target.x+dist*Math.sin(phi)*Math.sin(theta),target.y+dist*Math.cos(phi),target.z+dist*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+function angleDelta(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from))}
 const canvas=$("scene"),points=new Map();
 canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});pointer={x:e.clientX,y:e.clientY};if(points.size===2){const a=[...points.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
 canvas.addEventListener("pointermove",e=>{if(!points.has(e.pointerId))return;const prev=points.get(e.pointerId),dx=e.clientX-prev.x,dy=e.clientY-prev.y;points.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -78,15 +79,23 @@ if(points.size===1&&pointer){theta-=dx*.006;phi=Math.min(1.45,Math.max(.3,phi-dy
 else if(points.size===2){const a=[...points.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch>0)dist=Math.min(52,Math.max(9,dist*pinch/d));pinch=d}});
 ["pointerup","pointercancel"].forEach(ev=>canvas.addEventListener(ev,e=>{points.delete(e.pointerId);if(points.size<2)pinch=0;if(!points.size)pointer=null}));
 canvas.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(52,Math.max(9,dist+e.deltaY*.018))},{passive:false});
-function view(t,d,th,ph){target.set(...t);dist=d;theta=th;phi=ph}
-$("home").onclick=()=>view([0,1,0],innerWidth<700?42:31,.5,1);
-$("research").onclick=()=>view([-2,1,0],19,.25,1.1);
-$("production").onclick=()=>view([0,1,0],20,.8,1.1);
-$("quality").onclick=()=>view([5.8,1,0],17,.8,1.1);
+function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph};$("toolbar").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.id===activeId)));$("activity").querySelectorAll("button[data-role]").forEach(b=>b.setAttribute("aria-pressed","false"))}
+function focusRole(index){const c=chars[index],p=c.group.position;view([p.x,1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
+$("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
+$("home").onclick=()=>view([0,1,0],innerWidth<700?42:31,.5,1,"home");
+$("research").onclick=()=>view([-2,1,0],19,.25,1.1,"research");
+$("production").onclick=()=>view([0,1,0],20,.8,1.1,"production");
+$("quality").onclick=()=>view([5.8,1,0],17,.8,1.1,"quality");
+$("meeting").onclick=()=>view([8,1.8,4.2],11,.55,1.12,"meeting");
+$("prayer").onclick=()=>view([-14,1.6,0],15,.45,1.1,"prayer");
+$("garden").onclick=()=>view([14.5,1.2,6.2],13,.5,1.05,"garden");
+$("server").onclick=()=>view([-4.75,1.7,9.05],12,.45,1.1,"server");
+$("cafe").onclick=()=>view([3.1,1.2,8.9],10,.5,1.1,"cafe");
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,39)}
 addEventListener("resize",resize);resize();place();
 let last=0;
 function animate(ms){requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});if(!reduce&&state==="working")c.group.position.y=Math.sin(t*2+c.phase)*.018;else c.group.position.y=0});
 place();renderer.render(scene,camera)}
 requestAnimationFrame(animate);
