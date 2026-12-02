@@ -66,6 +66,103 @@ test("CEO session can read private status and dashboard",async()=>{
   assert.match(String(dashboardRes.body),/Kantor Virtual Albiruni Studio/);
 });
 
+
+test("CEO approval endpoint rejects anonymous and cross-site requests",async()=>{
+  const {default:approveHandler}=await import("../api/ceo-approve.mjs");
+  const anonymous=response();
+  await approveHandler({method:"POST",headers:{origin:"https://dashboard.example",host:"dashboard.example"},body:{content_id:"paket-123"}},anonymous);
+  assert.equal(anonymous.statusCode,401);
+  const token=auth.signed({role:"ceo",sub:"google-subject",email:"owner@example.com",exp:Math.floor(Date.now()/1000)+300});
+  const csrf=response();
+  await approveHandler({
+    method:"POST",
+    headers:{cookie:auth.SESSION_COOKIE+"="+encodeURIComponent(token),origin:"https://attacker.example",host:"dashboard.example","sec-fetch-site":"cross-site"},
+    body:{content_id:"paket-123"}
+  },csrf);
+  assert.equal(csrf.statusCode,403);
+  assert.equal(JSON.parse(csrf.body).error,"CSRF_REJECTED");
+});
+
+test("CEO approval endpoint records signed approval, moves the pair, and dispatches one content ID",async()=>{
+  const {default:approveHandler}=await import("../api/ceo-approve.mjs");
+  process.env.GITHUB_ACTIONS_TOKEN="unit-test-github-token";
+  process.env.CEO_APPROVAL_SIGNING_SECRET="unit-test-approval-secret-at-least-32-bytes";
+  process.env.DRIVE_BRIDGE_URL="https://script.google.com/macros/s/test/exec";
+  process.env.DRIVE_BRIDGE_SECRET="unit-test-drive-secret";
+  const manifest={
+    id:"paket-123",title:"Video uji",stage:"ceo",status:"waiting",
+    video:{file_id:"drive-video",sha256:"a".repeat(64),md5:"md5-video"},
+    manifest_drive:{file_id:"drive-json"}
+  };
+  const calls=[];
+  const originalFetch=global.fetch;
+  global.fetch=async(url,options={})=>{
+    calls.push({url:String(url),options});
+    if(String(url).includes("/contents/state/manifests/paket-123.json?ref=main")) {
+      return {ok:true,status:200,json:async()=>({
+        sha:"manifest-blob-sha",
+        content:Buffer.from(JSON.stringify(manifest)).toString("base64")
+      })};
+    }
+    if(String(url).includes("/contents/state/manifests/paket-123.json")) {
+      const saved=JSON.parse(Buffer.from(JSON.parse(options.body).content,"base64").toString("utf8"));
+      return {ok:true,status:200,json:async()=>({content:{sha:"new-sha"},saved})};
+    }
+    if(String(url)==="https://script.google.com/macros/s/test/exec") {
+      const envelope=JSON.parse(options.body);
+      const expected=crypto.createHmac("sha256",process.env.DRIVE_BRIDGE_SECRET)
+        .update(envelope.timestamp+"\\n"+envelope.nonce+"\\n"+envelope.payload).digest("hex");
+      assert.equal(envelope.signature,expected);
+      const p=JSON.parse(envelope.payload);
+      assert.equal(p.action,"approve_and_move_pair");
+      assert.equal(p.video_file_id,"drive-video");
+      assert.equal(p.manifest_file_id,"drive-json");
+      return {ok:true,status:200,json:async()=>({ok:true,result:{
+        content_id:"paket-123",video_file_id:"drive-video",manifest_file_id:"drive-json",
+        destination:"approved",video_moved:true,manifest_moved:true,already_moved:false
+      }})};
+    }
+    if(String(url).endsWith("/actions/workflows/publisher-youtube.yml/dispatches")) {
+      assert.deepEqual(JSON.parse(options.body),{ref:"main",inputs:{content_id:"paket-123"}});
+      return {ok:true,status:204,json:async()=>null};
+    }
+    throw new Error("Unexpected fetch URL: "+url);
+  };
+  const token=auth.signed({role:"ceo",sub:"google-subject",email:"owner@example.com",exp:Math.floor(Date.now()/1000)+300});
+  const res=response();
+  try {
+    await approveHandler({
+      method:"POST",
+      headers:{
+        cookie:auth.SESSION_COOKIE+"="+encodeURIComponent(token),
+        origin:"https://dashboard.example",
+        host:"dashboard.example",
+        "x-forwarded-proto":"https",
+        "sec-fetch-site":"same-origin"
+      },
+      body:{content_id:"paket-123"}
+    },res);
+  } finally { global.fetch=originalFetch; }
+  assert.equal(res.statusCode,202);
+  assert.equal(JSON.parse(res.body).publisher,"dispatched");
+  assert.equal(calls.length,4);
+  const put=JSON.parse(calls[1].options.body);
+  const approved=JSON.parse(Buffer.from(put.content,"base64").toString("utf8"));
+  assert.equal(approved.status,"approved");
+  assert.equal(approved.stage,"publisher");
+  assert.equal(approved.approval.method,"dashboard");
+  assert.equal(approved.approval.decided_by,"owner@example.com");
+  const event={
+    content_id:approved.id,decision:approved.approval.decision,
+    decided_at:approved.approval.decided_at,decided_by:approved.approval.decided_by,
+    file_id:approved.approval.file_id,manifest_file_id:approved.approval.manifest_file_id,
+    method:approved.approval.method,sha256:approved.approval.sha256
+  };
+  const canonical=JSON.stringify(Object.fromEntries(Object.entries(event).sort(([a],[b])=>a<b?-1:a>b?1:0)));
+  const signature=crypto.createHmac("sha256",process.env.CEO_APPROVAL_SIGNING_SECRET).update(canonical).digest("hex");
+  assert.equal(approved.approval.signature,signature);
+});
+
 function jwtFor(privateKey,claims) {
   const header=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid:"unit-test-kid"})).toString("base64url");
   const payload=Buffer.from(JSON.stringify(claims)).toString("base64url");
