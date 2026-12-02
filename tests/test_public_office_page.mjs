@@ -169,3 +169,17 @@ test("guided camera tour covers all nine published office navigation stops in or
   for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
   assert.equal((match[1].match(/\["/g) || []).length, expected.length);
 });
+
+test("public office resets omitted roles to unknown on partial telemetry snapshots", () => {
+  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));\nconst freshness='));
+  assert.ok(html.includes("renderActivityControls();"));
+});
+
+test("public office clears stale activity and summary when telemetry is unavailable", () => {
+  assert.ok(html.includes("function markUnavailable()"));
+  assert.ok(html.includes('["active","waiting","published","attention"].forEach(id=>$(id).textContent="—")'));
+  assert.ok(html.includes('c.indicator.visible=false'));
+  assert.ok(html.includes('screen.material.color.setHex(0x37474f)'));
+  assert.ok(html.includes('markUnavailable()'));
+});
+
