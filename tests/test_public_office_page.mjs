@@ -98,3 +98,9 @@ test("public office keeps role focus controls stable across telemetry refreshes"
   assert.ok(html.includes("roles.forEach(([id])=>{const b=root.querySelector"));
   assert.ok(html.includes("renderActivityControls();"));
 });
+
+test("public office allows manual orbit and zoom to interrupt camera transitions", () => {
+  assert.ok(html.includes('role="group" aria-live="polite"'));
+  assert.ok(html.includes('pointerdown",e=>{camGoal=null;'));
+  assert.ok(html.includes('wheel",e=>{e.preventDefault();camGoal=null;'));
+});
