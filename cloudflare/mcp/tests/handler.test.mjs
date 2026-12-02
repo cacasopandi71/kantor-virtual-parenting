@@ -22,7 +22,8 @@ async function rpc(method, id, params = {}) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json, text/event-stream"
+      Accept: "application/json, text/event-stream",
+      "MCP-Protocol-Version": "2026-07-28"
     },
     body: JSON.stringify({ jsonrpc: "2.0", id, method, params })
   }), env, {});
@@ -54,7 +55,7 @@ test("Worker exposes a no-store, noindex health endpoint and rejects unknown rou
 
 test("Streamable HTTP initializes and lists exactly the three read-only MCP tools", async () => {
   const initialized = await rpc("initialize", 1, {
-    protocolVersion: "2025-03-26",
+    protocolVersion: "2026-07-28",
     capabilities: {},
     clientInfo: { name: "albiruni-protocol-smoke-test", version: "1.0.0" }
   });
