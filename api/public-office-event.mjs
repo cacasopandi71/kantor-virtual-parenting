@@ -30,7 +30,7 @@ async function readBlobState() {
     throw new Error("Blob state returned no stream");
   } catch (error) {
     // Only a genuinely missing blob may fall back to the bundled initial snapshot.
-    if (error?.status === 404 || error?.code === "blob_not_found" || error?.name === "BlobNotFoundError") {
+    if (error?.status === 404 || error?.statusCode === 404 || error?.code === "blob_not_found" || error?.name === "BlobNotFoundError") {
       return { snapshot:fallbackState(), etag:null };
     }
     throw error;
