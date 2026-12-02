@@ -19,7 +19,15 @@ The response is an explicit whitelist. It omits titles, content IDs, notes, URLs
 
 Projection logic supports both Vercel's schema v2 (legacy video-derived activity) and schema v3 (agent-derived activity), with regression tests for both. Cloudflare additionally rejects an array where the schema requires an `agents` object; this is deliberate input hardening.
 
+## Synthetic staging fixture
+
+`fixtures/public-office-synthetic.json` is deliberately fabricated test data. It contains conspicuous synthetic canary values (including an invalid example domain) to prove that private notes, email-like fields, content identifiers, titles, URLs, and service metadata do not cross the public projection boundary.
+
+The Node test suite loads this fixture directly and checks the sanitized projection using the fixture timestamp as its reference clock. This does not create or seed a real KV namespace and does not contact any Cloudflare account.
+
 ## Local tests
+
+Run from the repository root:
 
 ```sh
 node --test tests/test_cloudflare_worker.mjs
