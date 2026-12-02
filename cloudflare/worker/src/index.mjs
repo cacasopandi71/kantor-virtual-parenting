@@ -1,5 +1,4 @@
 import { handlePublicOfficeRead } from "./public-office.mjs";
-
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store, max-age=0",
@@ -19,7 +18,7 @@ function json(payload, status = 200) {
 export async function handleRequest(request, env) {
   const url = new URL(request.url);
 
-  if (url.pathname === "/api/cloudflare/health") {
+  if (url.pathname === "/api/public-office") return handlePublicOfficeRead(request, env);\n\n  if (url.pathname === "/api/cloudflare/health") {
     if (request.method !== "GET") {
       return new Response(null, { status: 405, headers: { ...JSON_HEADERS, Allow: "GET" } });
     }
