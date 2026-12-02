@@ -186,6 +186,7 @@ jobs:
       needs.validasi_permohonan.result == 'success' &&
       github.event_name == 'workflow_dispatch' &&
       inputs.konfirmasi_unggah == true &&
+      github.actor == 'cacasopandi71' &&
       github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
