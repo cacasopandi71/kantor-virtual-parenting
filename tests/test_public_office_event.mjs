@@ -62,3 +62,39 @@ test("event for another stage is accepted without moving global updated_at backw
   assert.equal(result.next.agents.arsip.state, "working");
   assert.equal(result.next.updated_at, current.updated_at);
 });
+
+test("concurrent writes retry with the latest ETag and preserve both stage updates", async () => {
+  const { applyEvent } = await import("../api/public-office-event.mjs");
+  let snapshot = { schema_version:3, updated_at:"2026-12-02T00:00:00.000Z", agents:{}, videos:[], summary:{} };
+  let version = 1;
+  let firstReads = 0;
+  let releaseReads;
+  const readBarrier = new Promise(resolve => { releaseReads = resolve; });
+  const storage = {
+    async read() {
+      const observed = { snapshot:structuredClone(snapshot), etag:String(version) };
+      firstReads++;
+      if (firstReads === 2) releaseReads();
+      if (firstReads <= 2) await readBarrier;
+      return observed;
+    },
+    async write(next, etag) {
+      if (etag !== String(version)) {
+        const error = new Error("etag conflict");
+        error.status = 412;
+        throw error;
+      }
+      snapshot = structuredClone(next);
+      version++;
+    }
+  };
+  const [one,two] = await Promise.all([
+    applyEvent({stage:"peneliti",state:"working",at:"2026-12-02T00:00:01.000Z"},storage),
+    applyEvent({stage:"editor",state:"working",at:"2026-12-02T00:00:02.000Z"},storage)
+  ]);
+  assert.equal(one.accepted,true);
+  assert.equal(two.accepted,true);
+  assert.equal(snapshot.agents.peneliti.state,"working");
+  assert.equal(snapshot.agents.editor.state,"working");
+  assert.ok(one.attempts + two.attempts >= 3);
+});
