@@ -315,6 +315,18 @@ def rekonsiliasi(
         )
 
     if cfg["disetujui"] in induk:
+        actor = (info.get("lastModifyingUser") or {}).get("emailAddress")
+        owner = str(cfg.get("pemilik") or "").strip().casefold()
+        if not owner or not actor or str(actor).strip().casefold() != owner:
+            return (
+                _galat(
+                    m,
+                    "Keputusan Drive bukan perubahan terakhir oleh akun CEO terverifikasi",
+                    now,
+                ),
+                "aktor_tidak_sah",
+            )
+
         longgar = _pintu(
             drive,
             cfg["disetujui"],
@@ -356,6 +368,18 @@ def rekonsiliasi(
         )
 
     if cfg["ditolak"] in induk:
+        actor = (info.get("lastModifyingUser") or {}).get("emailAddress")
+        owner = str(cfg.get("pemilik") or "").strip().casefold()
+        if not owner or not actor or str(actor).strip().casefold() != owner:
+            return (
+                _galat(
+                    m,
+                    "Keputusan Drive bukan perubahan terakhir oleh akun CEO terverifikasi",
+                    now,
+                ),
+                "aktor_tidak_sah",
+            )
+
         longgar = _pintu(
             drive,
             cfg["ditolak"],
