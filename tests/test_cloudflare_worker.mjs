@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {handleRequest} from "../cloudflare/worker/src/index.mjs";
 import {projectPublicOfficeSnapshot} from "../cloudflare/worker/src/public-office.mjs";
 const req=(path,method="GET")=>new Request("https://staging.example.workers.dev"+path,{method});
 const now=Date.now();
 const snapshot={schema_version:3,updated_at:new Date(now).toISOString(),summary:{waiting_total:2,private_note:"hidden"},agents:{peneliti:{state:"working",note:"private prompt"},ceo:{state:"waiting",email:"private@example.com"},editor:{state:"idle"}},videos:[{id:"private-content-id",title:"Unreleased title",stage:"ceo",status:"waiting",url:"https://drive.google.com/private",approval:{sha256:"secret"}}],services:{provider:{quota:999,key:"secret"}}};
+const syntheticFixture=JSON.parse(readFileSync(new URL("../cloudflare/worker/fixtures/public-office-synthetic.json",import.meta.url),"utf8"));
+test("synthetic staging fixture projects safely with a live reference clock",()=>{const fixtureNow=Date.parse(syntheticFixture.updated_at);const out=projectPublicOfficeSnapshot(syntheticFixture,fixtureNow);assert.equal(out.freshness,"live");assert.equal(out.summary.waiting_review,1);assert.equal(out.activities.find(a=>a.id==="peneliti").state,"working");assert.equal(out.activities.find(a=>a.id==="ceo").state,"waiting");assert.equal(out.activities.find(a=>a.id==="lisensi").state,"unknown");const serialized=JSON.stringify(out);for(const marker of ["SYNTHETIC_PRIVATE_NOTE_DO_NOT_EXPOSE","synthetic-ceo@example.invalid","SYNTHETIC-CONTENT-001","Konten Uji Sintetis","example.invalid/private-review","SYNTHETIC-NOT-A-SECRET","quota"])assert.equal(serialized.includes(marker),false,"fixture leaked "+marker);});
 test("health endpoint returns safe metadata and noindex headers",async()=>{const r=await handleRequest(req("/api/cloudflare/health"),{});assert.equal(r.status,200);assert.equal(r.headers.get("x-robots-tag"),"noindex, nofollow");assert.deepEqual(await r.json(),{status:"ok",service:"albiruni-studio-staging-scaffold",phase:"public-office-read-projection"});});
 test("health endpoint rejects non-GET",async()=>{const r=await handleRequest(req("/api/cloudflare/health","POST"),{});assert.equal(r.status,405);});
 test("unported APIs fail closed",async()=>{let called=false;const r=await handleRequest(req("/api/ceo"),{ASSETS:{fetch:async()=>{called=true;return new Response("asset");}}});assert.equal(r.status,404);assert.equal(called,false);});
