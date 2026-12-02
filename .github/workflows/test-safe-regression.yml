@@ -99,3 +99,11 @@ jobs:
         run: |
           set -euo pipefail
           node tests/cloudflare_worker_local_preview.mjs
+
+      - name: Instal dan uji MCP Albiruni (read-only)
+        run: |
+          set -euo pipefail
+          npm install --prefix cloudflare/mcp
+          node --test cloudflare/mcp/tests/tools.test.mjs
+          cd cloudflare/mcp
+          npx wrangler deploy --dry-run --outdir /tmp/albiruni-mcp-dry-run --config wrangler.jsonc
