@@ -5,6 +5,7 @@ on:
     branches:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
+      - feature/ceo-dashboard-approve-upload
     paths:
       - "pipeline/**"
       - "tools/**"
