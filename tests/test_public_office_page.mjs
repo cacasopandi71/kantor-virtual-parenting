@@ -127,3 +127,9 @@ test("public workstations reflect only the received role activity state", () => 
   assert.ok(html.includes("const screen=screens[seat[i]]"));
   assert.ok(html.includes('screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])'));
 });
+
+test("public workstation status mapping follows the same anonymous role-to-desk assignment", () => {
+  assert.ok(html.includes("const seat=[0,1,2,3,4,7,5,6,8,11,9,10]"));
+  assert.ok(html.includes("const screen=screens[seat[i]]"));
+  assert.ok(html.includes('state==="unknown"?0x37474f:statusColors[state]'));
+});
