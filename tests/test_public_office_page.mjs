@@ -156,3 +156,8 @@ test("guided tour pauses when the public office tab becomes hidden", () => {
   assert.ok(html.includes('stopTour("Tur dijeda · tab tidak aktif")'));
   assert.ok(html.includes('if(document.hidden){stopRender();stopTour('));
 });
+
+test("resuming a paused camera tour keeps the current room before advancing", () => {
+  assert.ok(html.includes('if(tourIndex<0)showTourStop(0);else $("tourStatus").textContent=(tourIndex+1)+"/"+tourStops.length'));
+  assert.ok(html.includes("scheduleTour()}"));
+});
