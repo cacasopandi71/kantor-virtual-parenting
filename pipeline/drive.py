@@ -334,6 +334,26 @@ class DriveAppsScript:
             file_id=file_id,
         )
 
+    def approve_and_move_pair(
+        self,
+        content_id,
+        video_file_id,
+        manifest_file_id,
+        sha256,
+    ):
+        """Memindahkan pasangan video/JSON setelah backend CEO memvalidasi persetujuan.
+
+        Identitas CEO tidak diterima dari klien Drive; hanya backend tepercaya
+        yang memiliki secret HMAC boleh memanggil operasi Bridge ini.
+        """
+        return self._call(
+            "approve_and_move_pair",
+            content_id=content_id,
+            video_file_id=video_file_id,
+            manifest_file_id=manifest_file_id,
+            sha256=sha256,
+        )
+
     def unduh(self, file_id, path):
         """Mengunduh berkas Drive dalam potongan 512 KB.
 
