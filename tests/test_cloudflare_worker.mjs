@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {handleRequest} from "../cloudflare/worker/src/index.mjs";
 import {projectPublicOfficeSnapshot} from "../cloudflare/worker/src/public-office.mjs";
 const req=(path,method="GET")=>new Request("https://staging.example.workers.dev"+path,{method});
-const now=Date.parse("2026-12-02T00:00:00.000Z");
+const now=Date.now();
 const snapshot={schema_version:3,updated_at:new Date(now).toISOString(),summary:{waiting_total:2,private_note:"hidden"},agents:{peneliti:{state:"working",note:"private prompt"},ceo:{state:"waiting",email:"private@example.com"},editor:{state:"idle"}},videos:[{id:"private-content-id",title:"Unreleased title",stage:"ceo",status:"waiting",url:"https://drive.google.com/private",approval:{sha256:"secret"}}],services:{provider:{quota:999,key:"secret"}}};
 test("health endpoint returns safe metadata",async()=>{const r=await handleRequest(req("/api/cloudflare/health"),{});assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:"ok",service:"albiruni-studio-staging-scaffold",phase:"public-office-read-projection"});});
 test("health endpoint rejects non-GET",async()=>{const r=await handleRequest(req("/api/cloudflare/health","POST"),{});assert.equal(r.status,405);});
