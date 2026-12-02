@@ -9,11 +9,15 @@ This isolated Worker serves the existing public directory and only explicitly po
 - Other `/api/*`: `404 ROUTE_NOT_MIGRATED`, fail closed.
 - Non-API requests: delegated to Workers Static Assets.
 
+All JSON API responses include `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store`, and anti-sniff/frame/referrer headers.
+
 ## Public activity data binding
 
 The public-office endpoint reads `live-state.json` from a Cloudflare KV namespace bound as `PUBLIC_OFFICE_STATE`. The binding is intentionally absent from the Wrangler config. Until an isolated staging namespace is created and seeded with synthetic data, the endpoint returns 503. It does not proxy or read production Vercel Blob data.
 
 The response is an explicit whitelist. It omits titles, content IDs, notes, URLs, employee identities, credentials, approval metadata, and provider/quota details. Stale data is labelled stale; unavailable data is never presented as live.
+
+Projection logic supports both Vercel's schema v2 (legacy video-derived activity) and schema v3 (agent-derived activity), with regression tests for both. Cloudflare additionally rejects an array where the schema requires an `agents` object; this is deliberate input hardening.
 
 ## Local tests
 
