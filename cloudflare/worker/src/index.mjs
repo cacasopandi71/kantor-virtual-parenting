@@ -1,3 +1,5 @@
+import { handlePublicOfficeRead } from "./public-office.mjs";
+
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store, max-age=0",
@@ -7,37 +9,31 @@ const JSON_HEADERS = {
 };
 
 function json(payload, status = 200) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: JSON_HEADERS
-  });
+  return new Response(JSON.stringify(payload), { status, headers: JSON_HEADERS });
 }
 
 /**
  * Minimal Cloudflare Worker entrypoint for an isolated staging scaffold.
- *
- * Only the non-sensitive scaffold health endpoint is implemented here.
- * Existing Vercel API routes are intentionally NOT proxied or ported yet.
+ * Only explicitly ported routes are served; all other APIs fail closed.
  */
 export async function handleRequest(request, env) {
   const url = new URL(request.url);
 
   if (url.pathname === "/api/cloudflare/health") {
     if (request.method !== "GET") {
-      return new Response(null, {
-        status: 405,
-        headers: { ...JSON_HEADERS, Allow: "GET" }
-      });
+      return new Response(null, { status: 405, headers: { ...JSON_HEADERS, Allow: "GET" } });
     }
-
     return json({
       status: "ok",
       service: "albiruni-studio-staging-scaffold",
-      phase: "static-assets-and-router-foundation"
+      phase: "public-office-read-projection"
     });
   }
 
-  // Fail closed while Vercel-specific routes are being ported and tested.
+  if (url.pathname === "/api/public-office") {
+    return handlePublicOfficeRead(request, env);
+  }
+
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
     return json({ error: "ROUTE_NOT_MIGRATED" }, 404);
   }
@@ -46,8 +42,6 @@ export async function handleRequest(request, env) {
     return json({ error: "STATIC_ASSETS_UNAVAILABLE" }, 503);
   }
 
-  // Preserve the existing public URL aliases without copying Vercel routing.
-  // These paths resolve only to files that already exist inside public/.
   const staticAliases = new Map([
     ["/office", "/office.html"],
     ["/office/", "/office.html"],
@@ -57,7 +51,6 @@ export async function handleRequest(request, env) {
   if (target && (request.method === "GET" || request.method === "HEAD")) {
     return env.ASSETS.fetch(new Request(new URL(target, url), request));
   }
-
   return env.ASSETS.fetch(request);
 }
 
