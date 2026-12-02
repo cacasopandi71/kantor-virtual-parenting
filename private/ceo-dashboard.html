@@ -193,7 +193,7 @@ function safeUrl(u){try{const x=new URL(String(u));return x.protocol==="https:"&
 function acts(list){const el=document.getElementById("ca");el.innerHTML="";list.forEach(a=>{if(!a[1])return;const k=document.createElement("a");k.href=a[1];k.target="_blank";k.rel="noopener noreferrer";k.textContent=a[0];if(a[2])k.className="pri";el.appendChild(k)})}
 function addApprovalButton(v){
 const el=document.getElementById("ca"),b=document.createElement("button");
-const resume=v.stage==="publisher"&&v.status==="approved"&&(v.note.includes("masih diproses")||v.note.includes("perlu dilanjutkan"));
+const resume=v.stage==="publisher"&&v.status==="approved";
 b.type="button";b.className="pri";b.textContent=resume?"Lanjutkan Pemrosesan YouTube":"Setujui & Upload ke YouTube";
 b.setAttribute("aria-label",(resume?"Lanjutkan pemrosesan YouTube ":"Setujui dan unggah video ")+v.title);
 b.onclick=async()=>{
