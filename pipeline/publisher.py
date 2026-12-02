@@ -2,10 +2,10 @@
 """Publisher YouTube v8.1.
 
 Aturan keamanan:
-- Keputusan persetujuan diverifikasi melalui Google Drive.
-- Klaim approval pada manifes tidak cukup tanpa pemeriksaan Drive.
+- Keputusan persetujuan harus memiliki tanda tangan HMAC dari endpoint CEO dashboard.
+- Video dan JSON pendamping harus berada di folder Disetujui.
 - SHA-256 berkas dihitung ulang setelah diunduh.
-- Unggahan selalu private.
+- Unggahan selalu public setelah persetujuan CEO yang sah.
 - Niat unggah harus disimpan secara tahan lama sebelum unggah.
 - Jika proses sebelumnya terputus, cari video menggunakan ref.
 - Jika ref tidak ditemukan, jangan unggah ulang otomatis.
@@ -15,6 +15,10 @@ Aturan keamanan:
 - Mode simulasi tidak menghubungi YouTube dan tidak mengubah manifes.
 """
 
+import hashlib
+import hmac
+import json
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -135,6 +139,56 @@ def bangun_deskripsi(m, ref):
     return "\n\n".join(bagian)
 
 
+def _verifikasi_tanda_tangan_dashboard(m):
+    """Verifikasi catatan persetujuan yang ditandatangani endpoint CEO."""
+    a = m.get("approval") or {}
+    secret = os.environ.get("CEO_APPROVAL_SIGNING_SECRET", "")
+    if not secret or len(secret.encode("utf-8")) < 32:
+        raise PersetujuanTidakSah(
+            "secret tanda tangan persetujuan CEO belum dikonfigurasi"
+        )
+    event = {
+        "content_id": m.get("id"),
+        "decision": a.get("decision"),
+        "decided_at": a.get("decided_at"),
+        "decided_by": a.get("decided_by"),
+        "file_id": a.get("file_id"),
+        "manifest_file_id": a.get("manifest_file_id"),
+        "method": a.get("method"),
+        "sha256": a.get("sha256"),
+    }
+    if (
+        a.get("method") != "dashboard"
+        or a.get("decision") != "approved"
+        or a.get("file_id") != (m.get("video") or {}).get("file_id")
+        or a.get("manifest_file_id") != (m.get("manifest_drive") or {}).get("file_id")
+        or a.get("sha256") != (m.get("video") or {}).get("sha256")
+        or not isinstance(a.get("decided_by"), str)
+        or not a.get("decided_by")
+        or not isinstance(a.get("decided_at"), str)
+        or not a.get("decided_at")
+    ):
+        raise PersetujuanTidakSah(
+            "catatan persetujuan dashboard tidak cocok dengan paket"
+        )
+    payload = json.dumps(
+        event,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    expected = hmac.new(
+        secret.encode("utf-8"),
+        payload,
+        hashlib.sha256,
+    ).hexdigest()
+    supplied = str(a.get("signature") or "")
+    if not hmac.compare_digest(expected, supplied):
+        raise PersetujuanTidakSah(
+            "tanda tangan persetujuan CEO tidak valid"
+        )
+
+
 def verifikasi_persetujuan(
     m,
     drive,
@@ -150,34 +204,41 @@ def verifikasi_persetujuan(
         )
 
     v = m.get("video") or {}
-    a = m.get("approval") or {}
+    manifest_drive = m.get("manifest_drive") or {}
+    manifest_file_id = manifest_drive.get("file_id")
 
-    if (
-        not v.get("file_id")
-        or not v.get("sha256")
-        or a.get("decision") != "approved"
-        or a.get("file_id") != v.get("file_id")
-        or a.get("sha256") != v.get("sha256")
-    ):
+    if not v.get("file_id") or not v.get("sha256") or not manifest_file_id:
         raise PersetujuanTidakSah(
-            "catatan persetujuan di manifes tidak konsisten"
+            "referensi video, JSON pendamping, atau checksum tidak lengkap"
         )
 
-    folder_disetujui = cfg.get("disetujui")
+    _verifikasi_tanda_tangan_dashboard(m)
 
+    folder_disetujui = cfg.get("disetujui")
     if not folder_disetujui:
         raise PersetujuanTidakSah(
             "folder Disetujui tidak dikonfigurasi"
         )
 
     info = drive.info(v["file_id"])
-
+    manifest_info = drive.info(manifest_file_id)
     if (
         info.get("trashed")
         or folder_disetujui not in (info.get("parents") or [])
+        or info.get("name") != f"{m['id']}.mp4"
+        or info.get("mimeType") not in (None, "video/mp4")
     ):
         raise PersetujuanTidakSah(
-            "berkas tidak berada di folder Disetujui"
+            "video tidak berada di folder Disetujui atau metadata tidak cocok"
+        )
+    if (
+        manifest_info.get("trashed")
+        or folder_disetujui not in (manifest_info.get("parents") or [])
+        or manifest_info.get("name") != f"{m['id']}.json"
+        or manifest_info.get("mimeType") not in (None, "application/json")
+    ):
+        raise PersetujuanTidakSah(
+            "JSON pendamping tidak berada di folder Disetujui atau metadata tidak cocok"
         )
 
     _pintu(drive, folder_disetujui, izin_longgar)
@@ -253,8 +314,8 @@ def simulasikan(
         path.unlink(missing_ok=True)
 
 
-def _verifikasi_video_private(yt, video_id):
-    """Pastikan video benar-benar ada, PRIVATE, dan selesai diproses."""
+def _verifikasi_video_public(yt, video_id):
+    """Pastikan video benar-benar PUBLIC dan pemrosesannya berhasil."""
 
     if not isinstance(video_id, str) or not video_id.strip():
         raise VerifikasiYouTubeGagal(
@@ -276,15 +337,14 @@ def _verifikasi_video_private(yt, video_id):
     privasi = status.get("privasi")
     unggah = status.get("unggah")
 
-    if privasi != "private":
+    if privasi != "public":
         raise VerifikasiYouTubeGagal(
-            "Verifikasi ditolak: video tidak berstatus PRIVATE."
+            "Verifikasi ditolak: video tidak berstatus PUBLIC."
         )
 
-    if unggah not in ("uploaded", "processed"):
+    if unggah not in ("uploaded", "processed") or status.get("pemrosesan") != "succeeded":
         raise VerifikasiYouTubeGagal(
-            "Verifikasi ditolak: status pemrosesan video belum selesai "
-            "atau tidak dikenal."
+            "Verifikasi ditolak: pemrosesan YouTube belum berhasil."
         )
 
     return status
@@ -387,11 +447,10 @@ def publikasikan(
 
             aksi = "diunggah"
 
-        _verifikasi_video_private(yt, yid)
+        _verifikasi_video_public(yt, yid)
 
         catatan = (
-            "Diunggah private, menunggu Anda "
-            "menayangkan di YouTube Studio"
+            "Video telah diunggah PUBLIC dan pemrosesannya berhasil"
         )
 
         baru = dict(
@@ -445,7 +504,7 @@ def sinkron_tayang(m, yt, now=None):
             "gagal",
         )
 
-    if s.get("privasi") == "public":
+    if s.get("privasi") == "public" and s.get("pemrosesan") == "succeeded":
         return (
             dict(
                 m,
@@ -456,16 +515,16 @@ def sinkron_tayang(m, yt, now=None):
             "tayang",
         )
 
-    if s.get("privasi") == "private":
-        return m, "belum"
+    if s.get("privasi") == "public" and s.get("pemrosesan") in (None, "processing"):
+        return m, "belum_diproses"
 
     return (
         dict(
             m,
             status="error",
             note=(
-                "Privasi video tidak sesuai kebijakan. "
-                "Video harus PRIVATE sampai ditayangkan manual."
+                "Privasi atau pemrosesan video tidak sesuai kebijakan. "
+                "Video harus PUBLIC dan pemrosesannya berhasil."
             ),
             updated_at=now,
         ),
@@ -506,6 +565,12 @@ def main(argv=None):
     ap.add_argument(
         "--config",
         default="config/drive.json",
+    )
+
+    ap.add_argument(
+        "--id",
+        dest="content_id",
+        help="Batasi Publisher pada satu ID konten yang telah disetujui CEO.",
     )
 
     ap.add_argument(
@@ -551,8 +616,18 @@ def main(argv=None):
     jumlah_dilewati = 0
     jumlah_sudah = 0
 
+    daftar_manifes = list(muat_manifes(x.manifests))
+    if x.content_id:
+        daftar_manifes = [
+            (p, m) for p, m in daftar_manifes
+            if m.get("id") == x.content_id
+        ]
+        if len(daftar_manifes) != 1:
+            print("ID konten tidak ditemukan atau tidak unik.", file=sys.stderr)
+            return 1
+
     with tempfile.TemporaryDirectory() as d:
-        for p, m in muat_manifes(x.manifests):
+        for p, m in daftar_manifes:
 
             def simpan(baru, p=p):
                 simpan_manifes(p, baru)
