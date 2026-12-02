@@ -44,7 +44,7 @@ test("public office renders a real WebGL frame using the checked-in Three.js bun
       page.on("pageerror", error => errors.push(error.message));
       page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
       page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + request.failure()?.errorText));
-      await page.goto(base + "/office", { waitUntil: "networkidle" });
+      await page.goto(base + "/office", { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => {
         const canvas = document.querySelector("#scene");
         const panel = document.querySelector("#renderError");
@@ -95,7 +95,7 @@ test("public office shows an accessible fallback when its local Three.js bundle 
     try {
       const page = await browser.newPage();
       await page.route("**/vendor/three-r128.min.js", route => route.abort());
-      await page.goto(base + "/office", { waitUntil: "networkidle" });
+      await page.goto(base + "/office", { waitUntil: "domcontentloaded" });
       await page.locator("#renderError").waitFor({ state: "visible", timeout: 10000 });
       assert.match(await page.locator("#renderError").innerText(), /Ruang 3D belum dapat ditampilkan/);
       assert.equal(await page.locator("#renderError").getAttribute("role"), "alert");
