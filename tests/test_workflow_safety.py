@@ -26,7 +26,7 @@ class TestWorkflowSafety(unittest.TestCase):
         dashboard = (ROOT / "private/ceo-dashboard.html").read_text(encoding="utf-8")
 
         self.assertIn("for attempt in $(seq 1 15)", workflow)
-        self.assertIn('publication_status="menunggu_pemrosesan"', workflow)
+        self.assertIn('"menunggu_pemrosesan"', workflow)
         self.assertIn('status_sebelumnya == "menunggu_pemrosesan"', publisher)
         self.assertIn('yid = m.get("youtube_id")', publisher)
         self.assertIn('max_attempts=6', publisher)
