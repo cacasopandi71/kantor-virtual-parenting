@@ -230,7 +230,7 @@ function stl(i){const t=agState(i);return t?" · Status: "+STL[t]:""}
 // tombol cepat Review (N): terbang ke meja CEO dan buka video yang menunggu, satu per klik
 const JUDUL=document.title;
 let rvI=0;
-const isReview=v=>(v.status==="waiting"&&v.stage==="ceo")||(v.status==="approved"&&v.stage==="publisher"&&v.note.includes("masih diproses"));
+const isReview=v=>(v.status==="waiting"&&v.stage==="ceo")||(v.status==="approved"&&v.stage==="publisher");
 function nReview(){return Math.max(waitTotal,VIDS.filter(isReview).length)}
 function paintReview(){const n=nReview();
 document.title=(everLive&&n>0?"("+n+") ":"")+JUDUL;
