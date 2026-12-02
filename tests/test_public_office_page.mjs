@@ -104,3 +104,20 @@ test("public office allows manual orbit and zoom to interrupt camera transitions
   assert.ok(html.includes('pointerdown",e=>{camGoal=null;'));
   assert.ok(html.includes('wheel",e=>{e.preventDefault();camGoal=null;'));
 });
+
+test("public avatars use distinct restrained motion for actual activity states", () => {
+  assert.ok(html.includes("const {group,hip,arms}=avatar"));
+  assert.ok(html.includes('state==="working"&&!reduce'));
+  assert.ok(html.includes('state==="waiting"?.045'));
+  assert.ok(html.includes('state==="error"?-.07'));
+  assert.ok(html.includes('state==="idle"?Math.sin(t*.8+c.phase)*.012'));
+  assert.ok(html.includes('state==="error"?.78+.22*Math.sin(t*5+c.phase)'));
+  assert.ok(html.includes('state==="working"?.9+.1*Math.sin(t*3+c.phase)'));
+  assert.ok(html.includes('c.indicator.scale.setScalar(1)'));
+});
+
+test("public avatar activity animation remains still for unknown state and reduced motion", () => {
+  assert.ok(html.includes('known=state!=="unknown"'));
+  assert.ok(html.includes('if(!reduce&&known)'));
+  assert.ok(html.includes('c.group.position.y=0;c.indicator.material.opacity=1'));
+});
