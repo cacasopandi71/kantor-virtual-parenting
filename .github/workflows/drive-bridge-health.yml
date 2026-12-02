@@ -1,0 +1,64 @@
+name: Drive Bridge Health Check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drive-bridge-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    name: HMAC-authenticated read-only health check
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'cacasopandi71'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal dependency
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check requests
+
+      - name: Verify Drive Bridge HMAC health
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$DRIVE_BRIDGE_URL" || {
+            echo "::error::Repository variable DRIVE_BRIDGE_URL is missing."
+            exit 1
+          }
+          test -n "$DRIVE_BRIDGE_SECRET" || {
+            echo "::error::Repository secret DRIVE_BRIDGE_SECRET is missing."
+            exit 1
+          }
+          python - <<'PY'
+          from pipeline.drive import DriveAppsScript
+
+          result = DriveAppsScript().health()
+          if result.get("status") != "ok":
+              raise SystemExit("Drive Bridge health response is not healthy.")
+          if result.get("bridge") != "kantor-virtual-drive-v1":
+              raise SystemExit("Unexpected Drive Bridge identity.")
+          print("PASS: signed HMAC health request succeeded.")
+          print("PASS: expected Drive Bridge identity confirmed.")
+          print("No Drive files were created, uploaded, moved, or deleted.")
+          PY
