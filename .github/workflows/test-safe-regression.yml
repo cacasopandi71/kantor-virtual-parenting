@@ -82,3 +82,8 @@ jobs:
         run: |
           set -euo pipefail
           node tests/test_dashboard.js
+
+      - name: Uji kontrak Google Apps Script Drive Bridge
+        run: |
+          set -euo pipefail
+          node --test tests/test_drive_bridge_script.js
