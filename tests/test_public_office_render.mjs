@@ -84,6 +84,9 @@ test("public office renders a real WebGL frame using the checked-in Three.js bun
       assert.ok(rendered.png > 1000, "canvas must produce a non-empty image");
       assert.deepEqual(errors, [], "3D page must not throw browser errors");
       assert.equal(await page.locator("#renderError").isVisible(), false);
+      const desktopOverlays = await page.evaluate(() => { const r=selector=>{const b=document.querySelector(selector).getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom};};return {header:r("header"),summary:r("#summary"),hint:r("#hint"),tour:r("#tour")}; });
+      assert.ok(desktopOverlays.hint.right < desktopOverlays.summary.left && desktopOverlays.hint.left > desktopOverlays.header.right, "desktop interaction hint must not cover header or summary: " + JSON.stringify(desktopOverlays));
+      assert.ok(desktopOverlays.hint.bottom < desktopOverlays.tour.top, "desktop interaction hint must stay clear of guided-tour controls: " + JSON.stringify(desktopOverlays));
       await page.screenshot({ path: "/tmp/albiruni-office-webgl.png", fullPage: true });
     } finally { await browser.close(); }
   });
