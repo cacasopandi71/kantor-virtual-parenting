@@ -568,6 +568,27 @@ class TestDriveAppsScript(unittest.TestCase):
         )
 
     @patch("pipeline.drive.requests.post")
+    def test_folder_bisa_ditulis_mengikuti_kapabilitas_drive(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {"id": "F_OK", "name": "Menunggu-Review", "canAddChildren": True},
+        })
+
+        self.assertTrue(self.client.folder_bisa_ditulis("F_OK"))
+
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload["action"], "folder_info")
+
+    @patch("pipeline.drive.requests.post")
+    def test_folder_tidak_dapat_ditulis_jika_kapabilitas_tidak_ada(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {"id": "F_OK", "name": "Menunggu-Review", "canAddChildren": False},
+        })
+
+        self.assertFalse(self.client.folder_bisa_ditulis("F_OK"))
+
+    @patch("pipeline.drive.requests.post")
     def test_hapus_file_uji(self, post):
         post.return_value = response_json({
             "ok": True,

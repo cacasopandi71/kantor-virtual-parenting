@@ -457,10 +457,14 @@ class DriveAppsScript:
             raise
 
     def folder_bisa_ditulis(self, folder_id):
-        """Bridge tidak menyediakan operasi tulis ke folder keputusan."""
+        """Melaporkan kapabilitas Google Drive untuk menambahkan anak folder.
 
-        self.folder_info(folder_id)
-        return False
+        Ini hanya pemeriksaan metadata. Kebijakan Bridge tetap membatasi
+        create_upload ke FOLDER_MENUNGGU.
+        """
+
+        info = self.folder_info(folder_id)
+        return info.get("canAddChildren") is True
 
     def hapus_file_uji(self, file_id):
         return self._call(

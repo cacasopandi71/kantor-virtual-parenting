@@ -15,7 +15,7 @@ function doPost(e) {
     const p = JSON.parse(payloadText);
     let result;
     switch (p.action) {
-      case 'health': result = {status: 'ok', bridge: 'kantor-virtual-drive-v1'}; break;
+      case 'health': result = health_(); break;
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
       case 'create_upload': result = createUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
@@ -81,12 +81,41 @@ function driveFetch_(url, options) {
   if (code < 200 || code >= 300) throw new Error('Google Drive API HTTP ' + code + ': ' + r.getContentText().slice(0, 500));
   return r;
 }
+function health_() {
+  // Read-only preflight: verify the three configured My Drive folders and
+  // confirm the upload destination can accept children. Never returns IDs.
+  const definitions = [
+    {key: 'menunggu', property: 'FOLDER_MENUNGGU'},
+    {key: 'disetujui', property: 'FOLDER_DISETUJUI'},
+    {key: 'ditolak', property: 'FOLDER_DITOLAK'}
+  ];
+  const ids = definitions.map(x => required_(x.property));
+  if (new Set(ids).size !== ids.length) throw new Error('Konfigurasi ID folder harus unik');
+  const folders = {};
+  definitions.forEach((definition, index) => {
+    const info = folderInfo_(ids[index]);
+    folders[definition.key] = {
+      name: info.name,
+      mimeType: info.mimeType,
+      canAddChildren: info.canAddChildren
+    };
+  });
+  if (folders.menunggu.canAddChildren !== true) {
+    throw new Error('Folder Menunggu-Review tidak memiliki izin menambahkan file');
+  }
+  return {status: 'ok', bridge: 'kantor-virtual-drive-v1', folders: folders};
+}
 function folderInfo_(id) {
   allowedFolder_(id);
   const url = API + '/' + encodeURIComponent(id) + '?fields=id,name,mimeType,capabilities(canAddChildren)';
   const f = JSON.parse(driveFetch_(url).getContentText());
   if (f.mimeType !== 'application/vnd.google-apps.folder') throw new Error('ID yang diberikan bukan folder');
-  return {id: f.id, name: f.name, mimeType: f.mimeType};
+  return {
+    id: f.id,
+    name: f.name,
+    mimeType: f.mimeType,
+    canAddChildren: Boolean(f.capabilities && f.capabilities.canAddChildren)
+  };
 }
 function createUpload_(p) {
   const folder = String(p.folder_id || '');

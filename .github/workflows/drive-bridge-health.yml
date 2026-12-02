@@ -58,7 +58,21 @@ jobs:
               raise SystemExit("Drive Bridge health response is not healthy.")
           if result.get("bridge") != "kantor-virtual-drive-v1":
               raise SystemExit("Unexpected Drive Bridge identity.")
+          folders = result.get("folders")
+          expected = {"menunggu", "disetujui", "ditolak"}
+          if not isinstance(folders, dict) or set(folders) != expected:
+              raise SystemExit("Drive Bridge did not verify all three configured folders.")
+          folder_mime = "application/vnd.google-apps.folder"
+          for role, info in folders.items():
+              if not isinstance(info, dict) or info.get("mimeType") != folder_mime:
+                  raise SystemExit(f"Configured Drive folder is invalid: {role}.")
+              if not isinstance(info.get("name"), str) or not info["name"].strip():
+                  raise SystemExit(f"Configured Drive folder has no valid name: {role}.")
+          if folders["menunggu"].get("canAddChildren") is not True:
+              raise SystemExit("Menunggu-Review folder cannot accept uploads.")
           print("PASS: signed HMAC health request succeeded.")
           print("PASS: expected Drive Bridge identity confirmed.")
+          print("PASS: all three configured folders exist and are Google Drive folders.")
+          print("PASS: Menunggu-Review can accept files.")
           print("No Drive files were created, uploaded, moved, or deleted.")
           PY
