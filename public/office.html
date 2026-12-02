@@ -65,6 +65,7 @@ activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 const freshness=data.freshness||"unavailable",fresh=$("fresh");fresh.dataset.state=freshness;
 const words={live:"AKTUAL · diperbarui",delayed:"TERLAMBAT DIPERBARUI",stale:"DATA LAMA",unavailable:"DATA BELUM TERSEDIA"};
 $("freshText").textContent=words[freshness]+(data.age_seconds==null?"":" · "+Math.floor(data.age_seconds/60)+" menit lalu");
+if(freshness==="stale"||freshness==="unavailable"){markUnavailable();return;}
 const sums=data.summary||{};$("active").textContent=Number(sums.active_work_items||0);$("waiting").textContent=Number(sums.waiting_review||0);$("published").textContent=Number(sums.published_items_in_snapshot||0);$("attention").textContent=Number(sums.items_needing_attention||0);
 const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
