@@ -2,12 +2,14 @@
 name: Publisher YouTube v8.1
 
 on:
-  # Periksa keputusan CEO dan proses video setiap 15 menit.
-  schedule:
-    - cron: "*/15 * * * *"
-
-  # Pemicu manual hanya untuk simulasi.
+  # Setiap unggahan memerlukan persetujuan eksplisit pada saat menjalankan workflow.
   workflow_dispatch:
+    inputs:
+      konfirmasi_unggah:
+        description: "Centang hanya jika CEO menyetujui unggahan video PRIVATE ke YouTube pada eksekusi ini."
+        required: true
+        default: false
+        type: boolean
 
 # Mencegah Publisher berjalan bersamaan dengan produksi
 # dan workflow lain yang menggunakan grup ini.
@@ -29,10 +31,7 @@ jobs:
 
     if: >-
       github.ref == 'refs/heads/main' &&
-      (
-        github.event_name == 'schedule' ||
-        github.event_name == 'workflow_dispatch'
-      )
+      github.event_name == 'workflow_dispatch'
 
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -54,18 +53,12 @@ jobs:
             exit 1
           }
 
-          case "$EVENT" in
-            schedule)
-              echo "Pemicu otomatis diterima."
-              ;;
-            workflow_dispatch)
-              echo "Pemicu manual diterima: simulasi saja."
-              ;;
-            *)
-              echo "::error::Pemicu tidak dikenal."
-              exit 1
-              ;;
-          esac
+          test "$EVENT" = "workflow_dispatch" || {
+            echo "::error::Publisher hanya menerima pemicu manual."
+            exit 1
+          }
+
+          echo "Pemicu manual diterima; persetujuan unggah diperiksa per eksekusi."
 
           echo "Validasi pemicu berhasil."
 
@@ -83,6 +76,7 @@ jobs:
     if: >-
       needs.validasi_permohonan.result == 'success' &&
       github.event_name == 'workflow_dispatch' &&
+      inputs.konfirmasi_unggah != true &&
       github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
@@ -179,21 +173,20 @@ jobs:
           echo "Simulasi selesai. Tidak ada video diunggah."
 
   # ========================================================
-  # JOB 2 — REKONSILIASI + PUBLISHER OTOMATIS
-  # Hanya dipicu jadwal.
-  # Rekonsiliasi harus berhasil sebelum unggahan dimulai.
+  # JOB 2 — PUBLISHER DENGAN PERSETUJUAN EKSPLISIT PER EKSEKUSI
+  # Tidak ada pemicu jadwal; unggahan memerlukan checkbox manual CEO.
   # ========================================================
 
   unggah_otomatis:
-    name: Rekonsiliasi dan Publisher YouTube PRIVATE
+    name: Publisher YouTube PRIVATE — persetujuan manual
 
     needs: validasi_permohonan
 
     if: >-
       needs.validasi_permohonan.result == 'success' &&
-      github.event_name == 'schedule' &&
-      github.ref == 'refs/heads/main' &&
-      vars.KVP_PUBLISHER_AUTOMATION_ARMED == 'true'
+      github.event_name == 'workflow_dispatch' &&
+      inputs.konfirmasi_unggah == true &&
+      github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -402,9 +395,9 @@ jobs:
           echo "=========================================="
           echo "PUBLISHER YOUTUBE v8.1"
           echo "=========================================="
-          echo "Pemicu: JADWAL OTOMATIS"
-          echo "Persetujuan: GOOGLE DRIVE"
-          echo "Konfirmasi manual: TIDAK DIPERLUKAN"
+          echo "Pemicu: MANUAL"
+          echo "Persetujuan: KONFIRMASI CEO PADA EKSEKUSI INI + REVIEW GOOGLE DRIVE"
+          echo "Konfirmasi manual: WAJIB"
           echo "Privasi unggahan: PRIVATE"
           echo "Publikasi publik: DINONAKTIFKAN"
 
