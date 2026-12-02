@@ -19,6 +19,12 @@ The response is an explicit whitelist. It omits titles, content IDs, notes, URLs
 
 Projection logic supports both Vercel's schema v2 (legacy video-derived activity) and schema v3 (agent-derived activity), with regression tests for both. Cloudflare additionally rejects an array where the schema requires an `agents` object; this is deliberate input hardening.
 
+## Synthetic fixture
+
+`fixtures/public-office-synthetic-v3.json` is fictional test data only. It contains role-level states and no real employees, content IDs, titles, URLs, credentials, or operational metadata. It is not wired into the Worker, CI deployment, Vercel, or any production workflow.
+
+The fixture timestamp is intentionally a fixed example. For a local freshness demonstration, update `updated_at` to a current UTC timestamp before loading it into a manually configured local-only KV binding. Do not copy this fixture into production or any production-connected namespace. No automated seeding command is provided.
+
 ## Local tests
 
 ```sh
