@@ -49,3 +49,13 @@ test("static asset requests fail closed if the asset binding is missing", async 
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: "STATIC_ASSETS_UNAVAILABLE" });
 });
+
+test("existing public office and login aliases map only to public HTML assets", async () => {
+  const seen = [];
+  const assets = { fetch: async value => { seen.push(new URL(value.url).pathname); return new Response("ok"); } };
+  for (const path of ["/office", "/office/", "/login"]) {
+    const response = await handleRequest(request(path), { ASSETS: assets });
+    assert.equal(response.status, 200);
+  }
+  assert.deepEqual(seen, ["/office.html", "/office.html", "/login.html"]);
+});
