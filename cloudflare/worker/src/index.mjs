@@ -46,6 +46,18 @@ export async function handleRequest(request, env) {
     return json({ error: "STATIC_ASSETS_UNAVAILABLE" }, 503);
   }
 
+  // Preserve the existing public URL aliases without copying Vercel routing.
+  // These paths resolve only to files that already exist inside public/.
+  const staticAliases = new Map([
+    ["/office", "/office.html"],
+    ["/office/", "/office.html"],
+    ["/login", "/login.html"]
+  ]);
+  const target = staticAliases.get(url.pathname);
+  if (target && (request.method === "GET" || request.method === "HEAD")) {
+    return env.ASSETS.fetch(new Request(new URL(target, url), request));
+  }
+
   return env.ASSETS.fetch(request);
 }
 
