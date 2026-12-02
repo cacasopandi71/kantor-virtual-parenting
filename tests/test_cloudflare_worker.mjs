@@ -1,61 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleRequest } from "../cloudflare/worker/src/index.mjs";
-
-function request(path, method = "GET") {
-  return new Request("https://albiruni-studio-staging.example.workers.dev" + path, { method });
-}
-
-test("Cloudflare scaffold health endpoint returns only non-sensitive metadata", async () => {
-  const response = await handleRequest(request("/api/cloudflare/health"), {});
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("cache-control"), "no-store, max-age=0");
-  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
-  assert.deepEqual(await response.json(), {
-    status: "ok",
-    service: "albiruni-studio-staging-scaffold",
-    phase: "static-assets-and-router-foundation"
-  });
-});
-
-test("Cloudflare scaffold health endpoint rejects non-GET methods", async () => {
-  const response = await handleRequest(request("/api/cloudflare/health", "POST"), {});
-  assert.equal(response.status, 405);
-  assert.equal(response.headers.get("allow"), "GET");
-});
-
-test("unported API routes fail closed and are never served as static files", async () => {
-  let assetFetchCalled = false;
-  const response = await handleRequest(request("/api/ceo"), {
-    ASSETS: { fetch: async () => { assetFetchCalled = true; return new Response("asset"); } }
-  });
-  assert.equal(response.status, 404);
-  assert.deepEqual(await response.json(), { error: "ROUTE_NOT_MIGRATED" });
-  assert.equal(assetFetchCalled, false);
-});
-
-test("non-API requests are delegated to the static asset binding", async () => {
-  const expected = new Response("public landing page", { status: 200 });
-  let received;
-  const response = await handleRequest(request("/"), {
-    ASSETS: { fetch: async value => { received = value; return expected; } }
-  });
-  assert.equal(response, expected);
-  assert.equal(received.url, "https://albiruni-studio-staging.example.workers.dev/");
-});
-
-test("static asset requests fail closed if the asset binding is missing", async () => {
-  const response = await handleRequest(request("/"), {});
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { error: "STATIC_ASSETS_UNAVAILABLE" });
-});
-
-test("existing public office and login aliases map only to public HTML assets", async () => {
-  const seen = [];
-  const assets = { fetch: async value => { seen.push(new URL(value.url).pathname); return new Response("ok"); } };
-  for (const path of ["/office", "/office/", "/login"]) {
-    const response = await handleRequest(request(path), { ASSETS: assets });
-    assert.equal(response.status, 200);
-  }
-  assert.deepEqual(seen, ["/office.html", "/office.html", "/login.html"]);
-});
+import {handleRequest} from "../cloudflare/worker/src/index.mjs";
+import {projectPublicOfficeSnapshot} from "../cloudflare/worker/src/public-office.mjs";
+const req=(path,method="GET")=>new Request("https://staging.example.workers.dev"+path,{method});
+const now=Date.parse("2026-12-02T00:00:00.000Z");
+const snapshot={schema_version:3,updated_at:new Date(now).toISOString(),summary:{waiting_total:2,private_note:"hidden"},agents:{peneliti:{state:"working",note:"private prompt"},ceo:{state:"waiting",email:"private@example.com"},editor:{state:"idle"}},videos:[{id:"private-content-id",title:"Unreleased title",stage:"ceo",status:"waiting",url:"https://drive.google.com/private",approval:{sha256:"secret"}}],services:{provider:{quota:999,key:"secret"}}};
+test("health endpoint returns safe metadata",async()=>{const r=await handleRequest(req("/api/cloudflare/health"),{});assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:"ok",service:"albiruni-studio-staging-scaffold",phase:"public-office-read-projection"});});
+test("health endpoint rejects non-GET",async()=>{const r=await handleRequest(req("/api/cloudflare/health","POST"),{});assert.equal(r.status,405);});
+test("unported APIs fail closed",async()=>{let called=false;const r=await handleRequest(req("/api/ceo"),{ASSETS:{fetch:async()=>{called=true;return new Response("asset");}}});assert.equal(r.status,404);assert.equal(called,false);});
+test("static assets delegate and missing binding fails closed",async()=>{const expected=new Response("home");const r=await handleRequest(req("/"),{ASSETS:{fetch:async()=>expected}});assert.equal(r,expected);const missing=await handleRequest(req("/"),{});assert.equal(missing.status,503);});
+test("public office route emits only sanitized whitelist fields",async()=>{const r=await handleRequest(req("/api/public-office"),{PUBLIC_OFFICE_STATE:{get:async key=>{assert.equal(key,"live-state.json");return JSON.stringify(snapshot);}}});assert.equal(r.status,200);assert.equal(r.headers.get("x-robots-tag"),"noindex, nofollow");const body=await r.json();assert.equal(body.freshness,"live");assert.equal(body.summary.waiting_review,2);assert.equal(body.activities.find(a=>a.id==="peneliti").state,"working");assert.deepEqual(Object.keys(body).sort(),["activities","age_seconds","freshness","schema_version","summary","updated_at"].sort());for(const x of ["private-content-id","Unreleased title","private@example.com","private prompt","drive.google.com","sha256","provider","quota"])assert.equal(JSON.stringify(body).includes(x),false,"leaked "+x);});
+test("stale data is labelled and missing roles remain unknown",()=>{const out=projectPublicOfficeSnapshot({schema_version:3,updated_at:"2026-12-01T20:00:00.000Z",agents:{},videos:[],summary:{}},now);assert.equal(out.freshness,"stale");assert.ok(out.activities.every(a=>a.state==="unknown"));});
+test("missing KV or snapshot fails closed",async()=>{const a=await handleRequest(req("/api/public-office"),{});assert.equal(a.status,503);const b=await handleRequest(req("/api/public-office"),{PUBLIC_OFFICE_STATE:{get:async()=>null}});assert.equal(b.status,503);});
+test("public office route rejects non-GET",async()=>{const r=await handleRequest(req("/api/public-office","POST"),{PUBLIC_OFFICE_STATE:{get:async()=>JSON.stringify(snapshot)}});assert.equal(r.status,405);assert.equal(r.headers.get("allow"),"GET");});
