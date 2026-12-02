@@ -1,53 +1,38 @@
 # Albiruni Studio — Cloudflare staging scaffold
 
-This directory contains an isolated Cloudflare Workers entrypoint. It is not connected to a Cloudflare account and has not been deployed.
+This isolated Worker serves the existing public directory and only explicitly ported API routes. It is not connected to a Cloudflare account and has not been deployed.
 
-## Current scope
+## Implemented routes
 
-- Serves the existing `public/` directory through Workers Static Assets.
-- Routes `/api/*` through the Worker first.
-- Exposes only `GET /api/cloudflare/health`, a non-sensitive scaffold health response.
-- Returns `404 ROUTE_NOT_MIGRATED` for every other API route. This is intentional: Vercel handlers are not silently proxied, exposed as assets, or treated as Cloudflare-compatible.
-- Has no secrets, OAuth credentials, storage bindings, custom domains, or production routes.
+- `GET /api/cloudflare/health`: non-sensitive scaffold health metadata.
+- `GET /api/public-office`: sanitized public activity projection.
+- Other `/api/*`: `404 ROUTE_NOT_MIGRATED`, fail closed.
+- Non-API requests: delegated to Workers Static Assets.
+
+## Public activity data binding
+
+The public-office endpoint reads `live-state.json` from a Cloudflare KV namespace bound as `PUBLIC_OFFICE_STATE`. The binding is intentionally absent from the Wrangler config. Until an isolated staging namespace is created and seeded with synthetic data, the endpoint returns 503. It does not proxy or read production Vercel Blob data.
+
+The response is an explicit whitelist. It omits titles, content IDs, notes, URLs, employee identities, credentials, approval metadata, and provider/quota details. Stale data is labelled stale; unavailable data is never presented as live.
 
 ## Local tests
-
-From the repository root:
 
 ```sh
 node --test tests/test_cloudflare_worker.mjs
 ```
 
-## Local preview (optional, after installing Wrangler)
-
-Run from the repository root:
+## Preview (not deployed)
 
 ```sh
 npx wrangler dev --config cloudflare/worker/wrangler.jsonc
 ```
 
-The configured static asset directory is the existing repository `public/` folder. The private `private/` directory is deliberately outside the asset directory.
+The static asset directory is `public/` only; `private/` remains outside it. No Cloudflare account, KV namespace, secret, deployment, custom domain, or DNS change has been configured.
 
-## Cloudflare dashboard setup — not performed
+## Next gates
 
-When the owner is ready to create a staging Worker:
-
-1. Create a separate Worker named exactly `albiruni-studio-staging`.
-2. Connect only this GitHub repository.
-3. Set the config path to `cloudflare/worker/wrangler.jsonc`.
-4. Keep deployments limited to the feature branch or a dedicated staging branch; do not connect `main` as an automatic production deployment.
-5. Review preview behavior before enabling any staging deployment.
-6. Do not add production secrets or configure a custom production domain.
-
-Workers Builds can create preview deployments for pull requests when configured to run Wrangler preview. The dashboard connection and any first deployment require explicit owner action.
-
-## Next implementation gates
-
-1. Validate this scaffold with the repository's CI and Wrangler configuration validation.
-2. Add static route parity tests for public pages and verify no private files enter the asset manifest.
-3. Port only the public-office read projection using fixtures and Worker-native APIs.
-4. Port CEO authentication separately with staging-only OAuth credentials and security tests.
-5. Evaluate Durable Objects for ordered activity writes; do not replace Vercel Blob until concurrency and recovery parity is proven.
-6. Implement the read-only MCP service as a separate Worker only after public projection and access boundaries are validated.
-
-No production migration, DNS change, Vercel configuration change, Drive operation, or YouTube publication is part of this scaffold.
+1. Validate Wrangler configuration and static asset manifest.
+2. After owner approval, create an isolated staging KV namespace and seed synthetic fixtures only.
+3. Port CEO authentication separately with staging-only OAuth credentials.
+4. Evaluate Durable Objects for ordered telemetry writes; do not replace Vercel Blob until concurrency and recovery parity is proven.
+5. Implement read-only MCP as a separate Worker after the public projection boundary is validated.
