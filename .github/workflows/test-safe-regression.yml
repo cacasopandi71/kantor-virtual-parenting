@@ -5,6 +5,7 @@ on:
     branches:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
+      - feat/albiruni-readonly-mcp
     paths:
       - "pipeline/**"
       - "tools/**"
