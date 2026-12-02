@@ -39,7 +39,7 @@ The second command runs a real Wrangler local dev server on loopback, seeds only
 For a preview without activity data:
 
 ```sh
-npx wrangler dev --config cloudflare/worker/wrangler.jsonc
+npx --yes wrangler@4.169.1 dev --config cloudflare/worker/wrangler.jsonc
 ```
 
 For the fully seeded synthetic preview, use the smoke-test command above. The separate local-preview config is test-only and must not be used for deployment.
