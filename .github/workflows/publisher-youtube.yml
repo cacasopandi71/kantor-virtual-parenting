@@ -117,11 +117,44 @@ jobs:
           YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
         run: |
           set -euo pipefail
-          python -m pipeline.publisher unggah \
-            --manifests state/manifests \
-            --config config/drive.json \
-            --id "$CONTENT_ID" \
-            --setelah-simpan "python scripts/commit_publisher_state.py"
+          # Polling berulang tetap memakai youtube_id yang telah tersimpan.
+          # Maksimum 15 putaran; tidak pernah memulai upload kedua untuk ID pending.
+          selesai=false
+          for attempt in $(seq 1 15); do
+            python -m pipeline.publisher unggah \
+              --manifests state/manifests \
+              --config config/drive.json \
+              --id "$CONTENT_ID" \
+              --setelah-simpan "python scripts/commit_publisher_state.py"
+
+            publication_status="$(python - "$CONTENT_ID" <<'PY'
+          import json, sys
+          from pathlib import Path
+          manifest = json.loads(Path(f"state/manifests/{sys.argv[1]}.json").read_text(encoding="utf-8"))
+          print((manifest.get("publikasi") or {}).get("status", "unknown"))
+          PY
+          )"
+
+            if [ "$publication_status" = "selesai" ]; then
+              selesai=true
+              echo "Pemrosesan YouTube berhasil diverifikasi."
+              break
+            fi
+
+            if [ "$publication_status" != "menunggu_pemrosesan" ]; then
+              echo "::error::Status Publisher tidak dapat dilanjutkan dengan aman: $publication_status"
+              exit 1
+            fi
+
+            if [ "$attempt" -lt 15 ]; then
+              echo "YouTube masih memproses video; melanjutkan polling aman ($attempt/15)."
+              sleep 60
+            fi
+          done
+
+          if [ "$selesai" != true ]; then
+            echo "::warning::YouTube masih memproses video setelah batas polling. youtube_id sudah tersimpan; jalankan ulang workflow untuk melanjutkan tanpa upload ulang."
+          fi
 
       - name: Sinkronkan status pemrosesan YouTube
         env:
