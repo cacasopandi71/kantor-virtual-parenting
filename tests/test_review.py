@@ -121,8 +121,21 @@ class FakeDrive:
         return folder in self.tulis
 
     def pindah(self, i, folder, actor="caca.sopandi@gmail.com"):
+        previous = list(self.f[i]["parents"])
         self.f[i]["parents"] = [folder]
         self.f[i]["last_modifying_user"] = actor
+        self.f[i].setdefault("activity", []).append({
+            "actor_is_bridge_owner": actor == "caca.sopandi@gmail.com",
+            "added_parents": [folder],
+            "removed_parents": previous,
+        })
+
+    def approval_activity(self, file_id):
+        file_info = self.info(file_id)
+        return {
+            "bridge_owner_is_ceo": True,
+            "events": self.f[file_id].get("activity", []),
+        }
 
 
 class T(unittest.TestCase):
