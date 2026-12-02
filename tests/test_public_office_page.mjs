@@ -182,4 +182,7 @@ test("public office clears stale activity and summary when telemetry is unavaila
   assert.ok(html.includes('screen.material.color.setHex(0x37474f)'));
   assert.ok(html.includes('markUnavailable()'));
 });
+test("public office never animates or counts stale telemetry as current activity", () => {
+  assert.ok(html.includes('if(freshness==="stale"||freshness==="unavailable"){markUnavailable();return;}'));
+});
 
