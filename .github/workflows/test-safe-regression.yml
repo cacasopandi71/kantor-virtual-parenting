@@ -83,3 +83,8 @@ jobs:
         run: |
           set -euo pipefail
           node tests/test_dashboard.js
+
+      - name: Uji render 3D kantor virtual di Chromium WebGL
+        run: |
+          set -euo pipefail
+          node --test tests/test_public_office_render.mjs
