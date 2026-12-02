@@ -53,10 +53,9 @@ def _run_with_activity(stages, fn, *args, **kwargs):
     return result
 
 
-def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
+def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
              musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
              manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans"):
-    kirim_aktivitas("manajer", "working")
     sumber = _json_file(sumber_path)
     lisensi = _json_file(musik_path)
     drive_cfg = _json_file(drive_cfg_path)
@@ -127,13 +126,22 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
         raise
     kirim_aktivitas("arsip", "idle")
     kirim_aktivitas("ceo", "waiting")
-    kirim_aktivitas("manajer", "idle")
     simpan_manifes(manifests_dir / f"{job_id}.json", final)
     return {"id": job_id, "title": skrip["judul"], "status": final["status"],
             "stage": final["stage"], "drive_url": final["url"], "qc": qc,
             "llm_penulis": hasil_jaga["penulis"], "llm_penilai": hasil_jaga["penilai"],
             "riset": brief["penyedia"], "tts": production["tts_provider"]}
 
+
+
+def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
+             musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
+             manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans"):
+    """Track the manager lifecycle even when setup or any pipeline stage fails."""
+    return _run_with_activity(
+        "manajer", _jalankan, topik, pilar, usia, sumber_path,
+        musik_path, drive_cfg_path, manifests_dir, work_root, font
+    )
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
