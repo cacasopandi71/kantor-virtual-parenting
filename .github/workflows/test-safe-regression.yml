@@ -102,7 +102,7 @@ jobs:
       - name: Validasi bundel Worker tanpa deploy
         run: |
           set -euo pipefail
-          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/albiruni-worker-dry-run --config cloudflare/worker/wrangler.jsonc
+          npx --yes wrangler@4.169.1 deploy --dry-run --outdir /tmp/albiruni-worker-dry-run --config cloudflare/worker/wrangler.jsonc
 
       - name: Instal dan uji MCP Albiruni (read-only)
         run: |
