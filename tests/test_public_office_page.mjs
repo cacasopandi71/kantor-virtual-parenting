@@ -89,7 +89,7 @@ test("public office pauses its render loop while the tab is hidden", () => {
   assert.ok(html.includes("function stopRender()"));
   assert.ok(html.includes("cancelAnimationFrame(animationFrame)"));
   assert.ok(html.includes('document.addEventListener("visibilitychange"'));
-  assert.ok(html.includes("if(document.hidden)stopRender();else startRender()"));
+  assert.ok(html.includes('if(document.hidden){stopRender();stopTour("Tur dijeda · tab tidak aktif")}else startRender()'));
 });
 
 test("public office keeps role focus controls stable across telemetry refreshes", () => {
@@ -101,8 +101,8 @@ test("public office keeps role focus controls stable across telemetry refreshes"
 
 test("public office allows manual orbit and zoom to interrupt camera transitions", () => {
   assert.ok(html.includes('role="group" aria-live="polite"'));
-  assert.ok(html.includes('pointerdown",e=>{camGoal=null;'));
-  assert.ok(html.includes('wheel",e=>{e.preventDefault();camGoal=null;'));
+  assert.ok(html.includes('pointerdown",e=>{stopTour("Tur dihentikan · kamera manual");camGoal=null;'));
+  assert.ok(html.includes('wheel",e=>{e.preventDefault();stopTour("Tur dihentikan · zoom manual");camGoal=null;'));
 });
 
 test("public avatars use distinct restrained motion for actual activity states", () => {
