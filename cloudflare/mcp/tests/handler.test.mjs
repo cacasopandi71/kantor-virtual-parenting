@@ -23,9 +23,26 @@ async function rpc(method, id, params = {}) {
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
-      "MCP-Protocol-Version": "2026-07-28"
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": method,
+      ...(params.name ? { "Mcp-Name": params.name } : {})
     },
-    body: JSON.stringify({ jsonrpc: "2.0", id, method, params })
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      method,
+      params: {
+        ...params,
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientInfo": {
+            name: "albiruni-protocol-smoke-test",
+            version: "1.0.0"
+          },
+          "io.modelcontextprotocol/clientCapabilities": {}
+        }
+      }
+    })
   }), env, {});
   const raw = await response.text();
   assert.equal(response.status, 200, raw);
@@ -53,16 +70,7 @@ test("Worker exposes a no-store, noindex health endpoint and rejects unknown rou
   assert.equal(missing.status, 404);
 });
 
-test("Streamable HTTP initializes and lists exactly the three read-only MCP tools", async () => {
-  const initialized = await rpc("initialize", 1, {
-    protocolVersion: "2026-07-28",
-    capabilities: {},
-    clientInfo: { name: "albiruni-protocol-smoke-test", version: "1.0.0" }
-  });
-  assert.equal(initialized.jsonrpc, "2.0");
-  assert.equal(initialized.id, 1);
-  assert.ok(initialized.result?.serverInfo?.name);
-
+test("Streamable HTTP lists exactly the three read-only MCP tools", async () => {
   const listed = await rpc("tools/list", 2);
   assert.equal(listed.jsonrpc, "2.0");
   assert.deepEqual(
