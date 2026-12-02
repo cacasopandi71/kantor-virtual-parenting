@@ -20,6 +20,7 @@ import hmac
 import json
 import os
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -96,16 +97,20 @@ def _sudah_diunggah(m):
             "youtube_id tersedia tetapi catatan publikasi tidak ada"
         )
 
-    if publikasi.get("status") != "selesai":
-        raise StatusPublikasiTidakSah(
-            "youtube_id tersedia tetapi status publikasi bukan selesai"
-        )
-
     ref = _ref_manifes(m)
 
     if publikasi.get("ref") != ref:
         raise StatusPublikasiTidakSah(
             "ref publikasi tidak cocok dengan ID manifes"
+        )
+
+    if publikasi.get("status") == "menunggu_pemrosesan":
+        # ID sudah diketahui dan harus direkonsiliasi, bukan diunggah ulang.
+        return False
+
+    if publikasi.get("status") != "selesai":
+        raise StatusPublikasiTidakSah(
+            "youtube_id tersedia tetapi status publikasi bukan selesai/menunggu_pemrosesan"
         )
 
     return True
@@ -278,7 +283,7 @@ def simulasikan(
     publikasi = m.get("publikasi") or {}
     status_sebelumnya = publikasi.get("status")
 
-    if status_sebelumnya not in (None, "", "mengunggah"):
+    if status_sebelumnya not in (None, "", "mengunggah", "menunggu_pemrosesan"):
         raise StatusPublikasiTidakSah(
             f"status publikasi tidak dapat diproses: "
             f"{status_sebelumnya}"
@@ -286,12 +291,18 @@ def simulasikan(
 
     ref = _ref_manifes(m)
 
-    if status_sebelumnya == "mengunggah":
+    if status_sebelumnya in ("mengunggah", "menunggu_pemrosesan"):
         if publikasi.get("ref") != ref:
             raise StatusPublikasiTidakSah(
-                "ref pada status mengunggah tidak cocok "
+                "ref pada status unggah/pemrosesan tidak cocok "
                 "dengan ID manifes"
             )
+        if status_sebelumnya == "menunggu_pemrosesan":
+            yid = m.get("youtube_id")
+            if not isinstance(yid, str) or not yid.strip():
+                raise StatusPublikasiTidakSah(
+                    "status menunggu_pemrosesan wajib memiliki youtube_id"
+                )
 
         raise UnggahPerluRekonsiliasi(
             "manifes masih berstatus mengunggah. "
@@ -314,40 +325,62 @@ def simulasikan(
         path.unlink(missing_ok=True)
 
 
-def _verifikasi_video_public(yt, video_id):
-    """Pastikan video benar-benar PUBLIC dan pemrosesannya berhasil."""
+def _verifikasi_video_public(
+    yt,
+    video_id,
+    max_attempts=6,
+    interval_seconds=10,
+):
+    """Verifikasi PUBLIC dengan polling terbatas.
+
+    Mengembalikan None jika YouTube masih memproses setelah batas polling.
+    Status gagal/tidak dikenal tetap fail-closed.
+    """
 
     if not isinstance(video_id, str) or not video_id.strip():
         raise VerifikasiYouTubeGagal(
             "YouTube tidak memberikan ID video yang valid untuk diverifikasi."
         )
 
-    try:
-        status = yt.status(video_id)
-    except Exception as exc:
-        raise VerifikasiYouTubeGagal(
-            "Tidak dapat memverifikasi status video melalui YouTube."
-        ) from exc
+    for attempt in range(max_attempts):
+        try:
+            status = yt.status(video_id)
+        except Exception as exc:
+            raise VerifikasiYouTubeGagal(
+                "Tidak dapat memverifikasi status video melalui YouTube."
+            ) from exc
 
-    if not isinstance(status, dict):
-        raise VerifikasiYouTubeGagal(
-            "YouTube tidak mengembalikan status video yang dapat diverifikasi."
-        )
+        if not isinstance(status, dict):
+            raise VerifikasiYouTubeGagal(
+                "YouTube tidak mengembalikan status video yang dapat diverifikasi."
+            )
 
-    privasi = status.get("privasi")
-    unggah = status.get("unggah")
+        privasi = status.get("privasi")
+        unggah = status.get("unggah")
+        pemrosesan = status.get("pemrosesan")
 
-    if privasi != "public":
-        raise VerifikasiYouTubeGagal(
-            "Verifikasi ditolak: video tidak berstatus PUBLIC."
-        )
+        if privasi != "public":
+            raise VerifikasiYouTubeGagal(
+                "Verifikasi ditolak: video tidak berstatus PUBLIC."
+            )
 
-    if unggah not in ("uploaded", "processed") or status.get("pemrosesan") != "succeeded":
-        raise VerifikasiYouTubeGagal(
-            "Verifikasi ditolak: pemrosesan YouTube belum berhasil."
-        )
+        if unggah in ("failed", "rejected", "deleted") or pemrosesan in ("failed", "terminated"):
+            raise VerifikasiYouTubeGagal(
+                "Verifikasi ditolak: YouTube melaporkan kegagalan unggah/pemrosesan."
+            )
 
-    return status
+        if unggah in ("uploaded", "processed") and pemrosesan == "succeeded":
+            return status
+
+        if unggah != "uploaded" or pemrosesan != "processing":
+            raise VerifikasiYouTubeGagal(
+                "Verifikasi ditolak: status unggah/pemrosesan YouTube tidak dikenal."
+            )
+
+        if attempt + 1 < max_attempts:
+            time.sleep(interval_seconds)
+
+    return None
 
 
 def publikasikan(
@@ -405,7 +438,10 @@ def publikasikan(
     try:
         yid = None
 
-        if status_sebelumnya == "mengunggah":
+        if status_sebelumnya == "menunggu_pemrosesan":
+            # Gunakan ID yang telah disimpan; jangan mencari/mengunggah ulang.
+            aksi = "dilanjutkan"
+        elif status_sebelumnya == "mengunggah":
             yid = yt.cari_ref(ref)
 
             if not yid:
@@ -446,17 +482,34 @@ def publikasikan(
 
             aksi = "diunggah"
 
-        _verifikasi_video_public(yt, yid)
-
-        catatan = (
-            "Video telah diunggah PUBLIC dan pemrosesannya berhasil"
-        )
-
-        baru = dict(
+        # Simpan ID segera setelah YouTube mengembalikannya. Jika proses
+        # pemrosesan memerlukan waktu lebih lama, retry berikutnya memakai ID ini.
+        menunggu = dict(
             m,
             youtube_id=yid,
+            publikasi={
+                "status": "menunggu_pemrosesan",
+                "ref": ref,
+                "mulai": publikasi.get("mulai", now),
+            },
+        )
+        simpan(menunggu)
+
+        status_akhir = _verifikasi_video_public(yt, yid)
+        if status_akhir is None:
+            pending = dict(
+                menunggu,
+                status="approved",
+                note="Video sudah diterima YouTube dan masih diproses. Jalankan rekonsiliasi Publisher; jangan unggah ulang.",
+                updated_at=now,
+            )
+            simpan(pending)
+            return pending, "menunggu_pemrosesan"
+
+        baru = dict(
+            menunggu,
             status="scheduled",
-            note=catatan,
+            note="Video telah diunggah PUBLIC dan pemrosesannya berhasil",
             updated_at=now,
             publikasi={
                 "status": "selesai",
