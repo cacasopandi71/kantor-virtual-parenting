@@ -26,7 +26,7 @@ CFG = {
     "menunggu": "F_WAIT",
     "disetujui": "F_OK",
     "ditolak": "F_NO",
-    "pemilik": "pemilik",
+    "pemilik": "caca.sopandi@gmail.com",
 }
 
 NOW = datetime.fromisoformat("2026-11-29T07:43:00+07:00")
