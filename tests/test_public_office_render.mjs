@@ -39,12 +39,29 @@ test("public office renders a real WebGL frame using the checked-in Three.js bun
     try {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
       const errors = [];
+      const consoleErrors = [];
+      const failedRequests = [];
       page.on("pageerror", error => errors.push(error.message));
+      page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+      page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + request.failure()?.errorText));
       await page.goto(base + "/office", { waitUntil: "networkidle" });
       await page.waitForFunction(() => {
         const canvas = document.querySelector("#scene");
-        return canvas && canvas.width > 0 && canvas.height > 0 && window.THREE && !document.querySelector("#renderError:not([hidden])");
-      }, { timeout: 15000 });
+        const panel = document.querySelector("#renderError");
+        const gl = canvas && (canvas.getContext("webgl2") || canvas.getContext("webgl"));
+        return Boolean(panel && !panel.hidden) || Boolean(canvas && canvas.width > 0 && canvas.height > 0 && window.THREE && gl);
+      }, { timeout: 15000 }).catch(async error => {
+        const diagnostic = await page.evaluate(() => ({
+          readyState: document.readyState,
+          threeLoaded: Boolean(window.THREE),
+          canvas: (() => { const c=document.querySelector("#scene"); return c ? {width:c.width,height:c.height} : null; })(),
+          renderError: document.querySelector("#renderError")?.innerText || null,
+          webgl: (() => { const c=document.querySelector("#scene"); try { return Boolean(c && (c.getContext("webgl2") || c.getContext("webgl"))); } catch(e) { return e.message; } })()
+        }));
+        throw new Error("3D initialization timed out: " + JSON.stringify({diagnostic,errors,consoleErrors,failedRequests,error:error.message}));
+      });
+      const initFailure = await page.locator("#renderError").isVisible();
+      assert.equal(initFailure, false, "3D initialization must succeed; details: " + JSON.stringify({errors,consoleErrors,failedRequests,renderError: await page.locator("#renderError").innerText().catch(() => "")}));
       await page.waitForTimeout(500);
       const rendered = await page.evaluate(() => {
         const canvas = document.querySelector("#scene");
