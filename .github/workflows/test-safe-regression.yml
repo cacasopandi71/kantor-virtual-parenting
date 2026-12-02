@@ -5,6 +5,8 @@ on:
     branches:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
+      - fix/3d-office-local-threejs-and-webgl-guard
+      - feat/cloudflare-worker-staging-skeleton
       - feat/albiruni-readonly-mcp
     paths:
       - "pipeline/**"
@@ -41,7 +43,7 @@ jobs:
   regression:
     name: Unit tests pipeline, review, publisher, dashboard
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -86,6 +88,11 @@ jobs:
           set -euo pipefail
           node tests/test_dashboard.js
 
+      - name: Uji render 3D kantor virtual di Chromium WebGL
+        run: |
+          set -euo pipefail
+          node --test tests/test_public_office_render.mjs
+
       - name: Uji routing Cloudflare Worker staging
         run: |
           set -euo pipefail
@@ -96,11 +103,6 @@ jobs:
           set -euo pipefail
           npx --yes wrangler@4 deploy --dry-run --outdir /tmp/albiruni-worker-dry-run --config cloudflare/worker/wrangler.jsonc
 
-      - name: Simulasi HTTP Worker lokal dengan KV sintetis
-        run: |
-          set -euo pipefail
-          node tests/cloudflare_worker_local_preview.mjs
-
       - name: Instal dan uji MCP Albiruni (read-only)
         run: |
           set -euo pipefail
@@ -108,3 +110,19 @@ jobs:
           node --test cloudflare/mcp/tests/tools.test.mjs
           cd cloudflare/mcp
           npx wrangler deploy --dry-run --outdir /tmp/albiruni-mcp-dry-run --config wrangler.jsonc
+
+      - name: Simulasi HTTP Worker lokal dengan KV sintetis
+        run: |
+          set -euo pipefail
+          node tests/cloudflare_worker_local_preview.mjs
+
+      - name: Simpan bukti visual kantor desktop dan mobile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: albiruni-office-render-screenshots
+          path: |
+            /tmp/albiruni-office-webgl.png
+            /tmp/albiruni-office-mobile.png
+          if-no-files-found: ignore
+          retention-days: 7

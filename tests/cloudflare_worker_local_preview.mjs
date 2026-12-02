@@ -74,6 +74,11 @@ try {
   assert.equal(unported.status, 404);
   assert.deepEqual(await unported.json(), { error: "ROUTE_NOT_MIGRATED" });
 
+  for (const privatePath of ["/private/ceo-dashboard.html", "/private/status.json"]) {
+    const response = await fetch(`${baseUrl}${privatePath}`);
+    assert.equal(response.status, 404, `private file must not be served: ${privatePath}`);
+  }
+
   console.log("Cloudflare local preview smoke test passed (synthetic fixture, local KV only).");
 } finally {
   if (server && server.exitCode === null) {
