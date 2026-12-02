@@ -111,7 +111,7 @@ test("CEO approval endpoint records signed approval, moves the pair, and dispatc
     if(String(url)==="https://script.google.com/macros/s/test/exec") {
       const envelope=JSON.parse(options.body);
       const expected=crypto.createHmac("sha256",process.env.DRIVE_BRIDGE_SECRET)
-        .update(envelope.timestamp+"\\n"+envelope.nonce+"\\n"+envelope.payload).digest("hex");
+        .update(envelope.timestamp+"\n"+envelope.nonce+"\n"+envelope.payload).digest("hex");
       assert.equal(envelope.signature,expected);
       const p=JSON.parse(envelope.payload);
       assert.equal(p.action,"approve_and_move_pair");
