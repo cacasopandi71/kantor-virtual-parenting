@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const publicRoot = path.join(root, "public");
 const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".txt": "text/plain; charset=utf-8" };
 
 async function withServer(run) {
@@ -17,8 +18,8 @@ async function withServer(run) {
       return res.end(JSON.stringify({ error: "fixture telemetry unavailable" }));
     }
     const pathname = url.pathname === "/" || url.pathname === "/office" || url.pathname === "/office/" ? "/office.html" : url.pathname;
-    const file = path.resolve(root, "." + pathname);
-    if (!file.startsWith(root + path.sep)) {
+    const file = path.resolve(publicRoot, "." + pathname);
+    if (!file.startsWith(publicRoot + path.sep)) {
       res.writeHead(403); return res.end("forbidden");
     }
     fs.readFile(file, (error, data) => {
