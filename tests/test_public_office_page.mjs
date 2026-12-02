@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
 const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", import.meta.url), "utf8");
 
 test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes('/vendor/three-r128.min.js'));
@@ -17,7 +18,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
 
 test("public office maps sanitized live activity to role-level 3D avatars", () => {
   assert.ok(html.includes('fetch("/api/public-office",{cache:"no-store"})'));
-  assert.ok(html.includes("setInterval(refresh,10000)"));
+  assert.ok(html.includes("setInterval(()=>{if(!document.hidden)refresh()},10000)"));
   assert.ok(html.includes("roles.some(r=>r[0]===a.id)"));
   assert.ok(html.includes("indicator.material.color.setHex"));
 });
@@ -90,7 +91,7 @@ test("public office pauses its render loop while the tab is hidden", () => {
   assert.ok(html.includes("function stopRender()"));
   assert.ok(html.includes("cancelAnimationFrame(animationFrame)"));
   assert.ok(html.includes('document.addEventListener("visibilitychange"'));
-  assert.ok(html.includes('if(document.hidden){stopRender();stopTour("Tur dijeda · tab tidak aktif")}else startRender()'));
+  assert.ok(html.includes('if(document.hidden){stopRender();stopTour("Tur dijeda · tab tidak aktif")}else{startRender();refresh()}'));
 });
 
 test("public office keeps role focus controls stable across telemetry refreshes", () => {
@@ -203,4 +204,11 @@ test("public office reports missing Three.js and WebGL context loss instead of l
   assert.ok(html.includes("if(!window.THREE)throw new Error"));
   assert.ok(html.includes('canvas.addEventListener("webglcontextlost"'));
   assert.ok(html.includes("showRenderError("));
+});
+
+
+test("public activity uses a short Vercel edge cache without enabling browser caching", () => {
+  assert.ok(publicOfficeApi.includes('res.setHeader("Cache-Control", "no-store, max-age=0")'));
+  assert.ok(publicOfficeApi.includes('res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=5, stale-while-revalidate=5")'));
+  assert.ok(publicOfficeApi.indexOf('res.setHeader("Vercel-CDN-Cache-Control"') > publicOfficeApi.indexOf("const payload = project(snapshot)"));
 });
