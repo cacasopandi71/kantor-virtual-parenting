@@ -94,7 +94,7 @@ $("cafe").onclick=()=>view([3.1,1.2,8.9],10,.5,1.1,"cafe");
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,39)}
 addEventListener("resize",resize);resize();place();
 let last=0;
-function animate(ms){requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});if(!reduce&&state==="working")c.group.position.y=Math.sin(t*2+c.phase)*.018;else c.group.position.y=0});
 place();renderer.render(scene,camera)}
