@@ -247,9 +247,11 @@ function showVideo(id){sel=-1;selRack=-1;selVid=id;selSch=false;refreshVideo();c
 function refreshVideo(){const o=VMAP.get(selVid);if(!o){hide();return}const v=o.v,a=A[SAI[v.idx]];
 cn.textContent="Video · "+v.title;ct.innerHTML="";[VSL[v.status],"Tahap: "+a.r].forEach(t=>{const q=document.createElement("span");q.className="tag";q.textContent=t;ct.appendChild(q)});
 cs.textContent="Sekarang di meja "+a.n+(isNaN(v.t)?"":" · diperbarui "+ago(Date.now()-v.t));const wait=isReview(v),rv=safeUrl(LINKS.review_folder);
-const fresh=everLive&&!bad&&Date.now()-upd<=GRACE_MS&&Date.now()-upd>=-SKEW_MS;
 cd.textContent=(v.note||"Belum ada catatan untuk video ini.").replace(/([^.!?])$/,"$1.")+(wait?(v.stage==="publisher"?" Persetujuan sudah tercatat; lanjutkan pemeriksaan status tanpa mengunggah ulang.":" Periksa konten, lalu gunakan tombol persetujuan CEO di dashboard."):"");
-if(wait){acts(v.url?[["Tinjau video di Drive",v.url,1],["Buka antrean review",rv,0]]:[["Buka antrean review",rv,1]]);if(fresh&&live&&VK)addApprovalButton(v)}else acts([["Buka di Drive",v.url,0]])}
+if(wait){acts(v.url?[["Tinjau video di Drive",v.url,1],["Buka antrean review",rv,0]]:[["Buka antrean review",rv,1]]);
+// Kesegaran status layanan tidak boleh mengunci antrean CEO. Endpoint POST
+// membaca ulang manifes di GitHub dan memverifikasi Drive sebelum tindakan apa pun.
+if(VK)addApprovalButton(v)}else acts([["Buka di Drive",v.url,0]])}
 // data demo: dipakai sampai status.json pertama berhasil dimuat
 const DEMO=[{id:"d1",title:"5 tanda anak siap toilet training",stage:"penulis",status:"ok"},{id:"d2",title:"Cara mengenalkan makanan padat",stage:"sutradara",status:"ok"},{id:"d3",title:"Main sensori untuk balita di rumah",stage:"ceo",status:"waiting"}];
 function demoVid(){const v=DEMO[Math.floor(Math.random()*DEMO.length)],r=Math.random();
