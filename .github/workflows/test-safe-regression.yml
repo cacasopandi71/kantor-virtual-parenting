@@ -88,3 +88,14 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/test_public_office_render.mjs
+
+      - name: Simpan bukti visual kantor desktop dan mobile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: albiruni-office-render-screenshots
+          path: |
+            /tmp/albiruni-office-webgl.png
+            /tmp/albiruni-office-mobile.png
+          if-no-files-found: ignore
+          retention-days: 7
