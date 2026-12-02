@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {handleRequest} from "../cloudflare/worker/src/index.mjs";
 import {projectPublicOfficeSnapshot} from "../cloudflare/worker/src/public-office.mjs";
 const req=(path,method="GET")=>new Request("https://staging.example.workers.dev"+path,{method});
@@ -15,3 +16,4 @@ test("stale data is labelled and missing roles remain unknown",()=>{const out=pr
 test("malformed agents arrays are rejected rather than projected",()=>{assert.throws(()=>projectPublicOfficeSnapshot({schema_version:3,updated_at:new Date(now).toISOString(),agents:[],videos:[],summary:{}}),/INVALID_PUBLIC_OFFICE_SNAPSHOT/);});
 test("missing KV or snapshot fails closed",async()=>{const a=await handleRequest(req("/api/public-office"),{});assert.equal(a.status,503);const b=await handleRequest(req("/api/public-office"),{PUBLIC_OFFICE_STATE:{get:async()=>null}});assert.equal(b.status,503);});
 test("public office route rejects non-GET",async()=>{const r=await handleRequest(req("/api/public-office","POST"),{PUBLIC_OFFICE_STATE:{get:async()=>JSON.stringify(snapshot)}});assert.equal(r.status,405);assert.equal(r.headers.get("allow"),"GET");});
+test("synthetic fixture is clearly marked, structurally valid, and contains no personal or content identifiers",()=>{const fixture=JSON.parse(readFileSync(new URL("../cloudflare/worker/fixtures/public-office-synthetic-v3.json",import.meta.url),"utf8"));assert.equal(fixture._fixture,"SYNTHETIC_TEST_DATA_ONLY");assert.match(fixture._warning,/Never use as production/i);assert.equal(fixture.schema_version,3);assert.equal(typeof fixture.agents,"object");assert.ok(!Array.isArray(fixture.agents));assert.equal(Object.keys(fixture.agents).length,12);assert.ok(Object.values(fixture.agents).every(a=>["working","idle","waiting","error","unknown"].includes(a.state)));for(const forbidden of ["email","content_id","drive.google.com","youtube.com","api_key","secret","employee_name"])assert.equal(JSON.stringify(fixture).toLowerCase().includes(forbidden),false,"fixture contains forbidden field "+forbidden);const projected=projectPublicOfficeSnapshot(fixture,Date.parse(fixture.updated_at));assert.equal(projected.activities.length,12);assert.equal(projected.summary.waiting_review,1);});
