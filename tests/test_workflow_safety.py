@@ -31,6 +31,7 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertIn('yid = m["youtube_id"]', publisher)
         self.assertIn('max_attempts=6', publisher)
         self.assertIn('v.status==="approved"&&v.stage==="publisher"', dashboard)
+        self.assertIn('const resume=v.stage==="publisher"&&v.status==="approved";', dashboard)
         self.assertIn("Lanjutkan Pemrosesan YouTube", dashboard)
         self.assertIn("verifikasi pemrosesan perlu dilanjutkan", publisher)
 
