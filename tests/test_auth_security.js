@@ -6,6 +6,7 @@ const auth=require("../api/_lib/auth.cjs");
 
 process.env.AUTH_SESSION_SECRET="unit-test-only-secret-with-at-least-32-bytes";
 process.env.CEO_GOOGLE_EMAIL="owner@example.com";
+process.env.VERCEL_ENV="production";
 
 function request(cookie) {
   return {headers:{cookie:cookie ? auth.SESSION_COOKIE+"="+encodeURIComponent(cookie) : ""}};
@@ -68,6 +69,21 @@ test("CEO session can read private status and dashboard",async()=>{
 });
 
 
+test("CEO approval endpoint is disabled in Preview before any operational work",async()=>{
+  const {default:approveHandler}=await import("../api/ceo-approve.mjs");
+  const prior=process.env.VERCEL_ENV;
+  process.env.VERCEL_ENV="preview";
+  const res=response();
+  try {
+    await approveHandler({
+      method:"POST",
+      headers:{origin:"https://dashboard.example",host:"dashboard.example","x-forwarded-proto":"https","sec-fetch-site":"same-origin"},
+      body:{content_id:"paket-123"}
+    },res);
+  } finally { process.env.VERCEL_ENV=prior; }
+  assert.equal(res.statusCode,403);
+  assert.equal(JSON.parse(res.body).error,"APPROVAL_DISABLED_OUTSIDE_PRODUCTION");
+});
 test("CEO approval endpoint rejects anonymous and cross-site requests",async()=>{
   const {default:approveHandler}=await import("../api/ceo-approve.mjs");
   const anonymous=response();
