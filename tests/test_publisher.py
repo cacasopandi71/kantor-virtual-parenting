@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
@@ -533,6 +534,37 @@ class T(unittest.TestCase):
         self.assertEqual(len(self.yt.v), 1)
         self.assertEqual(self.yt.jumlah_unggah, 1)
 
+    def test_pemrosesan_lama_disimpan_dan_dapat_dilanjutkan_tanpa_upload_ulang(self):
+        processing = {
+            "privasi": "public",
+            "unggah": "uploaded",
+            "pemrosesan": "processing",
+        }
+        succeeded = {
+            "privasi": "public",
+            "unggah": "processed",
+            "pemrosesan": "succeeded",
+        }
+
+        with patch("pipeline.publisher.time.sleep"):
+            with patch.object(self.yt, "status", return_value=processing):
+                pending, aksi = self.pub()
+
+        self.assertEqual(aksi, "menunggu_pemrosesan")
+        self.assertEqual(pending["status"], "approved")
+        self.assertEqual(pending["youtube_id"], "yt1")
+        self.assertEqual(pending["publikasi"]["status"], "menunggu_pemrosesan")
+        self.assertEqual(self.yt.jumlah_unggah, 1)
+
+        with patch("pipeline.publisher.time.sleep"):
+            with patch.object(self.yt, "status", side_effect=[processing, succeeded]):
+                selesai, aksi = self.pub(pending)
+
+        self.assertEqual(aksi, "dilanjutkan")
+        self.assertEqual(selesai["publikasi"]["status"], "selesai")
+        self.assertEqual(selesai["youtube_id"], "yt1")
+        self.assertEqual(self.yt.jumlah_unggah, 1)
+
     def test_unggahan_tidak_diselesaikan_jika_privasi_unlisted(self):
         self.yt.status_override = {
             "privasi": "unlisted",
@@ -545,9 +577,9 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 1)
         self.assertEqual(
             self.disimpan[-1]["publikasi"]["status"],
-            "mengunggah",
+            "menunggu_pemrosesan",
         )
-        self.assertNotIn("youtube_id", self.disimpan[-1])
+        self.assertEqual(self.disimpan[-1]["youtube_id"], "yt1")
 
     def test_unggahan_ditolak_jika_status_pemrosesan_gagal(self):
         status_gagal = (
@@ -579,12 +611,12 @@ class T(unittest.TestCase):
 
                 self.assertEqual(
                     self.disimpan[-1]["publikasi"]["status"],
-                    "mengunggah",
+                    "menunggu_pemrosesan",
                 )
 
-                self.assertNotIn(
-                    "youtube_id",
-                    self.disimpan[-1],
+                self.assertEqual(
+                    self.disimpan[-1]["youtube_id"],
+                    "yt1",
                 )
 
     def test_unggahan_tidak_diselesaikan_jika_status_youtube_tidak_ditemukan(self):
@@ -596,8 +628,9 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 1)
         self.assertEqual(
             self.disimpan[-1]["publikasi"]["status"],
-            "mengunggah",
+            "menunggu_pemrosesan",
         )
+        self.assertEqual(self.disimpan[-1]["youtube_id"], "yt1")
 
     def test_gagal_api_status_youtube_tidak_menyelesaikan_manifes(self):
         self.yt.status_error = RuntimeError("API status gagal")
@@ -608,8 +641,9 @@ class T(unittest.TestCase):
         self.assertEqual(self.yt.jumlah_unggah, 1)
         self.assertEqual(
             self.disimpan[-1]["publikasi"]["status"],
-            "mengunggah",
+            "menunggu_pemrosesan",
         )
+        self.assertEqual(self.disimpan[-1]["youtube_id"], "yt1")
 
     def test_adopsi_video_wajib_lolos_verifikasi_public(self):
         m = dict(
@@ -633,7 +667,8 @@ class T(unittest.TestCase):
             self.pub(m)
 
         self.assertEqual(self.yt.jumlah_unggah, 0)
-        self.assertEqual(self.disimpan, [])
+        self.assertEqual(self.disimpan[-1]["youtube_id"], "yt-sebelumnya")
+        self.assertEqual(self.disimpan[-1]["publikasi"]["status"], "menunggu_pemrosesan")
 
     def test_adopsi_video_tidak_ditemukan_statusnya_gagal_tertutup(self):
         m = dict(
@@ -659,7 +694,8 @@ class T(unittest.TestCase):
             self.pub(m)
 
         self.assertEqual(self.yt.jumlah_unggah, 0)
-        self.assertEqual(self.disimpan, [])
+        self.assertEqual(self.disimpan[-1]["youtube_id"], "yt-sebelumnya")
+        self.assertEqual(self.disimpan[-1]["publikasi"]["status"], "menunggu_pemrosesan")
 
     def test_deskripsi_dan_judul(self):
         d = bangun_deskripsi(
