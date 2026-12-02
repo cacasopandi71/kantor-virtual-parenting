@@ -232,6 +232,56 @@ def _galat(m, catatan, now):
     )
 
 
+def _verifikasi_manifest_pendamping(m, drive, folder_menunggu, workdir):
+    """Memastikan JSON di Drive adalah pasangan persis dari video yang direview."""
+    referensi = m.get("manifest_drive") or {}
+    manifest_id = referensi.get("file_id")
+    video = m.get("video") or {}
+
+    if (
+        not isinstance(manifest_id, str)
+        or not manifest_id.strip()
+        or manifest_id == video.get("file_id")
+    ):
+        return False
+
+    fd, nama_tmp = tempfile.mkstemp(
+        dir=workdir,
+        suffix=".review.json"
+    )
+    os.close(fd)
+    path = Path(nama_tmp)
+
+    try:
+        info = drive.info(manifest_id)
+        if (
+            info.get("trashed")
+            or info.get("name") != f"{m.get('id')}.json"
+            or info.get("mimeType") not in (None, "application/json")
+            or folder_menunggu not in (info.get("parents") or [])
+        ):
+            return False
+
+        drive.unduh(manifest_id, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        video_json = data.get("video") if isinstance(data, dict) else None
+
+        return bool(
+            isinstance(data, dict)
+            and isinstance(video_json, dict)
+            and data.get("id") == m.get("id")
+            and data.get("stage") == "ceo"
+            and data.get("status") == "waiting"
+            and video_json.get("file_id") == video.get("file_id")
+            and video_json.get("sha256") == video.get("sha256")
+            and video_json.get("md5") == video.get("md5")
+        )
+    except (Exception):
+        return False
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def _verifikasi_aktor_keputusan(drive, file_id, folder_asal, folder_tujuan):
     """Menerima keputusan hanya dari event MOVE CEO yang eksplisit."""
     if not hasattr(drive, "approval_activity"):
@@ -342,6 +392,12 @@ def rekonsiliasi(
             izin_longgar
         )
 
+        if not _verifikasi_manifest_pendamping(m, drive, cfg["menunggu"], workdir):
+            return (
+                _galat(m, "Manifest JSON pendamping tidak cocok atau tidak dapat diverifikasi", now),
+                "manifest_tidak_sah",
+            )
+
         if not _verifikasi_aktor_keputusan(drive, v["file_id"], cfg["menunggu"], cfg["disetujui"]):
             return (
                 _galat(m, "Aktivitas pemindahan ke Disetujui tidak dapat diverifikasi sebagai tindakan CEO", now),
@@ -388,6 +444,12 @@ def rekonsiliasi(
             cfg["ditolak"],
             izin_longgar
         )
+
+        if not _verifikasi_manifest_pendamping(m, drive, cfg["menunggu"], workdir):
+            return (
+                _galat(m, "Manifest JSON pendamping tidak cocok atau tidak dapat diverifikasi", now),
+                "manifest_tidak_sah",
+            )
 
         if not _verifikasi_aktor_keputusan(drive, v["file_id"], cfg["menunggu"], cfg["ditolak"]):
             return (
