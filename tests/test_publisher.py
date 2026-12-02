@@ -1,4 +1,8 @@
 
+import hashlib
+import hmac
+import json
+import os
 import sys
 import tempfile
 import unittest
@@ -71,9 +75,10 @@ class FakeYT:
         self.v[i] = {
             "judul": judul,
             "deskripsi": deskripsi,
-            "privasi": "private",
+            "privasi": "public",
             "publish_at": publish_at,
             "unggah": "processed",
+            "pemrosesan": "succeeded",
         }
 
         if self.putus:
@@ -121,6 +126,7 @@ class FakeYT:
         return {
             "privasi": v["privasi"],
             "unggah": v["unggah"],
+            "pemrosesan": v.get("pemrosesan", "succeeded"),
         }
 
 
@@ -223,6 +229,10 @@ class T(unittest.TestCase):
             "F_OK",
         )
 
+        self.drive.pindah(
+            m["manifest_drive"]["file_id"],
+            "F_OK",
+        )
         self.m, _ = rekonsiliasi(
             m,
             self.drive,
@@ -230,6 +240,30 @@ class T(unittest.TestCase):
             self.d,
             WAKTU,
         )
+        secret = "unit-test-approval-secret-at-least-32-bytes"
+        os.environ["CEO_APPROVAL_SIGNING_SECRET"] = secret
+        event = {
+            "content_id": self.m["id"],
+            "decision": "approved",
+            "decided_at": WAKTU,
+            "decided_by": "caca.sopandi@gmail.com",
+            "file_id": self.m["video"]["file_id"],
+            "manifest_file_id": self.m["manifest_drive"]["file_id"],
+            "method": "dashboard",
+            "sha256": self.m["video"]["sha256"],
+        }
+        payload = json.dumps(
+            event,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        signature = hmac.new(
+            secret.encode("utf-8"),
+            payload,
+            hashlib.sha256,
+        ).hexdigest()
+        self.m["approval"] = {**event, "signature": signature}
 
     def pub(self, m=None, **kw):
         return publikasikan(
@@ -475,7 +509,7 @@ class T(unittest.TestCase):
 
         self.assertEqual(
             self.yt.v["yt1"]["privasi"],
-            "private",
+            "public",
         )
         self.assertEqual(self.yt.status_calls, ["yt1"])
 
@@ -530,8 +564,9 @@ class T(unittest.TestCase):
                 self.disimpan = []
 
                 self.yt.status_override = {
-                    "privasi": "private",
+                    "privasi": "public",
                     "unggah": status,
+                    "pemrosesan": "succeeded",
                 }
 
                 with self.assertRaises(VerifikasiYouTubeGagal):
@@ -576,7 +611,7 @@ class T(unittest.TestCase):
             "mengunggah",
         )
 
-    def test_adopsi_video_wajib_lolos_verifikasi_private(self):
+    def test_adopsi_video_wajib_lolos_verifikasi_public(self):
         m = dict(
             self.m,
             publikasi={
@@ -613,7 +648,7 @@ class T(unittest.TestCase):
         self.yt.v["yt-sebelumnya"] = {
             "judul": "Video lama",
             "deskripsi": "Isi video\n(ref: kv-v1)",
-            "privasi": "private",
+            "privasi": "public",
             "publish_at": None,
             "unggah": "processed",
         }
@@ -884,7 +919,7 @@ class T(unittest.TestCase):
 
         self.assertEqual(
             sinkron_tayang(baru, self.yt)[1],
-            "belum",
+            "tayang",
         )
 
         self.yt.v["yt1"]["privasi"] = "public"
@@ -925,7 +960,7 @@ class T(unittest.TestCase):
 
         self.assertEqual(aksi, "privasi_tidak_sah")
         self.assertEqual(hasil["status"], "error")
-        self.assertIn("PRIVATE", hasil["note"])
+        self.assertIn("PUBLIC", hasil["note"])
 
     # ---------------------------------------------------------
     # PENGUJIAN KLIEN YOUTUBE NYATA DENGAN FAKE SERVICE
