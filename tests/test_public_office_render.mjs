@@ -124,6 +124,7 @@ test("public office remains usable at common mobile viewport widths", async () =
       assert.equal(await page.locator("#tourToggle").getAttribute("aria-pressed"), "true", "guided tour must start on mobile");
       await page.locator("#tourToggle").click();
       assert.equal(await page.locator("#tourToggle").getAttribute("aria-pressed"), "false", "guided tour must pause on mobile");
+      await page.screenshot({ path: "/tmp/albiruni-office-mobile.png", fullPage: true });
       assert.deepEqual(errors, [], "mobile page must not throw browser errors");
     } finally { await browser.close(); }
   });
