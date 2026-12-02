@@ -66,7 +66,13 @@ const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 $("activity").innerHTML=roles.map(([id,name])=>'<span class="pill" data-state="'+activity[id]+'"><i></i>'+name+'</span>').join("");
 chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";});
 }
-async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia"}}
+function markUnavailable(){
+activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
+["active","waiting","published","attention"].forEach(id=>$(id).textContent="—");
+$("activity").innerHTML=roles.map(([id,name])=>'<span class="pill" data-state="unknown"><i></i>'+name+'</span>').join("");
+chars.forEach(c=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false});
+}
+async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
 refresh();setInterval(refresh,10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
 let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0;
