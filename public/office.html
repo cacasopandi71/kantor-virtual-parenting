@@ -19,6 +19,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 #activity{position:fixed;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(720px,68vw);pointer-events:auto}#activity .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-family:inherit;font-size:.68rem;font-weight:600;line-height:1.45;color:var(--ink);cursor:pointer;backdrop-filter:blur(8px)}#activity .pill[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px #1b7f8c22}#activity .pill:focus-visible,#toolbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:.68rem}.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#8fa3ad}.pill[data-state=working] i{background:#19a66a}.pill[data-state=waiting] i{background:#ffb703}.pill[data-state=error] i{background:#d9534f}
 #hint{position:fixed;left:50%;bottom:15px;transform:translateX(-50%);font-size:.68rem;color:#38545e;background:#ffffffbd;padding:5px 9px;border-radius:99px;pointer-events:none}
+#renderError{position:fixed;z-index:10;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));padding:20px 22px;border:1px solid #d7a3a3;border-radius:18px;background:#fff;color:#542b2b;box-shadow:0 18px 60px #15303b35;text-align:center}#renderError[hidden]{display:none}#renderError h2{margin:0 0 8px;font-size:1.05rem}#renderError p{margin:0;color:#6b4545}
 @media(max-width:700px){header{left:8px;top:8px;padding:9px 11px;max-width:calc(100% - 16px)}h1{font-size:1rem}header p{font-size:.68rem}#summary{top:auto;bottom:100px;right:8px;width:150px;grid-template-columns:repeat(2,1fr);gap:5px}.metric{padding:6px 8px}.metric b{font-size:1rem}.metric span{font-size:.6rem}#activity{left:8px;bottom:8px;max-width:calc(100% - 170px);gap:4px}.pill{font-size:.58rem;padding:4px 6px}#toolbar{right:8px;bottom:8px;max-width:210px;max-height:42vh;overflow-y:auto}#activity{max-width:calc(100% - 230px)}#tour{bottom:54px;max-width:calc(100% - 16px);gap:4px;padding:5px}#tourStatus{min-width:76px;font-size:.58rem}#tour button{padding:6px 8px;font-size:.6rem}button{padding:6px 9px;font-size:.65rem}#activity .pill{font-size:.58rem;padding:4px 6px}#hint{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
@@ -29,11 +30,15 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh kantor</button><button id="research" aria-pressed="false">Riset</button><button id="production" aria-pressed="false">Produksi</button><button id="quality" aria-pressed="false">Quality Control</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button></nav>
 <section id="tour" role="group" aria-label="Tur kamera kantor"><button id="tourPrev" type="button" aria-label="Ruang sebelumnya">‹</button><button id="tourToggle" type="button" aria-pressed="false">Mulai tur</button><button id="tourNext" type="button" aria-label="Ruang berikutnya">›</button><span id="tourStatus" role="status" aria-live="polite">Tur kamera siap</span></section>
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
+<script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
 (()=>{
 "use strict";
+try {
+const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
+if(!window.THREE)throw new Error("Library Three.js lokal tidak berhasil dimuat.");
 const $=id=>document.getElementById(id), reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const roles=[
 ["manajer","Koordinasi"],["peneliti","Riset"],["penulis","Penulis"],["penjaga","Quality & Fakta"],
@@ -91,6 +96,7 @@ $("tourToggle").addEventListener("click",()=>{if(tourActive)stopTour();else star
 function place(){camera.position.set(target.x+dist*Math.sin(phi)*Math.sin(theta),target.y+dist*Math.cos(phi),target.z+dist*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
 function angleDelta(from,to){return Math.atan2(Math.sin(to-from),Math.cos(to-from))}
 const canvas=$("scene"),points=new Map();
+canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();showRenderError("Akselerasi grafis WebGL terputus. Muat ulang halaman atau periksa pengaturan grafis browser.")});
 canvas.addEventListener("pointerdown",e=>{stopTour("Tur dihentikan · kamera manual");camGoal=null;canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});pointer={x:e.clientX,y:e.clientY};if(points.size===2){const a=[...points.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
 canvas.addEventListener("pointermove",e=>{if(!points.has(e.pointerId))return;const prev=points.get(e.pointerId),dx=e.clientX-prev.x,dy=e.clientY-prev.y;points.set(e.pointerId,{x:e.clientX,y:e.clientY});
 if(points.size===1&&pointer){theta-=dx*.006;phi=Math.min(1.45,Math.max(.3,phi-dy*.005))}
@@ -121,5 +127,6 @@ function startRender(){if(document.hidden||animationFrame)return;last=0;animatio
 function stopRender(){if(animationFrame){cancelAnimationFrame(animationFrame);animationFrame=0}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){stopRender();stopTour("Tur dijeda · tab tidak aktif")}else startRender()});
 startRender();
+} catch(error) { console.error("Albiruni 3D office initialization failed:",error); showRenderError("Ruang 3D gagal diinisialisasi. Pastikan browser mendukung WebGL, lalu muat ulang halaman."); }
 })();
 </script></body></html>
