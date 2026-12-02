@@ -109,6 +109,9 @@ class FakeDrive:
             "md5Checksum": hashlib.md5(
                 f["b"]
             ).hexdigest(),
+            "lastModifyingUser": {
+                "emailAddress": f.get("last_modifying_user"),
+            } if f.get("last_modifying_user") else None,
         }
 
     def unduh(self, i, path):
@@ -117,8 +120,9 @@ class FakeDrive:
     def folder_bisa_ditulis(self, folder):
         return folder in self.tulis
 
-    def pindah(self, i, folder):
+    def pindah(self, i, folder, actor="caca.sopandi@gmail.com"):
         self.f[i]["parents"] = [folder]
+        self.f[i]["last_modifying_user"] = actor
 
 
 class T(unittest.TestCase):
@@ -353,6 +357,29 @@ class T(unittest.TestCase):
             self.rek(baru)[1],
             "lewati",
         )
+
+    def test_hanya_akun_ceo_yang_dapat_menyetujui_atau_menolak(self):
+        video_id = self.m["video"]["file_id"]
+        self.drive.pindah(video_id, "F_OK", actor="orang-lain@example.com")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+        # Keputusan penolakan juga harus berasal dari akun CEO.
+        self.drive.pindah(video_id, "F_NO", actor="orang-lain@example.com")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_identitas_pemindah_yang_tidak_tersedia_gagal_tertutup(self):
+        video_id = self.m["video"]["file_id"]
+        self.drive.pindah(video_id, "F_OK", actor=None)
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
 
     def test_berkas_berubah_tidak_disetujui(self):
         i = self.m["video"]["file_id"]
