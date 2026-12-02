@@ -206,7 +206,7 @@ b.textContent=resume?"Publisher dilanjutkan":"Disetujui · Publisher dimulai";
 cd.textContent=resume?"Persetujuan CEO tetap sah. Publisher dilanjutkan menggunakan ID YouTube yang sudah tersimpan; unggahan tidak diulang.":"Persetujuan CEO tercatat. Video dan JSON telah diverifikasi untuk dipindahkan ke Disetujui; Publisher sedang dijalankan.";
 cs.textContent="Persetujuan tersimpan · "+new Date().toLocaleString("id-ID");
 }catch(error){
-b.disabled=false;b.textContent="Coba lagi · Setujui & Upload ke YouTube";
+b.disabled=false;b.textContent=resume?"Coba lagi · Lanjutkan Pemrosesan YouTube":"Coba lagi · Setujui & Upload ke YouTube";
 cd.textContent="Persetujuan belum dapat diselesaikan ("+String(error.message||"kesalahan") +"). Coba lagi setelah koneksi pulih.";
 }
 };
@@ -234,7 +234,7 @@ const isReview=v=>(v.status==="waiting"&&v.stage==="ceo")||(v.status==="approved
 function nReview(){return Math.max(waitTotal,VIDS.filter(isReview).length)}
 function paintReview(){const n=nReview();
 document.title=(everLive&&n>0?"("+n+") ":"")+JUDUL;
-const b=document.getElementById("rvb");if(!b)return;b.textContent="Review ("+n+")";b.classList.toggle("has",n>0);b.setAttribute("aria-label","Review: "+n+" video menunggu persetujuan CEO")}
+const b=document.getElementById("rvb");if(!b)return;b.textContent="Review ("+n+")";b.classList.toggle("has",n>0);b.setAttribute("aria-label","Review: "+n+" video menunggu persetujuan atau pemrosesan CEO")}
 function goReview(){const q=VIDS.filter(isReview).sort((a,b)=>(isNaN(a.t)-isNaN(b.t))||a.t-b.t);
 camGoal={t:PATH[9].clone().setY(1.2),d:10,th:-.7,ph:1};closeDrawer();
 if(q.length)showVideo(q[rvI++%q.length].id);else show(N-1)}
