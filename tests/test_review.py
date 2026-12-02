@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -124,10 +124,13 @@ class FakeDrive:
         previous = list(self.f[i]["parents"])
         self.f[i]["parents"] = [folder]
         self.f[i]["last_modifying_user"] = actor
-        self.f[i].setdefault("activity", []).append({
+        activity = self.f[i].setdefault("activity", [])
+        timestamp = datetime(2026, 11, 29, 7, 40) + timedelta(minutes=len(activity))
+        activity.append({
             "actor_is_bridge_owner": actor == "caca.sopandi@gmail.com",
             "added_parents": [folder],
             "removed_parents": previous,
+            "timestamp": timestamp.isoformat() + "+00:00",
         })
 
     def approval_activity(self, file_id):
@@ -406,6 +409,18 @@ class T(unittest.TestCase):
         # Keputusan penolakan juga harus berasal dari akun CEO.
         self.drive.pindah(video_id, "F_NO", actor="orang-lain@example.com")
         baru, aksi = self.rek()
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_event_ceo_lama_tidak_cukup_jika_move_terakhir_bukan_ceo(self):
+        video_id = self.m["video"]["file_id"]
+        self.drive.pindah(video_id, "F_OK")
+        self.drive.pindah(video_id, "F_WAIT", actor="orang-lain@example.com")
+        self.drive.pindah(video_id, "F_OK", actor="orang-lain@example.com")
+
+        baru, aksi = self.rek()
+
         self.assertEqual(aksi, "aktor_tidak_sah")
         self.assertEqual(baru["status"], "error")
         self.assertNotIn("approval", baru)
