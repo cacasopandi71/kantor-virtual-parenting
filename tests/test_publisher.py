@@ -39,7 +39,6 @@ from pipeline.youtube import (
 from pipeline.review import (
     PintuTerbuka,
     antar_ke_review,
-    rekonsiliasi,
 )
 
 from test_review import CFG, PROD, FakeDrive
@@ -234,12 +233,13 @@ class T(unittest.TestCase):
             m["manifest_drive"]["file_id"],
             "F_OK",
         )
-        self.m, _ = rekonsiliasi(
+        # Fixture meniru hasil endpoint dashboard CEO: pasangan file sudah
+        # dipindahkan dan manifest lokal sudah ditandatangani secara HMAC.
+        self.m = dict(
             m,
-            self.drive,
-            CFG,
-            self.d,
-            WAKTU,
+            stage="publisher",
+            status="approved",
+            updated_at=WAKTU,
         )
         secret = "unit-test-approval-secret-at-least-32-bytes"
         os.environ["CEO_APPROVAL_SIGNING_SECRET"] = secret

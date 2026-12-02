@@ -1,16 +1,9 @@
 
-"""Alur review: kirim video dan manifest ke Menunggu-Review,
-lalu baca keputusan pemilik dari folder.
+"""Alur review: kirim video dan manifest ke Menunggu-Review.
 
-Model keamanan:
-- Pemilik menyetujui dengan MEMINDAHKAN berkas video ke folder
-  Disetujui (atau Ditolak) di Drive.
-- Robot hanya boleh MEMBACA folder Disetujui dan Ditolak.
-- Keputusan ditolak jika adapter melaporkan kemampuan menulis ke
-  folder keputusan, kecuali izin_longgar diaktifkan secara eksplisit.
-- Keputusan terikat pada checksum SHA-256 dan MD5 video.
-- Waktu keputusan = waktu terdeteksi oleh robot.
-- Manifest JSON diunggah sebagai berkas pendamping video.
+Keputusan CEO hanya berasal dari endpoint dashboard terautentikasi.
+Pemindahan file ke folder Disetujui/Ditolak bukan bukti persetujuan.
+Manifest JSON diunggah sebagai berkas pendamping video.
 """
 
 import hashlib
@@ -314,92 +307,17 @@ def rekonsiliasi(
             "error"
         )
 
-    if cfg["disetujui"] in induk:
-        longgar = _pintu(
-            drive,
-            cfg["disetujui"],
-            izin_longgar
-        )
-
-        if not _verifikasi_video(m, drive, info, workdir):
-            return (
-                _galat(
-                    m,
-                    "Berkas berubah setelah dikirim; "
-                    "kirim ulang untuk review",
-                    now
-                ),
-                "berubah"
-            )
-
-        appr = {
-            "decision": "approved",
-            "file_id": v["file_id"],
-            "sha256": v["sha256"],
-            "decided_at": now,
-            "decided_by": cfg["pemilik"]
-        }
-
-        if longgar:
-            appr["tingkat"] = "longgar"
-
+    # Keputusan folder Drive tidak lagi menjadi otoritas persetujuan.
+    # Hanya endpoint dashboard CEO dengan sesi Google terverifikasi dan
+    # tanda tangan HMAC yang boleh mengubah status menjadi approved/rejected.
+    if cfg["disetujui"] in induk or cfg["ditolak"] in induk:
         return (
-            dict(
+            _galat(
                 m,
-                stage="publisher",
-                status="approved",
-                note="Disetujui, menunggu unggah",
-                updated_at=now,
-                approval=appr
+                "Keputusan folder Drive dinonaktifkan; gunakan dashboard CEO",
+                now
             ),
-            "disetujui"
-        )
-
-    if cfg["ditolak"] in induk:
-        longgar = _pintu(
-            drive,
-            cfg["ditolak"],
-            izin_longgar
-        )
-
-        if not _verifikasi_video(m, drive, info, workdir):
-            return (
-                _galat(
-                    m,
-                    "Berkas berubah setelah dikirim; "
-                    "penolakan tidak dapat diverifikasi",
-                    now
-                ),
-                "berubah"
-            )
-
-        alasan = (
-            (info.get("description") or "").strip()
-            or "Dipindahkan ke folder Ditolak tanpa alasan tertulis"
-        )
-
-        appr = {
-            "decision": "rejected",
-            "file_id": v["file_id"],
-            "sha256": v["sha256"],
-            "decided_at": now,
-            "decided_by": cfg["pemilik"],
-            "reason": alasan
-        }
-
-        if longgar:
-            appr["tingkat"] = "longgar"
-
-        return (
-            dict(
-                m,
-                stage="ceo",
-                status="rejected",
-                note="Ditolak",
-                updated_at=now,
-                approval=appr
-            ),
-            "ditolak"
+            "jalur_persetujuan_lama_dinonaktifkan"
         )
 
     if cfg["menunggu"] in induk:
