@@ -7,6 +7,7 @@ on:
       - security/footage-download-and-qc
       - fix/3d-office-local-threejs-and-webgl-guard
       - feat/cloudflare-worker-staging-skeleton
+      - feat/albiruni-readonly-mcp
     paths:
       - "pipeline/**"
       - "tools/**"
@@ -20,6 +21,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/cloudflare-worker-staging-skeleton
     paths:
       - "pipeline/**"
       - "tools/**"
@@ -100,7 +102,15 @@ jobs:
       - name: Validasi bundel Worker tanpa deploy
         run: |
           set -euo pipefail
-          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/albiruni-worker-dry-run --config cloudflare/worker/wrangler.jsonc
+          npx --yes wrangler@4.169.1 deploy --dry-run --outdir /tmp/albiruni-worker-dry-run --config cloudflare/worker/wrangler.jsonc
+
+      - name: Instal dan uji MCP Albiruni (read-only)
+        run: |
+          set -euo pipefail
+          npm install --prefix cloudflare/mcp
+          node --test cloudflare/mcp/tests/*.test.mjs
+          cd cloudflare/mcp
+          npx wrangler deploy --dry-run --outdir /tmp/albiruni-mcp-dry-run --config wrangler.jsonc
 
       - name: Simulasi HTTP Worker lokal dengan KV sintetis
         run: |
