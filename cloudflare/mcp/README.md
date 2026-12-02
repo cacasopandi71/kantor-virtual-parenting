@@ -48,3 +48,8 @@ Connect an MCP Inspector to `http://localhost:8787/mcp`. Do not deploy from this
 3. Run MCP Inspector tests and privacy checks against synthetic data.
 4. Deploy to a dedicated `workers.dev` staging endpoint only after explicit owner approval.
 5. Do not connect production telemetry, add private tools, change DNS, or deploy production without separate approval.
+
+
+## Pull request validation
+
+The safe-regression workflow also validates this stacked PR against its prerequisite Cloudflare staging branch. CI performs dependency installation and a Wrangler dry-run only; it does not deploy.
