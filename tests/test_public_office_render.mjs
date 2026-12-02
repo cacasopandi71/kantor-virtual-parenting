@@ -89,6 +89,46 @@ test("public office renders a real WebGL frame using the checked-in Three.js bun
   });
 });
 
+test("public office remains usable at common mobile viewport widths", async () => {
+  await withServer(async base => {
+    const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-dev-shm-usage"] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.goto(base + "/office", { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector("#scene");
+        const panel = document.querySelector("#renderError");
+        return Boolean(panel && !panel.hidden) || Boolean(canvas && canvas.width > 0 && canvas.height > 0 && window.THREE);
+      }, { timeout: 15000 });
+      assert.equal(await page.locator("#renderError").isVisible(), false, "mobile viewport must initialize 3D");
+      for (const width of [390, 360, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        const layout = await page.evaluate(() => ({
+          viewport: window.innerWidth,
+          document: document.documentElement.scrollWidth,
+          canvasWidth: document.querySelector("#scene").getBoundingClientRect().width,
+          canvasHeight: document.querySelector("#scene").getBoundingClientRect().height,
+          toolbar: (() => { const r=document.querySelector("#toolbar").getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width}; })(),
+          tour: (() => { const r=document.querySelector("#tour").getBoundingClientRect(); return {left:r.left,right:r.right}; })()
+        }));
+        assert.ok(layout.document <= layout.viewport, "mobile layout must not overflow horizontally at " + width + "px: " + JSON.stringify(layout));
+        assert.ok(layout.canvasWidth >= width - 1 && layout.canvasHeight >= 700, "3D canvas must fill the mobile viewport: " + JSON.stringify(layout));
+        assert.ok(layout.toolbar.left >= 0 && layout.toolbar.right <= width, "room controls must remain within the viewport: " + JSON.stringify(layout));
+        assert.ok(layout.tour.left >= 0 && layout.tour.right <= width, "tour controls must remain within the viewport: " + JSON.stringify(layout));
+      }
+      await page.locator("#research").click();
+      assert.equal(await page.locator("#research").getAttribute("aria-pressed"), "true", "room navigation must work on mobile");
+      await page.locator("#tourToggle").click();
+      assert.equal(await page.locator("#tourToggle").getAttribute("aria-pressed"), "true", "guided tour must start on mobile");
+      await page.locator("#tourToggle").click();
+      assert.equal(await page.locator("#tourToggle").getAttribute("aria-pressed"), "false", "guided tour must pause on mobile");
+      assert.deepEqual(errors, [], "mobile page must not throw browser errors");
+    } finally { await browser.close(); }
+  });
+});
+
 test("public office shows an accessible fallback when its local Three.js bundle cannot load", async () => {
   await withServer(async base => {
     const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
