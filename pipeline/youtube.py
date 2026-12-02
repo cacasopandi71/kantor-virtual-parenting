@@ -183,7 +183,7 @@ class YouTubeNyata:
         return resp["id"]
 
     def status(self, video_id):
-        """Mengambil status privasi dan status unggahan video."""
+        """Mengambil privasi, status unggahan, dan pemrosesan video."""
 
         if not video_id:
             raise ValueError("Video ID tidak boleh kosong.")
