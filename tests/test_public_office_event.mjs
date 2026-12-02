@@ -1,6 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mergeEvent } from "../api/public-office-event.mjs";
+import { mergeEvent, readBlobState } from "../api/public-office-event.mjs";
+
+test("missing Blob returns the bundled seed snapshot for first event write", async () => {
+  const seed = { schema_version:3, updated_at:null, agents:{}, videos:[], summary:{} };
+  const result = await readBlobState(async () => null, () => seed);
+  assert.equal(result.snapshot, seed);
+  assert.equal(result.etag, null);
+});
+
+test("existing Blob reads the SDK ETag from blob.etag", async () => {
+  const snapshot = { schema_version:3, updated_at:"2026-12-02T00:00:00.000Z", agents:{}, videos:[], summary:{} };
+  const stream = new Response(JSON.stringify(snapshot)).body;
+  const result = await readBlobState(async () => ({
+    stream,
+    blob: { etag:"sdk-etag-v1" }
+  }), () => { throw new Error("fallback must not run"); });
+  assert.deepEqual(result.snapshot, snapshot);
+  assert.equal(result.etag, "sdk-etag-v1");
+});
+
+test("unexpected Blob read errors do not silently fall back", async () => {
+  await assert.rejects(
+    () => readBlobState(async () => { throw new Error("permission denied"); }, () => ({})),
+    /permission denied/
+  );
+});
 
 test("newer event updates only its own stage and preserves private snapshot fields", () => {
   const current = {
