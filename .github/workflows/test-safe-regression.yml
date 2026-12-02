@@ -5,6 +5,7 @@ on:
     branches:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
+      - fix/3d-office-local-threejs-and-webgl-guard
     paths:
       - "pipeline/**"
       - "tools/**"
@@ -82,3 +83,19 @@ jobs:
         run: |
           set -euo pipefail
           node tests/test_dashboard.js
+
+      - name: Uji render 3D kantor virtual di Chromium WebGL
+        run: |
+          set -euo pipefail
+          node --test tests/test_public_office_render.mjs
+
+      - name: Simpan bukti visual kantor desktop dan mobile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: albiruni-office-render-screenshots
+          path: |
+            /tmp/albiruni-office-webgl.png
+            /tmp/albiruni-office-mobile.png
+          if-no-files-found: ignore
+          retention-days: 7

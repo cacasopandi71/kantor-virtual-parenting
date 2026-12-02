@@ -7,7 +7,8 @@ const html = fs.readFileSync(new URL("../public/office.html", import.meta.url), 
 const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
 
 test("public office uses the shared interactive Three.js 3D engine", () => {
-  assert.ok(html.includes("three.js/r128/three.min.js"));
+  assert.ok(html.includes('/vendor/three-r128.min.js'));
+  assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
@@ -186,3 +187,20 @@ test("public office never animates or counts stale telemetry as current activity
   assert.ok(html.includes('if(freshness==="stale"||freshness==="unavailable"){markUnavailable();return;}'));
 });
 
+
+test("public office bundles its pinned Three.js runtime locally with its MIT license", () => {
+  const three = fs.readFileSync(new URL("../public/vendor/three-r128.min.js", import.meta.url), "utf8");
+  const license = fs.readFileSync(new URL("../public/vendor/THREE-LICENSE.txt", import.meta.url), "utf8");
+  assert.ok(three.startsWith("/*"));
+  assert.ok(three.includes("THREE.WebGLRenderer"));
+  assert.ok(license.includes("The MIT License"));
+  assert.ok(license.includes("Copyright © 2010-2021 three.js authors"));
+});
+
+test("public office reports missing Three.js and WebGL context loss instead of leaving a blank canvas", () => {
+  assert.ok(html.includes('id="renderError"'));
+  assert.ok(html.includes('role="alert"'));
+  assert.ok(html.includes("if(!window.THREE)throw new Error"));
+  assert.ok(html.includes('canvas.addEventListener("webglcontextlost"'));
+  assert.ok(html.includes("showRenderError("));
+});
