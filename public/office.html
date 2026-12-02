@@ -15,7 +15,7 @@ h1{margin:0;font-size:1.15rem}header p{margin:3px 0 7px;color:var(--muted);font-
 .metric b{display:block;font-size:1.2rem}.metric span{display:block;color:var(--muted);font-size:.68rem}
 #toolbar{position:fixed;right:14px;bottom:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:66vw}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99px;padding:8px 12px;background:var(--panel);color:var(--ink);font-size:.75rem;font-weight:800;backdrop-filter:blur(8px)}
-#activity{position:fixed;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(720px,68vw);pointer-events:auto}#activity .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font:600 .68rem/1.45 inherit;color:var(--ink);cursor:pointer;backdrop-filter:blur(8px)}#activity .pill[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px #1b7f8c22}#activity .pill:focus-visible,#toolbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#activity{position:fixed;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(720px,68vw);pointer-events:auto}#activity .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-family:inherit;font-size:.68rem;font-weight:600;line-height:1.45;color:var(--ink);cursor:pointer;backdrop-filter:blur(8px)}#activity .pill[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px #1b7f8c22}#activity .pill:focus-visible,#toolbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:.68rem}.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#8fa3ad}.pill[data-state=working] i{background:#19a66a}.pill[data-state=waiting] i{background:#ffb703}.pill[data-state=error] i{background:#d9534f}
 #hint{position:fixed;left:50%;bottom:15px;transform:translateX(-50%);font-size:.68rem;color:#38545e;background:#ffffffbd;padding:5px 9px;border-radius:99px;pointer-events:none}
 @media(max-width:700px){header{left:8px;top:8px;padding:9px 11px;max-width:calc(100% - 16px)}h1{font-size:1rem}header p{font-size:.68rem}#summary{top:auto;bottom:100px;right:8px;width:150px;grid-template-columns:repeat(2,1fr);gap:5px}.metric{padding:6px 8px}.metric b{font-size:1rem}.metric span{font-size:.6rem}#activity{left:8px;bottom:8px;max-width:calc(100% - 170px);gap:4px}.pill{font-size:.58rem;padding:4px 6px}#toolbar{right:8px;bottom:8px;max-width:210px;max-height:42vh;overflow-y:auto}#activity{max-width:calc(100% - 230px)}button{padding:6px 9px;font-size:.65rem}#activity .pill{font-size:.58rem;padding:4px 6px}#hint{display:none}}
@@ -98,6 +98,10 @@ function animate(ms){requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});if(!reduce&&state==="working")c.group.position.y=Math.sin(t*2+c.phase)*.018;else c.group.position.y=0});
 place();renderer.render(scene,camera)}
-requestAnimationFrame(animate);
+let animationFrame=0;
+function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}
+function stopRender(){if(animationFrame){cancelAnimationFrame(animationFrame);animationFrame=0}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopRender();else startRender()});
+startRender();
 })();
 </script></body></html>
