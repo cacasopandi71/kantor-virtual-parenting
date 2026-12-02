@@ -108,7 +108,7 @@ function createUpload_(p) {
 }
 function fileInfo_(id) {
   if (!id) throw new Error('file_id wajib');
-  const f = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(id) + '?fields=id,name,parents,description,md5Checksum,size,trashed,mimeType').getContentText());
+  const f = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(id) + '?fields=id,name,parents,description,md5Checksum,size,trashed,mimeType,modifiedTime,lastModifyingUser(emailAddress,displayName)').getContentText());
   const parents = f.parents || [];
   const allowed = [required_('FOLDER_MENUNGGU'), required_('FOLDER_DISETUJUI'), required_('FOLDER_DITOLAK')];
   if (!parents.some(x => allowed.indexOf(x) >= 0)) throw new Error('File berada di luar folder review yang diizinkan');
