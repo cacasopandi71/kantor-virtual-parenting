@@ -30,7 +30,7 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertIn('status_sebelumnya == "menunggu_pemrosesan"', publisher)
         self.assertIn('yid = m["youtube_id"]', publisher)
         self.assertIn('max_attempts=6', publisher)
-        self.assertIn('v.note.includes("masih diproses")||v.note.includes("perlu dilanjutkan")', dashboard)
+        self.assertIn('v.status==="approved"&&v.stage==="publisher"', dashboard)
         self.assertIn("Lanjutkan Pemrosesan YouTube", dashboard)
         self.assertIn("verifikasi pemrosesan perlu dilanjutkan", publisher)
 
