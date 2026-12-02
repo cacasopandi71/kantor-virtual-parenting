@@ -368,8 +368,7 @@ def publikasikan(
     if publish_at:
         raise ValueError(
             "Penjadwalan publikasi otomatis dinonaktifkan. "
-            "Gunakan unggahan PRIVATE dan tayangkan manual "
-            "melalui YouTube Studio."
+            "Visibilitas PUBLIC ditetapkan hanya setelah persetujuan CEO dashboard sah."
         )
 
     now = now or _wib()
