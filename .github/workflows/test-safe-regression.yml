@@ -1,6 +1,7 @@
 name: Safe End-to-End Regression Tests
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/publisher-publication-sync
