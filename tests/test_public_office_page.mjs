@@ -133,3 +133,26 @@ test("public workstation status mapping follows the same anonymous role-to-desk 
   assert.ok(html.includes("const screen=screens[seat[i]]"));
   assert.ok(html.includes('state==="unknown"?0x37474f:statusColors[state]'));
 });
+
+test("public office offers an accessible visitor-controlled camera tour", () => {
+  for (const id of ["tour", "tourPrev", "tourToggle", "tourNext", "tourStatus"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.ok(html.includes('aria-label="Tur kamera kantor"'));
+  assert.ok(html.includes('aria-live="polite"'));
+  assert.ok(html.includes('const tourStops=[["home","Seluruh kantor"]'));
+  assert.ok(html.includes("function startTour()"));
+  assert.ok(html.includes("function stopTour(message="));
+  assert.ok(html.includes("function scheduleTour()"));
+  assert.ok(html.includes("showTourStop(tourIndex+1)"));
+});
+
+test("manual camera and room navigation interrupt the guided tour", () => {
+  assert.ok(html.includes('stopTour("Tur dihentikan · kamera manual")'));
+  assert.ok(html.includes('stopTour("Tur dihentikan · zoom manual")'));
+  assert.ok(html.includes('stopTour("Tur dihentikan · navigasi manual")'));
+  assert.ok(html.includes('stopTour("Tur dihentikan · fokus peran")'));
+});
+
+test("guided tour pauses when the public office tab becomes hidden", () => {
+  assert.ok(html.includes('stopTour("Tur dijeda · tab tidak aktif")'));
+  assert.ok(html.includes('if(document.hidden){stopRender();stopTour('));
+});
