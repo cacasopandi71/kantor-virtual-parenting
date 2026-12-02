@@ -30,8 +30,9 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertIn('status_sebelumnya == "menunggu_pemrosesan"', publisher)
         self.assertIn('yid = m["youtube_id"]', publisher)
         self.assertIn('max_attempts=6', publisher)
-        self.assertIn('v.note.includes("masih diproses")', dashboard)
+        self.assertIn('v.note.includes("masih diproses")||v.note.includes("perlu dilanjutkan")', dashboard)
         self.assertIn("Lanjutkan Pemrosesan YouTube", dashboard)
+        self.assertIn("verifikasi pemrosesan perlu dilanjutkan", publisher)
 
     def test_scheduled_content_production_remains_opt_in(self):
         workflow = (ROOT / ".github/workflows/produksi-v8.yml").read_text(
