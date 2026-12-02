@@ -8,15 +8,15 @@ const stub=`(()=>{function mk(){const store={};const f=function(){};return new P
 (async()=>{
 const b=await chromium.launch(),pg=await b.newPage({viewport:{width:1200,height:800}});
 const errs=[];pg.on('pageerror',e=>errs.push(e.message));
-let body=null;
+let body=null,approvalEnabled=true;
 await pg.clock.install({time:new Date('2026-11-29T07:43:00+07:00')});
 await pg.route('**/*',r=>{const u=r.request().url();
  if(u.includes('three.min.js'))return r.fulfill({body:stub,contentType:'text/javascript'});
   if(u.endsWith('/js/virtual-office-engine.js'))return r.fulfill({body:engine,contentType:'text/javascript'});
  if(u.endsWith('/ceo/status'))return body===null?r.fulfill({status:404,body:''}):r.fulfill({body,contentType:'application/json'});
- return r.fulfill({body:html,contentType:'text/html'})});
-const state=()=>pg.evaluate(()=>({badge:document.querySelector('#badge span').textContent,gemini:SVM.gemini.st,groq:SVM.groq.st,use:SVM.cerebras.use,vids:VIDS.length,rv:document.getElementById('rvb').textContent,links:Object.keys(LINKS).length,approval:!!document.querySelector('#ca button')}));
-const open=async v=>{body=v===null?null:typeof v==='string'?v:JSON.stringify(v);await pg.goto('http://dasbor.test/');await pg.waitForTimeout(400);return state()};
+ return r.fulfill({body:html.replaceAll('__CEO_APPROVAL_ENABLED__',String(approvalEnabled)),contentType:'text/html'})});
+const state=()=>pg.evaluate(()=>({badge:document.querySelector('#badge span').textContent,gemini:SVM.gemini.st,groq:SVM.groq.st,use:SVM.cerebras.use,vids:VIDS.length,rv:document.getElementById('rvb').textContent,links:Object.keys(LINKS).length,approval:!!document.querySelector('#ca button:not(:disabled)'),approvalDisabled:!!document.querySelector('#ca button:disabled')}));
+const open=async(v,enabled=true)=>{approvalEnabled=enabled;body=v===null?null:typeof v==='string'?v:JSON.stringify(v);await pg.goto('http://dasbor.test/');await pg.waitForTimeout(400);return state()};
 const poll=async v=>{body=v===null?null:typeof v==='string'?v:JSON.stringify(v);await pg.evaluate(()=>pull());return state()};
 let s,n=0;const ok=(name,c)=>{assert(c,name+' '+JSON.stringify(s));n++;console.log('lulus:',name)};
 s=await open(null);ok('tanpa file = DEMO',s.badge.startsWith('DEMO'));await pg.evaluate(()=>goReview());s=await state();ok('data demo tidak pernah menampilkan tombol persetujuan',!s.approval);
@@ -38,6 +38,7 @@ await pg.clock.setSystemTime(new Date('2026-11-30T09:00:00+07:00'));s=await poll
 await pg.clock.setSystemTime(new Date('2026-11-30T09:30:00+07:00'));s=await poll(example);ok('jadwal terlewat = KEDALUWARSA',s.badge.startsWith('KEDALUWARSA'));
 await pg.evaluate(()=>goReview());s=await state();ok('tombol persetujuan tetap tersedia saat snapshot layanan kedaluwarsa',s.badge.startsWith('KEDALUWARSA')&&s.approval);
 s=await poll(null);ok('TERPUTUS',s.badge.startsWith('TERPUTUS'));await pg.evaluate(()=>goReview());s=await state();ok('tombol tetap tersedia setelah koneksi putus jika snapshot valid pernah diterima',s.badge.startsWith('TERPUTUS')&&s.approval);
+s=await open(example,false);await pg.evaluate(()=>goReview());s=await state();ok('Preview menampilkan kontrol persetujuan nonaktif',s.approvalDisabled&&!s.approval);await pg.locator('#ca button:disabled').click();ok('kontrol Preview tetap nonaktif setelah klik',await pg.evaluate(()=>document.querySelector('#ca button:disabled').textContent.includes('hanya tersedia di Production')));
 ok('urutan tahap: lisensi sebelum suara',await pg.evaluate(()=>STAGE.indexOf('lisensi')<STAGE.indexOf('pengisi_suara')&&SAI[5]===7));
 assert.deepStrictEqual(errs,[]);console.log(n+' uji dasbor lulus, tanpa error halaman');await b.close();
 })().catch(e=>{console.error(e.message);process.exit(1)});
