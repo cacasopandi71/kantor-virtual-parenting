@@ -47,7 +47,7 @@ function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width
 const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
 const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
 const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
-const {WK:wk}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
+const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
 // Character meshes: anonymous role avatars, no names or personal attributes.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
 const {group,hip,arms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
@@ -66,7 +66,7 @@ const sums=data.summary||{};$("active").textContent=Number(sums.active_work_item
 const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
 renderActivityControls();
-chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
 }
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia"}}
 refresh();setInterval(refresh,10000);
