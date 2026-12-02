@@ -156,6 +156,10 @@ export default async function handler(req, res) {
     return send(res, 405, { error: "METHOD_NOT_ALLOWED" });
   }
   if (!sameOrigin(req)) return send(res, 403, { error: "CSRF_REJECTED" });
+  // Preview environments must never move Drive files or dispatch the live Publisher.
+  if (process.env.VERCEL_ENV !== "production") {
+    return send(res, 403, { error: "APPROVAL_DISABLED_OUTSIDE_PRODUCTION" });
+  }
   let current;
   try { current = session(req); }
   catch { return send(res, 503, { error: "AUTH_NOT_CONFIGURED" }); }
