@@ -375,7 +375,7 @@ class DriveAppsScript:
                 "Ukuran berkas Drive tidak valid"
             )
 
-        chunk_size = 512 * 1024
+        chunk_size = 256 * 1024  # Apps Script Bridge batas maksimum 262144 byte per permintaan
 
         path = Path(path)
         path.parent.mkdir(
