@@ -121,3 +121,9 @@ test("public avatar activity animation remains still for unknown state and reduc
   assert.ok(html.includes('if(!reduce&&known)'));
   assert.ok(html.includes('c.group.position.y=0;c.indicator.material.opacity=1'));
 });
+
+test("public workstations reflect only the received role activity state", () => {
+  assert.ok(html.includes("SC:screens"));
+  assert.ok(html.includes("const screen=screens[seat[i]]"));
+  assert.ok(html.includes('screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])'));
+});
