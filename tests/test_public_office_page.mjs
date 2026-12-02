@@ -65,3 +65,11 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
     assert.doesNotThrow(() => new vm.Script(executable));
   }
 });
+
+test("public office clears previous activity and counters when telemetry becomes unavailable", () => {
+  assert.ok(html.includes("function markUnavailable()"));
+  assert.ok(html.includes("markUnavailable()"));
+  assert.ok(html.includes('data-state="unknown"'));
+  assert.ok(html.includes('["active","waiting","published","attention"].forEach(id=>$(id).textContent="—")'));
+  assert.ok(html.includes("c.indicator.visible=false"));
+});
