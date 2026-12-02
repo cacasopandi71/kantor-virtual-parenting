@@ -334,6 +334,13 @@ class DriveAppsScript:
             file_id=file_id,
         )
 
+    def approval_activity(self, file_id):
+        """Mengambil bukti aktivitas MOVE untuk satu file review."""
+        return self._call(
+            "approval_activity",
+            file_id=file_id,
+        )
+
     def unduh(self, file_id, path):
         """Mengunduh berkas Drive dalam potongan 512 KB.
 
