@@ -412,7 +412,7 @@ def publikasikan(
     publikasi = m.get("publikasi") or {}
     status_sebelumnya = publikasi.get("status")
 
-    if status_sebelumnya not in (None, "", "mengunggah"):
+    if status_sebelumnya not in (None, "", "mengunggah", "menunggu_pemrosesan"):
         raise StatusPublikasiTidakSah(
             f"status publikasi tidak dapat diproses: "
             f"{status_sebelumnya}"
@@ -420,12 +420,18 @@ def publikasikan(
 
     ref = _ref_manifes(m)
 
-    if status_sebelumnya == "mengunggah":
+    if status_sebelumnya in ("mengunggah", "menunggu_pemrosesan"):
         if publikasi.get("ref") != ref:
             raise StatusPublikasiTidakSah(
-                "ref pada status mengunggah tidak cocok "
+                "ref pada status unggah/pemrosesan tidak cocok "
                 "dengan ID manifes"
             )
+        if status_sebelumnya == "menunggu_pemrosesan":
+            saved_id = m.get("youtube_id")
+            if not isinstance(saved_id, str) or not saved_id.strip():
+                raise StatusPublikasiTidakSah(
+                    "status menunggu_pemrosesan wajib memiliki youtube_id"
+                )
 
     path = verifikasi_persetujuan(
         m,
@@ -440,6 +446,7 @@ def publikasikan(
 
         if status_sebelumnya == "menunggu_pemrosesan":
             # Gunakan ID yang telah disimpan; jangan mencari/mengunggah ulang.
+            yid = m["youtube_id"]
             aksi = "dilanjutkan"
         elif status_sebelumnya == "mengunggah":
             yid = yt.cari_ref(ref)
