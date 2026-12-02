@@ -494,6 +494,8 @@ def publikasikan(
         menunggu = dict(
             m,
             youtube_id=yid,
+            note="Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+            updated_at=now,
             publikasi={
                 "status": "menunggu_pemrosesan",
                 "ref": ref,
