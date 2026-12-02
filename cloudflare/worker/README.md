@@ -23,19 +23,26 @@ Projection logic supports both Vercel's schema v2 (legacy video-derived activity
 
 `fixtures/public-office-synthetic-v3.json` is fictional test data only. It contains role-level states and no real employees, content IDs, titles, URLs, credentials, or operational metadata. It is not wired into the Worker, CI deployment, Vercel, or any production workflow.
 
-The fixture timestamp is intentionally a fixed example. For a local freshness demonstration, update `updated_at` to a current UTC timestamp before loading it into a manually configured local-only KV binding. Do not copy this fixture into production or any production-connected namespace. No automated seeding command is provided.
+The fixture timestamp is intentionally a fixed example. The automated local-preview smoke test copies it to a temporary file, updates only that temporary copy's timestamp, and seeds Wrangler's local KV emulator using the mandatory `--local` flag. The dedicated `wrangler.local-preview.jsonc` uses a dummy namespace ID and has no remote binding. Do not copy this fixture into production or any production-connected namespace.
 
 ## Local tests
 
 ```sh
 node --test tests/test_cloudflare_worker.mjs
+node tests/cloudflare_worker_local_preview.mjs
 ```
 
+The second command runs a real Wrangler local dev server on loopback, seeds only the local KV emulator with a temporary synthetic snapshot, and checks the HTTP routes and static assets. It never uses `--remote`, Cloudflare account credentials, or a deployed namespace.
+
 ## Preview (not deployed)
+
+For a preview without activity data:
 
 ```sh
 npx wrangler dev --config cloudflare/worker/wrangler.jsonc
 ```
+
+For the fully seeded synthetic preview, use the smoke-test command above. The separate local-preview config is test-only and must not be used for deployment.
 
 The static asset directory is `public/` only; `private/` remains outside it. No Cloudflare account, KV namespace, secret, deployment, custom domain, or DNS change has been configured.
 
