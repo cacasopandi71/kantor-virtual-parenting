@@ -1,7 +1,8 @@
 /**
  * Kantor Virtual Parenting — Drive Bridge
  * Deploy: Execute as ME; access ANYONE. Authentication uses HMAC + timestamp + nonce.
- * The bridge intentionally has NO operation to move files into/out of decision folders.
+ * Decision-folder moves are exposed only as a signed backend operation; CEO identity is
+ * validated by the Vercel endpoint before it calls this bridge.
  */
 const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -18,6 +19,7 @@ function doPost(e) {
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
       case 'create_upload': result = createUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
+      case 'approve_and_move_pair': result = approveAndMovePair_(p); break;
       case 'download_chunk': result = downloadChunk_(p); break;
       case 'delete_test_file': result = deleteTestFile_(String(p.file_id || '')); break;
       default: throw new Error('Operasi tidak diizinkan');
@@ -114,6 +116,75 @@ function fileInfo_(id) {
   if (!parents.some(x => allowed.indexOf(x) >= 0)) throw new Error('File berada di luar folder review yang diizinkan');
   return f;
 }
+
+function moveIntoApproved_(fileId, info, folderWaiting, folderApproved) {
+  const parents = info.parents || [];
+  if (parents.indexOf(folderApproved) >= 0) return false;
+  if (parents.indexOf(folderWaiting) < 0) throw new Error('File tidak berada di Menunggu-Review atau Disetujui');
+  const url = API + '/' + encodeURIComponent(fileId) +
+    '?addParents=' + encodeURIComponent(folderApproved) +
+    '&removeParents=' + encodeURIComponent(folderWaiting) +
+    '&fields=id,parents';
+  driveFetch_(url, {method: 'patch'});
+  return true;
+}
+function approveAndMovePair_(p) {
+  const contentId = String(p.content_id || '');
+  const videoId = String(p.video_file_id || '');
+  const manifestId = String(p.manifest_file_id || '');
+  const expectedSha = String(p.sha256 || '').toLowerCase();
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(contentId)) throw new Error('ID konten tidak valid');
+  if (!videoId || !manifestId || videoId === manifestId) throw new Error('Referensi pasangan file tidak valid');
+  if (!/^[a-f0-9]{64}$/.test(expectedSha)) throw new Error('SHA-256 tidak valid');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const waiting = required_('FOLDER_MENUNGGU');
+    const approved = required_('FOLDER_DISETUJUI');
+    const video = fileInfo_(videoId);
+    const companion = fileInfo_(manifestId);
+    if (video.trashed || companion.trashed) throw new Error('File berada di tempat sampah');
+    if (video.name !== contentId + '.mp4' || video.mimeType !== 'video/mp4') throw new Error('Nama atau MIME video tidak cocok dengan paket');
+    if (companion.name !== contentId + '.json' || companion.mimeType !== 'application/json') throw new Error('Nama atau MIME JSON pendamping tidak cocok dengan paket');
+
+    const videoParents = video.parents || [];
+    const jsonParents = companion.parents || [];
+    if (videoParents.indexOf(waiting) < 0 && videoParents.indexOf(approved) < 0) throw new Error('Video berada di luar folder review yang diizinkan');
+    if (jsonParents.indexOf(waiting) < 0 && jsonParents.indexOf(approved) < 0) throw new Error('JSON pendamping berada di luar folder review yang diizinkan');
+
+    const jsonText = driveFetch_(API + '/' + encodeURIComponent(manifestId) + '?alt=media').getContentText();
+    const manifest = JSON.parse(jsonText);
+    const videoRef = manifest.video || {};
+    if (manifest.id !== contentId || manifest.stage !== 'ceo' || manifest.status !== 'waiting' ||
+        videoRef.file_id !== videoId || String(videoRef.sha256 || '').toLowerCase() !== expectedSha) {
+      throw new Error('Isi JSON pendamping tidak cocok dengan paket dan video yang disetujui');
+    }
+    if (String(video.md5Checksum || '').toLowerCase() !== String(videoRef.md5 || '').toLowerCase() && videoRef.md5) {
+      throw new Error('MD5 video tidak cocok dengan JSON pendamping');
+    }
+
+    const videoMoved = moveIntoApproved_(videoId, video, waiting, approved);
+    const manifestMoved = moveIntoApproved_(manifestId, companion, waiting, approved);
+    const videoAfter = fileInfo_(videoId);
+    const manifestAfter = fileInfo_(manifestId);
+    if ((videoAfter.parents || []).indexOf(approved) < 0 || (manifestAfter.parents || []).indexOf(approved) < 0) {
+      throw new Error('Verifikasi akhir pemindahan pasangan file gagal');
+    }
+    return {
+      content_id: contentId,
+      video_file_id: videoId,
+      manifest_file_id: manifestId,
+      destination: 'approved',
+      video_moved: videoMoved,
+      manifest_moved: manifestMoved,
+      already_moved: !videoMoved && !manifestMoved
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function downloadChunk_(p) {
   const id = String(p.file_id || '');
   const f = fileInfo_(id);
