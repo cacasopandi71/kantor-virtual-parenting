@@ -132,8 +132,7 @@ class YouTubeNyata:
         if publish_at:
             raise ValueError(
                 "Penjadwalan publikasi otomatis dinonaktifkan. "
-                "Unggah video sebagai PRIVATE lalu tayangkan manual "
-                "melalui YouTube Studio."
+                "Unggah PUBLIC hanya dapat dijalankan melalui persetujuan CEO dashboard."
             )
 
         self._verifikasi_kanal()
