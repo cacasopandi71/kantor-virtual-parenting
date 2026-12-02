@@ -5,6 +5,7 @@ on:
     branches:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
+      - feat/cloudflare-worker-staging-skeleton
     paths:
       - "pipeline/**"
       - "tools/**"
