@@ -329,35 +329,13 @@ class T(unittest.TestCase):
         self.assertEqual(baru["stage"], "ceo")
         self.assertNotIn("approval", baru)
 
-    def test_disetujui_lolos_status_tool(self):
-        self.drive.pindah(
-            self.m["video"]["file_id"],
-            "F_OK",
-        )
-
+    def test_folder_disetujui_tidak_dapat_membuat_approval(self):
+        self.drive.pindah(self.m["video"]["file_id"], "F_OK")
         baru, aksi = self.rek()
 
-        self.assertEqual(
-            (
-                aksi,
-                baru["status"],
-                baru["stage"],
-            ),
-            (
-                "disetujui",
-                "approved",
-                "publisher",
-            ),
-        )
-
-        self.assertIn("approval", baru)
-
-        st.build([baru], RUN, NOW)
-
-        self.assertEqual(
-            self.rek(baru)[1],
-            "lewati",
-        )
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
 
     def test_berkas_berubah_tidak_disetujui(self):
         i = self.m["video"]["file_id"]
@@ -427,106 +405,29 @@ class T(unittest.TestCase):
                             "2026-11-29T07:40:00+07:00",
                         )
 
-    def test_pintu_terbuka_gagal_tertutup(self):
-        self.drive.tulis = {"F_OK"}
+    def test_folder_keputusan_tidak_dapat_membuat_approval(self):
+        for folder in ("F_OK", "F_NO"):
+            with self.subTest(folder=folder):
+                self.drive.pindah(self.m["video"]["file_id"], folder)
+                baru, aksi = self.rek()
+                self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+                self.assertEqual(baru["status"], "error")
+                self.assertNotIn("approval", baru)
+                self.assertEqual(baru["stage"], "ceo")
 
-        self.drive.pindah(
-            self.m["video"]["file_id"],
-            "F_OK",
-        )
-
-        with self.assertRaises(PintuTerbuka):
-            self.rek()
-
-        baru, aksi = self.rek(
-            izin_longgar=True
-        )
-
-        self.assertEqual(aksi, "disetujui")
-        self.assertEqual(
-            baru["approval"]["tingkat"],
-            "longgar",
-        )
-
-        st.build([baru], RUN, NOW)
-
-    # --------------------------------------------------
-    # PENOLAKAN OLEH PEMILIK
-    # --------------------------------------------------
-
-    def test_ditolak_dengan_alasan(self):
-        i = self.m["video"]["file_id"]
-
-        self.drive.f[i]["description"] = (
-            "Fakta usia belum jelas"
-        )
-
-        self.drive.pindah(i, "F_NO")
-
+    def test_folder_ditolak_tidak_menghasilkan_keputusan_ceo(self):
+        self.drive.pindah(self.m["video"]["file_id"], "F_NO")
         baru, aksi = self.rek()
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
 
-        self.assertEqual(
-            (
-                aksi,
-                baru["status"],
-                baru["stage"],
-                baru["approval"]["reason"],
-            ),
-            (
-                "ditolak",
-                "rejected",
-                "ceo",
-                "Fakta usia belum jelas",
-            ),
-        )
-
-        st.build([baru], RUN, NOW)
-
-        # Keputusan yang sudah ditolak tidak diproses ulang.
-        self.drive.f[i]["description"] = ""
-
-        hasil, aksi = self.rek(baru)
-
-        self.assertEqual(aksi, "lewati")
-        self.assertEqual(hasil["status"], "rejected")
-        self.assertEqual(
-            hasil["approval"]["reason"],
-            "Fakta usia belum jelas",
-        )
-
-    def test_ditolak_tanpa_alasan(self):
-        i = self.m["video"]["file_id"]
-
-        # Kosongkan deskripsi agar tidak menggunakan judul
-        # sebagai alasan penolakan.
-        self.drive.f[i]["description"] = ""
-
-        self.drive.pindah(i, "F_NO")
-
+    def test_folder_ditolak_tanpa_alasan_tetap_dinonaktifkan(self):
+        self.drive.pindah(self.m["video"]["file_id"], "F_NO")
         baru, aksi = self.rek()
-
-        self.assertEqual(aksi, "ditolak")
-        self.assertEqual(baru["status"], "rejected")
-        self.assertEqual(baru["stage"], "ceo")
-
-        self.assertEqual(
-            baru["approval"]["decision"],
-            "rejected",
-        )
-
-        self.assertEqual(
-            baru["approval"]["reason"],
-            "Dipindahkan ke folder Ditolak tanpa alasan tertulis",
-        )
-
-        self.assertNotEqual(
-            baru["status"],
-            "approved",
-        )
-
-    # --------------------------------------------------
-    # LOKASI BERKAS DAN KONDISI DRIVE
-    # --------------------------------------------------
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
 
     def test_sampah_dan_folder_asing(self):
         i = self.m["video"]["file_id"]
