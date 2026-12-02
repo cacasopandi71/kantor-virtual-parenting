@@ -1,0 +1,169 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const source = fs.readFileSync("apps-script/drive-bridge/Code.gs", "utf8");
+
+function bridgeHarness(overrides = {}) {
+  const folders = { waiting: "F_WAIT", approved: "F_APPROVED", rejected: "F_REJECTED" };
+  const contentId = "paket-123";
+  const videoId = "video-123";
+  const manifestId = "manifest-123";
+  const sha = "a".repeat(64);
+  const files = {
+    [videoId]: {
+      id: videoId, name: contentId + ".mp4", mimeType: "video/mp4",
+      parents: [folders.waiting], md5Checksum: "md5-video", size: "123", trashed: false
+    },
+    [manifestId]: {
+      id: manifestId, name: contentId + ".json", mimeType: "application/json",
+      parents: [folders.waiting], md5Checksum: "md5-json", size: "321", trashed: false
+    }
+  };
+  const companion = {
+    id: contentId, stage: "ceo", status: "waiting",
+    video: { file_id: videoId, sha256: sha, md5: "md5-video" }
+  };
+  let patchCount = 0;
+  const usedNonces = new Set();
+  const props = {
+    DRIVE_BRIDGE_SECRET: "test-drive-secret",
+    FOLDER_MENUNGGU: folders.waiting,
+    FOLDER_DISETUJUI: folders.approved,
+    FOLDER_DITOLAK: folders.rejected
+  };
+  const context = {
+    console,
+    JSON,
+    String,
+    Number,
+    Math,
+    Date,
+    RegExp,
+    encodeURIComponent,
+    decodeURIComponent,
+    PropertiesService: { getScriptProperties: () => ({ getProperty: key => props[key] || null }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    CacheService: { getScriptCache: () => ({
+      get: key => usedNonces.has(key) ? "1" : null,
+      put: key => usedNonces.add(key)
+    }) },
+    Utilities: { computeHmacSha256Signature: (value, secret) =>
+      [...crypto.createHmac("sha256", secret).update(value).digest()].map(b => b > 127 ? b - 256 : b)
+    },
+    ScriptApp: { getOAuthToken: () => "test-oauth" },
+    ContentService: {
+      MimeType: { JSON: "application/json" },
+      createTextOutput: value => ({ value, setMimeType() { return this; }, getContent() { return this.value; } })
+    },
+    UrlFetchApp: {
+      fetch: (rawUrl, options = {}) => {
+        const url = new URL(rawUrl);
+        const match = url.pathname.match(/\\/files\\/([^/]+)$/);
+        if (!match) throw new Error("Unexpected Drive API URL");
+        const id = decodeURIComponent(match[1]);
+        const file = files[id];
+        if (!file) return response(404, "not found");
+        if (options.method === "patch") {
+          patchCount++;
+          const add = url.searchParams.get("addParents");
+          const remove = url.searchParams.get("removeParents");
+          file.parents = file.parents.filter(x => x !== remove);
+          if (add && !file.parents.includes(add)) file.parents.push(add);
+          return response(200, JSON.stringify({ id, parents: file.parents }));
+        }
+        if (url.searchParams.get("alt") === "media") {
+          return response(200, JSON.stringify(overrides.companion || companion));
+        }
+        return response(200, JSON.stringify(file));
+      }
+    }
+  };
+  function response(code, body) {
+    return { getResponseCode: () => code, getContentText: () => body, getContent: () => Buffer.from(body) };
+  }
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  function post(payload, nonce = crypto.randomBytes(16).toString("hex")) {
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const payloadText = JSON.stringify(payload);
+    const signature = crypto.createHmac("sha256", props.DRIVE_BRIDGE_SECRET)
+      .update(timestamp + "\\n" + nonce + "\\n" + payloadText).digest("hex");
+    const result = context.doPost({ postData: { contents: JSON.stringify({
+      timestamp, nonce, payload: payloadText, signature
+    }) } });
+    return JSON.parse(result.getContent());
+  }
+  return { files, folders, contentId, videoId, manifestId, sha, post, get patchCount() { return patchCount; } };
+}
+
+test("Drive Bridge moves the matching video and JSON pair into Disetujui", () => {
+  const h = bridgeHarness();
+  const result = h.post({
+    action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.destination, "approved");
+  assert.equal(h.files[h.videoId].parents.includes(h.folders.approved), true);
+  assert.equal(h.files[h.manifestId].parents.includes(h.folders.approved), true);
+  assert.equal(h.patchCount, 2);
+});
+
+test("Drive Bridge fails closed when companion JSON does not match video", () => {
+  const h = bridgeHarness({ companion: {
+    id: "paket-123", stage: "ceo", status: "waiting",
+    video: { file_id: "other-video", sha256: "a".repeat(64), md5: "md5-video" }
+  }});
+  const result = h.post({
+    action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /JSON pendamping tidak cocok/);
+  assert.deepEqual(h.files[h.videoId].parents, [h.folders.waiting]);
+  assert.deepEqual(h.files[h.manifestId].parents, [h.folders.waiting]);
+  assert.equal(h.patchCount, 0);
+});
+
+test("Drive Bridge safely resumes a partially moved pair", () => {
+  const h = bridgeHarness();
+  h.files[h.videoId].parents = [h.folders.approved];
+  const result = h.post({
+    action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.video_moved, false);
+  assert.equal(result.result.manifest_moved, true);
+  assert.equal(h.patchCount, 1);
+});
+
+test("Drive Bridge treats a repeated approval move as idempotent", () => {
+  const h = bridgeHarness();
+  const payload = {
+    action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha
+  };
+  assert.equal(h.post(payload).ok, true);
+  const result = h.post(payload);
+  assert.equal(result.ok, true);
+  assert.equal(result.result.already_moved, true);
+  assert.equal(h.patchCount, 2);
+});
+
+test("Drive Bridge rejects replayed signed requests", () => {
+  const h = bridgeHarness();
+  const payload = {
+    action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha
+  };
+  const nonce = "1".repeat(32);
+  assert.equal(h.post(payload, nonce).ok, true);
+  const replay = h.post(payload, nonce);
+  assert.equal(replay.ok, false);
+  assert.match(replay.error, /replay/);
+});
