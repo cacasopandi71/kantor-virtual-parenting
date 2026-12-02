@@ -556,5 +556,76 @@ class TestDriveAppsScript(unittest.TestCase):
         )
 
 
+    # --------------------------------------------------
+    # PERSETUJUAN CEO — PEMINDAHAN PASANGAN VIDEO + JSON
+    # --------------------------------------------------
+
+    @patch("pipeline.drive.requests.post")
+    def test_approve_and_move_pair_sends_exact_package_references(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {
+                "content_id": "paket-123",
+                "video_file_id": "drive-video",
+                "manifest_file_id": "drive-json",
+                "destination": "approved",
+                "video_moved": True,
+                "manifest_moved": True,
+                "already_moved": False,
+            },
+        })
+
+        result = self.client.approve_and_move_pair(
+            "paket-123",
+            "drive-video",
+            "drive-json",
+            "a" * 64,
+        )
+
+        self.assertTrue(result["video_moved"])
+        self.assertTrue(result["manifest_moved"])
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload, {
+            "action": "approve_and_move_pair",
+            "content_id": "paket-123",
+            "video_file_id": "drive-video",
+            "manifest_file_id": "drive-json",
+            "sha256": "a" * 64,
+        })
+
+    @patch("pipeline.drive.requests.post")
+    def test_approve_and_move_pair_does_not_silence_bridge_rejection(self, post):
+        post.return_value = response_json({
+            "ok": False,
+            "error": "Isi JSON pendamping tidak cocok",
+        })
+
+        with self.assertRaisesRegex(
+            DriveBridgeError,
+            "JSON pendamping tidak cocok",
+        ):
+            self.client.approve_and_move_pair(
+                "paket-123",
+                "drive-video",
+                "drive-json",
+                "a" * 64,
+            )
+
+    @patch("pipeline.drive.requests.post")
+    def test_approve_and_move_pair_requires_bridge_success_response(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": [],
+        })
+
+        with self.assertRaisesRegex(DriveBridgeError, "bukan objek JSON"):
+            self.client.approve_and_move_pair(
+                "paket-123",
+                "drive-video",
+                "drive-json",
+                "a" * 64,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
