@@ -96,3 +96,23 @@ test("Streamable HTTP invokes a read-only tool and returns sanitized telemetry",
     "secret", "drive.google.com", "youtube.com", "content_id", "prompt"
   ]) assert.equal(serialized.includes(forbidden), false, `leaked ${forbidden}`);
 });
+
+test("MCP endpoint rejects browser Origins outside the handler allowlist", async () => {
+  const rejected = await worker.fetch(new Request("https://mcp.test/mcp", {
+    method: "POST",
+    headers: {
+      Origin: "https://attacker.example",
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream"
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/list", params: {} })
+  }), env, {});
+  assert.equal(rejected.status, 403);
+});
+
+test("MCP endpoint uses POST-only stateless transport", async () => {
+  const rejected = await worker.fetch(new Request("https://mcp.test/mcp", {
+    method: "GET"
+  }), env, {});
+  assert.equal(rejected.status, 405);
+});
