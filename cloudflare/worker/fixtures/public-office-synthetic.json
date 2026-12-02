@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "updated_at": "2026-12-02T00:00:00.000Z",
+  "summary": {
+    "waiting_total": 1
+  },
+  "agents": {
+    "manajer": { "state": "idle", "note": "SYNTHETIC_PRIVATE_NOTE_DO_NOT_EXPOSE" },
+    "peneliti": { "state": "working" },
+    "penulis": { "state": "working" },
+    "penjaga": { "state": "idle" },
+    "sutradara": { "state": "idle" },
+    "lisensi": { "state": "unknown" },
+    "pengisi_suara": { "state": "idle" },
+    "editor": { "state": "waiting" },
+    "arsip": { "state": "idle" },
+    "ceo": { "state": "waiting", "email": "synthetic-ceo@example.invalid" },
+    "publisher": { "state": "idle" },
+    "analis": { "state": "idle" }
+  },
+  "videos": [
+    {
+      "id": "SYNTHETIC-CONTENT-001",
+      "title": "Konten Uji Sintetis",
+      "stage": "ceo",
+      "status": "waiting",
+      "url": "https://example.invalid/private-review"
+    }
+  ],
+  "services": {
+    "provider": { "quota": 999, "key": "SYNTHETIC-NOT-A-SECRET" }
+  }
+}
