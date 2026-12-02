@@ -34,15 +34,22 @@ def _json_file(path):
 
 
 
-def _run_with_activity(stage, fn, *args, **kwargs):
-    """Emit bounded lifecycle states around a synchronous pipeline stage."""
-    kirim_aktivitas(stage, "working")
+def _run_with_activity(stages, fn, *args, **kwargs):
+    """Emit one lifecycle state to each role participating in a synchronous stage."""
+    if isinstance(stages, str):
+        stages = (stages,)
+    else:
+        stages = tuple(stages)
+    for stage in stages:
+        kirim_aktivitas(stage, "working")
     try:
         result = fn(*args, **kwargs)
     except Exception:
-        kirim_aktivitas(stage, "error")
+        for stage in stages:
+            kirim_aktivitas(stage, "error")
         raise
-    kirim_aktivitas(stage, "idle")
+    for stage in stages:
+        kirim_aktivitas(stage, "idle")
     return result
 
 
@@ -75,7 +82,7 @@ def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.js
     brief = _run_with_activity("peneliti", teliti, router_penulis, sumber, topik, pilar, usia, judul_terbaru(terdahulu))
     job_id = id_job()
     konteks_penulisan = (brief["topik"] + "\nSudut bahasan: " + brief["sudut_bahasan"] + "\nPoin dari sumber terkurasi: " + json.dumps(brief["poin_berdasar_sumber"], ensure_ascii=False) + "\nHindari: " + json.dumps(brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False))
-    hasil_jaga = _run_with_activity("penulis", jaga_skrip, router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
+    hasil_jaga = _run_with_activity(("penulis", "penjaga"), jaga_skrip, router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
     skrip = hasil_jaga["skrip"]
     musik_id = os.environ.get("MUSIC_ID", "")
     if not musik_id or musik_id not in lisensi:
