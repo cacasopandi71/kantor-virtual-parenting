@@ -18,6 +18,7 @@ function doPost(e) {
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
       case 'create_upload': result = createUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
+      case 'approval_activity': result = approvalActivity_(String(p.file_id || '')); break;
       case 'download_chunk': result = downloadChunk_(p); break;
       case 'delete_test_file': result = deleteTestFile_(String(p.file_id || '')); break;
       default: throw new Error('Operasi tidak diizinkan');
@@ -108,7 +109,7 @@ function createUpload_(p) {
 }
 function fileInfo_(id) {
   if (!id) throw new Error('file_id wajib');
-  const f = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(id) + '?fields=id,name,parents,description,md5Checksum,size,trashed,mimeType').getContentText());
+  const f = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(id) + '?fields=id,name,parents,description,md5Checksum,size,trashed,mimeType,modifiedTime,lastModifyingUser(emailAddress,displayName)').getContentText());
   const parents = f.parents || [];
   const allowed = [required_('FOLDER_MENUNGGU'), required_('FOLDER_DISETUJUI'), required_('FOLDER_DITOLAK')];
   if (!parents.some(x => allowed.indexOf(x) >= 0)) throw new Error('File berada di luar folder review yang diizinkan');
@@ -136,4 +137,46 @@ function deleteTestFile_(id) {
   }
   driveFetch_(API + '/' + encodeURIComponent(id), {method: 'delete'});
   return {deleted: true, id: id};
+}
+
+/**
+ * Read ungrouped MOVE events for one review file. The bridge executes as its
+ * deployment owner; isCurrentUser is meaningful only after that identity is
+ * pinned to CEO_GOOGLE_EMAIL in Script Properties.
+ */
+function approvalActivity_(id) {
+  if (!id) throw new Error('file_id wajib');
+  const ceo = String(required_('CEO_GOOGLE_EMAIL')).trim().toLowerCase();
+  const effective = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!ceo || !effective || ceo !== effective) {
+    throw new Error('Identitas pemilik Drive Bridge tidak cocok dengan akun CEO');
+  }
+  const response = DriveActivity.Activity.query({
+    itemName: 'items/' + id,
+    filter: 'detail.action_detail_case:MOVE',
+    pageSize: 50,
+    consolidationStrategy: {none: {}}
+  });
+  const activities = response.activities || [];
+  const events = [];
+  activities.forEach(function(activity) {
+    (activity.actions || []).forEach(function(action) {
+      const detail = action.detail || {};
+      if (!detail.move) return;
+      const actor = action.actor || (activity.actors || [])[0] || {};
+      const user = actor.user && actor.user.knownUser;
+      const target = action.target || (activity.targets || []).find(function(t) {
+        return t.driveItem && t.driveItem.name === 'items/' + id;
+      }) || {};
+      if (!target.driveItem || target.driveItem.name !== 'items/' + id) return;
+      events.push({
+        actor_is_bridge_owner: Boolean(user && user.isCurrentUser),
+        actor_person_name: user && user.personName ? user.personName : null,
+        added_parents: (detail.move.addedParents || []).map(function(p) { var name = p.driveItem && p.driveItem.name ? String(p.driveItem.name) : ''; return name.indexOf('items/') === 0 ? name.substring(6) : (name || null); }).filter(Boolean),
+        removed_parents: (detail.move.removedParents || []).map(function(p) { var name = p.driveItem && p.driveItem.name ? String(p.driveItem.name) : ''; return name.indexOf('items/') === 0 ? name.substring(6) : (name || null); }).filter(Boolean),
+        timestamp: action.timestamp || activity.timestamp || null
+      });
+    });
+  });
+  return {bridge_owner_is_ceo: true, events: events};
 }

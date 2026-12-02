@@ -506,6 +506,28 @@ class TestDriveAppsScript(unittest.TestCase):
                     path,
                 )
 
+    @patch("pipeline.drive.requests.post")
+    def test_file_info_mempertahankan_identitas_pemodifikasi(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {
+                "id": "video123",
+                "parents": ["F_OK"],
+                "lastModifyingUser": {
+                    "emailAddress": "caca.sopandi@gmail.com",
+                    "displayName": "CEO",
+                },
+                "modifiedTime": "2026-12-02T10:00:00.000Z",
+            },
+        })
+        info = self.client.info("video123")
+        self.assertEqual(
+            info["lastModifyingUser"]["emailAddress"],
+            "caca.sopandi@gmail.com",
+        )
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload["action"], "file_info")
+
     # --------------------------------------------------
     # KEAMANAN FOLDER KEPUTUSAN
     # --------------------------------------------------

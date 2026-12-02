@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +26,7 @@ CFG = {
     "menunggu": "F_WAIT",
     "disetujui": "F_OK",
     "ditolak": "F_NO",
-    "pemilik": "pemilik",
+    "pemilik": "caca.sopandi@gmail.com",
 }
 
 NOW = datetime.fromisoformat("2026-11-29T07:43:00+07:00")
@@ -109,6 +109,9 @@ class FakeDrive:
             "md5Checksum": hashlib.md5(
                 f["b"]
             ).hexdigest(),
+            "lastModifyingUser": {
+                "emailAddress": f.get("last_modifying_user"),
+            } if f.get("last_modifying_user") else None,
         }
 
     def unduh(self, i, path):
@@ -117,8 +120,25 @@ class FakeDrive:
     def folder_bisa_ditulis(self, folder):
         return folder in self.tulis
 
-    def pindah(self, i, folder):
+    def pindah(self, i, folder, actor="caca.sopandi@gmail.com"):
+        previous = list(self.f[i]["parents"])
         self.f[i]["parents"] = [folder]
+        self.f[i]["last_modifying_user"] = actor
+        activity = self.f[i].setdefault("activity", [])
+        timestamp = datetime(2026, 11, 29, 7, 40) + timedelta(minutes=len(activity))
+        activity.append({
+            "actor_is_bridge_owner": actor == "caca.sopandi@gmail.com",
+            "added_parents": [folder],
+            "removed_parents": previous,
+            "timestamp": timestamp.isoformat() + "+00:00",
+        })
+
+    def approval_activity(self, file_id):
+        file_info = self.info(file_id)
+        return {
+            "bridge_owner_is_ceo": True,
+            "events": self.f[file_id].get("activity", []),
+        }
 
 
 class T(unittest.TestCase):
@@ -324,6 +344,30 @@ class T(unittest.TestCase):
         self.assertEqual(baru["stage"], "ceo")
         self.assertNotIn("approval", baru)
 
+    def test_manifest_pendamping_harus_cocok_dengan_video(self):
+        manifest_id = self.m["manifest_drive"]["file_id"]
+        isi = json.loads(self.drive.f[manifest_id]["b"].decode("utf-8"))
+        isi["video"]["file_id"] = "video-lain"
+        self.drive.f[manifest_id]["b"] = json.dumps(isi).encode("utf-8")
+
+        self.drive.pindah(self.m["video"]["file_id"], "F_OK")
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "manifest_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_manifest_pendamping_harus_tetap_di_folder_menunggu(self):
+        manifest_id = self.m["manifest_drive"]["file_id"]
+        self.drive.pindah(manifest_id, "F_OK")
+        self.drive.pindah(self.m["video"]["file_id"], "F_OK")
+
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "manifest_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
     def test_disetujui_lolos_status_tool(self):
         self.drive.pindah(
             self.m["video"]["file_id"],
@@ -353,6 +397,41 @@ class T(unittest.TestCase):
             self.rek(baru)[1],
             "lewati",
         )
+
+    def test_hanya_akun_ceo_yang_dapat_menyetujui_atau_menolak(self):
+        video_id = self.m["video"]["file_id"]
+        self.drive.pindah(video_id, "F_OK", actor="orang-lain@example.com")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+        # Keputusan penolakan juga harus berasal dari akun CEO.
+        self.drive.pindah(video_id, "F_NO", actor="orang-lain@example.com")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_event_ceo_lama_tidak_cukup_jika_move_terakhir_bukan_ceo(self):
+        video_id = self.m["video"]["file_id"]
+        self.drive.pindah(video_id, "F_OK")
+        self.drive.pindah(video_id, "F_WAIT", actor="orang-lain@example.com")
+        self.drive.pindah(video_id, "F_OK", actor="orang-lain@example.com")
+
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_identitas_pemindah_yang_tidak_tersedia_gagal_tertutup(self):
+        video_id = self.m["video"]["file_id"]
+        self.drive.pindah(video_id, "F_OK", actor=None)
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "aktor_tidak_sah")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
 
     def test_berkas_berubah_tidak_disetujui(self):
         i = self.m["video"]["file_id"]
