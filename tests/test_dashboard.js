@@ -38,7 +38,12 @@ await pg.clock.setSystemTime(new Date('2026-11-30T09:00:00+07:00'));s=await poll
 await pg.clock.setSystemTime(new Date('2026-11-30T09:30:00+07:00'));s=await poll(example);ok('jadwal terlewat = KEDALUWARSA',s.badge.startsWith('KEDALUWARSA'));
 await pg.evaluate(()=>goReview());s=await state();ok('tombol persetujuan tetap tersedia saat snapshot layanan kedaluwarsa',s.badge.startsWith('KEDALUWARSA')&&s.approval);
 s=await poll(null);ok('TERPUTUS',s.badge.startsWith('TERPUTUS'));await pg.evaluate(()=>goReview());s=await state();ok('tombol tetap tersedia setelah koneksi putus jika snapshot valid pernah diterima',s.badge.startsWith('TERPUTUS')&&s.approval);
-s=await open(example,false);await pg.evaluate(()=>goReview());s=await state();ok('Preview menampilkan kontrol persetujuan nonaktif',s.approvalDisabled&&!s.approval);await pg.locator('#ca button:disabled').click();ok('kontrol Preview tetap nonaktif setelah klik',await pg.evaluate(()=>document.querySelector('#ca button:disabled').textContent.includes('hanya tersedia di Production')));
+s=await open(example,false);await pg.evaluate(()=>goReview());s=await state();ok('Preview menampilkan kontrol persetujuan nonaktif',s.approvalDisabled&&!s.approval);await pg.evaluate(()=>document.querySelector('#ca button:disabled').click());ok('kontrol Preview tetap nonaktif setelah klik',await pg.evaluate(()=>document.querySelector('#ca button:disabled').textContent.includes('hanya tersedia di Production')));
+const approvalHandler=(await import(path.join(root,'api/ceo-approve.mjs'))).default;
+process.env.VERCEL_ENV='preview';
+const previewRes={headers:{},setHeader(k,v){this.headers[k]=v},end(v){this.body=v}};
+await approvalHandler({method:'POST',headers:{origin:'https://preview.test',host:'preview.test','x-forwarded-proto':'https','sec-fetch-site':'same-origin'},body:{content_id:'safe-test'}},previewRes);
+ok('endpoint persetujuan menolak Preview sebelum autentikasi dan konfigurasi operasional',previewRes.statusCode===403&&JSON.parse(previewRes.body).error==='APPROVAL_DISABLED_OUTSIDE_PRODUCTION');
 ok('urutan tahap: lisensi sebelum suara',await pg.evaluate(()=>STAGE.indexOf('lisensi')<STAGE.indexOf('pengisi_suara')&&SAI[5]===7));
 assert.deepStrictEqual(errs,[]);console.log(n+' uji dasbor lulus, tanpa error halaman');await b.close();
 })().catch(e=>{console.error(e.message);process.exit(1)});
