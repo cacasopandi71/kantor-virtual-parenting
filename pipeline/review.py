@@ -315,6 +315,12 @@ def rekonsiliasi(
         )
 
     if cfg["disetujui"] in induk:
+        longgar = _pintu(
+            drive,
+            cfg["disetujui"],
+            izin_longgar
+        )
+
         actor = (info.get("lastModifyingUser") or {}).get("emailAddress")
         owner = str(cfg.get("pemilik") or "").strip().casefold()
         if not owner or not actor or str(actor).strip().casefold() != owner:
@@ -326,12 +332,6 @@ def rekonsiliasi(
                 ),
                 "aktor_tidak_sah",
             )
-
-        longgar = _pintu(
-            drive,
-            cfg["disetujui"],
-            izin_longgar
-        )
 
         if not _verifikasi_video(m, drive, info, workdir):
             return (
@@ -368,6 +368,12 @@ def rekonsiliasi(
         )
 
     if cfg["ditolak"] in induk:
+        longgar = _pintu(
+            drive,
+            cfg["ditolak"],
+            izin_longgar
+        )
+
         actor = (info.get("lastModifyingUser") or {}).get("emailAddress")
         owner = str(cfg.get("pemilik") or "").strip().casefold()
         if not owner or not actor or str(actor).strip().casefold() != owner:
@@ -379,12 +385,6 @@ def rekonsiliasi(
                 ),
                 "aktor_tidak_sah",
             )
-
-        longgar = _pintu(
-            drive,
-            cfg["ditolak"],
-            izin_longgar
-        )
 
         if not _verifikasi_video(m, drive, info, workdir):
             return (
