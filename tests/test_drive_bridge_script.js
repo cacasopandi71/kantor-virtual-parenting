@@ -62,7 +62,7 @@ function bridgeHarness(overrides = {}) {
     UrlFetchApp: {
       fetch: (rawUrl, options = {}) => {
         const url = new URL(rawUrl);
-        const match = url.pathname.match(/\\/files\\/([^/]+)$/);
+        const match = url.pathname.match(/\/files\/([^/]+)$/);
         if (!match) throw new Error("Unexpected Drive API URL");
         const id = decodeURIComponent(match[1]);
         const file = files[id];
@@ -91,7 +91,7 @@ function bridgeHarness(overrides = {}) {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const payloadText = JSON.stringify(payload);
     const signature = crypto.createHmac("sha256", props.DRIVE_BRIDGE_SECRET)
-      .update(timestamp + "\\n" + nonce + "\\n" + payloadText).digest("hex");
+      .update(timestamp + "\n" + nonce + "\n" + payloadText).digest("hex");
     const result = context.doPost({ postData: { contents: JSON.stringify({
       timestamp, nonce, payload: payloadText, signature
     }) } });
