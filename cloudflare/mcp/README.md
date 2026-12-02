@@ -4,7 +4,7 @@ This is a separate MCP Worker for ChatGPT and other MCP clients. It is intention
 
 ## Endpoint contract
 
-- `POST/GET /mcp`: stateless MCP endpoint.
+- `POST /mcp`: stateless MCP endpoint.
 - `GET /health`: non-sensitive scaffold metadata.
 - Other paths: 404.
 - Three read-only tools:
