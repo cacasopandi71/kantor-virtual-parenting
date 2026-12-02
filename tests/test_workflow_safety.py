@@ -6,12 +6,15 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class TestWorkflowSafety(unittest.TestCase):
-    def test_scheduled_youtube_publisher_requires_explicit_arming(self):
+    def test_youtube_publisher_requires_per_run_manual_approval(self):
         workflow = (ROOT / ".github/workflows/publisher-youtube.yml").read_text(
             encoding="utf-8"
         )
-        self.assertIn("vars.KVP_PUBLISHER_AUTOMATION_ARMED == 'true'", workflow)
-        self.assertIn("github.event_name == 'schedule'", workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn("KVP_PUBLISHER_AUTOMATION_ARMED", workflow)
+        self.assertIn("konfirmasi_unggah:", workflow)
+        self.assertIn("default: false", workflow)
+        self.assertIn("inputs.konfirmasi_unggah == true", workflow)
 
     def test_scheduled_content_production_remains_opt_in(self):
         workflow = (ROOT / ".github/workflows/produksi-v8.yml").read_text(
@@ -19,13 +22,13 @@ class TestWorkflowSafety(unittest.TestCase):
         )
         self.assertIn("vars.ENABLE_AUTO_PRODUCTION == 'true'", workflow)
 
-    def test_manual_publisher_dispatch_is_simulation_only(self):
+    def test_manual_publisher_without_approval_is_simulation_only(self):
         workflow = (ROOT / ".github/workflows/publisher-youtube.yml").read_text(
             encoding="utf-8"
         )
-        self.assertIn("github.event_name == 'workflow_dispatch'", workflow)
-        self.assertIn("github.event_name == 'schedule'", workflow)
+        self.assertIn("inputs.konfirmasi_unggah != true", workflow)
         self.assertIn("python -m pipeline.publisher simulasi", workflow)
+        self.assertIn("python -m pipeline.publisher unggah", workflow)
 
     def test_publisher_requires_expected_youtube_channel_variable(self):
         workflow = (ROOT / ".github/workflows/publisher-youtube.yml").read_text(
