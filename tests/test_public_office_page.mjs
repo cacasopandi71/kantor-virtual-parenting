@@ -65,3 +65,21 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
     assert.doesNotThrow(() => new vm.Script(executable));
   }
 });
+
+test("public office provides accessible immersive room navigation", () => {
+  for (const id of ["home", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"]) {
+    assert.ok(html.includes('id="' + id + '"'));
+  }
+  assert.ok(html.includes('aria-label="Navigasi ruang kantor"'));
+  assert.ok(html.includes('aria-pressed="false"'));
+  assert.ok(html.includes('function angleDelta(from,to)'));
+  assert.ok(html.includes("camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph}"));
+  assert.ok(html.includes("function focusRole(index)"));
+  assert.ok(html.includes('button[data-role]'));
+  assert.ok(html.includes("angleDelta(theta,camGoal.theta)"));
+});
+
+test("public office room navigation respects reduced-motion preferences", () => {
+  assert.ok(html.includes('reduce?1:Math.min(1,dt*4)'));
+  assert.ok(html.includes('matchMedia("(prefers-reduced-motion:reduce)")'));
+});
