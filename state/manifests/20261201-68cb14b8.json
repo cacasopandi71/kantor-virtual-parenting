@@ -2,8 +2,8 @@
   "id": "20261201-68cb14b8",
   "title": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",
   "stage": "publisher",
-  "status": "approved",
-  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "status": "scheduled",
+  "note": "Video telah diunggah PUBLIC dan pemrosesannya berhasil",
   "updated_at": "2026-12-03T13:51:19+07:00",
   "production": {
     "tts_provider": "edge_tts",
@@ -160,8 +160,7 @@
   },
   "youtube_id": "GTOM5I5QlWA",
   "publikasi": {
-    "status": "menunggu_pemrosesan",
-    "ref": "kv-20261201-68cb14b8",
-    "mulai": "2026-12-03T13:51:19+07:00"
+    "status": "selesai",
+    "ref": "kv-20261201-68cb14b8"
   }
 }
