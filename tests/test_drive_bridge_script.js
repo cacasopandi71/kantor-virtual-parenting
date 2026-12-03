@@ -53,8 +53,10 @@ function bridgeHarness(overrides = {}) {
       get: key => usedNonces.has(key) ? "1" : null,
       put: key => usedNonces.add(key)
     }) },
-    Utilities: { computeHmacSha256Signature: (value, secret) =>
-      [...crypto.createHmac("sha256", secret).update(value).digest()].map(b => b > 127 ? b - 256 : b)
+    Utilities: {
+      newBlob: value => ({ getBytes: () => [...Buffer.from(String(value), "utf8")] }),
+      computeHmacSha256Signature: (value, secret) =>
+        [...crypto.createHmac("sha256", secret).update(value).digest()].map(b => b > 127 ? b - 256 : b)
     },
     ScriptApp: { getOAuthToken: () => "test-oauth" },
     ContentService: {
