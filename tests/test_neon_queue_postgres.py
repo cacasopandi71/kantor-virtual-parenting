@@ -272,7 +272,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         with self._raw() as conn:
             conn.execute(
                 "CREATE FUNCTION test_skip_attempt_close() RETURNS trigger "
-                "LANGUAGE plpgsql AS $ BEGIN RETURN NULL; END; $"
+                "LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END; $$"
             )
             conn.execute(
                 "CREATE TRIGGER zz_test_skip_attempt_close BEFORE UPDATE ON production_attempts "
