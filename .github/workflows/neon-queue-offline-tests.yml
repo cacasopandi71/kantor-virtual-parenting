@@ -61,6 +61,6 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Run QueueStore regression and PostgreSQL acceptance tests
+      - name: Run queue, PostgreSQL, and orchestration regression tests
         run: |
           python -m unittest tests.test_queue tests.test_neon_queue tests.test_neon_queue_postgres tests.test_orchestrator_refactor -v
