@@ -3,3 +3,4 @@ requests
 edge-tts
 google-auth
 google-api-python-client
+psycopg[binary]>=3.2,<4
