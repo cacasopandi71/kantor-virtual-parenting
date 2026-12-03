@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from pipeline.neon_queue import (
-    QueueRepository, _close_exactly_one_attempt, _json_object, _positive,
+    QueueRepository, _close_exactly_one_attempt, _completion_attempt_matches,
+    _job, _json_object, _map_database_error, _positive, _timestamp,
 )
 from pipeline.queue import QueueError
 
@@ -122,6 +123,101 @@ class NeonQueueConfigurationTests(unittest.TestCase):
         with self.assertRaises(QueueError) as raised:
             QueueRepository._fence(expired, "worker-a", 7)
         self.assertEqual(raised.exception.code, "LEASE_EXPIRED")
+
+
+    def test_complete_idempotency_accepts_only_current_successful_attempt(self):
+        job = {"status": "approved", "attempts": 2, "fencing_token": 9}
+        current = {
+            "outcome": "succeeded", "attempt_no": 2,
+            "fencing_token": 9, "worker_id": "worker-b",
+        }
+        self.assertTrue(_completion_attempt_matches(job, current, "worker-b", 9))
+        stale_retry = {**current, "outcome": "retry_pending", "attempt_no": 1,
+                       "fencing_token": 8, "worker_id": "worker-a"}
+        self.assertFalse(_completion_attempt_matches(job, stale_retry, "worker-a", 8))
+        stale_success = {**current, "attempt_no": 1, "fencing_token": 8,
+                         "worker_id": "worker-a"}
+        self.assertFalse(_completion_attempt_matches(job, stale_success, "worker-a", 8))
+        self.assertFalse(_completion_attempt_matches(job, None, "worker-b", 9))
+
+    def test_postgres_sqlstate_maps_to_stable_repository_codes(self):
+        class Diagnostic:
+            def __init__(self, constraint_name=None):
+                self.constraint_name = constraint_name
+
+        class PgError(Exception):
+            def __init__(self, sqlstate, constraint_name=None):
+                self.sqlstate = sqlstate
+                self.diag = Diagnostic(constraint_name)
+
+        cases = (
+            ("23505", None, "DUPLICATE_ID"),
+            ("23505", "production_ceo_decisions_pkey", "IDEMPOTENCY_CONFLICT"),
+            ("23503", "fk_production_jobs_batch", "REFERENCE_NOT_FOUND"),
+            ("23514", "ck_production_job_active_attempt", "ATTEMPT_INTEGRITY"),
+            ("23514", "ck_production_jobs_topic", "CONSTRAINT_VIOLATION"),
+            ("40P01", None, "TRANSACTION_RETRYABLE"),
+            ("40001", None, "TRANSACTION_RETRYABLE"),
+            ("55P03", None, "LOCK_UNAVAILABLE"),
+            ("08006", None, "DATABASE_ERROR"),
+        )
+        for sqlstate, constraint, expected in cases:
+            with self.subTest(sqlstate=sqlstate, constraint=constraint):
+                self.assertEqual(
+                    _map_database_error(PgError(sqlstate, constraint)).code,
+                    expected,
+                )
+
+    def test_timestamp_serialization_is_consistent_for_job_fields(self):
+        instant = datetime(2026, 12, 3, 10, 15, tzinfo=timezone.utc)
+        serialized = _job({
+            "job_id": "job-1", "status": "qc_passed",
+            "started_at": instant, "finished_at": instant,
+        })
+        self.assertEqual(serialized["started_at"], instant.isoformat())
+        self.assertEqual(serialized["finished_at"], instant.isoformat())
+        self.assertIsNone(_timestamp(None))
+        self.assertEqual(_timestamp(instant), instant.isoformat())
+
+    def test_recover_stale_limits_batch_locks_to_requested_limit(self):
+        class Cursor:
+            def __init__(self):
+                self.executed = None
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def execute(self, sql, params=()):
+                self.executed = (sql, params)
+
+            def fetchall(self):
+                return []
+
+        class Connection:
+            def __init__(self):
+                self.cur = Cursor()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def cursor(self):
+                return self.cur
+
+            def close(self):
+                pass
+
+        connection = Connection()
+        repository = QueueRepository(connection_factory=lambda: connection)
+        self.assertEqual(repository.recover_stale(limit=7), [])
+        sql, params = connection.cur.executed
+        self.assertIn("LIMIT %s FOR UPDATE OF b SKIP LOCKED", sql)
+        self.assertEqual(params, (7,))
 
 
 if __name__ == "__main__":
