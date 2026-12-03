@@ -22,8 +22,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: neon/functions/dbcheck/package.json
 
       - name: Require Neon API credential
         env:
