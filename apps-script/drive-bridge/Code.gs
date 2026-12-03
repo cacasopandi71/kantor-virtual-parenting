@@ -19,6 +19,7 @@ function doPost(e) {
       case 'health': result = health_(); break;
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
       case 'create_upload': result = createUpload_(p); break;
+      case 'complete_upload': result = completeUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
       case 'approve_and_move_pair': result = approveAndMovePair_(p); break;
       case 'download_chunk': result = downloadChunk_(p); break;
@@ -159,6 +160,7 @@ function createUpload_(p) {
           (existing.parents || []).indexOf(folder) < 0 || existing.trashed) {
         throw new Error('Konflik idempotensi: artefak Drive yang ditemukan tidak cocok dengan nama, ukuran, MIME, atau SHA-256');
       }
+      props_().deleteProperty('KVP_UPLOAD_PENDING_' + key);
       return {existing_file: {id: existing.id, md5Checksum: existing.md5Checksum || null}};
     }
 
@@ -197,6 +199,40 @@ function createUpload_(p) {
     lock.releaseLock();
   }
 }
+function completeUpload_(p) {
+  const key = String(p.idempotency_key || '').toLowerCase();
+  const sha = String(p.sha256 || '').toLowerCase();
+  const fileId = String(p.file_id || '');
+  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha) || !fileId) {
+    throw new Error('Referensi penyelesaian upload tidak valid');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fields = 'id,name,mimeType,size,parents,trashed,appProperties,md5Checksum';
+    const file = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(fileId) +
+      '?fields=' + encodeURIComponent(fields)).getContentText());
+    const app = file.appProperties || {};
+    if (file.trashed || (file.parents || []).indexOf(required_('FOLDER_MENUNGGU')) < 0 ||
+        app.kvp_idempotency_key !== key || app.kvp_sha256 !== sha) {
+      throw new Error('File hasil upload tidak cocok dengan identitas idempotensi');
+    }
+    const pendingKey = 'KVP_UPLOAD_PENDING_' + key;
+    const pending = props_().getProperty(pendingKey);
+    if (pending) {
+      const metadata = JSON.parse(pending);
+      if (metadata.sha256 !== sha || metadata.name !== file.name ||
+          Number(metadata.size) !== Number(file.size) || metadata.mime_type !== file.mimeType) {
+        throw new Error('Metadata reservasi upload tidak cocok dengan file hasil');
+      }
+    }
+    props_().deleteProperty(pendingKey);
+    return {completed: true, file_id: fileId};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function fileInfo_(id) {
   if (!id) throw new Error('file_id wajib');
   const f = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(id) + '?fields=id,name,parents,description,md5Checksum,size,trashed,mimeType').getContentText());
