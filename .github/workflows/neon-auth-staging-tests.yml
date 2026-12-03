@@ -14,6 +14,7 @@ on:
       - "api/ceo*.mjs"
       - "tests/test_auth_security.js"
       - "tests/test_neon_auth_security.js"
+      - "tests/test_neon_function_contract.js"
       - ".github/workflows/neon-auth-staging-tests.yml"
 
 permissions:
