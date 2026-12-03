@@ -1,6 +1,7 @@
 """Offline tests for Neon QueueRepository configuration and validation."""
 import os
 import unittest
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -124,6 +125,13 @@ class NeonQueueConfigurationTests(unittest.TestCase):
             QueueRepository._fence(expired, "worker-a", 7)
         self.assertEqual(raised.exception.code, "LEASE_EXPIRED")
 
+
+    def test_ddl_function_bodies_use_valid_dollar_quote_delimiters(self):
+        ddl_path = Path(__file__).resolve().parents[1] / "migrations" / "neon" / "0001_queue_repository_v1.sql"
+        ddl = ddl_path.read_text(encoding="utf-8")
+        self.assertEqual(ddl.count("LANGUAGE plpgsql AS $"), 7)
+        self.assertNotIn("LANGUAGE plpgsql AS $\n", ddl)
+        self.assertNotIn("\n$;\n", ddl)
 
     def test_complete_idempotency_accepts_only_current_successful_attempt(self):
         job = {"status": "approved", "attempts": 2, "fencing_token": 9}
