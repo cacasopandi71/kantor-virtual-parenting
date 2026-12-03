@@ -4,7 +4,9 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from pipeline.neon_queue import QueueRepository, _json_object, _positive
+from pipeline.neon_queue import (
+    QueueRepository, _close_exactly_one_attempt, _json_object, _positive,
+)
 from pipeline.queue import QueueError
 
 
@@ -39,6 +41,72 @@ class NeonQueueConfigurationTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(QueueError) as raised:
                 _json_object(value, "result")
             self.assertEqual(raised.exception.code, "INVALID_ARGUMENT")
+
+
+    def test_attempt_close_requires_exactly_one_returned_row(self):
+        class Cursor:
+            def __init__(self, rows):
+                self.rows = rows
+                self.executed = None
+
+            def execute(self, sql, params):
+                self.executed = (sql, params)
+
+            def fetchall(self):
+                return self.rows
+
+        cursor = Cursor([(17,)])
+        _close_exactly_one_attempt(cursor, "UPDATE ... RETURNING attempt_id", ("b", "j"), "complete")
+        self.assertEqual(cursor.executed[1], ("b", "j"))
+
+        for rows in ([], [(17,), (18,)]):
+            with self.subTest(rows=rows), self.assertRaises(QueueError) as raised:
+                _close_exactly_one_attempt(Cursor(rows), "UPDATE ... RETURNING attempt_id", (), "fail")
+            self.assertEqual(raised.exception.code, "ATTEMPT_INTEGRITY")
+
+    def test_attempt_close_integrity_error_rolls_back_enclosing_transaction(self):
+        class Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def execute(self, sql, params):
+                pass
+
+            def fetchall(self):
+                return []
+
+        class Connection:
+            def __init__(self):
+                self.rolled_back = False
+                self.committed = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                self.rolled_back = exc_type is not None
+                self.committed = exc_type is None
+                return False
+
+            def cursor(self):
+                return Cursor()
+
+            def close(self):
+                pass
+
+        connection = Connection()
+        repository = QueueRepository(connection_factory=lambda: connection)
+        with self.assertRaises(QueueError) as raised:
+            with repository._connection() as conn, conn.cursor() as cur:
+                _close_exactly_one_attempt(
+                    cur, "UPDATE ... RETURNING attempt_id", (), "recover_stale"
+                )
+        self.assertEqual(raised.exception.code, "ATTEMPT_INTEGRITY")
+        self.assertTrue(connection.rolled_back)
+        self.assertFalse(connection.committed)
 
     def test_fencing_rejects_stale_worker_and_expired_lease(self):
         now = datetime.now(timezone.utc)
