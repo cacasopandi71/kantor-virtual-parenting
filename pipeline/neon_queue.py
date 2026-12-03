@@ -36,7 +36,7 @@ def _dict(cursor: Any, row: Any) -> dict[str, Any] | None:
         return None
     if isinstance(row, dict):
         return row
-    return {getattr(col, "name", col[0]): value for col, value in zip(cursor.description, row)}
+    return {(col.name if hasattr(col, "name") else col[0]): value for col, value in zip(cursor.description, row)}
 
 
 def _job(row: dict[str, Any]) -> dict[str, Any]:
@@ -268,10 +268,14 @@ class QueueRepository:
                 """UPDATE production_jobs SET status='qc_passed',result=%s::jsonb,
                      finished_at=clock_timestamp(),worker_id=NULL,lease_expires_at=NULL,
                      version=version+1,updated_at=clock_timestamp()
-                   WHERE batch_id=%s AND job_id=%s RETURNING *""",
-                (encoded, batch_id, job_id),
+                   WHERE batch_id=%s AND job_id=%s AND status='processing'
+                     AND worker_id=%s AND fencing_token=%s
+                     AND lease_expires_at > clock_timestamp() RETURNING *""",
+                (encoded, batch_id, job_id, worker_id, fencing_token),
             )
             updated = _dict(cur, cur.fetchone())
+            if updated is None:
+                raise QueueError("Lease worker telah kedaluwarsa", code="LEASE_EXPIRED")
             cur.execute(
                 """UPDATE production_attempts SET finished_at=clock_timestamp(),outcome='succeeded'
                    WHERE batch_id=%s AND job_id=%s AND worker_id=%s AND fencing_token=%s
@@ -293,10 +297,14 @@ class QueueRepository:
                 """UPDATE production_jobs SET status=%s,last_error=%s,
                      finished_at=CASE WHEN %s='failed' THEN clock_timestamp() ELSE NULL END,
                      worker_id=NULL,lease_expires_at=NULL,version=version+1,updated_at=clock_timestamp()
-                   WHERE batch_id=%s AND job_id=%s RETURNING *""",
-                (target, message, target, batch_id, job_id),
+                   WHERE batch_id=%s AND job_id=%s AND status='processing'
+                     AND worker_id=%s AND fencing_token=%s
+                     AND lease_expires_at > clock_timestamp() RETURNING *""",
+                (target, message, target, batch_id, job_id, worker_id, fencing_token),
             )
             updated = _dict(cur, cur.fetchone())
+            if updated is None:
+                raise QueueError("Lease worker telah kedaluwarsa", code="LEASE_EXPIRED")
             cur.execute(
                 """UPDATE production_attempts SET finished_at=clock_timestamp(),outcome=%s,error=%s
                    WHERE batch_id=%s AND job_id=%s AND worker_id=%s AND fencing_token=%s
