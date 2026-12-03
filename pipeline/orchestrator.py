@@ -4,6 +4,7 @@ Publisher YouTube tetap terpisah dan hanya berjalan setelah rekonsiliasi approva
 import argparse
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -68,9 +69,10 @@ def _serahkan_ke_drive(manifes, video_path, drive_cfg, manifests_dir, now):
 def _validasi_job_id(job_id):
     if not isinstance(job_id, str) or not job_id.strip():
         raise ValueError("job_id harus berupa teks yang tidak kosong")
-    if len(job_id.strip()) > 128 or any(ord(ch) < 32 for ch in job_id):
-        raise ValueError("job_id tidak valid")
-    return job_id.strip()
+    normalized = job_id.strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", normalized):
+        raise ValueError("job_id hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung")
+    return normalized
 
 
 def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
