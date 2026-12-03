@@ -1,15 +1,24 @@
 /** Shared 3D renderer, camera, lighting and avatar primitives. No private dashboard data. */
 export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0xdcebf0,fog=true,shadows=false}={}){
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha});
- renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,2));
- renderer.shadowMap.enabled=Boolean(shadows);if(shadows)renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha,powerPreference:"high-performance"});
+ renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.75));
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.12;
+ renderer.physicallyCorrectLights=true;
+ renderer.shadowMap.enabled=Boolean(shadows);
+ if(shadows){renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
  const scene=new THREE.Scene();if(background!==null)scene.background=new THREE.Color(background);
- if(fog&&background!==null)scene.fog=new THREE.Fog(background,38,78);
- const camera=new THREE.PerspectiveCamera(45,1,.1,150);
- scene.add(new THREE.HemisphereLight(0xffffff,0x6b8a96,alpha ? 0.95 : 1));
- const sun=new THREE.DirectionalLight(0xffffff,alpha ? 0.7 : 0.85);sun.position.set(8,alpha?14:18,10);sun.castShadow=Boolean(shadows);scene.add(sun);
- const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.75,...options});
+ if(fog&&background!==null)scene.fog=new THREE.Fog(background,42,92);
+ const camera=new THREE.PerspectiveCamera(45,1,.1,180);
+ scene.add(new THREE.HemisphereLight(0xf3f7ff,0x75695e,alpha ? 1.05 : 1.15));
+ const sun=new THREE.DirectionalLight(0xfff1dc,alpha ? 1.15 : 1.65);
+ sun.position.set(9,18,11);sun.castShadow=Boolean(shadows);
+ if(shadows){sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;}
+ scene.add(sun);
+ const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .42);fill.position.set(-12,9,-8);scene.add(fill);
+ const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.78,...options});
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
   const MX=-14;
@@ -78,8 +87,21 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);
    box(big?2.6:2,.12,1.1,big?0x8d6e63:0xf3ead9,0,.85,1.2,group);
    [[-.9,.75],[.9,.75],[-.9,1.65],[.9,1.65]].forEach(p=>box(.1,.85,.1,0x7a8c93,p[0],.42,p[1],group));
-   box(1,.65,.06,0x1c2b33,0,1.45,1.5,group);box(.8,.1,.7,0x37474f,0,.38,0,group);box(.8,.75,.1,0x37474f,0,.85,-.4,group);box(.12,.35,.12,0x90a4ae,0,.17,0,group);box(.5,.03,.25,0x222b30,0,.92,1,group);
-   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshBasicMaterial({color}));screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
+   // Monitor with a slim bezel, stand and a soft emissive display.
+   box(1,.65,.06,0x17232b,0,1.45,1.5,group);
+   box(.12,.28,.1,0x64747c,0,1.08,1.48,group);
+   box(.42,.035,.24,0x45545b,0,.94,1.48,group);
+   // Ergonomic chair: upholstered seat/back, pedestal and five-point base.
+   box(.78,.14,.68,0x33434c,0,.43,0,group);
+   box(.76,.7,.14,0x40535e,0,.84,-.38,group);
+   box(.62,.5,.07,0x536a76,0,.91,-.29,group);
+   const chairStem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.3,12),new THREE.MeshStandardMaterial({color:0x78868c,metalness:.72,roughness:.32}));chairStem.position.set(0,.22,0);group.add(chairStem);
+   const chairBase=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.055,20),new THREE.MeshStandardMaterial({color:0x596970,metalness:.68,roughness:.38}));chairBase.position.set(0,.07,0);group.add(chairBase);
+   // Keyboard, mouse and monitor details.
+   box(.62,.035,.2,0x303a40,0,.94,1.05,group);
+   box(.12,.025,.17,0x59666c,.48,.94,1.02,group);
+   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.12,roughness:.35,metalness:.08}));
+   screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
   for(let i=0;i<11;i++){const row=i<6?0:1,col=row?11-i:i,x=-2+(col-2.5)*2.4,z=row?3.2:-3.2;WK.push([x,z,row?Math.PI:0]);}
@@ -90,15 +112,75 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  }
 
  function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1}={}){
-  const group=new THREE.Group();group.scale.setScalar(scale);const dark=material(0x2b3a42);
-  [-.18,.18].forEach(x=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.5,10),dark);leg.position.set(x,.25,0);group.add(leg)});
-  const hip=new THREE.Group();hip.position.y=.5;group.add(hip);
-  const body=material(bodyColor),skin=material(skinColor),hairMat=material(hairColor);
-  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,1.1,20),body);torso.position.y=.55;hip.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.36,24,20),skin);head.position.y=1.4;hip.add(head);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(.385,24,16,0,Math.PI*2,0,Math.PI*.52),hairMat);hair.position.y=1.43;hair.rotation.x=-.25;hip.add(hair);
-  [-.13,.13].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),material(0x111111));eye.position.set(x,1.43,.33);hip.add(eye)});
-  const arms=[-.5,.5].map(x=>{const arm=new THREE.Group();arm.position.set(x,1,0);const limb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.75,10),body);limb.position.y=-.35;arm.add(limb);hip.add(arm);return arm});
+  const group=new THREE.Group();group.scale.setScalar(scale);
+  const hip=new THREE.Group();hip.position.y=.52;group.add(hip);
+  const fabric=material(bodyColor,{roughness:.92});
+  const fabricShade=material(new THREE.Color(bodyColor).multiplyScalar(.76),{roughness:.96});
+  const skin=material(skinColor,{roughness:.88});
+  const hairMat=material(hairColor,{roughness:.94});
+  const trouser=material(0x34434d,{roughness:.94});
+  const shoe=material(0x202a30,{roughness:.72});
+  const detail=material(0x26343c,{roughness:.82});
+  const sphere=(parent,mat,x,y,z,sx,sy,sz,segments=24)=>{
+   const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(16,Math.floor(segments*.72))),mat);
+   mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  };
+  const cylinder=(parent,mat,rt,rb,height,x,y,z,segments=18)=>{
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,segments),mat);
+   mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  };
+  // Tailored trousers, articulated knees and shoes.
+  [-.175,.175].forEach(x=>{
+   cylinder(group,trouser,.115,.13,.58,x,.34,0,20);
+   sphere(group,trouser,x,.12,0,.12,.14,.13);
+   sphere(group,shoe,x,.075,.105,.145,.085,.25);
+   const sole=material(0x11191e,{roughness:.98});
+   sphere(group,sole,x,.035,.11,.145,.035,.245);
+  });
+  // Torso, waist, shoulders and a subtle collar give the silhouette human proportions.
+  sphere(hip,fabric,0,.63,0,.365,.49,.235,32);
+  sphere(hip,fabricShade,0,.29,0,.29,.17,.205);
+  sphere(hip,skin,0,1.095,0,.115,.16,.12);
+  sphere(hip,fabric,.0,1.045,0,.29,.17,.22);
+  sphere(hip,fabric,-.31,.99,0,.16,.19,.19);
+  sphere(hip,fabric,.31,.99,0,.16,.19,.19);
+  // Shirt collar, buttons and pocket.
+  const collarLeft=new THREE.Mesh(new THREE.ConeGeometry(.105,.18,4),fabricShade);collarLeft.position.set(-.09,1.02,.205);collarLeft.rotation.z=.18;hip.add(collarLeft);
+  const collarRight=new THREE.Mesh(new THREE.ConeGeometry(.105,.18,4),fabricShade);collarRight.position.set(.09,1.02,.205);collarRight.rotation.z=-.18;hip.add(collarRight);
+  cylinder(hip,detail,.018,.018,.34,0,.68,.238,8);
+  sphere(hip,fabricShade,.22,.77,.226,.085,.105,.018,16);
+  // Natural head shape, ears, nose, eyes, brows and mouth.
+  sphere(hip,skin,0,1.43,0,.295,.365,.275,32);
+  [-.305,.305].forEach(x=>sphere(hip,skin,x,1.43,0,.065,.105,.075,18));
+  sphere(hip,skin,0,1.355,.274,.052,.09,.07,18);
+  const eyeWhite=material(0xf5f4ee,{roughness:.42});
+  const eyeDark=material(0x24201e,{roughness:.36});
+  [-.112,.112].forEach(x=>{
+   sphere(hip,eyeWhite,x,1.475,.238,.055,.047,.025,18);
+   sphere(hip,eyeDark,x,1.475,.26,.025,.034,.014,16);
+   sphere(hip,material(0xffffff,{roughness:.2}),x-.008,1.49,.272,.009,.011,.006,10);
+   const brow=cylinder(hip,hairMat,.018,.018,.105,x,1.555,.235,8);brow.rotation.z=Math.PI/2;
+  });
+  sphere(hip,skin,0,1.405,.315,.035,.055,.045,16);
+  sphere(hip,material(0x854f4a,{roughness:.8}),0,1.285,.263,.065,.014,.018,16);
+  // Layered hair cap, side locks and rear volume.
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.315,32,24,0,Math.PI*2,0,Math.PI*.53),hairMat);cap.position.set(0,1.52,-.012);cap.castShadow=true;hip.add(cap);
+  sphere(hip,hairMat,-.275,1.42,-.015,.075,.19,.11,20);
+  sphere(hip,hairMat,.275,1.42,-.015,.075,.19,.11,20);
+  sphere(hip,hairMat,0,1.27,-.12,.22,.11,.16,20);
+  // Pivoted upper/lower arms and hands. The existing activity animator drives these pivots.
+  const arms=[-.405,.405].map((x,index)=>{
+   const arm=new THREE.Group();arm.position.set(x,1.0,0);hip.add(arm);
+   sphere(arm,fabric,0,-.075,0,.145,.17,.15,20);
+   cylinder(arm,fabric,.105,.09,.38,0,-.27,0,18);
+   sphere(arm,skin,0,-.48,0,.095,.095,.095,18);
+   cylinder(arm,fabric,.088,.073,.34,0,-.66,.015,18);
+   sphere(arm,skin,0,-.86,.045,.085,.105,.075,18);
+   // Four subtle fingers and a thumb keep hands readable at office-camera distance.
+   [-.052,-.018,.018,.052].forEach((fx,j)=>cylinder(arm,skin,.012,.011,.085,fx,-.94,.075,7));
+   sphere(arm,skin,index===0?.09:-.09,-.86,.02,.045,.065,.05,12);
+   return arm;
+  });
   return {group,hip,arms};
  }
  return {renderer,scene,camera,createAvatar,buildOfficeEnvironment,buildWorkstations};
