@@ -1,0 +1,280 @@
+"""Opt-in PostgreSQL acceptance tests for QueueRepository v1.
+
+No database is provisioned. Set QUEUE_REPOSITORY_TEST_DSN to an existing,
+disposable LOCAL database named queue_repository_test or queue_repository_test_*.
+The suite creates/drops only a unique schema, applies the migration there, and
+refuses non-local hosts and database names without the test-only prefix.
+"""
+from __future__ import annotations
+
+import os
+import unittest
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+from pipeline.neon_queue import QueueRepository
+from pipeline.queue import QueueError
+
+_DSN_ENV = "QUEUE_REPOSITORY_TEST_DSN"
+_DB_PREFIX = "queue_repository_test"
+
+
+def _validate_local_dsn(dsn: str, conninfo_to_dict: Any) -> None:
+    info = conninfo_to_dict(dsn)
+    host = (info.get("host") or "").strip()
+    dbname = (info.get("dbname") or "").strip()
+    local_host = not host or host in {"localhost", "127.0.0.1", "::1"} or host.startswith("/")
+    if not local_host:
+        raise RuntimeError(f"{_DSN_ENV} hanya boleh menunjuk PostgreSQL lokal; host={host!r}")
+    if not (dbname == _DB_PREFIX or dbname.startswith(_DB_PREFIX + "_")):
+        raise RuntimeError(f"Nama database harus {_DB_PREFIX} atau {_DB_PREFIX}_...")
+
+
+@unittest.skipUnless(os.getenv(_DSN_ENV), f"set {_DSN_ENV} untuk acceptance test PostgreSQL lokal")
+class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        try:
+            import psycopg
+            from psycopg.conninfo import conninfo_to_dict
+            from psycopg import sql
+        except ImportError as exc:
+            raise unittest.SkipTest("psycopg v3 tidak terpasang") from exc
+
+        cls.psycopg, cls.sql = psycopg, sql
+        cls.dsn = os.environ[_DSN_ENV]
+        _validate_local_dsn(cls.dsn, conninfo_to_dict)
+        cls.schema = "qr_acceptance_" + uuid.uuid4().hex
+        ddl_path = Path(__file__).resolve().parents[1] / "migrations" / "neon" / "0001_queue_repository_v1.sql"
+        cls.ddl = ddl_path.read_text(encoding="utf-8")
+
+        # Create an isolated schema in an already-existing local test database.
+        with psycopg.connect(cls.dsn, autocommit=True) as conn:
+            conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(cls.schema)))
+        try:
+            with psycopg.connect(
+                cls.dsn, autocommit=True, options=f"-c search_path={cls.schema}"
+            ) as conn:
+                # The migration owns its explicit BEGIN/COMMIT boundary.
+                conn.execute(cls.ddl)
+        except Exception:
+            with psycopg.connect(cls.dsn, autocommit=True) as conn:
+                conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(cls.schema)))
+            raise
+
+        cls.repository = QueueRepository(connection_factory=cls._connect_in_schema)
+
+    @classmethod
+    def _connect_in_schema(cls):
+        return cls.psycopg.connect(cls.dsn, options=f"-c search_path={cls.schema}")
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if getattr(cls, "schema", None):
+            with cls.psycopg.connect(cls.dsn, autocommit=True) as conn:
+                conn.execute(cls.sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(
+                    cls.sql.Identifier(cls.schema)
+                ))
+
+    def setUp(self) -> None:
+        self.batch_id = "batch-" + uuid.uuid4().hex
+        self.job_id = "job-" + uuid.uuid4().hex
+        self.repository.create_batch(
+            [{"job_id": self.job_id, "topic": "Acceptance test", "pillar": "motorik",
+              "age": "2-5 tahun"}],
+            batch_id=self.batch_id, max_jobs=1,
+        )
+
+    def _raw(self):
+        return self._connect_in_schema()
+
+    def _scalar(self, query: str, params: tuple[Any, ...] = ()) -> Any:
+        with self._raw() as conn:
+            return conn.execute(query, params).fetchone()[0]
+
+    def _claim(self, lease_seconds: int = 60) -> dict[str, Any]:
+        claimed = self.repository.claim_next(
+            self.batch_id, worker_id="acceptance-worker", lease_seconds=lease_seconds
+        )
+        self.assertIsNotNone(claimed)
+        return claimed
+
+    def test_migration_installs_schema_and_records_version(self):
+        self.assertEqual(self._scalar("SELECT version FROM schema_migrations WHERE version='0001'"), "0001")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema=%s AND table_name LIKE 'production_%'",
+            (self.schema,),
+        ), 7)
+
+    def test_create_claim_heartbeat_complete_and_ceo_decision(self):
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "queued")
+        claimed = self._claim()
+        self.assertEqual((claimed["status"], claimed["attempts"]), ("processing", 1))
+        heartbeat = self.repository.heartbeat(
+            self.batch_id, self.job_id, worker_id="acceptance-worker",
+            fencing_token=claimed["fencing_token"], lease_seconds=120,
+        )
+        self.assertEqual(heartbeat["status"], "processing")
+
+        result = {"asset_uri": "mock://video/final.mp4", "duration_seconds": 30}
+        completed = self.repository.complete(
+            self.batch_id, self.job_id, result, worker_id="acceptance-worker",
+            fencing_token=claimed["fencing_token"],
+        )
+        self.assertEqual(completed["status"], "qc_passed")
+        self.assertEqual(completed["result"], result)
+        repeated = self.repository.complete(
+            self.batch_id, self.job_id, result, worker_id="acceptance-worker",
+            fencing_token=claimed["fencing_token"],
+        )
+        self.assertEqual(repeated["status"], "qc_passed")
+        with self.assertRaises(QueueError) as stale:
+            self.repository.complete(
+                self.batch_id, self.job_id, result, worker_id="old-worker",
+                fencing_token=claimed["fencing_token"],
+            )
+        self.assertEqual(stale.exception.code, "STALE_WORKER")
+
+        self.assertEqual(self.repository.submit_for_ceo(self.batch_id, self.job_id)["status"], "waiting_ceo")
+        approved = self.repository.decide_ceo(
+            self.batch_id, self.job_id, approved=True, actor_id="ceo-test",
+            decision_id="decision-" + uuid.uuid4().hex, reason="Acceptance test",
+        )
+        self.assertEqual(approved["status"], "approved")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_audit_events WHERE batch_id=%s", (self.batch_id,)
+        ), 5)
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s", (self.batch_id,)
+        ), 1)
+
+    def test_retry_exhaustion_closes_each_attempt_with_matching_outcome(self):
+        statuses = []
+        for attempt_no in (1, 2, 3):
+            claimed = self._claim()
+            self.assertEqual(claimed["attempts"], attempt_no)
+            failed = self.repository.fail(
+                self.batch_id, self.job_id, f"failure-{attempt_no}",
+                worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+            )
+            statuses.append(failed["status"])
+        self.assertEqual(statuses, ["retry_pending", "retry_pending", "failed"])
+        with self._raw() as conn:
+            outcomes = conn.execute(
+                "SELECT outcome FROM production_attempts WHERE batch_id=%s AND job_id=%s ORDER BY attempt_no",
+                (self.batch_id, self.job_id),
+            ).fetchall()
+        self.assertEqual([row[0] for row in outcomes], ["retry_pending", "retry_pending", "failed"])
+
+    def test_recover_stale_closes_attempt_and_invalidates_old_worker(self):
+        claimed = self._claim()
+        with self._raw() as conn:
+            conn.execute(
+                "UPDATE production_jobs SET lease_expires_at=clock_timestamp()-interval '1 second' "
+                "WHERE batch_id=%s AND job_id=%s", (self.batch_id, self.job_id),
+            )
+        recovered = self.repository.recover_stale(self.batch_id, limit=1)
+        self.assertEqual(len(recovered), 1)
+        self.assertEqual(recovered[0]["status"], "retry_pending")
+        self.assertEqual(self._scalar(
+            "SELECT outcome FROM production_attempts WHERE batch_id=%s AND job_id=%s",
+            (self.batch_id, self.job_id),
+        ), "lease_expired")
+        with self.assertRaises(QueueError) as stale:
+            self.repository.complete(
+                self.batch_id, self.job_id, {"asset_uri": "mock://stale"},
+                worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+            )
+        self.assertEqual(stale.exception.code, "STALE_WORKER")
+
+    def test_batch_first_lock_allows_only_one_active_job_per_batch(self):
+        second_job = "job-" + uuid.uuid4().hex
+        with self._raw() as conn:
+            conn.execute("UPDATE production_batches SET max_jobs=2 WHERE batch_id=%s", (self.batch_id,))
+            conn.execute(
+                "INSERT INTO production_jobs(batch_id,job_id,ordinal,topic,pillar,age) "
+                "VALUES (%s,%s,1,'Second acceptance job','motorik','2-5 tahun')",
+                (self.batch_id, second_job),
+            )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [
+                pool.submit(self.repository.claim_next, self.batch_id,
+                            worker_id=f"worker-{index}", lease_seconds=60)
+                for index in range(2)
+            ]
+            results = [future.result(timeout=20) for future in futures]
+        self.assertEqual(sum(result is not None for result in results), 1)
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_jobs WHERE batch_id=%s AND status='processing'",
+            (self.batch_id,),
+        ), 1)
+
+    def test_deferred_trigger_rejects_processing_job_without_open_attempt_and_rolls_back(self):
+        self._claim()
+        with self.assertRaises(Exception) as raised:
+            with self._raw() as conn:
+                conn.execute(
+                    "UPDATE production_attempts SET finished_at=clock_timestamp(),outcome='succeeded' "
+                    "WHERE batch_id=%s AND job_id=%s AND finished_at IS NULL",
+                    (self.batch_id, self.job_id),
+                )
+        self.assertEqual(getattr(raised.exception, "sqlstate", None), "23514")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_attempts WHERE batch_id=%s AND job_id=%s AND finished_at IS NULL",
+            (self.batch_id, self.job_id),
+        ), 1)
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "processing")
+
+    def test_deferred_trigger_rejects_mismatched_closed_attempt_outcome(self):
+        self._claim()
+        with self.assertRaises(Exception) as raised:
+            with self._raw() as conn:
+                conn.execute(
+                    "UPDATE production_jobs SET status='retry_pending',worker_id=NULL,lease_expires_at=NULL "
+                    "WHERE batch_id=%s AND job_id=%s", (self.batch_id, self.job_id),
+                )
+                conn.execute(
+                    "UPDATE production_attempts SET finished_at=clock_timestamp(),outcome='succeeded' "
+                    "WHERE batch_id=%s AND job_id=%s AND finished_at IS NULL",
+                    (self.batch_id, self.job_id),
+                )
+        self.assertEqual(getattr(raised.exception, "sqlstate", None), "23514")
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "processing")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_attempts WHERE batch_id=%s AND job_id=%s AND finished_at IS NULL",
+            (self.batch_id, self.job_id),
+        ), 1)
+
+    def test_deferred_trigger_rejects_empty_batch(self):
+        empty_batch = "empty-" + uuid.uuid4().hex
+        with self.assertRaises(Exception) as raised:
+            with self._raw() as conn:
+                conn.execute(
+                    "INSERT INTO production_batches(batch_id,max_jobs) VALUES (%s,1)", (empty_batch,)
+                )
+        self.assertEqual(getattr(raised.exception, "sqlstate", None), "23514")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_batches WHERE batch_id=%s", (empty_batch,)
+        ), 0)
+
+    def test_job_and_batch_identity_columns_are_immutable(self):
+        with self.assertRaises(Exception) as job_error:
+            with self._raw() as conn:
+                conn.execute(
+                    "UPDATE production_jobs SET job_id=%s WHERE batch_id=%s AND job_id=%s",
+                    ("renamed-job", self.batch_id, self.job_id),
+                )
+        self.assertEqual(getattr(job_error.exception, "sqlstate", None), "55000")
+        with self.assertRaises(Exception) as batch_error:
+            with self._raw() as conn:
+                conn.execute(
+                    "UPDATE production_batches SET batch_id=%s WHERE batch_id=%s",
+                    ("renamed-batch", self.batch_id),
+                )
+        self.assertEqual(getattr(batch_error.exception, "sqlstate", None), "55000")
+
+
+if __name__ == "__main__":
+    unittest.main()
