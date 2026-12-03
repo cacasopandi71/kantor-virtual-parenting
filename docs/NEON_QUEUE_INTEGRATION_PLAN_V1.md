@@ -87,7 +87,7 @@ The current branch has introduced the following safeguards in `pipeline/orchestr
 
 - A durable `qc-checkpoint.json` is atomically written after render, technical QC, and subtitle validation succeed. The checkpoint records the stable job ID, an input fingerprint (request, source configuration, music licenses, Drive folder configuration, music selection, and font), video path and SHA-256, QC evidence, and the QC manifest.
 - A retry with the same job ID and matching fingerprint validates the checkpoint, verifies the video checksum and subtitle, and skips research/render. A different input fingerprint, changed/missing artifact, unsafe artifact path, or existing workdir/manifest collision is rejected rather than overwritten.
-- Before the first external Drive handoff side effect, the checkpoint is advanced to `drive_handoff_started`. If the process stops in this state without a verifiable final local manifest, automatic re-upload is blocked. This intentionally favors preventing duplicate Drive files over blind retry.
+- Before the first external Drive handoff side effect, the checkpoint is advanced to `drive_handoff_started`. A retry replays the same deterministic upload requests; the Bridge reuses completed files by idempotency key and refuses a second session when the earlier session is still pending.
 - If the final CEO-waiting manifest was already durably saved, a retry recognizes it only when its job ID, lifecycle state, and video SHA-256 match the checkpoint.
 
 The branch now also contains a content-addressed Drive upload contract:
@@ -100,7 +100,19 @@ The branch now also contains a content-addressed Drive upload contract:
 
 **Deployment boundary:** these changes are only committed to the feature branch. The deployed Apps Script Bridge and production pipeline have not been changed. The new Python adapter and Apps Script Bridge contract must be deployed together; do not run the new adapter against the old deployed Bridge. Deploying/updating the live Apps Script Bridge is a separate external operation and requires explicit approval. Until then, no actual Drive upload is to be attempted from this branch.
 
-## 8. Acceptance gates before staging worker integration
+## 8. Phase B implementation status (initial worker primitive)
+
+The branch now includes `pipeline/worker.py`, a repository-agnostic worker primitive:
+
+- `QueueWorkerRepository` is a structural protocol; importing the worker does not import Neon configuration or create a database connection.
+- `WorkerConfig` validates worker identity, lease duration, and a heartbeat interval shorter than one third of the lease.
+- `LeaseGuard` renews the claim on a background thread, retains the original fencing token, and fails closed on heartbeat errors, token changes, or an overdue heartbeat.
+- `run_once` claims at most one job, supplies the guard to the processor, calls `complete` only while the lease remains valid, and calls `fail` only when the processor fails while the lease is still owned.
+- A processor must call `guard.assert_active()` immediately before each external side effect. The current worker primitive is not yet wired to the production orchestrator or Drive handoff.
+
+Offline tests cover heartbeat renewal, heartbeat failure, fencing-token change, retryable processor errors, empty claims, and result validation. These tests use a fake repository; they do not prove Neon runtime connectivity or concurrent end-to-end production processing.
+
+## 9. Acceptance gates before staging worker integration
 
 - [x] Meaning of `qc_passed` and Drive handoff boundary approved (option A).
 - [x] CEO approval source of truth selected (Google Drive, option A).
@@ -110,6 +122,6 @@ The branch now also contains a content-addressed Drive upload contract:
 - [ ] Staging secrets and connection strings are isolated from production.
 - [ ] Separate explicit approval received before running the Neon migration.
 
-## 9. Explicitly out of scope
+## 10. Explicitly out of scope
 
 This plan does not run SQL, apply migrations/neon/0001_queue_repository_v1.sql to Neon, change production authentication, alter the existing Drive/YouTube approval policy, merge the feature branch, or deploy to production.
