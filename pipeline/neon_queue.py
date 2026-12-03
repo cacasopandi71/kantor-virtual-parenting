@@ -1,0 +1,409 @@
+"""Neon PostgreSQL QueueRepository v1 adapter.
+
+Importing this module does not connect to PostgreSQL. The adapter is opt-in and
+uses one transaction/connection per operation.
+"""
+from __future__ import annotations
+
+import json
+import os
+from contextlib import contextmanager
+from typing import Any, Callable, Iterator
+
+from pipeline.queue import MAX_BATCH_JOBS, QueueError, create_batch
+
+_STATES = {"queued", "processing", "retry_pending", "qc_passed", "waiting_ceo", "approved", "rejected", "failed"}
+_DONE = {"qc_passed", "waiting_ceo", "approved", "rejected"}
+
+
+def _positive(value: Any, name: str) -> int:
+    if type(value) is not int or value <= 0:
+        raise QueueError(f"{name} harus bilangan bulat positif", code="INVALID_ARGUMENT")
+    return value
+
+
+def _json_object(value: Any, name: str) -> str:
+    if not isinstance(value, dict):
+        raise QueueError(f"{name} harus berupa objek JSON", code="INVALID_ARGUMENT")
+    try:
+        return json.dumps(value, ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise QueueError(f"{name} bukan objek JSON valid", code="INVALID_ARGUMENT") from exc
+
+
+def _dict(cursor: Any, row: Any) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    if isinstance(row, dict):
+        return row
+    return {getattr(col, "name", col[0]): value for col, value in zip(cursor.description, row)}
+
+
+def _job(row: dict[str, Any]) -> dict[str, Any]:
+    result = dict(row)
+    for key in ("batch_id", "ordinal", "worker_id", "fencing_token",
+                "heartbeat_at", "lease_expires_at", "version", "db_now"):
+        result.pop(key, None)
+    return result
+
+
+class QueueRepository:
+    """PostgreSQL adapter. Inject connection_factory for offline tests."""
+
+    def __init__(self, dsn: str | None = None,
+                 connection_factory: Callable[[], Any] | None = None):
+        self._dsn = dsn if dsn is not None else os.getenv("NEON_DATABASE_URL")
+        self._factory = connection_factory
+        if self._factory is None and not self._dsn:
+            raise QueueError("NEON_DATABASE_URL belum dikonfigurasi", code="CONFIG_MISSING")
+
+    def _connect(self) -> Any:
+        if self._factory is not None:
+            return self._factory()
+        try:
+            import psycopg
+        except ImportError as exc:
+            raise QueueError("Driver psycopg v3 belum terpasang", code="DRIVER_MISSING") from exc
+        try:
+            return psycopg.connect(self._dsn, connect_timeout=10)
+        except Exception as exc:
+            raise QueueError("Koneksi PostgreSQL gagal", code="DATABASE_UNAVAILABLE") from exc
+
+    @contextmanager
+    def _connection(self) -> Iterator[Any]:
+        conn = self._connect()
+        try:
+            with conn:
+                yield conn
+        except QueueError:
+            raise
+        except Exception as exc:
+            raise QueueError("Operasi PostgreSQL gagal", code="DATABASE_ERROR") from exc
+        finally:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    @staticmethod
+    def _audit(cur: Any, batch_id: str, job_id: str, event: str,
+               before: str | None, after: str | None, actor_type: str = "system",
+               actor_id: str | None = None, decision_id: str | None = None,
+               reason: str | None = None, payload: dict[str, Any] | None = None) -> None:
+        cur.execute(
+            """INSERT INTO production_audit_events
+               (batch_id,job_id,event_type,from_status,to_status,actor_type,actor_id,
+                decision_id,reason,payload)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)""",
+            (batch_id, job_id, event, before, after, actor_type, actor_id,
+             decision_id, reason, json.dumps(payload or {}, ensure_ascii=False)),
+        )
+
+    @staticmethod
+    def _get_job(cur: Any, batch_id: str, job_id: str, lock: bool = False) -> dict[str, Any]:
+        cur.execute(
+            "SELECT *,clock_timestamp() AS db_now FROM production_jobs "
+            "WHERE batch_id=%s AND job_id=%s" + (" FOR UPDATE" if lock else ""),
+            (batch_id, job_id),
+        )
+        row = _dict(cur, cur.fetchone())
+        if row is None:
+            raise QueueError("Job tidak ditemukan", code="JOB_NOT_FOUND")
+        return row
+
+    @staticmethod
+    def _fence(job: dict[str, Any], worker_id: str, token: int) -> None:
+        if (job["status"] != "processing" or job.get("worker_id") != worker_id
+                or job.get("fencing_token") != token):
+            raise QueueError("Worker atau fencing token sudah tidak berlaku", code="STALE_WORKER")
+        # db_now is obtained from PostgreSQL; do not trust the worker host clock.
+        if job.get("lease_expires_at") is None or job["lease_expires_at"] <= job["db_now"]:
+            raise QueueError("Lease worker telah kedaluwarsa", code="LEASE_EXPIRED")
+
+    def create_batch(self, jobs: list[dict[str, Any]], *, batch_id: str | None = None,
+                     max_jobs: int = MAX_BATCH_JOBS) -> dict[str, Any]:
+        batch = create_batch(jobs, batch_id=batch_id, max_jobs=max_jobs)
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO production_batches
+                   (batch_id,schema_version,revision,max_jobs,created_at,updated_at)
+                   VALUES (%s,1,0,%s,%s::timestamptz,%s::timestamptz)""",
+                (batch["batch_id"], batch["max_jobs"], batch["created_at"], batch["updated_at"]),
+            )
+            for ordinal, item in enumerate(batch["jobs"]):
+                cur.execute(
+                    """INSERT INTO production_jobs
+                       (batch_id,job_id,ordinal,topic,pillar,age,status,attempts,max_retries,created_at,updated_at)
+                       VALUES (%s,%s,%s,%s,%s,%s,'queued',0,2,%s::timestamptz,%s::timestamptz)""",
+                    (batch["batch_id"], item["job_id"], ordinal, item["topic"], item["pillar"],
+                     item["age"], item["created_at"], item["updated_at"]),
+                )
+                self._audit(cur, batch["batch_id"], item["job_id"], "job_queued",
+                            None, "queued", payload={"ordinal": ordinal})
+        return self.get_batch(batch["batch_id"])
+
+    def get_batch(self, batch_id: str) -> dict[str, Any]:
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT * FROM production_batches WHERE batch_id=%s", (batch_id,))
+            batch = _dict(cur, cur.fetchone())
+            if batch is None:
+                raise QueueError("Batch tidak ditemukan", code="BATCH_NOT_FOUND")
+            cur.execute("SELECT * FROM production_jobs WHERE batch_id=%s ORDER BY ordinal", (batch_id,))
+            jobs = [_dict(cur, row) for row in cur.fetchall()]
+        return {"schema_version": batch["schema_version"], "revision": batch["revision"],
+                "batch_id": batch["batch_id"], "created_at": batch["created_at"].isoformat(),
+                "updated_at": batch["updated_at"].isoformat(), "max_jobs": batch["max_jobs"],
+                "jobs": [_job(item) for item in jobs]}
+
+    def get_job(self, batch_id: str, job_id: str) -> dict[str, Any]:
+        with self._connection() as conn, conn.cursor() as cur:
+            return _job(self._get_job(cur, batch_id, job_id))
+
+    def list_jobs(self, batch_id: str, *, statuses: list[str] | None = None,
+                  limit: int | None = None) -> list[dict[str, Any]]:
+        if statuses is not None and (not isinstance(statuses, list) or any(s not in _STATES for s in statuses)):
+            raise QueueError("Filter status tidak valid", code="INVALID_ARGUMENT")
+        if limit is not None and (type(limit) is not int or limit < 1):
+            raise QueueError("limit harus bilangan bulat positif", code="INVALID_ARGUMENT")
+        if statuses == []:
+            return []
+        sql, params = "SELECT * FROM production_jobs WHERE batch_id=%s", [batch_id]
+        if statuses is not None:
+            sql += " AND status = ANY(%s)"
+            params.append(statuses)
+        sql += " ORDER BY ordinal"
+        if limit is not None:
+            sql += " LIMIT %s"
+            params.append(limit)
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(sql, tuple(params))
+            return [_job(_dict(cur, row)) for row in cur.fetchall()]
+
+    def claim_next(self, batch_id: str, *, worker_id: str,
+                   lease_seconds: int) -> dict[str, Any] | None:
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise QueueError("worker_id tidak boleh kosong", code="INVALID_ARGUMENT")
+        _positive(lease_seconds, "lease_seconds")
+        with self._connection() as conn, conn.cursor() as cur:
+            # Batch-first lock serializes claimers and preserves one active job/batch.
+            cur.execute("SELECT batch_id FROM production_batches WHERE batch_id=%s FOR UPDATE", (batch_id,))
+            if cur.fetchone() is None:
+                raise QueueError("Batch tidak ditemukan", code="BATCH_NOT_FOUND")
+            cur.execute("SELECT 1 FROM production_jobs WHERE batch_id=%s AND status='processing'", (batch_id,))
+            if cur.fetchone() is not None:
+                return None
+            cur.execute(
+                """SELECT * FROM production_jobs
+                   WHERE batch_id=%s AND status IN ('queued','retry_pending')
+                   ORDER BY ordinal FOR UPDATE SKIP LOCKED LIMIT 1""", (batch_id,),
+            )
+            candidate = _dict(cur, cur.fetchone())
+            if candidate is None:
+                return None
+            cur.execute(
+                """UPDATE production_jobs SET status='processing',attempts=attempts+1,
+                     worker_id=%s,fencing_token=fencing_token+1,
+                     started_at=COALESCE(started_at,clock_timestamp()),
+                     attempt_started_at=clock_timestamp(),heartbeat_at=clock_timestamp(),
+                     lease_expires_at=clock_timestamp()+(%s * interval '1 second'),
+                     last_error=NULL,finished_at=NULL,version=version+1,updated_at=clock_timestamp()
+                   WHERE batch_id=%s AND job_id=%s RETURNING *""",
+                (worker_id.strip(), lease_seconds, batch_id, candidate["job_id"]),
+            )
+            claimed = _dict(cur, cur.fetchone())
+            cur.execute(
+                """INSERT INTO production_attempts
+                   (batch_id,job_id,attempt_no,worker_id,fencing_token,started_at)
+                   VALUES (%s,%s,%s,%s,%s,clock_timestamp())""",
+                (batch_id, claimed["job_id"], claimed["attempts"], worker_id.strip(), claimed["fencing_token"]),
+            )
+            self._audit(cur, batch_id, claimed["job_id"], "job_claimed", candidate["status"],
+                        "processing", "worker", worker_id.strip(),
+                        payload={"fencing_token": claimed["fencing_token"], "attempt": claimed["attempts"]})
+        return {**_job(claimed), "worker_id": claimed["worker_id"],
+                "fencing_token": claimed["fencing_token"],
+                "heartbeat_at": claimed["heartbeat_at"].isoformat(),
+                "lease_expires_at": claimed["lease_expires_at"].isoformat()}
+
+    def heartbeat(self, batch_id: str, job_id: str, *, worker_id: str,
+                  fencing_token: int, lease_seconds: int) -> dict[str, Any]:
+        _positive(fencing_token, "fencing_token")
+        _positive(lease_seconds, "lease_seconds")
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """UPDATE production_jobs SET heartbeat_at=clock_timestamp(),
+                     lease_expires_at=clock_timestamp()+(%s * interval '1 second'),
+                     version=version+1,updated_at=clock_timestamp()
+                   WHERE batch_id=%s AND job_id=%s AND status='processing'
+                     AND worker_id=%s AND fencing_token=%s
+                     AND lease_expires_at > clock_timestamp() RETURNING *""",
+                (lease_seconds, batch_id, job_id, worker_id, fencing_token),
+            )
+            row = _dict(cur, cur.fetchone())
+            if row is None:
+                current = self._get_job(cur, batch_id, job_id)
+                self._fence(current, worker_id, fencing_token)
+                raise QueueError("Lease worker tidak dapat diperpanjang", code="LEASE_CONFLICT")
+        return {**_job(row), "worker_id": row["worker_id"], "fencing_token": row["fencing_token"],
+                "heartbeat_at": row["heartbeat_at"].isoformat(),
+                "lease_expires_at": row["lease_expires_at"].isoformat()}
+
+    def complete(self, batch_id: str, job_id: str, result: dict[str, Any], *,
+                 worker_id: str, fencing_token: int) -> dict[str, Any]:
+        encoded = _json_object(result, "result")
+        _positive(fencing_token, "fencing_token")
+        with self._connection() as conn, conn.cursor() as cur:
+            job = self._get_job(cur, batch_id, job_id, lock=True)
+            if job["status"] in _DONE:
+                cur.execute(
+                    """SELECT 1 FROM production_attempts WHERE batch_id=%s AND job_id=%s
+                       AND worker_id=%s AND fencing_token=%s""",
+                    (batch_id, job_id, worker_id, fencing_token),
+                )
+                if cur.fetchone() is None or job.get("result") != result:
+                    raise QueueError("Worker/token lama atau result berbeda", code="STALE_WORKER")
+                return _job(job)
+            self._fence(job, worker_id, fencing_token)
+            cur.execute(
+                """UPDATE production_jobs SET status='qc_passed',result=%s::jsonb,
+                     finished_at=clock_timestamp(),worker_id=NULL,lease_expires_at=NULL,
+                     version=version+1,updated_at=clock_timestamp()
+                   WHERE batch_id=%s AND job_id=%s RETURNING *""",
+                (encoded, batch_id, job_id),
+            )
+            updated = _dict(cur, cur.fetchone())
+            cur.execute(
+                """UPDATE production_attempts SET finished_at=clock_timestamp(),outcome='succeeded'
+                   WHERE batch_id=%s AND job_id=%s AND worker_id=%s AND fencing_token=%s
+                     AND finished_at IS NULL""", (batch_id, job_id, worker_id, fencing_token),
+            )
+            self._audit(cur, batch_id, job_id, "job_completed", "processing", "qc_passed",
+                        "worker", worker_id, payload={"fencing_token": fencing_token})
+        return _job(updated)
+
+    def fail(self, batch_id: str, job_id: str, error: str, *,
+             worker_id: str, fencing_token: int) -> dict[str, Any]:
+        _positive(fencing_token, "fencing_token")
+        message = str(error or "kesalahan tidak diketahui")[:1000]
+        with self._connection() as conn, conn.cursor() as cur:
+            job = self._get_job(cur, batch_id, job_id, lock=True)
+            self._fence(job, worker_id, fencing_token)
+            target = "retry_pending" if job["attempts"] <= job["max_retries"] else "failed"
+            cur.execute(
+                """UPDATE production_jobs SET status=%s,last_error=%s,
+                     finished_at=CASE WHEN %s='failed' THEN clock_timestamp() ELSE NULL END,
+                     worker_id=NULL,lease_expires_at=NULL,version=version+1,updated_at=clock_timestamp()
+                   WHERE batch_id=%s AND job_id=%s RETURNING *""",
+                (target, message, target, batch_id, job_id),
+            )
+            updated = _dict(cur, cur.fetchone())
+            cur.execute(
+                """UPDATE production_attempts SET finished_at=clock_timestamp(),outcome=%s,error=%s
+                   WHERE batch_id=%s AND job_id=%s AND worker_id=%s AND fencing_token=%s
+                     AND finished_at IS NULL""",
+                (target, message, batch_id, job_id, worker_id, fencing_token),
+            )
+            self._audit(cur, batch_id, job_id, "job_failed", "processing", target,
+                        "worker", worker_id, reason=message, payload={"fencing_token": fencing_token})
+        return _job(updated)
+
+    def submit_for_ceo(self, batch_id: str, job_id: str) -> dict[str, Any]:
+        with self._connection() as conn, conn.cursor() as cur:
+            job = self._get_job(cur, batch_id, job_id, lock=True)
+            if job["status"] == "waiting_ceo":
+                return _job(job)
+            if job["status"] != "qc_passed":
+                raise QueueError("Hanya qc_passed dapat diajukan ke CEO", code="INVALID_TRANSITION")
+            cur.execute(
+                """UPDATE production_jobs SET status='waiting_ceo',version=version+1,
+                     updated_at=clock_timestamp() WHERE batch_id=%s AND job_id=%s RETURNING *""",
+                (batch_id, job_id),
+            )
+            updated = _dict(cur, cur.fetchone())
+            self._audit(cur, batch_id, job_id, "submitted_for_ceo", "qc_passed", "waiting_ceo")
+        return _job(updated)
+
+    def decide_ceo(self, batch_id: str, job_id: str, *, approved: bool,
+                   actor_id: str, decision_id: str, reason: str | None = None) -> dict[str, Any]:
+        if type(approved) is not bool or not isinstance(actor_id, str) or not actor_id.strip():
+            raise QueueError("Keputusan/actor CEO tidak valid", code="INVALID_ARGUMENT")
+        if not isinstance(decision_id, str) or not decision_id.strip():
+            raise QueueError("decision_id tidak boleh kosong", code="INVALID_ARGUMENT")
+        target = "approved" if approved else "rejected"
+        with self._connection() as conn, conn.cursor() as cur:
+            job = self._get_job(cur, batch_id, job_id, lock=True)
+            cur.execute("SELECT * FROM production_ceo_decisions WHERE decision_id=%s FOR UPDATE",
+                        (decision_id,))
+            prior = _dict(cur, cur.fetchone())
+            if prior is not None:
+                expected = (batch_id, job_id, actor_id.strip(), approved, reason)
+                actual = (prior["batch_id"], prior["job_id"], prior["actor_id"],
+                          prior["approved"], prior["reason"])
+                if actual != expected:
+                    raise QueueError("decision_id dipakai untuk keputusan berbeda", code="IDEMPOTENCY_CONFLICT")
+                return _job(job)
+            if job["status"] != "waiting_ceo":
+                raise QueueError("Keputusan CEO hanya berlaku pada waiting_ceo", code="INVALID_TRANSITION")
+            cur.execute(
+                """INSERT INTO production_ceo_decisions
+                   (decision_id,batch_id,job_id,actor_id,approved,reason) VALUES (%s,%s,%s,%s,%s,%s)""",
+                (decision_id, batch_id, job_id, actor_id.strip(), approved, reason),
+            )
+            cur.execute(
+                """UPDATE production_jobs SET status=%s,version=version+1,updated_at=clock_timestamp()
+                   WHERE batch_id=%s AND job_id=%s RETURNING *""", (target, batch_id, job_id),
+            )
+            updated = _dict(cur, cur.fetchone())
+            self._audit(cur, batch_id, job_id, "ceo_decision", "waiting_ceo", target,
+                        "ceo", actor_id.strip(), decision_id, reason, {"approved": approved})
+        return _job(updated)
+
+    def recover_stale(self, batch_id: str | None = None, *, limit: int = 100) -> list[dict[str, Any]]:
+        _positive(limit, "limit")
+        recovered: list[dict[str, Any]] = []
+        with self._connection() as conn, conn.cursor() as cur:
+            if batch_id is not None:
+                cur.execute("SELECT batch_id FROM production_batches WHERE batch_id=%s FOR UPDATE", (batch_id,))
+                if cur.fetchone() is None:
+                    raise QueueError("Batch tidak ditemukan", code="BATCH_NOT_FOUND")
+                batches = [batch_id]
+            else:
+                # Lock batch rows first (same lock order as claim_next), then their jobs.
+                cur.execute(
+                    """SELECT b.batch_id FROM production_batches b
+                       WHERE EXISTS (SELECT 1 FROM production_jobs j WHERE j.batch_id=b.batch_id
+                         AND j.status='processing' AND j.lease_expires_at<=clock_timestamp())
+                       ORDER BY b.batch_id FOR UPDATE SKIP LOCKED"""
+                )
+                batches = [row[0] for row in cur.fetchall()]
+            for current_batch in batches:
+                if len(recovered) >= limit:
+                    break
+                cur.execute(
+                    """SELECT * FROM production_jobs WHERE batch_id=%s AND status='processing'
+                       AND lease_expires_at<=clock_timestamp() ORDER BY ordinal
+                       FOR UPDATE SKIP LOCKED LIMIT %s""",
+                    (current_batch, limit - len(recovered)),
+                )
+                for stale in [_dict(cur, row) for row in cur.fetchall()]:
+                    target = "retry_pending" if stale["attempts"] <= stale["max_retries"] else "failed"
+                    cur.execute(
+                        """UPDATE production_jobs SET status=%s,
+                             last_error='lease kedaluwarsa; worker sebelumnya tidak menyelesaikan job',
+                             finished_at=CASE WHEN %s='failed' THEN clock_timestamp() ELSE NULL END,
+                             worker_id=NULL,lease_expires_at=NULL,version=version+1,updated_at=clock_timestamp()
+                           WHERE batch_id=%s AND job_id=%s RETURNING *""",
+                        (target, target, current_batch, stale["job_id"]),
+                    )
+                    updated = _dict(cur, cur.fetchone())
+                    cur.execute(
+                        """UPDATE production_attempts SET finished_at=clock_timestamp(),
+                             outcome='lease_expired',error='lease kedaluwarsa'
+                           WHERE batch_id=%s AND job_id=%s AND fencing_token=%s AND finished_at IS NULL""",
+                        (current_batch, stale["job_id"], stale["fencing_token"]),
+                    )
+                    self._audit(cur, current_batch, stale["job_id"], "lease_recovered",
+                                "processing", target,
+                                payload={"fencing_token": stale["fencing_token"]})
+                    recovered.append({"batch_id": current_batch, **_job(updated)})
+        return recovered
