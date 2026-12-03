@@ -129,7 +129,7 @@ class NeonQueueConfigurationTests(unittest.TestCase):
     def test_ddl_function_bodies_use_valid_dollar_quote_delimiters(self):
         ddl_path = Path(__file__).resolve().parents[1] / "migrations" / "neon" / "0001_queue_repository_v1.sql"
         ddl = ddl_path.read_text(encoding="utf-8")
-        self.assertEqual(ddl.count("LANGUAGE plpgsql AS $"), 7)
+        self.assertEqual(ddl.count("LANGUAGE plpgsql AS $"), 8)
         self.assertNotIn("LANGUAGE plpgsql AS $\n", ddl)
         self.assertNotIn("\n$;\n", ddl)
 
@@ -161,8 +161,12 @@ class NeonQueueConfigurationTests(unittest.TestCase):
         cases = (
             ("23505", None, "DUPLICATE_ID"),
             ("23505", "production_ceo_decisions_pkey", "IDEMPOTENCY_CONFLICT"),
+            ("23505", "uq_production_attempts_one_open_per_job", "ATTEMPT_INTEGRITY"),
             ("23503", "fk_production_jobs_batch", "REFERENCE_NOT_FOUND"),
             ("23514", "ck_production_job_active_attempt", "ATTEMPT_INTEGRITY"),
+            ("23514", "ck_production_job_attempt_outcome", "ATTEMPT_INTEGRITY"),
+            ("55000", "ck_queue_identity_immutable", "IMMUTABLE_RECORD"),
+            ("55000", "ck_production_attempts_close_once", "IMMUTABLE_RECORD"),
             ("23514", "ck_production_jobs_topic", "CONSTRAINT_VIOLATION"),
             ("40P01", None, "TRANSACTION_RETRYABLE"),
             ("40001", None, "TRANSACTION_RETRYABLE"),
@@ -175,6 +179,20 @@ class NeonQueueConfigurationTests(unittest.TestCase):
                     _map_database_error(PgError(sqlstate, constraint)).code,
                     expected,
                 )
+
+
+    def test_ddl_enforces_closed_attempt_outcome_and_immutable_identity(self):
+        ddl_path = Path(__file__).resolve().parents[1] / "migrations" / "neon" / "0001_queue_repository_v1.sql"
+        ddl = ddl_path.read_text(encoding="utf-8")
+        self.assertIn("ck_production_job_attempt_outcome", ddl)
+        self.assertIn("closed_attempt_outcome <> 'succeeded'", ddl)
+        self.assertIn("closed_attempt_outcome NOT IN ('retry_pending','lease_expired')", ddl)
+        self.assertIn("closed_attempt_outcome NOT IN ('failed','lease_expired')", ddl)
+        self.assertIn("CREATE FUNCTION reject_queue_identity_change()", ddl)
+        self.assertIn("trg_production_batches_identity_immutable", ddl)
+        self.assertIn("trg_production_jobs_identity_immutable", ddl)
+        self.assertIn("NEW.batch_id IS DISTINCT FROM OLD.batch_id", ddl)
+        self.assertIn("NEW.job_id IS DISTINCT FROM OLD.job_id", ddl)
 
     def test_timestamp_serialization_is_consistent_for_job_fields(self):
         instant = datetime(2026, 12, 3, 10, 15, tzinfo=timezone.utc)
