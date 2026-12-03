@@ -31,9 +31,11 @@ function bridgeHarness(overrides = {}) {
   const usedNonces = new Set();
   const props = {
     DRIVE_BRIDGE_SECRET: "test-drive-secret",
+    DRIVE_BRIDGE_APPROVAL_SECRET: "test-drive-approval-secret-at-least-32-bytes",
     FOLDER_MENUNGGU: folders.waiting,
     FOLDER_DISETUJUI: folders.approved,
-    FOLDER_DITOLAK: folders.rejected
+    FOLDER_DITOLAK: folders.rejected,
+    ...(overrides.props || {})
   };
   const context = {
     console,
@@ -51,8 +53,10 @@ function bridgeHarness(overrides = {}) {
       get: key => usedNonces.has(key) ? "1" : null,
       put: key => usedNonces.add(key)
     }) },
-    Utilities: { computeHmacSha256Signature: (value, secret) =>
-      [...crypto.createHmac("sha256", secret).update(value).digest()].map(b => b > 127 ? b - 256 : b)
+    Utilities: {
+      newBlob: value => ({ getBytes: () => [...Buffer.from(String(value), "utf8")] }),
+      computeHmacSha256Signature: (value, secret) =>
+        [...crypto.createHmac("sha256", secret).update(value).digest()].map(b => b > 127 ? b - 256 : b)
     },
     ScriptApp: { getOAuthToken: () => "test-oauth" },
     ContentService: {
@@ -65,7 +69,10 @@ function bridgeHarness(overrides = {}) {
         const match = url.pathname.match(/\/files\/([^/]+)$/);
         if (!match) throw new Error("Unexpected Drive API URL");
         const id = decodeURIComponent(match[1]);
-        const file = files[id];
+        const file = files[id] || (Object.values(folders).includes(id)
+          ? { id, name: "test-folder", mimeType: "application/vnd.google-apps.folder",
+              capabilities: { canAddChildren: true }, parents: [] }
+          : null);
         if (!file) return response(404, "not found");
         if (options.method === "patch") {
           patchCount++;
@@ -87,17 +94,21 @@ function bridgeHarness(overrides = {}) {
   }
   vm.createContext(context);
   vm.runInContext(source, context);
-  function post(payload, nonce = crypto.randomBytes(16).toString("hex")) {
+  function post(payload, nonce = crypto.randomBytes(16).toString("hex"), secretOverride) {
     const timestamp = String(Math.floor(Date.now() / 1000));
     const payloadText = JSON.stringify(payload);
-    const signature = crypto.createHmac("sha256", props.DRIVE_BRIDGE_SECRET)
+    const secret = secretOverride || (payload.action === "approve_and_move_pair"
+      ? props.DRIVE_BRIDGE_APPROVAL_SECRET
+      : props.DRIVE_BRIDGE_SECRET);
+    const signature = crypto.createHmac("sha256", secret || "missing-test-secret")
       .update(timestamp + "\n" + nonce + "\n" + payloadText).digest("hex");
     const result = context.doPost({ postData: { contents: JSON.stringify({
       timestamp, nonce, payload: payloadText, signature
     }) } });
     return JSON.parse(result.getContent());
   }
-  return { files, folders, contentId, videoId, manifestId, sha, post, get patchCount() { return patchCount; } };
+  return { files, folders, contentId, videoId, manifestId, sha, post, props,
+    get patchCount() { return patchCount; } };
 }
 
 test("Drive Bridge moves the matching video and JSON pair into Disetujui", () => {
@@ -166,4 +177,46 @@ test("Drive Bridge rejects replayed signed requests", () => {
   const replay = h.post(payload, nonce);
   assert.equal(replay.ok, false);
   assert.match(replay.error, /replay/);
+});
+
+test("Drive Bridge approval uses the dedicated approval secret", () => {
+  const h = bridgeHarness();
+  const payload = { action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha };
+  const generalSecretSignature = h.post(payload, undefined, h.props.DRIVE_BRIDGE_SECRET);
+  assert.equal(generalSecretSignature.ok, false);
+  assert.match(generalSecretSignature.error, /Signature tidak valid/);
+  assert.equal(h.patchCount, 0);
+  assert.equal(h.post(payload).ok, true);
+});
+
+test("Drive Bridge rejects approval when its dedicated secret is missing", () => {
+  const h = bridgeHarness({ props: { DRIVE_BRIDGE_APPROVAL_SECRET: undefined } });
+  const payload = { action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha };
+  const result = h.post(payload);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /DRIVE_BRIDGE_APPROVAL_SECRET/);
+  assert.equal(h.patchCount, 0);
+});
+
+test("Drive Bridge rejects an approval secret shorter than 32 bytes", () => {
+  const h = bridgeHarness({ props: { DRIVE_BRIDGE_APPROVAL_SECRET: "short-secret" } });
+  const payload = { action: "approve_and_move_pair", content_id: h.contentId,
+    video_file_id: h.videoId, manifest_file_id: h.manifestId, sha256: h.sha };
+  const result = h.post(payload);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /minimal 32 byte/);
+  assert.equal(h.patchCount, 0);
+});
+
+test("Drive Bridge health folder inspection continues to use the general secret", () => {
+  const h = bridgeHarness();
+  const payload = { action: "folder_info", folder_id: h.folders.waiting };
+  const wrongKey = h.post(payload, undefined, h.props.DRIVE_BRIDGE_APPROVAL_SECRET);
+  assert.equal(wrongKey.ok, false);
+  assert.match(wrongKey.error, /Signature tidak valid/);
+  const normal = h.post(payload);
+  assert.equal(normal.ok, true);
+  assert.equal(normal.result.mimeType, "application/vnd.google-apps.folder");
 });
