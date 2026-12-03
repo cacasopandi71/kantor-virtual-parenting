@@ -75,7 +75,11 @@
       }
     });
   } catch {
-    // Production retains its existing Google OAuth route until a separately approved cutover.
+    // Do not silently fall back to legacy OAuth in a Neon-enabled preview.
+    message.textContent = "Layanan login Neon Auth belum dapat dimuat. Silakan coba kembali nanti.";
+    button.removeAttribute("href");
+    button.setAttribute("aria-disabled", "true");
+    button.style.opacity = "0.65";
   }
 })();
 </script>
