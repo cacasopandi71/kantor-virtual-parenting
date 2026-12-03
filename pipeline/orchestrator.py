@@ -99,8 +99,9 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
             terdahulu.append(_json_file(p))
         except (OSError, ValueError):
             continue
-    brief = _run_with_activity("peneliti", teliti, router_penulis, sumber, topik, pilar, usia, judul_terbaru(terdahulu))
+    # Allocate or validate identity before expensive work so retries can reuse it.
     job_id = id_job() if job_id is None else _validasi_job_id(job_id)
+    brief = _run_with_activity("peneliti", teliti, router_penulis, sumber, topik, pilar, usia, judul_terbaru(terdahulu))
     konteks_penulisan = (brief["topik"] + "\nSudut bahasan: " + brief["sudut_bahasan"] + "\nPoin dari sumber terkurasi: " + json.dumps(brief["poin_berdasar_sumber"], ensure_ascii=False) + "\nHindari: " + json.dumps(brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False))
     hasil_jaga = _run_with_activity(("penulis", "penjaga"), jaga_skrip, router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
     skrip = hasil_jaga["skrip"]
