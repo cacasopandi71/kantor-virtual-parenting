@@ -17,10 +17,6 @@ from pathlib import Path
 from .production import periksa_produksi, sha256_berkas
 
 
-class PintuTerbuka(Exception):
-    """Robot bisa menulis ke folder keputusan."""
-
-
 class SiapKirimGagal(Exception):
     """Produksi tidak memenuhi syarat untuk dikirim ke review."""
 
@@ -195,25 +191,6 @@ def antar_ke_review(
     manifest_baru["manifest_drive"] = referensi_manifest
 
     return manifest_baru
-
-
-def _pintu(drive, folder_id, izin_longgar):
-    """
-    True bila pintu longgar dan diizinkan.
-    False bila ketat.
-    Melempar PintuTerbuka bila longgar dan tidak diizinkan.
-    """
-
-    if drive.folder_bisa_ditulis(folder_id):
-        if not izin_longgar:
-            raise PintuTerbuka(
-                f"Robot bisa menulis ke folder {folder_id}; "
-                "jadikan robot hanya Pelihat di folder itu"
-            )
-
-        return True
-
-    return False
 
 
 def _galat(m, catatan, now):
