@@ -258,7 +258,11 @@ class DriveAppsScript:
             f"[DRIVE-UPLOAD] nama={nama} mime={mime} ukuran={size}"
         )
 
-        sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+        sha256 = digest.hexdigest()
         idempotency_key = hashlib.sha256(
             f"{folder_id}\\n{nama}\\n{sha256}".encode("utf-8")
         ).hexdigest()
