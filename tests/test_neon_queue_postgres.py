@@ -24,12 +24,31 @@ _DB_PREFIX = "queue_repository_test"
 def _validate_local_dsn(dsn: str, conninfo_to_dict: Any) -> None:
     info = conninfo_to_dict(dsn)
     host = (info.get("host") or "").strip()
+    hostaddr = (info.get("hostaddr") or "").strip()
     dbname = (info.get("dbname") or "").strip()
+    service = (info.get("service") or "").strip()
     local_host = not host or host in {"localhost", "127.0.0.1", "::1"} or host.startswith("/")
-    if not local_host:
+    local_hostaddr = not hostaddr or hostaddr in {"127.0.0.1", "::1"}
+    if service or not local_host or not local_hostaddr:
         raise RuntimeError(f"{_DSN_ENV} hanya boleh menunjuk PostgreSQL lokal; host={host!r}")
     if not (dbname == _DB_PREFIX or dbname.startswith(_DB_PREFIX + "_")):
         raise RuntimeError(f"Nama database harus {_DB_PREFIX} atau {_DB_PREFIX}_...")
+
+
+class LocalDatabaseSafetyGuardTests(unittest.TestCase):
+    def test_localhost_and_test_database_prefix_are_required(self):
+        parser = lambda _dsn: {"host": "127.0.0.1", "dbname": "queue_repository_test_ci"}
+        _validate_local_dsn("unused", parser)
+
+        cases = (
+            {"host": "db.example.com", "dbname": "queue_repository_test_ci"},
+            {"host": "127.0.0.1", "dbname": "production"},
+            {"host": "", "hostaddr": "203.0.113.10", "dbname": "queue_repository_test_ci"},
+            {"host": "", "service": "remote-service", "dbname": "queue_repository_test_ci"},
+        )
+        for info in cases:
+            with self.subTest(info=info), self.assertRaises(RuntimeError):
+                _validate_local_dsn("unused", lambda _dsn, value=info: value)
 
 
 @unittest.skipUnless(os.getenv(_DSN_ENV), f"set {_DSN_ENV} untuk acceptance test PostgreSQL lokal")
