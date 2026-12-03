@@ -15,7 +15,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 import status_tool as st
 
 from pipeline.review import (
-    PintuTerbuka,
     SiapKirimGagal,
     antar_ke_review,
     rekonsiliasi,
