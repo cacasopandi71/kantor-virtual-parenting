@@ -113,6 +113,12 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         conn = self._connect_in_schema()
         try:
             yield conn
+            # Match real transaction semantics: deferred constraints are checked
+            # at COMMIT, and successful setup mutations must persist for the test.
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
 
