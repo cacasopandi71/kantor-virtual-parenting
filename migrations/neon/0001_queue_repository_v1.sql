@@ -171,8 +171,8 @@ BEGIN
       INTO actual_count, has_invalid_ordinal
       FROM production_jobs WHERE batch_id = target_batch_id;
 
-    IF actual_count > configured_max OR has_invalid_ordinal THEN
-        RAISE EXCEPTION 'batch % contains % jobs; configured capacity is %',
+    IF actual_count < 1 OR actual_count > configured_max OR has_invalid_ordinal THEN
+        RAISE EXCEPTION 'batch % contains % jobs; configured capacity is % and at least one job is required',
             target_batch_id, actual_count, configured_max
             USING ERRCODE = '23514', CONSTRAINT = 'ck_production_jobs_batch_capacity';
     END IF;
@@ -271,6 +271,122 @@ $$;
 CREATE TRIGGER trg_production_attempts_validate_insert
 BEFORE INSERT ON production_attempts
 FOR EACH ROW EXECUTE FUNCTION validate_production_attempt_insert();
+
+-- Attempts are append-only except for the single legal transition open -> closed.
+-- Identity and worker/fencing fields can never be rewritten after claim.
+CREATE FUNCTION guard_production_attempt_update() RETURNS trigger
+LANGUAGE plpgsql AS $
+BEGIN
+    IF OLD.finished_at IS NOT NULL OR NEW.finished_at IS NULL OR NEW.outcome IS NULL THEN
+        RAISE EXCEPTION 'attempt history is immutable; only an open attempt may be closed once'
+            USING ERRCODE = '55000', CONSTRAINT = 'ck_production_attempts_close_once';
+    END IF;
+    IF (NEW.attempt_id, NEW.batch_id, NEW.job_id, NEW.attempt_no,
+        NEW.worker_id, NEW.fencing_token, NEW.started_at)
+       IS DISTINCT FROM
+       (OLD.attempt_id, OLD.batch_id, OLD.job_id, OLD.attempt_no,
+        OLD.worker_id, OLD.fencing_token, OLD.started_at) THEN
+        RAISE EXCEPTION 'attempt identity and fencing fields are immutable'
+            USING ERRCODE = '55000', CONSTRAINT = 'ck_production_attempts_identity_immutable';
+    END IF;
+    RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER trg_production_attempts_close_once
+BEFORE UPDATE ON production_attempts
+FOR EACH ROW EXECUTE FUNCTION guard_production_attempt_update();
+
+CREATE FUNCTION reject_production_attempt_delete() RETURNS trigger
+LANGUAGE plpgsql AS $
+BEGIN
+    RAISE EXCEPTION 'attempt history cannot be deleted'
+        USING ERRCODE = '55000', CONSTRAINT = 'ck_production_attempts_no_delete';
+END;
+$;
+
+CREATE TRIGGER trg_production_attempts_no_delete
+BEFORE DELETE ON production_attempts
+FOR EACH ROW EXECUTE FUNCTION reject_production_attempt_delete();
+
+-- Deferred cross-table invariant:
+--   processing job <=> exactly one open attempt matching attempt_no/worker/token.
+--   every non-processing job must have zero open attempts.
+-- Deferred evaluation permits claim/complete/fail/recovery to update both tables
+-- in either statement order within one transaction.
+CREATE FUNCTION check_production_job_attempt_consistency() RETURNS trigger
+LANGUAGE plpgsql AS $
+DECLARE
+    target_batch_id TEXT;
+    target_job_id TEXT;
+    job_row production_jobs%ROWTYPE;
+    open_count INTEGER;
+    matching_count INTEGER;
+BEGIN
+    IF TG_TABLE_NAME = 'production_jobs' THEN
+        IF TG_OP = 'DELETE' THEN
+            target_batch_id := OLD.batch_id;
+            target_job_id := OLD.job_id;
+        ELSE
+            target_batch_id := NEW.batch_id;
+            target_job_id := NEW.job_id;
+        END IF;
+    ELSE
+        IF TG_OP = 'DELETE' THEN
+            target_batch_id := OLD.batch_id;
+            target_job_id := OLD.job_id;
+        ELSE
+            target_batch_id := NEW.batch_id;
+            target_job_id := NEW.job_id;
+        END IF;
+    END IF;
+
+    SELECT * INTO job_row
+      FROM production_jobs
+     WHERE batch_id = target_batch_id AND job_id = target_job_id;
+
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT count(*),
+           count(*) FILTER (
+               WHERE attempt_no = job_row.attempts
+                 AND worker_id = job_row.worker_id
+                 AND fencing_token = job_row.fencing_token
+                 AND started_at <= COALESCE(job_row.heartbeat_at, clock_timestamp())
+           )
+      INTO open_count, matching_count
+      FROM production_attempts
+     WHERE batch_id = target_batch_id
+       AND job_id = target_job_id
+       AND finished_at IS NULL;
+
+    IF job_row.status = 'processing' THEN
+        IF open_count <> 1 OR matching_count <> 1 THEN
+            RAISE EXCEPTION 'processing job %/% must have exactly one matching open attempt',
+                target_batch_id, target_job_id
+                USING ERRCODE = '23514', CONSTRAINT = 'ck_production_job_active_attempt';
+        END IF;
+    ELSIF open_count <> 0 THEN
+        RAISE EXCEPTION 'non-processing job %/% cannot have an open attempt',
+            target_batch_id, target_job_id
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_production_job_no_open_attempt';
+    END IF;
+
+    RETURN NULL;
+END;
+$;
+
+CREATE CONSTRAINT TRIGGER ctr_production_jobs_attempt_consistency
+AFTER INSERT OR UPDATE OR DELETE ON production_jobs
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION check_production_job_attempt_consistency();
+
+CREATE CONSTRAINT TRIGGER ctr_production_attempts_job_consistency
+AFTER INSERT OR UPDATE OR DELETE ON production_attempts
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION check_production_job_attempt_consistency();
 
 CREATE TABLE production_audit_events (
     event_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
