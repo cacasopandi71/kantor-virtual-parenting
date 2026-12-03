@@ -121,7 +121,7 @@ CREATE TABLE production_jobs (
 -- Immutable identifiers prevent UPDATE from moving a job/batch outside the
 -- OLD-row deferred checks and leaving the previous batch inconsistent.
 CREATE FUNCTION reject_queue_identity_change() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.batch_id IS DISTINCT FROM OLD.batch_id
        OR (TG_TABLE_NAME = 'production_jobs'
@@ -131,7 +131,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER trg_production_batches_identity_immutable
 BEFORE UPDATE OF batch_id ON production_batches
@@ -143,7 +143,7 @@ FOR EACH ROW EXECUTE FUNCTION reject_queue_identity_change();
 
 -- Serialize writers for a batch and reject ordinals outside that batch's configured capacity.
 CREATE FUNCTION guard_production_job_capacity() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $$
 DECLARE
     configured_max SMALLINT;
 BEGIN
@@ -161,7 +161,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER trg_production_jobs_capacity_guard
 BEFORE INSERT OR UPDATE OF batch_id, ordinal ON production_jobs
