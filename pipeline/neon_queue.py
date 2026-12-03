@@ -72,17 +72,24 @@ def _map_database_error(exc: Exception) -> QueueError:
     diag = getattr(exc, "diag", None)
     constraint = getattr(diag, "constraint_name", None)
     if sqlstate == "23505":
-        code = "IDEMPOTENCY_CONFLICT" if constraint in {
+        if constraint == "uq_production_attempts_one_open_per_job":
+            code = "ATTEMPT_INTEGRITY"
+        elif constraint in {
             "production_ceo_decisions_pkey",
             "uq_production_ceo_decisions_job",
             "uq_production_audit_decision_id",
-        } else "DUPLICATE_ID"
+        }:
+            code = "IDEMPOTENCY_CONFLICT"
+        else:
+            code = "DUPLICATE_ID"
     elif sqlstate == "23503":
         code = "REFERENCE_NOT_FOUND"
     elif sqlstate == "23514":
         code = ("ATTEMPT_INTEGRITY"
                 if constraint and ("attempt" in constraint or "active_job" in constraint)
                 else "CONSTRAINT_VIOLATION")
+    elif sqlstate == "55000":
+        code = "IMMUTABLE_RECORD"
     elif sqlstate in {"40P01", "40001"}:
         code = "TRANSACTION_RETRYABLE"
     elif sqlstate == "55P03":
