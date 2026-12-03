@@ -90,7 +90,15 @@ The current branch has introduced the following safeguards in `pipeline/orchestr
 - Before the first external Drive handoff side effect, the checkpoint is advanced to `drive_handoff_started`. If the process stops in this state without a verifiable final local manifest, automatic re-upload is blocked. This intentionally favors preventing duplicate Drive files over blind retry.
 - If the final CEO-waiting manifest was already durably saved, a retry recognizes it only when its job ID, lifecycle state, and video SHA-256 match the checkpoint.
 
-**Important limitation:** the current Drive Bridge upload contract does not yet provide a verified idempotency key or a lookup/reconciliation operation by deterministic artifact identity. Therefore an interrupted `drive_handoff_started` operation requires Drive-side reconciliation before an operator deliberately resumes it. The checkpoint prevents rerunning successful QC and prevents automatic duplicate upload attempts; it does not yet provide fully automatic Drive handoff recovery. Do not mark Phase A complete until Drive Bridge idempotency/reconciliation and its failure-injection tests are implemented.
+The branch now also contains a content-addressed Drive upload contract:
+
+- The Python adapter computes SHA-256 from the local artifact and derives a stable idempotency key from destination folder, deterministic filename, and content checksum.
+- The Apps Script Bridge searches the allowed review folder for that key using Drive `appProperties`. It reuses exactly one matching file only after validating name, MIME type, size, parent folder, and SHA-256 metadata; conflicting or duplicate matches fail closed.
+- The Bridge reserves a pending key in Script Properties **before** creating a resumable upload session. A retry that cannot yet find a completed file is rejected while the reservation exists, rather than opening a second session.
+- After the upload returns a Drive file ID, the Python adapter calls `complete_upload`. The Bridge verifies the file's idempotency metadata and clears the pending reservation. If the client dies after upload completion but before confirmation, the next create request finds and reuses the completed file, then clears the reservation.
+- A stale pending reservation with no matching completed file remains a manual-reconciliation case. No automatic reservation expiry is used because expiry could permit a duplicate while an earlier resumable session remains valid.
+
+**Deployment boundary:** these changes are only committed to the feature branch. The deployed Apps Script Bridge and production pipeline have not been changed. The new Python adapter and Apps Script Bridge contract must be deployed together; do not run the new adapter against the old deployed Bridge. Deploying/updating the live Apps Script Bridge is a separate external operation and requires explicit approval. Until then, no actual Drive upload is to be attempted from this branch.
 
 ## 8. Acceptance gates before staging worker integration
 
