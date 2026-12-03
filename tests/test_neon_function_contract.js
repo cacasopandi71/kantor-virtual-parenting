@@ -19,7 +19,7 @@ test("Neon staging DB check uses injected DATABASE_URL and a read-only probe", (
 test("Neon staging DB check limits methods and hides database errors", () => {
   assert.match(source, /request\.method !== "GET"/);
   assert.match(source, /METHOD_NOT_ALLOWED/);
-  assert.match(source, /database: "unavailable"/);
+  assert.match(source, /database\\s*:\\s*"unavailable"/);
   assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*\{[^}]*\.message/s);
 });
 
