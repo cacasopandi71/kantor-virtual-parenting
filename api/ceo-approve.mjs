@@ -180,7 +180,7 @@ export default async function handler(req, res) {
   const bridgeUrl = process.env.DRIVE_BRIDGE_URL || "";
   const approvalBridgeSecret = process.env.DRIVE_BRIDGE_APPROVAL_SECRET || "";
   if (!token || !approvalSecret || Buffer.byteLength(approvalSecret) < 32 ||
-      !bridgeUrl.startsWith("https://script.google.com/") || !approvalBridgeSecret) {
+      !bridgeUrl.startsWith("https://script.google.com/") || Buffer.byteLength(approvalBridgeSecret) < 32) {
     return send(res, 503, { error: "APPROVAL_NOT_CONFIGURED" });
   }
 
