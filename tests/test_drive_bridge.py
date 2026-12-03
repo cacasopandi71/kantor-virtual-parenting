@@ -264,8 +264,6 @@ class TestDriveAppsScript(unittest.TestCase):
 
     @patch("pipeline.drive.requests.put")
     @patch("pipeline.drive.requests.post")
-    @patch("pipeline.drive.requests.put")
-    @patch("pipeline.drive.requests.post")
     def test_upload_uses_existing_file_without_second_put(self, post, put):
         post.return_value = response_json({
             "ok": True,
@@ -283,6 +281,8 @@ class TestDriveAppsScript(unittest.TestCase):
         self.assertEqual(payload["action"], "create_upload")
         self.assertTrue(payload["idempotency_key"])
 
+    @patch("pipeline.drive.requests.put")
+    @patch("pipeline.drive.requests.post")
     def test_upload_json_berhasil(self, post, put):
         post.return_value = response_json({
             "ok": True,
