@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pipeline.queue import QueueError, QueueStore, create_batch, validate_batch
@@ -67,6 +68,19 @@ class ProductionQueueTests(unittest.TestCase):
             broken["jobs"] = [dict(batch["jobs"][0], status="unknown")]
             with self.assertRaises(QueueError):
                 validate_batch(broken)
+
+    def test_recovers_expired_processing_lease(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = QueueStore(Path(directory) / "queue.json")
+            store.create([{"topic": "A"}])
+            job = store.claim_next()
+            job_id = job["job_id"]
+            batch = store.load()
+            old = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+            batch["jobs"][0]["attempt_started_at"] = old
+            store.save(batch)
+            self.assertEqual(store.recover_stale(max_age_seconds=3600), [job_id])
+            self.assertEqual(store.load()["jobs"][0]["status"], "retry_pending")
 
     def test_queue_is_persisted_as_valid_json(self):
         with tempfile.TemporaryDirectory() as directory:
