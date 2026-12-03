@@ -16,6 +16,26 @@ File test: `tests/test_neon_queue_postgres.py`
 - Neon, remote PostgreSQL, production, and any database without the test-only
   name prefix are rejected before a connection is opened.
 
+## Compatibility and revision policy
+
+QueueRepository v1 is not a drop-in replacement for the legacy `QueueStore`
+method signatures. PostgreSQL operations require explicit batch identity and,
+for worker-owned transitions, worker identity plus a fencing token. Callers
+must be adapted before any cutover.
+
+The legacy `QueueStore` increments its file-level `revision` on every write.
+QueueRepository v1 intentionally gives `production_batches.revision` a
+different scope: it represents logical batch-level changes/imports. Per-job
+claim, heartbeat, completion, retry, and CEO transitions are tracked by each
+job's `version` and audit/attempt records; they do not increment batch
+revision. The acceptance suite asserts this behavior. Do not use the batch
+revision as a drop-in compare-and-swap token for the legacy file store.
+
+The current orchestrator runs its production stages directly and does not
+instantiate either queue implementation. A QueueRepository cutover therefore
+requires an explicit integration design and caller-level tests; it is not
+completed by provisioning the database or applying the schema.
+
 ## Run
 
 Install the repository dependencies, then point the test to an existing,
