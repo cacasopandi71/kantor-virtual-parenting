@@ -1,5 +1,5 @@
-import importlib
 import sys
+import types
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +8,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import pipeline
 from pipeline import orchestrator
 
 
@@ -34,8 +35,11 @@ class TestOrchestratorRefactor(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = {"id": "job-123"}
             final = {"id": "job-123", "status": "ok"}
-            drive_module = importlib.import_module("pipeline.drive")
-            with patch.object(drive_module, "buat_drive_dari_env", return_value="drive") as make_drive, \
+            drive_module = types.ModuleType("pipeline.drive")
+            drive_module.buat_drive_dari_env = unittest.mock.Mock(return_value="drive")
+            with patch.dict(sys.modules, {"pipeline.drive": drive_module}), \
+                 patch.object(pipeline, "drive", drive_module, create=True), \
+                 patch.object(drive_module, "buat_drive_dari_env", return_value="drive") as make_drive, \
                  patch.object(orchestrator, "antar_ke_review", return_value=final) as handoff, \
                  patch.object(orchestrator, "simpan_manifes") as save_manifest, \
                  patch.object(orchestrator, "kirim_aktivitas") as activity:
