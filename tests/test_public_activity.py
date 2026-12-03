@@ -65,11 +65,11 @@ class PublicActivityTelemetryTests(unittest.TestCase):
         for values, expected in cases:
             with self.subTest(expected=expected):
                 output = StringIO()
-                with patch.dict(os.environ, values), \\
-                     patch("pipeline.public_activity.urlopen") as mocked, \\
-                     redirect_stdout(output):
-                    self.assertFalse(kirim_aktivitas("editor", "working"))
-                mocked.assert_not_called()
+                with patch.dict(os.environ, values):
+                    with patch("pipeline.public_activity.urlopen") as mocked:
+                        with redirect_stdout(output):
+                            self.assertFalse(kirim_aktivitas("editor", "working"))
+                        mocked.assert_not_called()
                 self.assertIn(expected, output.getvalue())
                 self.assertNotIn("test-secret", output.getvalue())
 
