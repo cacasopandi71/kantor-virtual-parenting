@@ -112,6 +112,15 @@ The branch now includes `pipeline/worker.py`, a repository-agnostic worker primi
 
 Offline tests cover heartbeat renewal, heartbeat failure, fencing-token change, retryable processor errors, empty claims, and result validation. These tests use a fake repository; they do not prove Neon runtime connectivity or concurrent end-to-end production processing.
 
+The branch also now contains `pipeline/artifacts.py`, an S3-compatible Neon Object Storage adapter:
+
+- It is inert at import time and supports an injected client for offline tests.
+- Artifact keys are content-addressed by batch, job, artifact type, and SHA-256. Existing objects are reused only when metadata, size, content type, SHA-256, and MD5 match.
+- Downloads are written to a temporary file and atomically renamed only after checksum and size verification.
+- `boto3` is added as a runtime dependency. The adapter expects branch-scoped `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, and `NEON_ARTIFACTS_BUCKET`.
+
+**Durable artifact prerequisite:** the current pipeline writes QC outputs to the worker's local filesystem. That is insufficient for process restart or a replacement worker on another host. The proposed safe design is a private, staging-branch Neon Object Storage bucket: persist the QC-passed video there, store its immutable `ArtifactRef` in the queue result/artifact record, and let a later Drive handoff worker download and verify it. The project region (`aws-ap-southeast-1`) is supported by Neon Object Storage, but no bucket has been declared or provisioned. Bucket provisioning is a separate external resource change and may incur storage/egress charges; obtain explicit approval before creating it. Until then, do not claim restart-safe cross-worker artifact recovery or wire the production orchestrator to the new worker.
+
 ## 9. Acceptance gates before staging worker integration
 
 - [x] Meaning of `qc_passed` and Drive handoff boundary approved (option A).
