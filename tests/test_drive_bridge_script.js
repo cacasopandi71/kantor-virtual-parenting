@@ -48,7 +48,7 @@ function bridgeHarness(overrides = {}) {
     RegExp,
     encodeURIComponent,
     decodeURIComponent,
-    PropertiesService: { getScriptProperties: () => ({ getProperty: key => props[key] || null, setProperty: (key, value) => { props[key] = String(value); } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: key => props[key] || null, setProperty: (key, value) => { props[key] = String(value); }, deleteProperty: key => { delete props[key]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => ({
       get: key => usedNonces.has(key) ? "1" : null,
@@ -142,6 +142,34 @@ test("Drive Bridge reserves an upload idempotency key before creating a session"
   assert.equal(retry.ok, false);
   assert.match(retry.error, /masih pending/);
   assert.equal(h.uploadSessions.length, 1);
+});
+
+test("Drive Bridge clears the pending reservation only after verified upload completion", () => {
+  const h = bridgeHarness();
+  const key = "f".repeat(64);
+  const pendingKey = "KVP_UPLOAD_PENDING_" + key;
+  const payload = {
+    action: "create_upload", folder_id: h.folders.waiting, name: "paket-123.mp4",
+    size: 123, mime_type: "video/mp4", sha256: h.sha, idempotency_key: key
+  };
+  assert.equal(h.post(payload).ok, true);
+  assert.ok(h.props[pendingKey]);
+  h.files["completed-upload"] = {
+    id: "completed-upload", name: "paket-123.mp4", mimeType: "video/mp4",
+    parents: [h.folders.waiting], md5Checksum: "md5-complete", size: "123",
+    trashed: false,
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha }
+  };
+  const completed = h.post({
+    action: "complete_upload", idempotency_key: key,
+    sha256: h.sha, file_id: "completed-upload"
+  });
+  assert.equal(completed.ok, true);
+  assert.equal(completed.result.completed, true);
+  assert.equal(h.props[pendingKey], undefined);
+  const retry = h.post(payload);
+  assert.equal(retry.ok, true);
+  assert.equal(retry.result.existing_file.id, "completed-upload");
 });
 
 test("Drive Bridge reuses an existing matching upload by idempotency key", () => {
