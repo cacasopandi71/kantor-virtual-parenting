@@ -105,7 +105,7 @@ async function saveManifest(id, manifest, sha, token) {
     })
   });
 }
-async function movePair(manifest, bridgeUrl, bridgeSecret) {
+async function movePair(manifest, bridgeUrl, approvalBridgeSecret) {
   const p = {
     action: "approve_and_move_pair",
     content_id: manifest.id,
@@ -116,7 +116,7 @@ async function movePair(manifest, bridgeUrl, bridgeSecret) {
   const timestamp = String(Math.floor(Date.now() / 1000));
   const nonce = crypto.randomBytes(16).toString("hex");
   const payload = canonical(p);
-  const signature = crypto.createHmac("sha256", bridgeSecret)
+  const signature = crypto.createHmac("sha256", approvalBridgeSecret)
     .update(timestamp + "\n" + nonce + "\n" + payload).digest("hex");
   const response = await fetch(bridgeUrl, {
     method: "POST",
@@ -178,9 +178,9 @@ export default async function handler(req, res) {
   const token = process.env.GITHUB_ACTIONS_TOKEN || "";
   const approvalSecret = process.env.CEO_APPROVAL_SIGNING_SECRET || "";
   const bridgeUrl = process.env.DRIVE_BRIDGE_URL || "";
-  const bridgeSecret = process.env.DRIVE_BRIDGE_SECRET || "";
+  const approvalBridgeSecret = process.env.DRIVE_BRIDGE_APPROVAL_SECRET || "";
   if (!token || !approvalSecret || Buffer.byteLength(approvalSecret) < 32 ||
-      !bridgeUrl.startsWith("https://script.google.com/") || !bridgeSecret) {
+      !bridgeUrl.startsWith("https://script.google.com/") || !approvalBridgeSecret) {
     return send(res, 503, { error: "APPROVAL_NOT_CONFIGURED" });
   }
 
@@ -224,7 +224,7 @@ export default async function handler(req, res) {
       return send(res, 409, { error: "APPROVAL_STATE_CONFLICT" });
     }
 
-    const moved = await movePair(manifest, bridgeUrl, bridgeSecret);
+    const moved = await movePair(manifest, bridgeUrl, approvalBridgeSecret);
     await dispatchPublisher(id, token);
     return send(res, 202, {
       accepted: true,
