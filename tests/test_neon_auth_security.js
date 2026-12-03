@@ -50,6 +50,15 @@ test("Neon JWT verifier accepts signed, current CEO identity", async () => {
   } finally { global.fetch = originalFetch; }
 });
 
+test("Neon JWT verifier accepts the Better Auth camelCase verified-email claim", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ ok: true, json: async () => ({ keys: [jwk] }) });
+  try {
+    const identity = await neon.verifyToken(makeToken({ email_verified: undefined, emailVerified: true }));
+    assert.equal(identity.email, "caca.sopandi@gmail.com");
+  } finally { global.fetch = originalFetch; }
+});
+
 test("Neon JWT verifier rejects a validly signed non-CEO identity", async () => {
   const originalFetch = global.fetch;
   global.fetch = async () => ({ ok: true, json: async () => ({ keys: [jwk] }) });
