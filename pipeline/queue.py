@@ -25,7 +25,11 @@ COMPLETION_STATES = {"qc_passed", "waiting_ceo", "approved", "rejected"}
 
 
 class QueueError(RuntimeError):
-    """Kesalahan validasi, konflik, atau transisi antrean."""
+    """Kesalahan antrean dengan kode stabil untuk pemanggil."""
+
+    def __init__(self, message: str, *, code: str = "QUEUE_ERROR"):
+        self.code = code
+        super().__init__(message)
 
 
 def _now() -> str:
