@@ -3,8 +3,8 @@
   "title": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",
   "stage": "publisher",
   "status": "approved",
-  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-  "updated_at": "2026-12-03T03:02:55.978Z",
+  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "updated_at": "2026-12-03T13:51:19+07:00",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -158,8 +158,9 @@
     "sha256": "c10d6cacb05b7d6bb27cd8cce574ddfcd88715a8acd8133e6bd7bd0b12d949ff",
     "signature": "e64c5a2b67e53afaf1d498f9080f43e905f27026f4487248e792814f108fc23f"
   },
+  "youtube_id": "GTOM5I5QlWA",
   "publikasi": {
-    "status": "mengunggah",
+    "status": "menunggu_pemrosesan",
     "ref": "kv-20261201-68cb14b8",
     "mulai": "2026-12-03T13:51:19+07:00"
   }
