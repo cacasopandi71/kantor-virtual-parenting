@@ -27,7 +27,7 @@ def _validate_local_dsn(dsn: str, conninfo_to_dict: Any) -> None:
     hostaddr = (info.get("hostaddr") or "").strip()
     dbname = (info.get("dbname") or "").strip()
     service = (info.get("service") or "").strip()
-    local_host = not host or host in {"localhost", "127.0.0.1", "::1"} or host.startswith("/")
+    local_host = host in {"localhost", "127.0.0.1", "::1"} or host.startswith("/")
     local_hostaddr = not hostaddr or hostaddr in {"127.0.0.1", "::1"}
     if service or not local_host or not local_hostaddr:
         raise RuntimeError(f"{_DSN_ENV} hanya boleh menunjuk PostgreSQL lokal; host={host!r}")
@@ -43,6 +43,7 @@ class LocalDatabaseSafetyGuardTests(unittest.TestCase):
         cases = (
             {"host": "db.example.com", "dbname": "queue_repository_test_ci"},
             {"host": "127.0.0.1", "dbname": "production"},
+            {"host": "", "dbname": "queue_repository_test_ci"},
             {"host": "", "hostaddr": "203.0.113.10", "dbname": "queue_repository_test_ci"},
             {"host": "", "service": "remote-service", "dbname": "queue_repository_test_ci"},
         )
