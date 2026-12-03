@@ -156,13 +156,13 @@ test("Drive Bridge clears the pending reservation only after verified upload com
   assert.ok(h.props[pendingKey]);
   h.files["completed-upload"] = {
     id: "completed-upload", name: "paket-123.mp4", mimeType: "video/mp4",
-    parents: [h.folders.waiting], md5Checksum: "md5-complete", size: "123",
+    parents: [h.folders.waiting], md5Checksum: "md5-video", size: "123",
     trashed: false,
-    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: "md5-existing" }
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: "md5-video" }
   };
   const completed = h.post({
     action: "complete_upload", idempotency_key: key,
-    sha256: h.sha, md5: "md5-complete", file_id: "completed-upload"
+    sha256: h.sha, md5: "md5-video", file_id: "completed-upload"
   });
   assert.equal(completed.ok, true);
   assert.equal(completed.result.completed, true);
@@ -177,9 +177,9 @@ test("Drive Bridge reuses an existing matching upload by idempotency key", () =>
   const key = "c".repeat(64);
   h.files["already-uploaded"] = {
     id: "already-uploaded", name: "paket-123.mp4", mimeType: "video/mp4",
-    parents: [h.folders.waiting], md5Checksum: "md5-existing", size: "123",
+    parents: [h.folders.waiting], md5Checksum: "md5-video", size: "123",
     trashed: false,
-    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: "md5-complete" }
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: "md5-video" }
   };
   const result = h.post({
     action: "create_upload", folder_id: h.folders.waiting, name: "paket-123.mp4",
@@ -197,9 +197,9 @@ test("Drive Bridge rejects an existing upload whose content identity conflicts",
   const key = "d".repeat(64);
   h.files["conflicting-upload"] = {
     id: "conflicting-upload", name: "paket-123.mp4", mimeType: "video/mp4",
-    parents: [h.folders.waiting], md5Checksum: "md5-existing", size: "123",
+    parents: [h.folders.waiting], md5Checksum: "md5-video", size: "123",
     trashed: false,
-    appProperties: { kvp_idempotency_key: key, kvp_sha256: "e".repeat(64), kvp_md5: "md5-existing" }
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: "e".repeat(64), kvp_md5: "md5-video" }
   };
   const result = h.post({
     action: "create_upload", folder_id: h.folders.waiting, name: "paket-123.mp4",
