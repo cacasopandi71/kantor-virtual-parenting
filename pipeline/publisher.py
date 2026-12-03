@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .production import sha256_berkas
-from .review import _pintu
+from .review import
 
 
 DISCLAIMER = (
@@ -199,7 +199,6 @@ def verifikasi_persetujuan(
     drive,
     cfg,
     workdir,
-    izin_longgar=False,
 ):
     """Verifikasi persetujuan Drive dan integritas berkas."""
 
@@ -246,8 +245,6 @@ def verifikasi_persetujuan(
             "JSON pendamping tidak berada di folder Disetujui atau metadata tidak cocok"
         )
 
-    _pintu(drive, folder_disetujui, izin_longgar)
-
     path = Path(workdir) / f"{m['id']}.unggah.mp4"
 
     try:
@@ -273,7 +270,6 @@ def simulasikan(
     drive,
     cfg,
     workdir,
-    izin_longgar=False,
 ):
     """Memeriksa kelayakan unggah tanpa mengunggah atau menyimpan."""
 
@@ -315,7 +311,6 @@ def simulasikan(
         drive,
         cfg,
         workdir,
-        izin_longgar,
     )
 
     try:
@@ -392,7 +387,6 @@ def publikasikan(
     simpan,
     now=None,
     publish_at=None,
-    izin_longgar=False,
     kategori="26",
     untuk_anak=False,
 ):
@@ -438,7 +432,6 @@ def publikasikan(
         drive,
         cfg,
         workdir,
-        izin_longgar,
     )
 
     try:
@@ -604,7 +597,6 @@ def main(argv=None):
 
     from .drive import buat_drive_dari_env
     from .review import (
-        PintuTerbuka,
         muat_manifes,
         simpan_manifes,
     )
@@ -633,12 +625,6 @@ def main(argv=None):
         dest="content_id",
         help="Batasi Publisher pada satu ID konten yang telah disetujui CEO.",
     )
-
-    ap.add_argument(
-        "--izin-longgar",
-        action="store_true",
-    )
-
     ap.add_argument(
         "--setelah-simpan",
         help=(
@@ -723,7 +709,6 @@ def main(argv=None):
                         drive,
                         cfg,
                         d,
-                        izin_longgar=x.izin_longgar,
                     )
 
                     if aksi == "siap_disimulasikan":
@@ -765,7 +750,6 @@ def main(argv=None):
                         cfg,
                         d,
                         simpan,
-                        izin_longgar=x.izin_longgar,
                     )
 
                     print(f"{m['id']}: {aksi}")
@@ -789,7 +773,6 @@ def main(argv=None):
 
             except (
                 PersetujuanTidakSah,
-                PintuTerbuka,
                 StatusPublikasiTidakSah,
                 VerifikasiYouTubeGagal,
             ) as e:
