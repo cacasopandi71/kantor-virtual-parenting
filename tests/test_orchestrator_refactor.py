@@ -31,6 +31,92 @@ class TestOrchestratorRefactor(unittest.TestCase):
         with self.assertRaises(ValueError):
             orchestrator._validasi_job_id("job\ninvalid")
 
+    def test_checkpoint_qc_dapat_disimpan_dan_dimuat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = Path(tmp) / "job-123"
+            workdir.mkdir()
+            video = workdir / "video.mp4"
+            video.write_bytes(b"video qc lulus")
+            (workdir / "sub.ass").write_text("subtitle", encoding="utf-8")
+            checkpoint = {
+                "schema_version": 1,
+                "state": "qc_passed",
+                "job_id": "job-123",
+                "request_fingerprint": "fingerprint-1",
+                "video_path": str(video.resolve()),
+                "video_sha256": orchestrator._sha256_path(video),
+                "manifest": {"id": "job-123", "stage": "qc_passed"},
+            }
+            path = workdir / "qc-checkpoint.json"
+            orchestrator._simpan_checkpoint(path, checkpoint)
+            loaded = orchestrator._muat_checkpoint_qc(
+                path, "job-123", "fingerprint-1", workdir
+            )
+            self.assertEqual(loaded["state"], "qc_passed")
+            self.assertEqual(loaded["video_sha256"], checkpoint["video_sha256"])
+            self.assertFalse(path.with_name(path.name + ".tmp").exists())
+
+    def test_checkpoint_menolak_input_job_yang_berbeda(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = Path(tmp) / "job-123"
+            workdir.mkdir()
+            video = workdir / "video.mp4"
+            video.write_bytes(b"video")
+            (workdir / "sub.ass").write_text("subtitle", encoding="utf-8")
+            checkpoint = {
+                "schema_version": 1, "state": "qc_passed", "job_id": "job-123",
+                "request_fingerprint": "input-lama", "video_path": str(video.resolve()),
+                "video_sha256": orchestrator._sha256_path(video),
+                "manifest": {"id": "job-123"},
+            }
+            path = workdir / "qc-checkpoint.json"
+            orchestrator._simpan_checkpoint(path, checkpoint)
+            with self.assertRaisesRegex(RuntimeError, "input berbeda"):
+                orchestrator._muat_checkpoint_qc(
+                    path, "job-123", "input-baru", workdir
+                )
+
+    def test_checkpoint_menolak_video_yang_checksum_nya_berubah(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = Path(tmp) / "job-123"
+            workdir.mkdir()
+            video = workdir / "video.mp4"
+            video.write_bytes(b"video asli")
+            (workdir / "sub.ass").write_text("subtitle", encoding="utf-8")
+            checkpoint = {
+                "schema_version": 1, "state": "qc_passed", "job_id": "job-123",
+                "request_fingerprint": "fingerprint-1", "video_path": str(video.resolve()),
+                "video_sha256": orchestrator._sha256_path(video),
+                "manifest": {"id": "job-123"},
+            }
+            path = workdir / "qc-checkpoint.json"
+            orchestrator._simpan_checkpoint(path, checkpoint)
+            video.write_bytes(b"video diubah")
+            with self.assertRaisesRegex(RuntimeError, "checksum berubah"):
+                orchestrator._muat_checkpoint_qc(
+                    path, "job-123", "fingerprint-1", workdir
+                )
+
+    def test_checkpoint_menolak_video_di_luar_workdir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workdir = root / "job-123"
+            workdir.mkdir()
+            outside = root / "outside.mp4"
+            outside.write_bytes(b"video")
+            checkpoint = {
+                "schema_version": 1, "state": "qc_passed", "job_id": "job-123",
+                "request_fingerprint": "fingerprint-1", "video_path": str(outside.resolve()),
+                "video_sha256": orchestrator._sha256_path(outside),
+                "manifest": {"id": "job-123"},
+            }
+            path = workdir / "qc-checkpoint.json"
+            orchestrator._simpan_checkpoint(path, checkpoint)
+            with self.assertRaisesRegex(RuntimeError, "di luar workdir"):
+                orchestrator._muat_checkpoint_qc(
+                    path, "job-123", "fingerprint-1", workdir
+                )
+
     def test_drive_handoff_dipisahkan_dan_menyimpan_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = {"id": "job-123"}
