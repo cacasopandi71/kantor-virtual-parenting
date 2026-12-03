@@ -32,6 +32,7 @@ Jangan tambahkan variabel ini ke GitHub Actions, GitHub repository variables, at
 ## Batas keamanan
 
 - Apps Script memilih secret berdasarkan `action`: `approve_and_move_pair` memerlukan `DRIVE_BRIDGE_APPROVAL_SECRET`; operasi lainnya menggunakan `DRIVE_BRIDGE_SECRET`.
+- Apps Script menolak `DRIVE_BRIDGE_APPROVAL_SECRET` yang panjangnya kurang dari 32 byte; endpoint CEO menerapkan batas yang sama sebelum memanggil Bridge.
 - Endpoint CEO memerlukan `DRIVE_BRIDGE_APPROVAL_SECRET` dan menandatangani payload pemindahan dengan secret khusus tersebut setelah memvalidasi sesi CEO dan tanda tangan approval.
 - GitHub Publisher tetap memiliki kredensial umum untuk membaca/unduh dan tidak dapat menandatangani operasi pemindahan.
 - Operasi pemindahan tetap memvalidasi ID paket, pasangan file, folder asal, nama, MIME, status manifest, SHA-256, dan lokasi akhir.
