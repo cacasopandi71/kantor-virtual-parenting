@@ -125,25 +125,78 @@ function folderInfo_(id) {
     canAddChildren: Boolean(f.capabilities && f.capabilities.canAddChildren)
   };
 }
+function findUploadByKey_(folder, key) {
+  const q = "trashed = false and '" + folder.replace(/\\\\/g, "\\\\\\\\").replace(/'/g, "\\\\'") +
+    "' in parents and appProperties has { key='kvp_idempotency_key' and value='" + key + "' }";
+  const url = API + "?q=" + encodeURIComponent(q) +
+    "&pageSize=10&spaces=drive&fields=files(id,name,mimeType,size,md5Checksum,parents,trashed,appProperties)";
+  const result = JSON.parse(driveFetch_(url).getContentText());
+  return result.files || [];
+}
+
 function createUpload_(p) {
   const folder = String(p.folder_id || '');
   if (folder !== required_('FOLDER_MENUNGGU')) throw new Error('Upload hanya diizinkan ke Menunggu-Review');
   const name = String(p.name || '');
   const size = Number(p.size || 0);
   const mime = String(p.mime_type || 'application/octet-stream');
+  const key = String(p.idempotency_key || '').toLowerCase();
+  const sha = String(p.sha256 || '').toLowerCase();
   if (!name || name.length > 180 || name.indexOf('/') >= 0) throw new Error('Nama file tidak valid');
   if (!Number.isSafeInteger(size) || size <= 0 || size > 200 * 1024 * 1024) throw new Error('Ukuran file tidak diizinkan (maksimum 200 MB)');
-  const metadata = {name: name, parents: [folder], description: String(p.description || '').slice(0, 1000)};
-  const r = UrlFetchApp.fetch(UPLOAD_API + '?uploadType=resumable&fields=id,name,md5Checksum,size,parents,trashed', {
-    method: 'post', contentType: 'application/json', payload: JSON.stringify(metadata),
-    headers: {'Authorization': 'Bearer ' + ScriptApp.getOAuthToken(),
-      'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size)}, muteHttpExceptions: true
-  });
-  if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) throw new Error('Gagal membuat sesi upload: HTTP ' + r.getResponseCode());
-  const h = r.getAllHeaders();
-  const location = h.Location || h.location;
-  if (!location) throw new Error('Google Drive tidak mengembalikan upload session URL');
-  return {upload_url: String(location)};
+  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha)) throw new Error('Idempotency key dan SHA-256 wajib berupa 64 karakter hex');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const matches = findUploadByKey_(folder, key);
+    if (matches.length > 1) throw new Error('Konflik: lebih dari satu file Drive memakai idempotency key yang sama');
+    if (matches.length === 1) {
+      const existing = matches[0];
+      const app = existing.appProperties || {};
+      if (existing.name !== name || existing.mimeType !== mime ||
+          Number(existing.size) !== size || app.kvp_sha256 !== sha ||
+          (existing.parents || []).indexOf(folder) < 0 || existing.trashed) {
+        throw new Error('Konflik idempotensi: artefak Drive yang ditemukan tidak cocok dengan nama, ukuran, MIME, atau SHA-256');
+      }
+      return {existing_file: {id: existing.id, md5Checksum: existing.md5Checksum || null}};
+    }
+
+    const pendingKey = 'KVP_UPLOAD_PENDING_' + key;
+    if (props_().getProperty(pendingKey)) {
+      throw new Error('Upload dengan idempotency key ini masih pending; rekonsiliasi Drive diperlukan sebelum retry');
+    }
+
+    const metadata = {
+      name: name,
+      parents: [folder],
+      description: String(p.description || '').slice(0, 1000),
+      appProperties: {
+        kvp_idempotency_key: key,
+        kvp_sha256: sha
+      }
+    };
+    const r = UrlFetchApp.fetch(UPLOAD_API + '?uploadType=resumable&fields=id,name,md5Checksum,size,parents,trashed,appProperties', {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(metadata),
+      headers: {'Authorization': 'Bearer ' + ScriptApp.getOAuthToken(),
+        'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size)}, muteHttpExceptions: true
+    });
+    if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) throw new Error('Gagal membuat sesi upload: HTTP ' + r.getResponseCode());
+    const h = r.getAllHeaders();
+    const location = h.Location || h.location;
+    if (!location) throw new Error('Google Drive tidak mengembalikan upload session URL');
+
+    // Reserve this key before returning the resumable URL. If the client dies
+    // before the file becomes searchable, a retry fails closed instead of
+    // opening a second upload session and creating a duplicate.
+    props_().setProperty(pendingKey, JSON.stringify({
+      name: name, size: size, mime_type: mime, sha256: sha,
+      created_at: new Date().toISOString()
+    }));
+    return {upload_url: String(location)};
+  } finally {
+    lock.releaseLock();
+  }
 }
 function fileInfo_(id) {
   if (!id) throw new Error('file_id wajib');
