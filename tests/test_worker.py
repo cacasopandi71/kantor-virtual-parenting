@@ -6,12 +6,14 @@ from pipeline.worker import LeaseLostError, WorkerConfig, run_once
 
 
 class FakeRepository:
-    def __init__(self, job=None, heartbeat_error=None, heartbeat_token=None):
-        self.job = job or {
+    _UNSET = object()
+
+    def __init__(self, job=_UNSET, heartbeat_error=None, heartbeat_token=None):
+        self.job = ({
             "job_id": "job-1",
             "worker_id": "worker-1",
             "fencing_token": 7,
-        }
+        } if job is self._UNSET else job)
         self.heartbeat_error = heartbeat_error
         self.heartbeat_token = heartbeat_token
         self.heartbeats = 0
