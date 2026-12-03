@@ -1,0 +1,64 @@
+name: Neon Functions staging deployment
+
+on:
+  push:
+    branches:
+      - feat/neon-queue-repository-v1
+    paths:
+      - "neon/functions/dbcheck/**"
+      - ".github/workflows/neon-functions-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-dbcheck:
+    name: Build and deploy read-only DB check to Neon staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: neon/functions/dbcheck/package.json
+
+      - name: Require Neon API credential
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          if [ -z "$NEON_API_KEY" ]; then
+            echo "::error::Repository secret NEON_API_KEY belum dikonfigurasi."
+            exit 1
+          fi
+
+      - name: Install function dependencies
+        working-directory: neon/functions/dbcheck
+        run: npm install --no-audit --no-fund
+
+      - name: Bundle and archive function
+        working-directory: neon/functions/dbcheck
+        run: |
+          mkdir -p dist
+          npx esbuild index.mjs --bundle --platform=node --target=node24 --format=esm \
+            --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(__filename);" \
+            --outfile=dist/index.mjs
+          cd dist
+          zip -j ../function.zip index.mjs
+          unzip -l ../function.zip
+
+      - name: Deploy to Neon staging only
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: restless-paper-61950052
+          NEON_BRANCH_ID: br-green-bread-bizztdvg
+        working-directory: neon/functions/dbcheck
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches/$NEON_BRANCH_ID/functions/dbcheck/deployments" \
+            -H "Authorization: Bearer $NEON_API_KEY" \
+            -F "zip=@function.zip" \
+            -F 'runtime=nodejs24'
