@@ -1,3 +1,4 @@
+import importlib
 import sys
 import tempfile
 import unittest
@@ -33,7 +34,8 @@ class TestOrchestratorRefactor(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = {"id": "job-123"}
             final = {"id": "job-123", "status": "ok"}
-            with patch("pipeline.drive.buat_drive_dari_env", return_value="drive") as make_drive, \
+            drive_module = importlib.import_module("pipeline.drive")
+            with patch.object(drive_module, "buat_drive_dari_env", return_value="drive") as make_drive, \
                  patch.object(orchestrator, "antar_ke_review", return_value=final) as handoff, \
                  patch.object(orchestrator, "simpan_manifes") as save_manifest, \
                  patch.object(orchestrator, "kirim_aktivitas") as activity:
