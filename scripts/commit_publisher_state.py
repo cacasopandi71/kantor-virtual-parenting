@@ -1,9 +1,12 @@
-
 """Commit dan push perubahan manifes Publisher ke branch main."""
 
 import subprocess
 import sys
 from pathlib import Path
+
+
+GIT_ACTIONS_NAME = "github-actions[bot]"
+GIT_ACTIONS_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 
 def jalankan(perintah):
@@ -13,6 +16,21 @@ def jalankan(perintah):
         text=True,
         capture_output=True,
     )
+
+
+def siapkan_identitas_git(root):
+    """Tetapkan identitas commit lokal yang stabil untuk runner GitHub Actions."""
+    for key, value in (
+        ("user.name", GIT_ACTIONS_NAME),
+        ("user.email", GIT_ACTIONS_EMAIL),
+    ):
+        hasil = jalankan(
+            ["git", "-C", str(root), "config", "--local", key, value]
+        )
+        if hasil.returncode != 0:
+            print(hasil.stderr)
+            return hasil.returncode
+    return 0
 
 
 def main():
@@ -57,6 +75,12 @@ def main():
     if perubahan.returncode != 1:
         print(perubahan.stderr)
         return perubahan.returncode
+
+    # Konfigurasi identitas harus berhasil sebelum commit; fail-closed.
+    identitas = siapkan_identitas_git(root)
+    if identitas != 0:
+        print("ERROR: Identitas Git Actions gagal dikonfigurasi; commit dibatalkan.")
+        return identitas
 
     # Commit perubahan manifes.
     commit = jalankan(
