@@ -11,8 +11,9 @@ function doPost(e) {
   try {
     const env = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const payloadText = String(env.payload || '');
-    verifyEnvelope_(env, payloadText);
     const p = JSON.parse(payloadText);
+    if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.action !== 'string') throw new Error('Payload tidak valid');
+    verifyEnvelope_(env, payloadText, p.action);
     let result;
     switch (p.action) {
       case 'health': result = health_(); break;
@@ -46,8 +47,15 @@ function allowedFolder_(id) {
   if (allowed.indexOf(id) < 0) throw new Error('Folder tidak termasuk allowlist');
   return id;
 }
-function verifyEnvelope_(env, payloadText) {
-  const secret = required_('DRIVE_BRIDGE_SECRET');
+function verifyEnvelope_(env, payloadText, action) {
+  // Kredensial khusus approval hanya dipasang pada Vercel Production.
+  // GitHub Actions memakai DRIVE_BRIDGE_SECRET dan tidak dapat menandatangani pemindahan.
+  const secret = action === 'approve_and_move_pair'
+    ? required_('DRIVE_BRIDGE_APPROVAL_SECRET')
+    : required_('DRIVE_BRIDGE_SECRET');
+  if (action === 'approve_and_move_pair' && Utilities.newBlob(secret).getBytes().length < 32) {
+    throw new Error('DRIVE_BRIDGE_APPROVAL_SECRET harus minimal 32 byte');
+  }
   const ts = Number(env.timestamp || 0);
   const nonce = String(env.nonce || '');
   if (!Number.isFinite(ts) || Math.abs(Math.floor(Date.now()/1000) - ts) > 300) throw new Error('Timestamp kedaluwarsa');

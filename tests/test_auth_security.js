@@ -100,12 +100,36 @@ test("CEO approval endpoint rejects anonymous and cross-site requests",async()=>
   assert.equal(JSON.parse(csrf.body).error,"CSRF_REJECTED");
 });
 
+test("CEO approval endpoint rejects an undersized Drive Bridge approval secret",async()=>{
+  const {default:approveHandler}=await import("../api/ceo-approve.mjs");
+  process.env.GITHUB_ACTIONS_TOKEN="unit-test-github-token";
+  process.env.CEO_APPROVAL_SIGNING_SECRET="unit-test-approval-secret-at-least-32-bytes";
+  process.env.DRIVE_BRIDGE_URL="https://script.google.com/macros/s/test/exec";
+  process.env.DRIVE_BRIDGE_APPROVAL_SECRET="too-short";
+  const token=auth.signed({role:"ceo",sub:"google-subject",email:"owner@example.com",exp:Math.floor(Date.now()/1000)+300});
+  const res=response();
+  await approveHandler({
+    method:"POST",
+    headers:{
+      cookie:auth.SESSION_COOKIE+"="+encodeURIComponent(token),
+      origin:"https://dashboard.example",
+      host:"dashboard.example",
+      "x-forwarded-proto":"https",
+      "sec-fetch-site":"same-origin"
+    },
+    body:{content_id:"paket-123"}
+  },res);
+  assert.equal(res.statusCode,503);
+  assert.equal(JSON.parse(res.body).error,"APPROVAL_NOT_CONFIGURED");
+});
+
 test("CEO approval endpoint records signed approval, moves the pair, and dispatches one content ID",async()=>{
   const {default:approveHandler}=await import("../api/ceo-approve.mjs");
   process.env.GITHUB_ACTIONS_TOKEN="unit-test-github-token";
   process.env.CEO_APPROVAL_SIGNING_SECRET="unit-test-approval-secret-at-least-32-bytes";
   process.env.DRIVE_BRIDGE_URL="https://script.google.com/macros/s/test/exec";
   process.env.DRIVE_BRIDGE_SECRET="unit-test-drive-secret";
+  process.env.DRIVE_BRIDGE_APPROVAL_SECRET="unit-test-approval-bridge-secret-at-least-32-bytes";
   const manifest={
     id:"paket-123",title:"Video uji",stage:"ceo",status:"waiting",
     video:{file_id:"drive-video",sha256:"a".repeat(64),md5:"md5-video"},
@@ -127,7 +151,7 @@ test("CEO approval endpoint records signed approval, moves the pair, and dispatc
     }
     if(String(url)==="https://script.google.com/macros/s/test/exec") {
       const envelope=JSON.parse(options.body);
-      const expected=crypto.createHmac("sha256",process.env.DRIVE_BRIDGE_SECRET)
+      const expected=crypto.createHmac("sha256",process.env.DRIVE_BRIDGE_APPROVAL_SECRET)
         .update(envelope.timestamp+"\n"+envelope.nonce+"\n"+envelope.payload).digest("hex");
       assert.equal(envelope.signature,expected);
       const p=JSON.parse(envelope.payload);

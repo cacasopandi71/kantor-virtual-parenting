@@ -37,7 +37,6 @@ from pipeline.youtube import (
 )
 
 from pipeline.review import (
-    PintuTerbuka,
     antar_ke_review,
 )
 
@@ -480,20 +479,19 @@ class T(unittest.TestCase):
 
         self.assertEqual(self.yt.jumlah_unggah, 0)
 
-    def test_simulasi_menolak_pintu_drive_terbuka(self):
+    def test_simulasi_tidak_menganggap_kapabilitas_pemilik_bridge_sebagai_hak_publisher(self):
         self.drive.tulis = {"F_OK"}
 
         sebelum = deepcopy(self.m)
+        baru, aksi = simulasikan(
+            self.m,
+            self.drive,
+            CFG,
+            self.d,
+        )
 
-        with self.assertRaises(PintuTerbuka):
-            simulasikan(
-                self.m,
-                self.drive,
-                CFG,
-                self.d,
-            )
-
-        self.assertEqual(self.m, sebelum)
+        self.assertEqual(aksi, "siap_disimulasikan")
+        self.assertEqual(baru, sebelum)
         self.assertEqual(self.yt.jumlah_unggah, 0)
 
     # ---------------------------------------------------------
@@ -767,14 +765,14 @@ class T(unittest.TestCase):
             (self.d / "v1.unggah.mp4").exists()
         )
 
-    def test_pintu_terbuka(self):
+    def test_kapabilitas_pemilik_bridge_tidak_memblokir_publisher(self):
         self.drive.tulis = {"F_OK"}
 
-        with self.assertRaises(PintuTerbuka):
-            self.pub()
+        baru, aksi = self.pub()
 
-        self.assertEqual(self.yt.v, {})
-        self.assertEqual(self.yt.jumlah_unggah, 0)
+        self.assertEqual(aksi, "diunggah")
+        self.assertEqual(baru["youtube_id"], "yt1")
+        self.assertEqual(self.yt.jumlah_unggah, 1)
 
     def test_gagal_simpan_berarti_tidak_ada_unggahan(self):
         def rusak(m):

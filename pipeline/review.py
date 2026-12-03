@@ -17,10 +17,6 @@ from pathlib import Path
 from .production import periksa_produksi, sha256_berkas
 
 
-class PintuTerbuka(Exception):
-    """Robot bisa menulis ke folder keputusan."""
-
-
 class SiapKirimGagal(Exception):
     """Produksi tidak memenuhi syarat untuk dikirim ke review."""
 
@@ -197,25 +193,6 @@ def antar_ke_review(
     return manifest_baru
 
 
-def _pintu(drive, folder_id, izin_longgar):
-    """
-    True bila pintu longgar dan diizinkan.
-    False bila ketat.
-    Melempar PintuTerbuka bila longgar dan tidak diizinkan.
-    """
-
-    if drive.folder_bisa_ditulis(folder_id):
-        if not izin_longgar:
-            raise PintuTerbuka(
-                f"Robot bisa menulis ke folder {folder_id}; "
-                "jadikan robot hanya Pelihat di folder itu"
-            )
-
-        return True
-
-    return False
-
-
 def _galat(m, catatan, now):
     return dict(
         m,
@@ -274,8 +251,7 @@ def rekonsiliasi(
     drive,
     cfg,
     workdir,
-    now=None,
-    izin_longgar=False
+    now=None
 ):
     """Membaca posisi video di Drive dan memverifikasi integritasnya."""
 
@@ -394,15 +370,6 @@ def main(argv=None):
     r = sub.add_parser("rekonsiliasi")
     r.add_argument("--manifests", required=True)
 
-    r.add_argument(
-        "--izin-longgar",
-        action="store_true",
-        help=(
-            "terima keputusan walau robot bisa menulis "
-            "(LEMAH)"
-        )
-    )
-
     for p in (a, r):
         p.add_argument(
             "--config",
@@ -459,7 +426,6 @@ def main(argv=None):
                         drive,
                         cfg,
                         d,
-                        izin_longgar=x.izin_longgar
                     )
 
                     if baru is not m:
@@ -468,7 +434,6 @@ def main(argv=None):
                     print(f"{m['id']}: {aksi}")
 
     except (
-        PintuTerbuka,
         SiapKirimGagal
     ) as e:
         print(
