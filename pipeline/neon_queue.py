@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from contextlib import contextmanager
 from typing import Any, Callable, Iterator
 
@@ -39,12 +40,56 @@ def _dict(cursor: Any, row: Any) -> dict[str, Any] | None:
     return {(col.name if hasattr(col, "name") else col[0]): value for col, value in zip(cursor.description, row)}
 
 
+def _timestamp(value: Any) -> Any:
+    """Serialize database timestamps consistently as ISO-8601 strings."""
+    return value.isoformat() if isinstance(value, datetime) else value
+
+
 def _job(row: dict[str, Any]) -> dict[str, Any]:
-    result = dict(row)
+    result = {key: _timestamp(value) for key, value in row.items()}
     for key in ("batch_id", "ordinal", "worker_id", "fencing_token",
                 "heartbeat_at", "lease_expires_at", "version", "db_now"):
         result.pop(key, None)
     return result
+
+
+def _completion_attempt_matches(job: dict[str, Any], attempt: dict[str, Any] | None,
+                                worker_id: str, fencing_token: int) -> bool:
+    """Only the current successful attempt may make complete() an idempotent no-op."""
+    return bool(
+        attempt is not None
+        and attempt.get("outcome") == "succeeded"
+        and attempt.get("attempt_no") == job.get("attempts")
+        and attempt.get("fencing_token") == job.get("fencing_token")
+        and attempt.get("worker_id") == worker_id
+        and job.get("fencing_token") == fencing_token
+    )
+
+
+def _map_database_error(exc: Exception) -> QueueError:
+    """Map PostgreSQL SQLSTATEs to stable repository error codes."""
+    sqlstate = getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)
+    diag = getattr(exc, "diag", None)
+    constraint = getattr(diag, "constraint_name", None)
+    if sqlstate == "23505":
+        code = "IDEMPOTENCY_CONFLICT" if constraint in {
+            "production_ceo_decisions_pkey",
+            "uq_production_ceo_decisions_job",
+            "uq_production_audit_decision_id",
+        } else "DUPLICATE_ID"
+    elif sqlstate == "23503":
+        code = "REFERENCE_NOT_FOUND"
+    elif sqlstate == "23514":
+        code = ("ATTEMPT_INTEGRITY"
+                if constraint and ("attempt" in constraint or "active_job" in constraint)
+                else "CONSTRAINT_VIOLATION")
+    elif sqlstate in {"40P01", "40001"}:
+        code = "TRANSACTION_RETRYABLE"
+    elif sqlstate == "55P03":
+        code = "LOCK_UNAVAILABLE"
+    else:
+        code = "DATABASE_ERROR"
+    return QueueError("Operasi PostgreSQL gagal", code=code)
 
 
 def _close_exactly_one_attempt(cur: Any, sql: str, params: tuple[Any, ...],
@@ -100,7 +145,7 @@ class QueueRepository:
         except QueueError:
             raise
         except Exception as exc:
-            raise QueueError("Operasi PostgreSQL gagal", code="DATABASE_ERROR") from exc
+            raise _map_database_error(exc) from exc
         finally:
             try:
                 conn.close()
@@ -173,8 +218,8 @@ class QueueRepository:
             cur.execute("SELECT * FROM production_jobs WHERE batch_id=%s ORDER BY ordinal", (batch_id,))
             jobs = [_dict(cur, row) for row in cur.fetchall()]
         return {"schema_version": batch["schema_version"], "revision": batch["revision"],
-                "batch_id": batch["batch_id"], "created_at": batch["created_at"].isoformat(),
-                "updated_at": batch["updated_at"].isoformat(), "max_jobs": batch["max_jobs"],
+                "batch_id": batch["batch_id"], "created_at": _timestamp(batch["created_at"]),
+                "updated_at": _timestamp(batch["updated_at"]), "max_jobs": batch["max_jobs"],
                 "jobs": [_job(item) for item in jobs]}
 
     def get_job(self, batch_id: str, job_id: str) -> dict[str, Any]:
@@ -244,8 +289,8 @@ class QueueRepository:
                         payload={"fencing_token": claimed["fencing_token"], "attempt": claimed["attempts"]})
         return {**_job(claimed), "worker_id": claimed["worker_id"],
                 "fencing_token": claimed["fencing_token"],
-                "heartbeat_at": claimed["heartbeat_at"].isoformat(),
-                "lease_expires_at": claimed["lease_expires_at"].isoformat()}
+                "heartbeat_at": _timestamp(claimed["heartbeat_at"]),
+                "lease_expires_at": _timestamp(claimed["lease_expires_at"])}
 
     def heartbeat(self, batch_id: str, job_id: str, *, worker_id: str,
                   fencing_token: int, lease_seconds: int) -> dict[str, Any]:
@@ -267,8 +312,8 @@ class QueueRepository:
                 self._fence(current, worker_id, fencing_token)
                 raise QueueError("Lease worker tidak dapat diperpanjang", code="LEASE_CONFLICT")
         return {**_job(row), "worker_id": row["worker_id"], "fencing_token": row["fencing_token"],
-                "heartbeat_at": row["heartbeat_at"].isoformat(),
-                "lease_expires_at": row["lease_expires_at"].isoformat()}
+                "heartbeat_at": _timestamp(row["heartbeat_at"]),
+                "lease_expires_at": _timestamp(row["lease_expires_at"])}
 
     def complete(self, batch_id: str, job_id: str, result: dict[str, Any], *,
                  worker_id: str, fencing_token: int) -> dict[str, Any]:
@@ -278,11 +323,14 @@ class QueueRepository:
             job = self._get_job(cur, batch_id, job_id, lock=True)
             if job["status"] in _DONE:
                 cur.execute(
-                    """SELECT 1 FROM production_attempts WHERE batch_id=%s AND job_id=%s
-                       AND worker_id=%s AND fencing_token=%s""",
+                    """SELECT outcome,attempt_no,fencing_token,worker_id
+                       FROM production_attempts WHERE batch_id=%s AND job_id=%s
+                         AND worker_id=%s AND fencing_token=%s""",
                     (batch_id, job_id, worker_id, fencing_token),
                 )
-                if cur.fetchone() is None or job.get("result") != result:
+                attempt = _dict(cur, cur.fetchone())
+                if (not _completion_attempt_matches(job, attempt, worker_id, fencing_token)
+                        or job.get("result") != result):
                     raise QueueError("Worker/token lama atau result berbeda", code="STALE_WORKER")
                 return _job(job)
             self._fence(job, worker_id, fencing_token)
@@ -410,7 +458,8 @@ class QueueRepository:
                     """SELECT b.batch_id FROM production_batches b
                        WHERE EXISTS (SELECT 1 FROM production_jobs j WHERE j.batch_id=b.batch_id
                          AND j.status='processing' AND j.lease_expires_at<=clock_timestamp())
-                       ORDER BY b.batch_id FOR UPDATE SKIP LOCKED"""
+                       ORDER BY b.batch_id LIMIT %s FOR UPDATE OF b SKIP LOCKED""",
+                    (limit - len(recovered),),
                 )
                 batches = [row[0] for row in cur.fetchall()]
             for current_batch in batches:
