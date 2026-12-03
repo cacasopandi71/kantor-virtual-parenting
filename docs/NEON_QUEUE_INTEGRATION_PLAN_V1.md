@@ -81,7 +81,18 @@ Google Drive remains authoritative for CEO approval in the initial integration:
 - Compare legacy JSON queue and Neon state during a shadow period before any authority switch.
 - Require separate approval for external SQL migration, production data changes, merge, and deployment.
 
-## 7. Acceptance gates before staging worker integration
+## 7. Phase A implementation status (incremental)
+
+The current branch has introduced the following safeguards in `pipeline/orchestrator.py`:
+
+- A durable `qc-checkpoint.json` is atomically written after render, technical QC, and subtitle validation succeed. The checkpoint records the stable job ID, an input fingerprint (request, source configuration, music licenses, Drive folder configuration, music selection, and font), video path and SHA-256, QC evidence, and the QC manifest.
+- A retry with the same job ID and matching fingerprint validates the checkpoint, verifies the video checksum and subtitle, and skips research/render. A different input fingerprint, changed/missing artifact, unsafe artifact path, or existing workdir/manifest collision is rejected rather than overwritten.
+- Before the first external Drive handoff side effect, the checkpoint is advanced to `drive_handoff_started`. If the process stops in this state without a verifiable final local manifest, automatic re-upload is blocked. This intentionally favors preventing duplicate Drive files over blind retry.
+- If the final CEO-waiting manifest was already durably saved, a retry recognizes it only when its job ID, lifecycle state, and video SHA-256 match the checkpoint.
+
+**Important limitation:** the current Drive Bridge upload contract does not yet provide a verified idempotency key or a lookup/reconciliation operation by deterministic artifact identity. Therefore an interrupted `drive_handoff_started` operation requires Drive-side reconciliation before an operator deliberately resumes it. The checkpoint prevents rerunning successful QC and prevents automatic duplicate upload attempts; it does not yet provide fully automatic Drive handoff recovery. Do not mark Phase A complete until Drive Bridge idempotency/reconciliation and its failure-injection tests are implemented.
+
+## 8. Acceptance gates before staging worker integration
 
 - [x] Meaning of `qc_passed` and Drive handoff boundary approved (option A).
 - [x] CEO approval source of truth selected (Google Drive, option A).
@@ -91,6 +102,6 @@ Google Drive remains authoritative for CEO approval in the initial integration:
 - [ ] Staging secrets and connection strings are isolated from production.
 - [ ] Separate explicit approval received before running the Neon migration.
 
-## 8. Explicitly out of scope
+## 9. Explicitly out of scope
 
 This plan does not run SQL, apply migrations/neon/0001_queue_repository_v1.sql to Neon, change production authentication, alter the existing Drive/YouTube approval policy, merge the feature branch, or deploy to production.
