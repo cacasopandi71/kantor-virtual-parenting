@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { project } from "../api/public-office.mjs";
+import { loadSnapshot, project } from "../api/public-office.mjs";
 
 test("public projection exposes real workflow states but strips private fields", () => {
   const source = {
@@ -67,4 +67,52 @@ test("live schema exposes stage status and only aggregate-safe fields", () => {
   assert.equal(output.activities.find(x => x.id === "ceo").state, "waiting");
   assert.equal(JSON.stringify(output).includes("updated_at"), true);
   assert.equal(JSON.stringify(output).includes("email"), false);
+});
+
+
+test("missing live Blob uses the bundled seed snapshot", async () => {
+  const seed = { schema_version: 2, agents: {}, videos: [], summary: {} };
+  const result = await loadSnapshot(async () => null, () => seed);
+  assert.equal(result, seed);
+});
+
+test("existing live Blob is used instead of the bundled snapshot", async () => {
+  const live = { schema_version: 3, updated_at: "2026-12-03T00:00:00.000Z", agents: {}, videos: [], summary: {} };
+  const stream = new Response(JSON.stringify(live)).body;
+  const result = await loadSnapshot(
+    async () => ({ stream }),
+    () => { throw new Error("fallback must not run"); }
+  );
+  assert.deepEqual(result, live);
+});
+
+test("Blob permission and network errors do not silently fall back to stale bundled status", async () => {
+  for (const error of [
+    Object.assign(new Error("permission denied"), { status: 403 }),
+    Object.assign(new Error("service unavailable"), { status: 503 }),
+    new Error("network timeout")
+  ]) {
+    let fallbackCalled = false;
+    await assert.rejects(
+      () => loadSnapshot(async () => { throw error; }, () => {
+        fallbackCalled = true;
+        return { schema_version: 2, agents: {}, videos: [], summary: {} };
+      }),
+      error
+    );
+    assert.equal(fallbackCalled, false);
+  }
+});
+
+test("malformed live Blob data does not fall back to a stale snapshot", async () => {
+  const stream = new Response("{not-json").body;
+  let fallbackCalled = false;
+  await assert.rejects(
+    () => loadSnapshot(async () => ({ stream }), () => {
+      fallbackCalled = true;
+      return {};
+    }),
+    SyntaxError
+  );
+  assert.equal(fallbackCalled, false);
 });
