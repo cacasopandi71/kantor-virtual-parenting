@@ -59,6 +59,18 @@ test("Neon JWT verifier accepts the Better Auth camelCase verified-email claim",
   } finally { global.fetch = originalFetch; }
 });
 
+test("Neon JWT verifier rejects tampered signatures and malformed tokens", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ ok: true, json: async () => ({ keys: [jwk] }) });
+  try {
+    const token = makeToken();
+    const parts = token.split(".");
+    parts[2] = Buffer.alloc(64, 7).toString("base64url");
+    assert.equal(await neon.verifyToken(parts.join(".")), null);
+    assert.equal(await neon.verifyToken("not.a.jwt.extra"), null);
+  } finally { global.fetch = originalFetch; }
+});
+
 test("Neon JWT verifier rejects a validly signed non-CEO identity", async () => {
   const originalFetch = global.fetch;
   global.fetch = async () => ({ ok: true, json: async () => ({ keys: [jwk] }) });
