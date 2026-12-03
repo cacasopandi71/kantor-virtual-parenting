@@ -258,6 +258,10 @@ class DriveAppsScript:
             f"[DRIVE-UPLOAD] nama={nama} mime={mime} ukuran={size}"
         )
 
+        sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        idempotency_key = hashlib.sha256(
+            f"{folder_id}\\n{nama}\\n{sha256}".encode("utf-8")
+        ).hexdigest()
         session = self._call(
             "create_upload",
             folder_id=folder_id,
@@ -265,7 +269,19 @@ class DriveAppsScript:
             description=deskripsi,
             mime_type=mime,
             size=size,
+            sha256=sha256,
+            idempotency_key=idempotency_key,
         )
+
+        existing = session.get("existing_file")
+        if existing is not None:
+            if not isinstance(existing, dict) or not existing.get("id"):
+                raise DriveBridgeError("Referensi file existing dari Bridge tidak valid")
+            return {
+                "id": existing["id"],
+                "md5": existing.get("md5Checksum"),
+                "reused": True,
+            }
 
         upload_url = session.get("upload_url")
 
@@ -326,6 +342,7 @@ class DriveAppsScript:
         return {
             "id": result["id"],
             "md5": result.get("md5Checksum"),
+            "reused": False,
         }
 
     def info(self, file_id):
