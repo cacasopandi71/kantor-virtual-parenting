@@ -11,7 +11,16 @@ def kirim_aktivitas(stage, state, now=None, attempts=3):
     """Kirim status tahap dengan retry terbatas; kegagalan monitoring tidak menggagalkan produksi."""
     endpoint = os.environ.get("PUBLIC_ACTIVITY_INGEST_URL", "").strip()
     secret = os.environ.get("PUBLIC_ACTIVITY_INGEST_SECRET", "")
-    if not endpoint or not secret:
+    missing = []
+    if not endpoint:
+        missing.append("PUBLIC_ACTIVITY_INGEST_URL")
+    if not secret:
+        missing.append("PUBLIC_ACTIVITY_INGEST_SECRET")
+    if missing:
+        print(
+            "PERINGATAN: telemetri aktivitas tidak dikonfigurasi; "
+            "variabel belum tersedia: " + ", ".join(missing) + "."
+        )
         return False
     if not isinstance(attempts, int) or attempts < 1 or attempts > 5:
         raise ValueError("attempts harus antara 1 dan 5")
