@@ -259,10 +259,13 @@ class DriveAppsScript:
         )
 
         digest = hashlib.sha256()
+        md5_digest = hashlib.md5(usedforsecurity=False)
         with path.open("rb") as source:
             for chunk in iter(lambda: source.read(1024 * 1024), b""):
                 digest.update(chunk)
+                md5_digest.update(chunk)
         sha256 = digest.hexdigest()
+        md5 = md5_digest.hexdigest()
         idempotency_key = hashlib.sha256(
             f"{folder_id}\\n{nama}\\n{sha256}".encode("utf-8")
         ).hexdigest()
@@ -274,6 +277,7 @@ class DriveAppsScript:
             mime_type=mime,
             size=size,
             sha256=sha256,
+            md5=md5,
             idempotency_key=idempotency_key,
         )
 
@@ -347,6 +351,7 @@ class DriveAppsScript:
             "complete_upload",
             idempotency_key=idempotency_key,
             sha256=sha256,
+            md5=md5,
             file_id=result["id"],
         )
         if completed.get("completed") is not True or completed.get("file_id") != result["id"]:
