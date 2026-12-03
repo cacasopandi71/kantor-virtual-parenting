@@ -126,7 +126,7 @@ function folderInfo_(id) {
   };
 }
 function findUploadByKey_(folder, key) {
-  const q = "trashed = false and '" + folder.replace(/\\\\/g, "\\\\\\\\").replace(/'/g, "\\\\'") +
+  const q = "trashed = false and '" + folder +
     "' in parents and appProperties has { key='kvp_idempotency_key' and value='" + key + "' }";
   const url = API + "?q=" + encodeURIComponent(q) +
     "&pageSize=10&spaces=drive&fields=files(id,name,mimeType,size,md5Checksum,parents,trashed,appProperties)";
@@ -167,6 +167,12 @@ function createUpload_(p) {
       throw new Error('Upload dengan idempotency key ini masih pending; rekonsiliasi Drive diperlukan sebelum retry');
     }
 
+    // Reserve before creating the session so a crash in this gap cannot
+    // open a second session on retry. A stale reservation is reconciled manually.
+    props_().setProperty(pendingKey, JSON.stringify({
+      name: name, size: size, mime_type: mime, sha256: sha,
+      created_at: new Date().toISOString()
+    }));
     const metadata = {
       name: name,
       parents: [folder],
@@ -186,13 +192,6 @@ function createUpload_(p) {
     const location = h.Location || h.location;
     if (!location) throw new Error('Google Drive tidak mengembalikan upload session URL');
 
-    // Reserve this key before returning the resumable URL. If the client dies
-    // before the file becomes searchable, a retry fails closed instead of
-    // opening a second upload session and creating a duplicate.
-    props_().setProperty(pendingKey, JSON.stringify({
-      name: name, size: size, mime_type: mime, sha256: sha,
-      created_at: new Date().toISOString()
-    }));
     return {upload_url: String(location)};
   } finally {
     lock.releaseLock();
