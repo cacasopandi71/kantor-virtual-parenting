@@ -370,15 +370,6 @@ def main(argv=None):
     r = sub.add_parser("rekonsiliasi")
     r.add_argument("--manifests", required=True)
 
-    r.add_argument(
-        "--izin-longgar",
-        action="store_true",
-        help=(
-            "terima keputusan walau robot bisa menulis "
-            "(LEMAH)"
-        )
-    )
-
     for p in (a, r):
         p.add_argument(
             "--config",
