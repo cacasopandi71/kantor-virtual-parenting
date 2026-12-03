@@ -77,6 +77,7 @@ def create_batch(
             "created_at": created,
             "updated_at": created,
             "started_at": None,
+            "attempt_started_at": None,
             "finished_at": None,
             "last_error": None,
             "result": None,
@@ -200,6 +201,7 @@ class QueueStore:
             job["status"] = "processing"
             job["attempts"] += 1
             job["started_at"] = job["started_at"] or now
+            job["attempt_started_at"] = now
             job["updated_at"] = now
             job["last_error"] = None
             self._write_unlocked(batch)
@@ -238,6 +240,41 @@ class QueueStore:
                 job["finished_at"] = now
             self._write_unlocked(batch)
             return dict(job)
+
+    def recover_stale(self, *, max_age_seconds: int = 3600) -> list[str]:
+        """Kembalikan job processing yang lease-nya kedaluwarsa ke retry/failed."""
+        if type(max_age_seconds) is not int or max_age_seconds < 1:
+            raise QueueError("max_age_seconds harus bilangan bulat positif")
+        now_dt = datetime.now(timezone.utc)
+        recovered = []
+        with self._lock():
+            batch = self.load()
+            for job in batch["jobs"]:
+                if job["status"] != "processing":
+                    continue
+                stamp = job.get("attempt_started_at")
+                if not stamp:
+                    continue
+                try:
+                    started = datetime.fromisoformat(stamp)
+                    if started.tzinfo is None:
+                        started = started.replace(tzinfo=timezone.utc)
+                except (TypeError, ValueError):
+                    raise QueueError(f"attempt_started_at tidak valid untuk {job['job_id']}")
+                if (now_dt - started).total_seconds() < max_age_seconds:
+                    continue
+                retry = job["attempts"] <= job["max_retries"]
+                job.update(
+                    status="retry_pending" if retry else "failed",
+                    last_error="lease kedaluwarsa; worker sebelumnya tidak menyelesaikan job",
+                    updated_at=_now(),
+                )
+                if not retry:
+                    job["finished_at"] = _now()
+                recovered.append(job["job_id"])
+            if recovered:
+                self._write_unlocked(batch)
+        return recovered
 
     @staticmethod
     def _find(batch: dict[str, Any], job_id: str) -> dict[str, Any]:
