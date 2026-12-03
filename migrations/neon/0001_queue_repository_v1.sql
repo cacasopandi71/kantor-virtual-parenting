@@ -118,9 +118,32 @@ CREATE TABLE production_jobs (
     )
 );
 
+-- Immutable identifiers prevent UPDATE from moving a job/batch outside the
+-- OLD-row deferred checks and leaving the previous batch inconsistent.
+CREATE FUNCTION reject_queue_identity_change() RETURNS trigger
+LANGUAGE plpgsql AS $
+BEGIN
+    IF NEW.batch_id IS DISTINCT FROM OLD.batch_id
+       OR (TG_TABLE_NAME = 'production_jobs'
+           AND NEW.job_id IS DISTINCT FROM OLD.job_id) THEN
+        RAISE EXCEPTION '% identity columns are immutable', TG_TABLE_NAME
+            USING ERRCODE = '55000', CONSTRAINT = 'ck_queue_identity_immutable';
+    END IF;
+    RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER trg_production_batches_identity_immutable
+BEFORE UPDATE OF batch_id ON production_batches
+FOR EACH ROW EXECUTE FUNCTION reject_queue_identity_change();
+
+CREATE TRIGGER trg_production_jobs_identity_immutable
+BEFORE UPDATE OF batch_id, job_id ON production_jobs
+FOR EACH ROW EXECUTE FUNCTION reject_queue_identity_change();
+
 -- Serialize writers for a batch and reject ordinals outside that batch's configured capacity.
 CREATE FUNCTION guard_production_job_capacity() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql AS $
 DECLARE
     configured_max SMALLINT;
 BEGIN
@@ -138,7 +161,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$$;
+$;
 
 CREATE TRIGGER trg_production_jobs_capacity_guard
 BEFORE INSERT OR UPDATE OF batch_id, ordinal ON production_jobs
@@ -324,6 +347,7 @@ DECLARE
     job_row production_jobs%ROWTYPE;
     open_count INTEGER;
     matching_count INTEGER;
+    closed_attempt_outcome TEXT;
 BEGIN
     IF TG_TABLE_NAME = 'production_jobs' THEN
         IF TG_OP = 'DELETE' THEN
@@ -373,6 +397,30 @@ BEGIN
         RAISE EXCEPTION 'non-processing job %/% cannot have an open attempt',
             target_batch_id, target_job_id
             USING ERRCODE = '23514', CONSTRAINT = 'ck_production_job_no_open_attempt';
+    ELSIF job_row.attempts > 0 THEN
+        -- A closed attempt must agree with the final job state. This catches
+        -- e.g. retry_pending + succeeded and qc_passed + retry_pending.
+        SELECT outcome INTO closed_attempt_outcome
+          FROM production_attempts
+         WHERE batch_id = target_batch_id
+           AND job_id = target_job_id
+           AND attempt_no = job_row.attempts
+           AND fencing_token = job_row.fencing_token
+           AND finished_at IS NOT NULL
+         ORDER BY attempt_id DESC
+         LIMIT 1;
+
+        IF NOT FOUND
+           OR (job_row.status IN ('qc_passed','waiting_ceo','approved','rejected')
+               AND closed_attempt_outcome <> 'succeeded')
+           OR (job_row.status = 'retry_pending'
+               AND closed_attempt_outcome NOT IN ('retry_pending','lease_expired'))
+           OR (job_row.status = 'failed'
+               AND closed_attempt_outcome NOT IN ('failed','lease_expired')) THEN
+            RAISE EXCEPTION 'closed attempt outcome does not match job state for %/%',
+                target_batch_id, target_job_id
+                USING ERRCODE = '23514', CONSTRAINT = 'ck_production_job_attempt_outcome';
+        END IF;
     END IF;
 
     RETURN NULL;
