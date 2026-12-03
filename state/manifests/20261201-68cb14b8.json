@@ -1,10 +1,10 @@
 {
   "id": "20261201-68cb14b8",
   "title": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",
-  "stage": "ceo",
-  "status": "waiting",
-  "note": "Menunggu persetujuan CEO",
-  "updated_at": "2026-12-01T05:58:06+07:00",
+  "stage": "publisher",
+  "status": "approved",
+  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
+  "updated_at": "2026-12-03T03:02:55.978Z",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -146,5 +146,16 @@
   "manifest_drive": {
     "file_id": "1oVcPr5jBDcgSBbKAOAvQ6JxCkD1CdwGV",
     "url": "https://drive.google.com/file/d/1oVcPr5jBDcgSBbKAOAvQ6JxCkD1CdwGV/view"
+  },
+  "approval": {
+    "content_id": "20261201-68cb14b8",
+    "decision": "approved",
+    "decided_at": "2026-12-03T03:02:55.978Z",
+    "decided_by": "caca.sopandi@gmail.com",
+    "file_id": "1v1oDGKGQHg2vUYMb_8HJPzVoIlhosn09",
+    "manifest_file_id": "1oVcPr5jBDcgSBbKAOAvQ6JxCkD1CdwGV",
+    "method": "dashboard",
+    "sha256": "c10d6cacb05b7d6bb27cd8cce574ddfcd88715a8acd8133e6bd7bd0b12d949ff",
+    "signature": "e64c5a2b67e53afaf1d498f9080f43e905f27026f4487248e792814f108fc23f"
   }
 }
