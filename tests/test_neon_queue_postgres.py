@@ -267,6 +267,38 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             (self.batch_id, self.job_id),
         ), 1)
 
+    def test_adapter_rolls_back_job_update_if_attempt_close_returns_zero_rows(self):
+        claimed = self._claim()
+        with self._raw() as conn:
+            conn.execute(
+                "CREATE FUNCTION test_skip_attempt_close() RETURNS trigger "
+                "LANGUAGE plpgsql AS $ BEGIN RETURN NULL; END; $"
+            )
+            conn.execute(
+                "CREATE TRIGGER zz_test_skip_attempt_close BEFORE UPDATE ON production_attempts "
+                "FOR EACH ROW EXECUTE FUNCTION test_skip_attempt_close()"
+            )
+        try:
+            with self.assertRaises(QueueError) as raised:
+                self.repository.complete(
+                    self.batch_id, self.job_id, {"asset_uri": "mock://rollback"},
+                    worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+                )
+            self.assertEqual(raised.exception.code, "ATTEMPT_INTEGRITY")
+            self.assertEqual(
+                self.repository.get_job(self.batch_id, self.job_id)["status"], "processing"
+            )
+            self.assertEqual(self._scalar(
+                "SELECT count(*) FROM production_attempts WHERE batch_id=%s AND job_id=%s "
+                "AND finished_at IS NULL", (self.batch_id, self.job_id)
+            ), 1)
+        finally:
+            with self._raw() as conn:
+                conn.execute(
+                    "DROP TRIGGER IF EXISTS zz_test_skip_attempt_close ON production_attempts"
+                )
+                conn.execute("DROP FUNCTION IF EXISTS test_skip_attempt_close()")
+
     def test_deferred_trigger_rejects_empty_batch(self):
         empty_batch = "empty-" + uuid.uuid4().hex
         with self.assertRaises(Exception) as raised:
