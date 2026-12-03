@@ -7,13 +7,54 @@
 (async () => {
   const button = document.getElementById("ceo-google-login");
   const message = document.getElementById("login-message");
-  let client = null;
+  const showError = text => {
+    message.textContent = text;
+    button.style.pointerEvents = "";
+    button.innerHTML = '<span aria-hidden="true">G</span> Coba masuk kembali';
+  };
   try {
-    const configResponse = await fetch("/api/auth/neon-config", { credentials: "same-origin", cache: "no-store" });
-    if (!configResponse.ok) return;
+    const configResponse = await fetch("/api/auth/neon-config", {
+      credentials: "same-origin", cache: "no-store"
+    });
+    if (!configResponse.ok) return; // Production keeps its existing OAuth route.
     const config = await configResponse.json();
     const sdk = await import("https://esm.sh/@neon/auth@0.8.2");
-    client = sdk.createAuthClient(config.authUrl);
+    const client = sdk.createAuthClient(config.authUrl);
+
+    // OAuth may return to this page in a fresh document. Always resume from
+    // the SDK-managed session instead of assuming the original click survives.
+    async function establishApplicationSession() {
+      const sessionResult = await client.getSession();
+      if (sessionResult?.error) throw new Error("Sesi Google tidak dapat diverifikasi.");
+      if (!sessionResult?.data?.user) return false;
+      const tokenResult = await client.token();
+      if (tokenResult?.error) throw new Error("Token autentikasi tidak tersedia.");
+      const token = tokenResult?.data?.token;
+      if (!token) throw new Error("Token autentikasi tidak tersedia.");
+      const response = await fetch("/api/auth/neon-session", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+        body: "{}"
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (result.error === "CEO_ACCOUNT_NOT_ALLOWED") {
+          await client.signOut();
+          throw new Error("Akun Google ini tidak memiliki izin CEO.");
+        }
+        throw new Error("Verifikasi sesi gagal. Silakan coba kembali.");
+      }
+      location.replace("/ceo");
+      return true;
+    }
+
+    // A valid SDK session after OAuth callback completes the server-side
+    // allowlist check and creates the existing HttpOnly application cookie.
+    try { if (await establishApplicationSession()) return; }
+    catch (error) { showError(error?.message || "Login gagal."); return; }
+
     button.href = "#";
     button.addEventListener("click", async event => {
       event.preventDefault();
@@ -21,26 +62,16 @@
       button.textContent = "Menghubungkan ke Google…";
       message.textContent = "";
       try {
-        const result = await client.signIn.social({ provider: "google", callbackURL: location.origin + "/login" });
-        if (result?.error) throw new Error("Google sign-in gagal.");
-        const tokenResult = await client.token();
-        const token = tokenResult?.data?.token;
-        if (!token) throw new Error("Token autentikasi tidak tersedia.");
-        const sessionResponse = await fetch("/api/auth/neon-session", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-          body: "{}"
+        const result = await client.signIn.social({
+          provider: "google",
+          callbackURL: location.origin + "/login"
         });
-        const session = await sessionResponse.json();
-        if (!sessionResponse.ok) throw new Error(session.error === "CEO_ACCOUNT_NOT_ALLOWED"
-          ? "Akun Google ini tidak memiliki izin CEO."
-          : "Verifikasi sesi gagal. Silakan coba kembali.");
-        location.assign("/ceo");
+        if (result?.error) throw new Error("Google sign-in gagal.");
+        // Supports SDK flows that resolve in-page as well as callback redirects.
+        if (await establishApplicationSession()) return;
+        throw new Error("Login Google belum selesai. Silakan coba kembali.");
       } catch (error) {
-        message.textContent = error?.message || "Login gagal. Silakan coba kembali.";
-        button.style.pointerEvents = "";
-        button.innerHTML = '<span aria-hidden="true">G</span> Coba masuk kembali';
+        showError(error?.message || "Login gagal. Silakan coba kembali.");
       }
     });
   } catch {
