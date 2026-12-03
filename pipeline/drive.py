@@ -343,6 +343,15 @@ class DriveAppsScript:
                 "Google Drive tidak mengembalikan ID file setelah upload"
             )
 
+        completed = self._call(
+            "complete_upload",
+            idempotency_key=idempotency_key,
+            sha256=sha256,
+            file_id=result["id"],
+        )
+        if completed.get("completed") is not True or completed.get("file_id") != result["id"]:
+            raise DriveBridgeError("Bridge gagal mengonfirmasi penyelesaian upload idempoten")
+
         return {
             "id": result["id"],
             "md5": result.get("md5Checksum"),
