@@ -76,9 +76,9 @@ def _validasi_job_id(job_id):
     return normalized
 
 
-def _sidik_permintaan(topik, pilar, usia):
+def _sidik_permintaan(topik, pilar, usia, konteks=None):
     payload = json.dumps(
-        {"topik": topik, "pilar": pilar, "usia": usia},
+        {"topik": topik, "pilar": pilar, "usia": usia, "konteks": konteks or {}},
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),
@@ -161,7 +161,11 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
     job_id = id_job() if job_id is None else _validasi_job_id(job_id)
     workdir = Path(work_root) / job_id
     checkpoint_path = workdir / "qc-checkpoint.json"
-    fingerprint = _sidik_permintaan(topik, pilar, usia)
+    fingerprint = _sidik_permintaan(
+        topik, pilar, usia,
+        {"sumber": sumber, "lisensi": lisensi, "drive_cfg": drive_cfg,
+         "music_id": os.environ.get("MUSIC_ID", ""), "font": font},
+    )
     checkpoint = _muat_checkpoint_qc(checkpoint_path, job_id, fingerprint, workdir)
     existing_manifest = manifests_dir / f"{job_id}.json"
     if checkpoint is None and existing_manifest.exists():
