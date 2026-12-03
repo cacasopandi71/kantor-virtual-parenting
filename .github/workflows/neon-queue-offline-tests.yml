@@ -18,6 +18,8 @@ on:
     paths:
       - "pipeline/queue.py"
       - "pipeline/neon_queue.py"
+      - "pipeline/orchestrator.py"
+      - "tests/test_orchestrator_refactor.py"
       - "migrations/neon/**"
       - "tests/test_queue.py"
       - "tests/test_neon_queue.py"
