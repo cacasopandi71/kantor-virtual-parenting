@@ -13,10 +13,11 @@ function bridgeHarness(overrides = {}) {
   const videoId = "video-123";
   const manifestId = "manifest-123";
   const sha = "a".repeat(64);
+  const md5 = "b".repeat(32);
   const files = {
     [videoId]: {
       id: videoId, name: contentId + ".mp4", mimeType: "video/mp4",
-      parents: [folders.waiting], md5Checksum: "md5-video", size: "123", trashed: false
+      parents: [folders.waiting], md5Checksum: md5, size: "123", trashed: false
     },
     [manifestId]: {
       id: manifestId, name: contentId + ".json", mimeType: "application/json",
@@ -25,7 +26,7 @@ function bridgeHarness(overrides = {}) {
   };
   const companion = {
     id: contentId, stage: "ceo", status: "waiting",
-    video: { file_id: videoId, sha256: sha, md5: "md5-video" }
+    video: { file_id: videoId, sha256: sha, md5 }
   };
   let patchCount = 0;
   const uploadSessions = [];
@@ -122,7 +123,7 @@ function bridgeHarness(overrides = {}) {
     }) } });
     return JSON.parse(result.getContent());
   }
-  return { files, folders, contentId, videoId, manifestId, sha, post, props, uploadSessions,
+  return { files, folders, contentId, videoId, manifestId, sha, md5, post, props, uploadSessions,
     get patchCount() { return patchCount; } };
 }
 
@@ -130,7 +131,7 @@ test("Drive Bridge reserves an upload idempotency key before creating a session"
   const h = bridgeHarness();
   const payload = {
     action: "create_upload", folder_id: h.folders.waiting, name: "paket-123.mp4",
-    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: "md5-video", idempotency_key: "b".repeat(64)
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5, idempotency_key: "b".repeat(64)
   };
   const first = h.post(payload);
   assert.equal(first.ok, true);
@@ -150,19 +151,19 @@ test("Drive Bridge clears the pending reservation only after verified upload com
   const pendingKey = "KVP_UPLOAD_PENDING_" + key;
   const payload = {
     action: "create_upload", folder_id: h.folders.waiting, name: "paket-123.mp4",
-    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: "md5-video", idempotency_key: key
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5, idempotency_key: key
   };
   assert.equal(h.post(payload).ok, true);
   assert.ok(h.props[pendingKey]);
   h.files["completed-upload"] = {
     id: "completed-upload", name: "paket-123.mp4", mimeType: "video/mp4",
-    parents: [h.folders.waiting], md5Checksum: "md5-video", size: "123",
+    parents: [h.folders.waiting], md5Checksum: md5, size: "123",
     trashed: false,
-    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: "md5-video" }
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5 }
   };
   const completed = h.post({
     action: "complete_upload", idempotency_key: key,
-    sha256: h.sha, md5: "md5-video", file_id: "completed-upload"
+    sha256: h.sha, md5, file_id: "completed-upload"
   });
   assert.equal(completed.ok, true);
   assert.equal(completed.result.completed, true);
@@ -177,13 +178,13 @@ test("Drive Bridge reuses an existing matching upload by idempotency key", () =>
   const key = "c".repeat(64);
   h.files["already-uploaded"] = {
     id: "already-uploaded", name: "paket-123.mp4", mimeType: "video/mp4",
-    parents: [h.folders.waiting], md5Checksum: "md5-video", size: "123",
+    parents: [h.folders.waiting], md5Checksum: md5, size: "123",
     trashed: false,
-    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: "md5-video" }
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5 }
   };
   const result = h.post({
     action: "create_upload", folder_id: h.folders.waiting, name: "paket-123.mp4",
-    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: "md5-video", idempotency_key: key
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5, idempotency_key: key
   });
   assert.equal(result.ok, true);
   assert.deepEqual(result.result.existing_file, {
@@ -197,13 +198,13 @@ test("Drive Bridge rejects an existing upload whose content identity conflicts",
   const key = "d".repeat(64);
   h.files["conflicting-upload"] = {
     id: "conflicting-upload", name: "paket-123.mp4", mimeType: "video/mp4",
-    parents: [h.folders.waiting], md5Checksum: "md5-video", size: "123",
+    parents: [h.folders.waiting], md5Checksum: md5, size: "123",
     trashed: false,
-    appProperties: { kvp_idempotency_key: key, kvp_sha256: "e".repeat(64), kvp_md5: "md5-video" }
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: "e".repeat(64), kvp_md5 }
   };
   const result = h.post({
     action: "create_upload", folder_id: h.folders.waiting, name: "paket-123.mp4",
-    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: "md5-video", idempotency_key: key
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5, idempotency_key: key
   });
   assert.equal(result.ok, false);
   assert.match(result.error, /Konflik idempotensi/);
@@ -226,7 +227,7 @@ test("Drive Bridge moves the matching video and JSON pair into Disetujui", () =>
 test("Drive Bridge fails closed when companion JSON does not match video", () => {
   const h = bridgeHarness({ companion: {
     id: "paket-123", stage: "ceo", status: "waiting",
-    video: { file_id: "other-video", sha256: "a".repeat(64), md5: "md5-video" }
+    video: { file_id: "other-video", sha256: "a".repeat(64), md5 }
   }});
   const result = h.post({
     action: "approve_and_move_pair", content_id: h.contentId,
