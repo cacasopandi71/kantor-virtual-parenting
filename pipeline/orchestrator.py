@@ -53,9 +53,30 @@ def _run_with_activity(stages, fn, *args, **kwargs):
     return result
 
 
+def _serahkan_ke_drive(manifes, video_path, drive_cfg, manifests_dir, now):
+    """Serahkan artefak QC ke Drive; dipisahkan agar dapat dijadikan tahap resumable."""
+    from .drive import buat_drive_dari_env
+
+    drive = buat_drive_dari_env()
+    final = antar_ke_review(manifes, video_path, drive, drive_cfg["menunggu"], now)
+    kirim_aktivitas("arsip", "idle")
+    kirim_aktivitas("ceo", "waiting")
+    simpan_manifes(manifests_dir / f"{manifes['id']}.json", final)
+    return final
+
+
+def _validasi_job_id(job_id):
+    if not isinstance(job_id, str) or not job_id.strip():
+        raise ValueError("job_id harus berupa teks yang tidak kosong")
+    if len(job_id.strip()) > 128 or any(ord(ch) < 32 for ch in job_id):
+        raise ValueError("job_id tidak valid")
+    return job_id.strip()
+
+
 def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
              musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
-             manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans"):
+             manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans",
+             job_id=None):
     sumber = _json_file(sumber_path)
     lisensi = _json_file(musik_path)
     drive_cfg = _json_file(drive_cfg_path)
@@ -79,7 +100,7 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
         except (OSError, ValueError):
             continue
     brief = _run_with_activity("peneliti", teliti, router_penulis, sumber, topik, pilar, usia, judul_terbaru(terdahulu))
-    job_id = id_job()
+    job_id = id_job() if job_id is None else _validasi_job_id(job_id)
     konteks_penulisan = (brief["topik"] + "\nSudut bahasan: " + brief["sudut_bahasan"] + "\nPoin dari sumber terkurasi: " + json.dumps(brief["poin_berdasar_sumber"], ensure_ascii=False) + "\nHindari: " + json.dumps(brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False))
     hasil_jaga = _run_with_activity(("penulis", "penjaga"), jaga_skrip, router_penulis, router_penilai, job_id, konteks_penulisan, brief["pilar"], brief["usia"], sumber)
     skrip = hasil_jaga["skrip"]
@@ -117,16 +138,13 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
     manifes = {"id": job_id, "title": skrip["judul"], "stage": "arsip", "status": "ok",
                "note": "Produksi dan QC lolos; menyiapkan paket review", "updated_at": now,
                "production": production, "script": skrip}
-    from .drive import buat_drive_dari_env
-    drive = buat_drive_dari_env()
     try:
-        final = antar_ke_review(manifes, hasil_video["video_path"], drive, drive_cfg["menunggu"], now)
+        final = _serahkan_ke_drive(
+            manifes, hasil_video["video_path"], drive_cfg, manifests_dir, now
+        )
     except Exception:
         kirim_aktivitas("arsip", "error")
         raise
-    kirim_aktivitas("arsip", "idle")
-    kirim_aktivitas("ceo", "waiting")
-    simpan_manifes(manifests_dir / f"{job_id}.json", final)
     return {"id": job_id, "title": skrip["judul"], "status": final["status"],
             "stage": final["stage"], "drive_url": final["url"], "qc": qc,
             "llm_penulis": hasil_jaga["penulis"], "llm_penilai": hasil_jaga["penilai"],
@@ -136,11 +154,12 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
 
 def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
              musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
-             manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans"):
+             manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans",
+             job_id=None):
     """Track the manager lifecycle even when setup or any pipeline stage fails."""
     return _run_with_activity(
         "manajer", _jalankan, topik, pilar, usia, sumber_path,
-        musik_path, drive_cfg_path, manifests_dir, work_root, font
+        musik_path, drive_cfg_path, manifests_dir, work_root, font, job_id
     )
 
 def main(argv=None):
