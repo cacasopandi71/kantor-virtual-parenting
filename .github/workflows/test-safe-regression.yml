@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
       - fix/3d-office-local-threejs-and-webgl-guard
