@@ -123,11 +123,15 @@ CREATE TABLE production_jobs (
 CREATE FUNCTION reject_queue_identity_change() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-    IF NEW.batch_id IS DISTINCT FROM OLD.batch_id
-       OR (TG_TABLE_NAME = 'production_jobs'
-           AND NEW.job_id IS DISTINCT FROM OLD.job_id) THEN
-        RAISE EXCEPTION '% identity columns are immutable', TG_TABLE_NAME
+    IF NEW.batch_id IS DISTINCT FROM OLD.batch_id THEN
+        RAISE EXCEPTION '% batch_id is immutable', TG_TABLE_NAME
             USING ERRCODE = '55000', CONSTRAINT = 'ck_queue_identity_immutable';
+    END IF;
+    IF TG_TABLE_NAME = 'production_jobs' THEN
+        IF NEW.job_id IS DISTINCT FROM OLD.job_id THEN
+            RAISE EXCEPTION 'production_jobs job_id is immutable'
+                USING ERRCODE = '55000', CONSTRAINT = 'ck_queue_identity_immutable';
+        END IF;
     END IF;
     RETURN NEW;
 END;
