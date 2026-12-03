@@ -186,11 +186,8 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
                     "qc": checkpoint.get("qc", {}), "resume": "drive_handoff_already_saved"
                 }
             raise RuntimeError("Manifest lokal sudah ada tetapi bukan hasil handoff final yang dapat diverifikasi")
-        if checkpoint.get("state") != "qc_passed":
-            raise RuntimeError(
-                "Handoff Drive sebelumnya terhenti setelah dimulai. QC tidak perlu diulang, "
-                "tetapi periksa/re konsiliasi file Drive sebelum retry agar tidak membuat duplikat."
-            )
+        if checkpoint.get("state") not in ("qc_passed", "drive_handoff_started"):
+            raise RuntimeError("Status checkpoint tidak mengizinkan handoff ulang")
         manifest_qc = checkpoint["manifest"]
         checkpoint["state"] = "drive_handoff_started"
         _simpan_checkpoint(checkpoint_path, checkpoint)
