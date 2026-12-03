@@ -140,6 +140,26 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             (self.schema,),
         ), 7)
 
+    def test_per_job_transitions_do_not_increment_batch_revision(self):
+        initial = self.repository.get_batch(self.batch_id)["revision"]
+        self.assertEqual(initial, 0)
+
+        claimed = self._claim()
+        after_claim = self.repository.get_batch(self.batch_id)["revision"]
+        self.assertEqual(after_claim, initial)
+
+        self.repository.heartbeat(
+            self.batch_id, self.job_id, worker_id="acceptance-worker",
+            fencing_token=claimed["fencing_token"], lease_seconds=120,
+        )
+        self.assertEqual(self.repository.get_batch(self.batch_id)["revision"], initial)
+
+        self.repository.complete(
+            self.batch_id, self.job_id, {"asset_uri": "mock://revision-policy"},
+            worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+        )
+        self.assertEqual(self.repository.get_batch(self.batch_id)["revision"], initial)
+
     def test_create_claim_heartbeat_complete_and_ceo_decision(self):
         self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "queued")
         claimed = self._claim()
