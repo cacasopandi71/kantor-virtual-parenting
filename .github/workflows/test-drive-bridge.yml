@@ -3,6 +3,22 @@ name: Test Drive Bridge
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/neon-queue-repository-v1
+    paths:
+      - "apps-script/drive-bridge/Code.gs"
+      - "pipeline/drive.py"
+      - "tests/test_drive_bridge.py"
+      - "tests/test_drive_bridge_script.js"
+      - ".github/workflows/test-drive-bridge.yml"
+  pull_request:
+    paths:
+      - "apps-script/drive-bridge/Code.gs"
+      - "pipeline/drive.py"
+      - "tests/test_drive_bridge.py"
+      - "tests/test_drive_bridge_script.js"
+      - ".github/workflows/test-drive-bridge.yml"
 
 permissions:
   contents: read
@@ -62,6 +78,16 @@ jobs:
 
           python -m unittest tests.test_drive_bridge -v \
             2>&1 | tee test-results/drive-bridge.log
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Uji kontrak Apps Script Bridge tanpa Drive aktual
+        run: |
+          set -euo pipefail
+          node --test tests/test_drive_bridge_script.js
 
       - name: Unggah log pengujian
         if: always()
