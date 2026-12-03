@@ -122,12 +122,7 @@ def _muat_checkpoint_qc(path, job_id, fingerprint, workdir):
     if checkpoint.get("request_fingerprint") != fingerprint:
         raise RuntimeError("job_id sudah terikat pada input berbeda; gunakan job_id baru")
     state = checkpoint.get("state")
-    if state == "drive_handoff_started":
-        raise RuntimeError(
-            "Handoff Drive sebelumnya terhenti setelah dimulai. QC tidak perlu diulang, "
-            "tetapi periksa/re konsiliasi file Drive sebelum melanjutkan agar tidak membuat duplikat."
-        )
-    if state != "qc_passed":
+    if state not in ("qc_passed", "drive_handoff_started", "drive_handoff_completed"):
         raise RuntimeError("Status checkpoint QC tidak dikenal; retry otomatis dihentikan")
     artifact = checkpoint.get("video_path")
     if not isinstance(artifact, str) or not artifact:
@@ -177,13 +172,21 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
         final_manifest = existing_manifest
         if final_manifest.is_file():
             saved = _json_file(final_manifest)
-            if saved.get("id") == job_id and saved.get("status") == "waiting" and saved.get("stage") == "ceo":
+            saved_video = saved.get("video") or {}
+            if (saved.get("id") == job_id and saved.get("status") == "waiting"
+                    and saved.get("stage") == "ceo"
+                    and saved_video.get("sha256") == checkpoint.get("video_sha256")):
                 return {
                     "id": job_id, "title": saved.get("title", ""), "status": saved["status"],
                     "stage": saved["stage"], "drive_url": saved.get("url", ""),
                     "qc": checkpoint.get("qc", {}), "resume": "drive_handoff_already_saved"
                 }
             raise RuntimeError("Manifest lokal sudah ada tetapi bukan hasil handoff final yang dapat diverifikasi")
+        if checkpoint.get("state") != "qc_passed":
+            raise RuntimeError(
+                "Handoff Drive sebelumnya terhenti setelah dimulai. QC tidak perlu diulang, "
+                "tetapi periksa/re konsiliasi file Drive sebelum retry agar tidak membuat duplikat."
+            )
         manifest_qc = checkpoint["manifest"]
         checkpoint["state"] = "drive_handoff_started"
         _simpan_checkpoint(checkpoint_path, checkpoint)
