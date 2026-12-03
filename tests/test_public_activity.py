@@ -1,6 +1,8 @@
 import json
 import os
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from unittest.mock import patch
 
 from pipeline.public_activity import kirim_aktivitas
@@ -54,13 +56,22 @@ class PublicActivityTelemetryTests(unittest.TestCase):
             self.assertFalse(kirim_aktivitas("editor", "idle"))
         self.assertEqual(mocked.call_count, 1)
 
-    def test_missing_configuration_returns_false_without_network(self):
-        with patch.dict(os.environ, {
-            "PUBLIC_ACTIVITY_INGEST_URL": "",
-            "PUBLIC_ACTIVITY_INGEST_SECRET": "",
-        }), patch("pipeline.public_activity.urlopen") as mocked:
-            self.assertFalse(kirim_aktivitas("editor", "working"))
-        mocked.assert_not_called()
+    def test_missing_configuration_warns_without_network_or_secret_disclosure(self):
+        cases = [
+            ({"PUBLIC_ACTIVITY_INGEST_URL": "", "PUBLIC_ACTIVITY_INGEST_SECRET": "test-secret"}, "PUBLIC_ACTIVITY_INGEST_URL"),
+            ({"PUBLIC_ACTIVITY_INGEST_URL": "https://example.invalid/event", "PUBLIC_ACTIVITY_INGEST_SECRET": ""}, "PUBLIC_ACTIVITY_INGEST_SECRET"),
+            ({"PUBLIC_ACTIVITY_INGEST_URL": "", "PUBLIC_ACTIVITY_INGEST_SECRET": ""}, "PUBLIC_ACTIVITY_INGEST_URL, PUBLIC_ACTIVITY_INGEST_SECRET"),
+        ]
+        for values, expected in cases:
+            with self.subTest(expected=expected):
+                output = StringIO()
+                with patch.dict(os.environ, values), \\
+                     patch("pipeline.public_activity.urlopen") as mocked, \\
+                     redirect_stdout(output):
+                    self.assertFalse(kirim_aktivitas("editor", "working"))
+                mocked.assert_not_called()
+                self.assertIn(expected, output.getvalue())
+                self.assertNotIn("test-secret", output.getvalue())
 
 
 if __name__ == "__main__":
