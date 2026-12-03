@@ -277,7 +277,7 @@ FOR EACH ROW EXECUTE FUNCTION validate_production_attempt_insert();
 -- Attempts are append-only except for the single legal transition open -> closed.
 -- Identity and worker/fencing fields can never be rewritten after claim.
 CREATE FUNCTION guard_production_attempt_update() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.finished_at IS NOT NULL OR NEW.finished_at IS NULL OR NEW.outcome IS NULL THEN
         RAISE EXCEPTION 'attempt history is immutable; only an open attempt may be closed once'
@@ -293,19 +293,19 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER trg_production_attempts_close_once
 BEFORE UPDATE ON production_attempts
 FOR EACH ROW EXECUTE FUNCTION guard_production_attempt_update();
 
 CREATE FUNCTION reject_production_attempt_delete() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $$
 BEGIN
     RAISE EXCEPTION 'attempt history cannot be deleted'
         USING ERRCODE = '55000', CONSTRAINT = 'ck_production_attempts_no_delete';
 END;
-$;
+$$;
 
 CREATE TRIGGER trg_production_attempts_no_delete
 BEFORE DELETE ON production_attempts
@@ -317,7 +317,7 @@ FOR EACH ROW EXECUTE FUNCTION reject_production_attempt_delete();
 -- Deferred evaluation permits claim/complete/fail/recovery to update both tables
 -- in either statement order within one transaction.
 CREATE FUNCTION check_production_job_attempt_consistency() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $$
 DECLARE
     target_batch_id TEXT;
     target_job_id TEXT;
@@ -377,7 +377,7 @@ BEGIN
 
     RETURN NULL;
 END;
-$;
+$$;
 
 CREATE CONSTRAINT TRIGGER ctr_production_jobs_attempt_consistency
 AFTER INSERT OR UPDATE OR DELETE ON production_jobs
