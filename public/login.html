@@ -12,7 +12,7 @@
     const configResponse = await fetch("/api/auth/neon-config", { credentials: "same-origin", cache: "no-store" });
     if (!configResponse.ok) return;
     const config = await configResponse.json();
-    const sdk = await import("https://esm.sh/@neon/auth");
+    const sdk = await import("https://esm.sh/@neon/auth@0.8.2");
     client = sdk.createAuthClient(config.authUrl);
     button.href = "#";
     button.addEventListener("click", async event => {
