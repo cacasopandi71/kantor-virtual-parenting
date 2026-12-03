@@ -59,7 +59,10 @@ class QueueRepository:
 
     def _connect(self) -> Any:
         if self._factory is not None:
-            return self._factory()
+            try:
+                return self._factory()
+            except Exception as exc:
+                raise QueueError("Koneksi PostgreSQL gagal", code="DATABASE_UNAVAILABLE") from exc
         try:
             import psycopg
         except ImportError as exc:
