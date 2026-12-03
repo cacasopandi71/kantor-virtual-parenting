@@ -23,7 +23,14 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
   const MX=-14;
   box(40,.3,24,0xa9cdd3,0,-.15,0);
-  function tree(x,z){box(.3,1.2,.3,0x7a5230,x,.6,z);const crown=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x4f9d69,roughness:.78}));crown.position.set(x,1.9,z);scene.add(crown)}
+  function tree(x,z){
+   box(.34,1.35,.34,0x765038,x,.675,z);
+   const trunkCap=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0x8a6245,roughness:.96}));trunkCap.position.set(x,1.18,z);scene.add(trunkCap);
+   const foliage=new THREE.MeshStandardMaterial({color:0x477e56,roughness:.94});
+   [[0,1.95,0,1.05,.9,.95],[-.48,1.8,.08,.68,.68,.7],[.48,1.82,-.04,.72,.72,.72],[0,2.38,-.12,.72,.68,.72]].forEach(([dx,y,dz,sx,sy,sz])=>{
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),foliage);leaf.position.set(x+dx,y,z+dz);leaf.scale.set(sx,sy,sz);leaf.castShadow=true;scene.add(leaf);
+   });
+  }
   [[-18,10],[18.5,10],[-18,-10],[9,-10],[-10.5,11.5]].forEach(p=>tree(p[0],p[1]));
   // Musholla and prayer rows
   box(7.4,.12,9.4,0x2f7d5b,MX,.06,0);
@@ -50,7 +57,12 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    points.push([offset,length]);
    points.forEach(p=>{const w=p[1]-p[0],center=p[0]+w/2,X=horizontal ? x0+center : x0,Z=horizontal ? z0 : z0+center,W=horizontal ? w : .2,D=horizontal ? .2 : w;
     box(W,1,D,0xf4f7f8,X,.5,Z);
-    const glass=new THREE.Mesh(new THREE.BoxGeometry(W,2.2,D),new THREE.MeshStandardMaterial({color:0x9fd4e4,transparent:true,opacity:.2,depthWrite:false,roughness:.2}));glass.position.set(X,2.1,Z);scene.add(glass);
+    const glass=new THREE.Mesh(new THREE.BoxGeometry(W,2.2,D),new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.24,depthWrite:false,roughness:.16,metalness:.12}));glass.position.set(X,2.1,Z);scene.add(glass);
+    // Slim anodized-aluminium mullions make the glass partitions read as built architecture.
+    const frame=0x9aaeb5;
+    if(horizontal){box(.055,2.2,.055,frame,X-W/2,2.1,Z);box(.055,2.2,.055,frame,X+W/2,2.1,Z);}
+    else{box(.055,2.2,.055,frame,X,2.1,Z-D/2);box(.055,2.2,.055,frame,X,2.1,Z+D/2);}
+    box(W,.045,D,0xe7eef0,X,1.03,Z);
     box(W,.15,D,0xf4f7f8,X,3.27,Z);
    });
   }
@@ -63,7 +75,19 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const clock=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.06,24),new THREE.MeshStandardMaterial({color:0xffffff}));clock.rotation.x=Math.PI/2;clock.position.set(3.2,2.5,-6.05);scene.add(clock);
   box(.04,.28,.03,0x222222,3.2,2.56,-6);box(.2,.04,.03,0x222222,3.28,2.5,-6);
   box(2.4,2.2,.5,0x8d6e63,-8.6,1.1,-5.8);[0xe76f51,0x2a9d8f,0xe9c46a,0x3d5a80,0xb5838d,0x588157].forEach((c,i)=>box(.3,.5,.3,c,-9.5+i*.35,1.55,-5.5));
-  function plant(x,z){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.3,.22,.5,12),new THREE.MeshStandardMaterial({color:0xb5651d,roughness:.8}));pot.position.set(x,.25,z);scene.add(pot);const leaves=new THREE.Mesh(new THREE.SphereGeometry(.55,12,10),new THREE.MeshStandardMaterial({color:0x3f9a5a}));leaves.position.set(x,.95,z);scene.add(leaves)}
+  function plant(x,z){
+   const ceramic=new THREE.MeshStandardMaterial({color:0x9c6949,roughness:.72});
+   const pot=new THREE.Mesh(new THREE.CylinderGeometry(.3,.22,.5,20),ceramic);pot.position.set(x,.25,z);pot.castShadow=true;pot.receiveShadow=true;scene.add(pot);
+   const soil=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.035,18),new THREE.MeshStandardMaterial({color:0x3d3027,roughness:1}));soil.position.set(x,.505,z);scene.add(soil);
+   const stemMat=new THREE.MeshStandardMaterial({color:0x477b4e,roughness:.95});
+   for(let i=0;i<7;i++){
+    const angle=i*Math.PI*2/7;
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),stemMat);
+    leaf.position.set(x+Math.cos(angle)*.28,1.02+(i%3)*.13,z+Math.sin(angle)*.28);
+    leaf.scale.set(.16,.42,.12);leaf.rotation.z=-Math.cos(angle)*.45;leaf.rotation.x=Math.sin(angle)*.4;leaf.castShadow=true;scene.add(leaf);
+   }
+   const crown=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),stemMat);crown.position.set(x,1.25,z);scene.add(crown);
+  }
   plant(-9.3,1.8);plant(9.7,2.8);plant(-6.2,-5.5);plant(-9.3,-3.5);
   box(.55,1.1,.55,0xffffff,-.4,.55,-5.8);const cooler=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.4,12),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8}));cooler.position.set(-.4,1.3,-5.8);scene.add(cooler);
   box(4.4,1,.7,0x8d6e63,2.7,.5,-5.8);box(4.6,.06,.8,0xf2efe6,2.7,1.03,-5.8);box(.5,.6,.4,0x222b30,1.5,1.36,-5.8);box(.7,.05,.45,0x90a4ae,3.4,1.07,-5.8);box(.8,1.8,.7,0xdfe6e9,5,.9,-5.7);label("Pantry",null,2.7,2.7,-5.8,1.6);
@@ -74,6 +98,13 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(2.2,1.1,.06,0x111c24,8,2,6.1);box(2,.9,.02,0x4cc9f0,8,2,6.06);
   const RS={0:[9.7,4.2,-Math.PI/2],11:[6.3,4.2,Math.PI/2],1:[7,3.05,0],2:[8,3.05,0],3:[9,3.05,0],4:[7,5.35,Math.PI],10:[8,5.35,Math.PI],7:[9,5.35,Math.PI]};
   Object.values(RS).forEach(p=>box(.6,.08,.6,0x37474f,p[0],.36,p[1]));
+  // Recessed-style ceiling luminaires add a believable warm office-light layer.
+  const lampBody=new THREE.MeshStandardMaterial({color:0xe7edf0,roughness:.55,metalness:.18});
+  const lampGlow=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffdca0,emissiveIntensity:1.15,roughness:.38});
+  [[-7,-3.8],[-2,-3.8],[3,-3.8],[-7,0],[ -2,0],[3,0],[-7,3.8],[-2,3.8],[3,3.8]].forEach(([x,z])=>{
+   const housing=new THREE.Mesh(new THREE.BoxGeometry(1.55,.08,.42),lampBody);housing.position.set(x,3.48,z);scene.add(housing);
+   const diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.38,.025,.31),lampGlow);diffuser.position.set(x,3.425,z);scene.add(diffuser);
+  });
   // Shared server room shell. Private CEO-only rack screens are added by the CEO page.
   box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);box(.9,2,1,0x5c6bc0,-8.3,1,10.9);
   glassWall(-9,11.8,-.5,11.8,[[3.5,4.7]]);glassWall(-9,6.3,-9,11.8);glassWall(-.5,6.3,-.5,11.8);
