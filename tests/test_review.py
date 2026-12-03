@@ -367,7 +367,6 @@ class T(unittest.TestCase):
                     baru, aksi = rekonsiliasi(
                         m, drive, CFG, Path(tmp),
                         "2026-11-29T07:40:00+07:00",
-                        izin_longgar=True,
                     )
                 self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
                 self.assertEqual(baru["status"], "error")
