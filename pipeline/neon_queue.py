@@ -47,6 +47,25 @@ def _job(row: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _close_exactly_one_attempt(cur: Any, sql: str, params: tuple[Any, ...],
+                               operation: str) -> None:
+    """Close one open attempt or abort the enclosing transaction.
+
+    SQL must end with RETURNING attempt_id. Fetching the returned rows (rather
+    than trusting an UPDATE without RETURNING) makes the one-row invariant
+    explicit and testable. QueueError is raised inside _connection's transaction
+    context, so psycopg rolls back the preceding job update as well.
+    """
+    cur.execute(sql, params)
+    rows = cur.fetchall()
+    if len(rows) != 1:
+        raise QueueError(
+            f"{operation}: diharapkan tepat satu attempt terbuka ditutup, "
+            f"tetapi {len(rows)} baris berubah",
+            code="ATTEMPT_INTEGRITY",
+        )
+
+
 class QueueRepository:
     """PostgreSQL adapter. Inject connection_factory for offline tests."""
 
@@ -279,10 +298,14 @@ class QueueRepository:
             updated = _dict(cur, cur.fetchone())
             if updated is None:
                 raise QueueError("Lease worker telah kedaluwarsa", code="LEASE_EXPIRED")
-            cur.execute(
+            _close_exactly_one_attempt(
+                cur,
                 """UPDATE production_attempts SET finished_at=clock_timestamp(),outcome='succeeded'
                    WHERE batch_id=%s AND job_id=%s AND worker_id=%s AND fencing_token=%s
-                     AND finished_at IS NULL""", (batch_id, job_id, worker_id, fencing_token),
+                     AND finished_at IS NULL
+                   RETURNING attempt_id""",
+                (batch_id, job_id, worker_id, fencing_token),
+                "complete",
             )
             self._audit(cur, batch_id, job_id, "job_completed", "processing", "qc_passed",
                         "worker", worker_id, payload={"fencing_token": fencing_token})
@@ -308,11 +331,14 @@ class QueueRepository:
             updated = _dict(cur, cur.fetchone())
             if updated is None:
                 raise QueueError("Lease worker telah kedaluwarsa", code="LEASE_EXPIRED")
-            cur.execute(
+            _close_exactly_one_attempt(
+                cur,
                 """UPDATE production_attempts SET finished_at=clock_timestamp(),outcome=%s,error=%s
                    WHERE batch_id=%s AND job_id=%s AND worker_id=%s AND fencing_token=%s
-                     AND finished_at IS NULL""",
+                     AND finished_at IS NULL
+                   RETURNING attempt_id""",
                 (target, message, batch_id, job_id, worker_id, fencing_token),
+                "fail",
             )
             self._audit(cur, batch_id, job_id, "job_failed", "processing", target,
                         "worker", worker_id, reason=message, payload={"fencing_token": fencing_token})
@@ -407,11 +433,14 @@ class QueueRepository:
                         (target, target, current_batch, stale["job_id"]),
                     )
                     updated = _dict(cur, cur.fetchone())
-                    cur.execute(
+                    _close_exactly_one_attempt(
+                        cur,
                         """UPDATE production_attempts SET finished_at=clock_timestamp(),
                              outcome='lease_expired',error='lease kedaluwarsa'
-                           WHERE batch_id=%s AND job_id=%s AND fencing_token=%s AND finished_at IS NULL""",
+                           WHERE batch_id=%s AND job_id=%s AND fencing_token=%s AND finished_at IS NULL
+                           RETURNING attempt_id""",
                         (current_batch, stale["job_id"], stale["fencing_token"]),
+                        "recover_stale",
                     )
                     self._audit(cur, current_batch, stale["job_id"], "lease_recovered",
                                 "processing", target,
