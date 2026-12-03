@@ -39,7 +39,7 @@ async function verifyToken(token) {
       !Number.isFinite(claims.iat) || claims.iat > now + 60 || claims.iat < now - 900 ||
       typeof claims.sub !== "string" || !claims.sub ||
       typeof claims.email !== "string" ||
-      !(claims.email_verified === true || claims.email_verified === "true")) return null;
+      !([true, "true"].includes(claims.email_verified) || [true, "true"].includes(claims.emailVerified))) return null;
   const allowedEmail = String(process.env.CEO_GOOGLE_EMAIL || "").trim().toLowerCase();
   if (!allowedEmail || claims.email.trim().toLowerCase() !== allowedEmail) return null;
   return { sub: claims.sub, email: claims.email.trim().toLowerCase(), exp: claims.exp };
