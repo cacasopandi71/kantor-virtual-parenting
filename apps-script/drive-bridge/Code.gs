@@ -143,9 +143,10 @@ function createUpload_(p) {
   const mime = String(p.mime_type || 'application/octet-stream');
   const key = String(p.idempotency_key || '').toLowerCase();
   const sha = String(p.sha256 || '').toLowerCase();
+  const md5 = String(p.md5 || '').toLowerCase();
   if (!name || name.length > 180 || name.indexOf('/') >= 0) throw new Error('Nama file tidak valid');
   if (!Number.isSafeInteger(size) || size <= 0 || size > 200 * 1024 * 1024) throw new Error('Ukuran file tidak diizinkan (maksimum 200 MB)');
-  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha)) throw new Error('Idempotency key dan SHA-256 wajib berupa 64 karakter hex');
+  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha) || !/^[a-f0-9]{32}$/.test(md5)) throw new Error('Idempotency key/SHA-256/MD5 tidak valid');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -157,6 +158,8 @@ function createUpload_(p) {
       const app = existing.appProperties || {};
       if (existing.name !== name || existing.mimeType !== mime ||
           Number(existing.size) !== size || app.kvp_sha256 !== sha ||
+          !existing.md5Checksum || existing.md5Checksum.toLowerCase() !== md5 ||
+          app.kvp_md5 !== md5 ||
           (existing.parents || []).indexOf(folder) < 0 || existing.trashed) {
         throw new Error('Konflik idempotensi: artefak Drive yang ditemukan tidak cocok dengan nama, ukuran, MIME, atau SHA-256');
       }
@@ -172,7 +175,7 @@ function createUpload_(p) {
     // Reserve before creating the session so a crash in this gap cannot
     // open a second session on retry. A stale reservation is reconciled manually.
     props_().setProperty(pendingKey, JSON.stringify({
-      name: name, size: size, mime_type: mime, sha256: sha,
+      name: name, size: size, mime_type: mime, sha256: sha, md5: md5,
       created_at: new Date().toISOString()
     }));
     const metadata = {
@@ -181,7 +184,8 @@ function createUpload_(p) {
       description: String(p.description || '').slice(0, 1000),
       appProperties: {
         kvp_idempotency_key: key,
-        kvp_sha256: sha
+        kvp_sha256: sha,
+        kvp_md5: md5
       }
     };
     const r = UrlFetchApp.fetch(UPLOAD_API + '?uploadType=resumable&fields=id,name,md5Checksum,size,parents,trashed,appProperties', {
@@ -202,8 +206,10 @@ function createUpload_(p) {
 function completeUpload_(p) {
   const key = String(p.idempotency_key || '').toLowerCase();
   const sha = String(p.sha256 || '').toLowerCase();
+  const md5 = String(p.md5 || '').toLowerCase();
   const fileId = String(p.file_id || '');
-  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha) || !fileId) {
+  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha) ||
+      !/^[a-f0-9]{32}$/.test(md5) || !fileId) {
     throw new Error('Referensi penyelesaian upload tidak valid');
   }
   const lock = LockService.getScriptLock();
@@ -214,14 +220,15 @@ function completeUpload_(p) {
       '?fields=' + encodeURIComponent(fields)).getContentText());
     const app = file.appProperties || {};
     if (file.trashed || (file.parents || []).indexOf(required_('FOLDER_MENUNGGU')) < 0 ||
-        app.kvp_idempotency_key !== key || app.kvp_sha256 !== sha) {
+        app.kvp_idempotency_key !== key || app.kvp_sha256 !== sha ||
+        app.kvp_md5 !== md5 || String(file.md5Checksum || '').toLowerCase() !== md5) {
       throw new Error('File hasil upload tidak cocok dengan identitas idempotensi');
     }
     const pendingKey = 'KVP_UPLOAD_PENDING_' + key;
     const pending = props_().getProperty(pendingKey);
     if (pending) {
       const metadata = JSON.parse(pending);
-      if (metadata.sha256 !== sha || metadata.name !== file.name ||
+      if (metadata.sha256 !== sha || metadata.md5 !== md5 || metadata.name !== file.name ||
           Number(metadata.size) !== Number(file.size) || metadata.mime_type !== file.mimeType) {
         throw new Error('Metadata reservasi upload tidak cocok dengan file hasil');
       }
