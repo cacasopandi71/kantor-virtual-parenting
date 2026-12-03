@@ -106,6 +106,7 @@ test("CEO approval endpoint records signed approval, moves the pair, and dispatc
   process.env.CEO_APPROVAL_SIGNING_SECRET="unit-test-approval-secret-at-least-32-bytes";
   process.env.DRIVE_BRIDGE_URL="https://script.google.com/macros/s/test/exec";
   process.env.DRIVE_BRIDGE_SECRET="unit-test-drive-secret";
+  process.env.DRIVE_BRIDGE_APPROVAL_SECRET="unit-test-approval-bridge-secret-at-least-32-bytes";
   const manifest={
     id:"paket-123",title:"Video uji",stage:"ceo",status:"waiting",
     video:{file_id:"drive-video",sha256:"a".repeat(64),md5:"md5-video"},
@@ -127,7 +128,7 @@ test("CEO approval endpoint records signed approval, moves the pair, and dispatc
     }
     if(String(url)==="https://script.google.com/macros/s/test/exec") {
       const envelope=JSON.parse(options.body);
-      const expected=crypto.createHmac("sha256",process.env.DRIVE_BRIDGE_SECRET)
+      const expected=crypto.createHmac("sha256",process.env.DRIVE_BRIDGE_APPROVAL_SECRET)
         .update(envelope.timestamp+"\n"+envelope.nonce+"\n"+envelope.payload).digest("hex");
       assert.equal(envelope.signature,expected);
       const p=JSON.parse(envelope.payload);
