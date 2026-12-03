@@ -56,6 +56,29 @@ class TestOrchestratorRefactor(unittest.TestCase):
             self.assertEqual(loaded["video_sha256"], checkpoint["video_sha256"])
             self.assertFalse(path.with_name(path.name + ".tmp").exists())
 
+    def test_checkpoint_handoff_started_dapat_dimuat_untuk_replay_idempoten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = Path(tmp) / "job-123"
+            workdir.mkdir()
+            video = workdir / "video.mp4"
+            video.write_bytes(b"video qc lulus")
+            (workdir / "sub.ass").write_text("subtitle", encoding="utf-8")
+            checkpoint = {
+                "schema_version": 1,
+                "state": "drive_handoff_started",
+                "job_id": "job-123",
+                "request_fingerprint": "fingerprint-1",
+                "video_path": str(video.resolve()),
+                "video_sha256": orchestrator._sha256_path(video),
+                "manifest": {"id": "job-123"},
+            }
+            path = workdir / "qc-checkpoint.json"
+            orchestrator._simpan_checkpoint(path, checkpoint)
+            loaded = orchestrator._muat_checkpoint_qc(
+                path, "job-123", "fingerprint-1", workdir
+            )
+            self.assertEqual(loaded["state"], "drive_handoff_started")
+
     def test_checkpoint_menolak_input_job_yang_berbeda(self):
         with tempfile.TemporaryDirectory() as tmp:
             workdir = Path(tmp) / "job-123"
