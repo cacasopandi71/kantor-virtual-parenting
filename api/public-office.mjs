@@ -77,6 +77,33 @@ export function project(snapshot, now = Date.now()) {
   };
 }
 
+const LIVE_STATE_PATH = "public-office/live-state.json";
+
+function readBundledSnapshot() {
+  const file = fs.readFileSync(path.join(process.cwd(), "private", "status.json"), "utf8");
+  return JSON.parse(file);
+}
+
+/**
+ * Only a genuinely missing live object may use the bundled seed snapshot.
+ * Permission, network, malformed-data, and other Blob failures must remain
+ * visible as an unavailable live endpoint instead of masquerading as fresh data.
+ */
+export async function loadSnapshot(getBlob = get, loadFallback = readBundledSnapshot) {
+  try {
+    const blob = await getBlob(LIVE_STATE_PATH, { access: "private" });
+    if (blob === null) return loadFallback();
+    if (blob?.stream) return JSON.parse(await new Response(blob.stream).text());
+    throw new Error("Blob state returned no stream");
+  } catch (error) {
+    if (error?.status === 404 || error?.statusCode === 404 ||
+        error?.code === "blob_not_found" || error?.name === "BlobNotFoundError") {
+      return loadFallback();
+    }
+    throw error;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -89,15 +116,7 @@ export default async function handler(req, res) {
     return res.end(JSON.stringify({ error: "METHOD_NOT_ALLOWED" }));
   }
   try {
-    let snapshot;
-    try {
-      const blob = await get("public-office/live-state.json", { access: "private" });
-      if (blob?.stream) snapshot = JSON.parse(await new Response(blob.stream).text());
-    } catch { /* first deployment falls back to bundled status */ }
-    if (!snapshot) {
-      const file = fs.readFileSync(path.join(process.cwd(), "private", "status.json"), "utf8");
-      snapshot = JSON.parse(file);
-    }
+    const snapshot = await loadSnapshot();
     const payload = project(snapshot);
     // Cache only the sanitized, identical-for-all-visitors public projection at Vercel edge.
     // Keep browser caching disabled; Vercel-CDN-Cache-Control takes precedence at Vercel.
