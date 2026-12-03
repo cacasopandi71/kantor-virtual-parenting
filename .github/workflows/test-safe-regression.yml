@@ -111,6 +111,11 @@ jobs:
           set -euo pipefail
           node tests/test_dashboard.js
 
+      - name: Uji endpoint dan proyeksi aktivitas publik
+        run: |
+          set -euo pipefail
+          node --test tests/test_public_office.mjs tests/test_public_office_event.mjs
+
       - name: Uji render 3D kantor virtual di Chromium WebGL
         run: |
           set -euo pipefail
