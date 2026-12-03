@@ -255,12 +255,14 @@ BEGIN
         RAISE EXCEPTION 'attempt number exceeds job attempt counter'
             USING ERRCODE = '23514', CONSTRAINT = 'ck_production_attempts_job_counter';
     END IF;
-    IF NEW.finished_at IS NULL AND (
-        job_row.status <> 'processing'
-        OR NEW.attempt_no <> job_row.attempts
-        OR NEW.worker_id <> job_row.worker_id
-        OR NEW.fencing_token <> job_row.fencing_token
-    ) THEN
+    IF NEW.finished_at IS NOT NULL OR NEW.outcome IS NOT NULL THEN
+        RAISE EXCEPTION 'attempts must be inserted open and closed only by a later state transition'
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_production_attempts_insert_open';
+    END IF;
+    IF job_row.status <> 'processing'
+       OR NEW.attempt_no <> job_row.attempts
+       OR NEW.worker_id <> job_row.worker_id
+       OR NEW.fencing_token <> job_row.fencing_token THEN
         RAISE EXCEPTION 'open attempt must match the active job worker and fencing token'
             USING ERRCODE = '23514', CONSTRAINT = 'ck_production_attempts_active_job';
     END IF;
@@ -354,7 +356,6 @@ BEGIN
                WHERE attempt_no = job_row.attempts
                  AND worker_id = job_row.worker_id
                  AND fencing_token = job_row.fencing_token
-                 AND started_at <= COALESCE(job_row.heartbeat_at, clock_timestamp())
            )
       INTO open_count, matching_count
       FROM production_attempts
