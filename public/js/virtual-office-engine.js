@@ -1,20 +1,36 @@
 /** Shared 3D renderer, camera, lighting and avatar primitives. No private dashboard data. */
 export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0xdcebf0,fog=true,shadows=false}={}){
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha});
- renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,2));
- renderer.shadowMap.enabled=Boolean(shadows);if(shadows)renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha,powerPreference:"high-performance"});
+ renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.75));
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.12;
+ renderer.physicallyCorrectLights=true;
+ renderer.shadowMap.enabled=Boolean(shadows);
+ if(shadows){renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
  const scene=new THREE.Scene();if(background!==null)scene.background=new THREE.Color(background);
- if(fog&&background!==null)scene.fog=new THREE.Fog(background,38,78);
- const camera=new THREE.PerspectiveCamera(45,1,.1,150);
- scene.add(new THREE.HemisphereLight(0xffffff,0x6b8a96,alpha ? 0.95 : 1));
- const sun=new THREE.DirectionalLight(0xffffff,alpha ? 0.7 : 0.85);sun.position.set(8,alpha?14:18,10);sun.castShadow=Boolean(shadows);scene.add(sun);
- const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.75,...options});
+ if(fog&&background!==null)scene.fog=new THREE.Fog(background,42,92);
+ const camera=new THREE.PerspectiveCamera(45,1,.1,180);
+ scene.add(new THREE.HemisphereLight(0xf3f7ff,0x75695e,alpha ? 1.05 : 1.15));
+ const sun=new THREE.DirectionalLight(0xfff1dc,alpha ? 1.15 : 1.65);
+ sun.position.set(9,18,11);sun.castShadow=Boolean(shadows);
+ if(shadows){sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;}
+ scene.add(sun);
+ const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .42);fill.position.set(-12,9,-8);scene.add(fill);
+ const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.78,...options});
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
   const MX=-14;
   box(40,.3,24,0xa9cdd3,0,-.15,0);
-  function tree(x,z){box(.3,1.2,.3,0x7a5230,x,.6,z);const crown=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x4f9d69,roughness:.78}));crown.position.set(x,1.9,z);scene.add(crown)}
+  function tree(x,z){
+   box(.34,1.35,.34,0x765038,x,.675,z);
+   const trunkCap=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0x8a6245,roughness:.96}));trunkCap.position.set(x,1.18,z);scene.add(trunkCap);
+   const foliage=new THREE.MeshStandardMaterial({color:0x477e56,roughness:.94});
+   [[0,1.95,0,1.05,.9,.95],[-.48,1.8,.08,.68,.68,.7],[.48,1.82,-.04,.72,.72,.72],[0,2.38,-.12,.72,.68,.72]].forEach(([dx,y,dz,sx,sy,sz])=>{
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),foliage);leaf.position.set(x+dx,y,z+dz);leaf.scale.set(sx,sy,sz);leaf.castShadow=true;scene.add(leaf);
+   });
+  }
   [[-18,10],[18.5,10],[-18,-10],[9,-10],[-10.5,11.5]].forEach(p=>tree(p[0],p[1]));
   // Musholla and prayer rows
   box(7.4,.12,9.4,0x2f7d5b,MX,.06,0);
@@ -41,7 +57,12 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    points.push([offset,length]);
    points.forEach(p=>{const w=p[1]-p[0],center=p[0]+w/2,X=horizontal ? x0+center : x0,Z=horizontal ? z0 : z0+center,W=horizontal ? w : .2,D=horizontal ? .2 : w;
     box(W,1,D,0xf4f7f8,X,.5,Z);
-    const glass=new THREE.Mesh(new THREE.BoxGeometry(W,2.2,D),new THREE.MeshStandardMaterial({color:0x9fd4e4,transparent:true,opacity:.2,depthWrite:false,roughness:.2}));glass.position.set(X,2.1,Z);scene.add(glass);
+    const glass=new THREE.Mesh(new THREE.BoxGeometry(W,2.2,D),new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.24,depthWrite:false,roughness:.16,metalness:.12}));glass.position.set(X,2.1,Z);scene.add(glass);
+    // Slim anodized-aluminium mullions make the glass partitions read as built architecture.
+    const frame=0x9aaeb5;
+    if(horizontal){box(.055,2.2,.055,frame,X-W/2,2.1,Z);box(.055,2.2,.055,frame,X+W/2,2.1,Z);}
+    else{box(.055,2.2,.055,frame,X,2.1,Z-D/2);box(.055,2.2,.055,frame,X,2.1,Z+D/2);}
+    box(W,.045,D,0xe7eef0,X,1.03,Z);
     box(W,.15,D,0xf4f7f8,X,3.27,Z);
    });
   }
@@ -54,7 +75,19 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const clock=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.06,24),new THREE.MeshStandardMaterial({color:0xffffff}));clock.rotation.x=Math.PI/2;clock.position.set(3.2,2.5,-6.05);scene.add(clock);
   box(.04,.28,.03,0x222222,3.2,2.56,-6);box(.2,.04,.03,0x222222,3.28,2.5,-6);
   box(2.4,2.2,.5,0x8d6e63,-8.6,1.1,-5.8);[0xe76f51,0x2a9d8f,0xe9c46a,0x3d5a80,0xb5838d,0x588157].forEach((c,i)=>box(.3,.5,.3,c,-9.5+i*.35,1.55,-5.5));
-  function plant(x,z){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.3,.22,.5,12),new THREE.MeshStandardMaterial({color:0xb5651d,roughness:.8}));pot.position.set(x,.25,z);scene.add(pot);const leaves=new THREE.Mesh(new THREE.SphereGeometry(.55,12,10),new THREE.MeshStandardMaterial({color:0x3f9a5a}));leaves.position.set(x,.95,z);scene.add(leaves)}
+  function plant(x,z){
+   const ceramic=new THREE.MeshStandardMaterial({color:0x9c6949,roughness:.72});
+   const pot=new THREE.Mesh(new THREE.CylinderGeometry(.3,.22,.5,20),ceramic);pot.position.set(x,.25,z);pot.castShadow=true;pot.receiveShadow=true;scene.add(pot);
+   const soil=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.035,18),new THREE.MeshStandardMaterial({color:0x3d3027,roughness:1}));soil.position.set(x,.505,z);scene.add(soil);
+   const stemMat=new THREE.MeshStandardMaterial({color:0x477b4e,roughness:.95});
+   for(let i=0;i<7;i++){
+    const angle=i*Math.PI*2/7;
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),stemMat);
+    leaf.position.set(x+Math.cos(angle)*.28,1.02+(i%3)*.13,z+Math.sin(angle)*.28);
+    leaf.scale.set(.16,.42,.12);leaf.rotation.z=-Math.cos(angle)*.45;leaf.rotation.x=Math.sin(angle)*.4;leaf.castShadow=true;scene.add(leaf);
+   }
+   const crown=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),stemMat);crown.position.set(x,1.25,z);scene.add(crown);
+  }
   plant(-9.3,1.8);plant(9.7,2.8);plant(-6.2,-5.5);plant(-9.3,-3.5);
   box(.55,1.1,.55,0xffffff,-.4,.55,-5.8);const cooler=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.4,12),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8}));cooler.position.set(-.4,1.3,-5.8);scene.add(cooler);
   box(4.4,1,.7,0x8d6e63,2.7,.5,-5.8);box(4.6,.06,.8,0xf2efe6,2.7,1.03,-5.8);box(.5,.6,.4,0x222b30,1.5,1.36,-5.8);box(.7,.05,.45,0x90a4ae,3.4,1.07,-5.8);box(.8,1.8,.7,0xdfe6e9,5,.9,-5.7);label("Pantry",null,2.7,2.7,-5.8,1.6);
@@ -65,6 +98,13 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(2.2,1.1,.06,0x111c24,8,2,6.1);box(2,.9,.02,0x4cc9f0,8,2,6.06);
   const RS={0:[9.7,4.2,-Math.PI/2],11:[6.3,4.2,Math.PI/2],1:[7,3.05,0],2:[8,3.05,0],3:[9,3.05,0],4:[7,5.35,Math.PI],10:[8,5.35,Math.PI],7:[9,5.35,Math.PI]};
   Object.values(RS).forEach(p=>box(.6,.08,.6,0x37474f,p[0],.36,p[1]));
+  // Recessed-style ceiling luminaires add a believable warm office-light layer.
+  const lampBody=new THREE.MeshStandardMaterial({color:0xe7edf0,roughness:.55,metalness:.18});
+  const lampGlow=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffdca0,emissiveIntensity:1.15,roughness:.38});
+  [[-7,-3.8],[-2,-3.8],[3,-3.8],[-7,0],[ -2,0],[3,0],[-7,3.8],[-2,3.8],[3,3.8]].forEach(([x,z])=>{
+   const housing=new THREE.Mesh(new THREE.BoxGeometry(1.55,.08,.42),lampBody);housing.position.set(x,3.48,z);scene.add(housing);
+   const diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.38,.025,.31),lampGlow);diffuser.position.set(x,3.425,z);scene.add(diffuser);
+  });
   // Shared server room shell. Private CEO-only rack screens are added by the CEO page.
   box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);box(.9,2,1,0x5c6bc0,-8.3,1,10.9);
   glassWall(-9,11.8,-.5,11.8,[[3.5,4.7]]);glassWall(-9,6.3,-9,11.8);glassWall(-.5,6.3,-.5,11.8);
@@ -78,8 +118,21 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);
    box(big?2.6:2,.12,1.1,big?0x8d6e63:0xf3ead9,0,.85,1.2,group);
    [[-.9,.75],[.9,.75],[-.9,1.65],[.9,1.65]].forEach(p=>box(.1,.85,.1,0x7a8c93,p[0],.42,p[1],group));
-   box(1,.65,.06,0x1c2b33,0,1.45,1.5,group);box(.8,.1,.7,0x37474f,0,.38,0,group);box(.8,.75,.1,0x37474f,0,.85,-.4,group);box(.12,.35,.12,0x90a4ae,0,.17,0,group);box(.5,.03,.25,0x222b30,0,.92,1,group);
-   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshBasicMaterial({color}));screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
+   // Monitor with a slim bezel, stand and a soft emissive display.
+   box(1,.65,.06,0x17232b,0,1.45,1.5,group);
+   box(.12,.28,.1,0x64747c,0,1.08,1.48,group);
+   box(.42,.035,.24,0x45545b,0,.94,1.48,group);
+   // Ergonomic chair: upholstered seat/back, pedestal and five-point base.
+   box(.78,.14,.68,0x33434c,0,.43,0,group);
+   box(.76,.7,.14,0x40535e,0,.84,-.38,group);
+   box(.62,.5,.07,0x536a76,0,.91,-.29,group);
+   const chairStem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.3,12),new THREE.MeshStandardMaterial({color:0x78868c,metalness:.72,roughness:.32}));chairStem.position.set(0,.22,0);group.add(chairStem);
+   const chairBase=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.055,20),new THREE.MeshStandardMaterial({color:0x596970,metalness:.68,roughness:.38}));chairBase.position.set(0,.07,0);group.add(chairBase);
+   // Keyboard, mouse and monitor details.
+   box(.62,.035,.2,0x303a40,0,.94,1.05,group);
+   box(.12,.025,.17,0x59666c,.48,.94,1.02,group);
+   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.12,roughness:.35,metalness:.08}));
+   screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
   for(let i=0;i<11;i++){const row=i<6?0:1,col=row?11-i:i,x=-2+(col-2.5)*2.4,z=row?3.2:-3.2;WK.push([x,z,row?Math.PI:0]);}
@@ -90,15 +143,75 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  }
 
  function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1}={}){
-  const group=new THREE.Group();group.scale.setScalar(scale);const dark=material(0x2b3a42);
-  [-.18,.18].forEach(x=>{const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.5,10),dark);leg.position.set(x,.25,0);group.add(leg)});
-  const hip=new THREE.Group();hip.position.y=.5;group.add(hip);
-  const body=material(bodyColor),skin=material(skinColor),hairMat=material(hairColor);
-  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,1.1,20),body);torso.position.y=.55;hip.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.36,24,20),skin);head.position.y=1.4;hip.add(head);
-  const hair=new THREE.Mesh(new THREE.SphereGeometry(.385,24,16,0,Math.PI*2,0,Math.PI*.52),hairMat);hair.position.y=1.43;hair.rotation.x=-.25;hip.add(hair);
-  [-.13,.13].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),material(0x111111));eye.position.set(x,1.43,.33);hip.add(eye)});
-  const arms=[-.5,.5].map(x=>{const arm=new THREE.Group();arm.position.set(x,1,0);const limb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.75,10),body);limb.position.y=-.35;arm.add(limb);hip.add(arm);return arm});
+  const group=new THREE.Group();group.scale.setScalar(scale);
+  const hip=new THREE.Group();hip.position.y=.52;group.add(hip);
+  const fabric=material(bodyColor,{roughness:.92});
+  const fabricShade=material(new THREE.Color(bodyColor).multiplyScalar(.76),{roughness:.96});
+  const skin=material(skinColor,{roughness:.88});
+  const hairMat=material(hairColor,{roughness:.94});
+  const trouser=material(0x34434d,{roughness:.94});
+  const shoe=material(0x202a30,{roughness:.72});
+  const detail=material(0x26343c,{roughness:.82});
+  const sphere=(parent,mat,x,y,z,sx,sy,sz,segments=24)=>{
+   const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(16,Math.floor(segments*.72))),mat);
+   mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  };
+  const cylinder=(parent,mat,rt,rb,height,x,y,z,segments=18)=>{
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,segments),mat);
+   mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  };
+  // Tailored trousers, articulated knees and shoes.
+  [-.175,.175].forEach(x=>{
+   cylinder(group,trouser,.115,.13,.58,x,.34,0,20);
+   sphere(group,trouser,x,.12,0,.12,.14,.13);
+   sphere(group,shoe,x,.075,.105,.145,.085,.25);
+   const sole=material(0x11191e,{roughness:.98});
+   sphere(group,sole,x,.035,.11,.145,.035,.245);
+  });
+  // Torso, waist, shoulders and a subtle collar give the silhouette human proportions.
+  sphere(hip,fabric,0,.63,0,.365,.49,.235,32);
+  sphere(hip,fabricShade,0,.29,0,.29,.17,.205);
+  sphere(hip,skin,0,1.095,0,.115,.16,.12);
+  sphere(hip,fabric,.0,1.045,0,.29,.17,.22);
+  sphere(hip,fabric,-.31,.99,0,.16,.19,.19);
+  sphere(hip,fabric,.31,.99,0,.16,.19,.19);
+  // Shirt collar, buttons and pocket.
+  const collarLeft=new THREE.Mesh(new THREE.ConeGeometry(.105,.18,4),fabricShade);collarLeft.position.set(-.09,1.02,.205);collarLeft.rotation.z=.18;hip.add(collarLeft);
+  const collarRight=new THREE.Mesh(new THREE.ConeGeometry(.105,.18,4),fabricShade);collarRight.position.set(.09,1.02,.205);collarRight.rotation.z=-.18;hip.add(collarRight);
+  cylinder(hip,detail,.018,.018,.34,0,.68,.238,8);
+  sphere(hip,fabricShade,.22,.77,.226,.085,.105,.018,16);
+  // Natural head shape, ears, nose, eyes, brows and mouth.
+  sphere(hip,skin,0,1.43,0,.295,.365,.275,32);
+  [-.305,.305].forEach(x=>sphere(hip,skin,x,1.43,0,.065,.105,.075,18));
+  sphere(hip,skin,0,1.355,.274,.052,.09,.07,18);
+  const eyeWhite=material(0xf5f4ee,{roughness:.42});
+  const eyeDark=material(0x24201e,{roughness:.36});
+  [-.112,.112].forEach(x=>{
+   sphere(hip,eyeWhite,x,1.475,.238,.055,.047,.025,18);
+   sphere(hip,eyeDark,x,1.475,.26,.025,.034,.014,16);
+   sphere(hip,material(0xffffff,{roughness:.2}),x-.008,1.49,.272,.009,.011,.006,10);
+   const brow=cylinder(hip,hairMat,.018,.018,.105,x,1.555,.235,8);brow.rotation.z=Math.PI/2;
+  });
+  sphere(hip,skin,0,1.405,.315,.035,.055,.045,16);
+  sphere(hip,material(0x854f4a,{roughness:.8}),0,1.285,.263,.065,.014,.018,16);
+  // Layered hair cap, side locks and rear volume.
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.315,32,24,0,Math.PI*2,0,Math.PI*.53),hairMat);cap.position.set(0,1.52,-.012);cap.castShadow=true;hip.add(cap);
+  sphere(hip,hairMat,-.275,1.42,-.015,.075,.19,.11,20);
+  sphere(hip,hairMat,.275,1.42,-.015,.075,.19,.11,20);
+  sphere(hip,hairMat,0,1.27,-.12,.22,.11,.16,20);
+  // Pivoted upper/lower arms and hands. The existing activity animator drives these pivots.
+  const arms=[-.405,.405].map((x,index)=>{
+   const arm=new THREE.Group();arm.position.set(x,1.0,0);hip.add(arm);
+   sphere(arm,fabric,0,-.075,0,.145,.17,.15,20);
+   cylinder(arm,fabric,.105,.09,.38,0,-.27,0,18);
+   sphere(arm,skin,0,-.48,0,.095,.095,.095,18);
+   cylinder(arm,fabric,.088,.073,.34,0,-.66,.015,18);
+   sphere(arm,skin,0,-.86,.045,.085,.105,.075,18);
+   // Four subtle fingers and a thumb keep hands readable at office-camera distance.
+   [-.052,-.018,.018,.052].forEach((fx,j)=>cylinder(arm,skin,.012,.011,.085,fx,-.94,.075,7));
+   sphere(arm,skin,index===0?.09:-.09,-.86,.02,.045,.065,.05,12);
+   return arm;
+  });
   return {group,hip,arms};
  }
  return {renderer,scene,camera,createAvatar,buildOfficeEnvironment,buildWorkstations};
