@@ -227,7 +227,7 @@ test("Drive Bridge moves the matching video and JSON pair into Disetujui", () =>
 test("Drive Bridge fails closed when companion JSON does not match video", () => {
   const h = bridgeHarness({ companion: {
     id: "paket-123", stage: "ceo", status: "waiting",
-    video: { file_id: "other-video", sha256: "a".repeat(64), md5: h.md5 }
+    video: { file_id: "other-video", sha256: "a".repeat(64), md5: "b".repeat(32) }
   }});
   const result = h.post({
     action: "approve_and_move_pair", content_id: h.contentId,
