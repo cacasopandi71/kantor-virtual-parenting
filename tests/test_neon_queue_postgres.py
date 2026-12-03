@@ -221,6 +221,68 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             )
         self.assertEqual(stale.exception.code, "STALE_WORKER")
 
+    def test_recover_stale_without_batch_id_is_global_and_respects_limit(self):
+        # Three independent batches prove the unscoped recovery path scans globally
+        # while applying one total bound, rather than a per-batch bound.
+        claimed_by_batch = {}
+        for index in range(3):
+            batch_id = f"global-stale-{index}-" + uuid.uuid4().hex
+            job_id = f"global-job-{index}-" + uuid.uuid4().hex
+            self.repository.create_batch(
+                [{"job_id": job_id, "topic": "Global stale acceptance",
+                  "pillar": "motorik", "age": "2-5 tahun"}],
+                batch_id=batch_id, max_jobs=1,
+            )
+            claimed_by_batch[batch_id] = self.repository.claim_next(
+                batch_id, worker_id=f"global-worker-{index}", lease_seconds=60
+            )
+            self.assertIsNotNone(claimed_by_batch[batch_id])
+            with self._raw() as conn:
+                conn.execute(
+                    "UPDATE production_jobs SET lease_expires_at=clock_timestamp()-interval '1 second' "
+                    "WHERE batch_id=%s AND job_id=%s",
+                    (batch_id, job_id),
+                )
+
+        recovered = self.repository.recover_stale(limit=2)
+        self.assertEqual(len(recovered), 2)
+        recovered_ids = {item["batch_id"] for item in recovered}
+        self.assertEqual(len(recovered_ids), 2)
+
+        # Exactly one of the three expired jobs remains processing because of
+        # the global limit. Recovered attempts are closed as lease_expired.
+        remaining = [
+            batch_id for batch_id in claimed_by_batch if batch_id not in recovered_ids
+        ]
+        self.assertEqual(len(remaining), 1)
+        for batch_id, claimed in claimed_by_batch.items():
+            job_id = next(
+                item["job_id"] for item in (
+                    self.repository.list_jobs(batch_id)
+                )
+            )
+            status = self.repository.get_job(batch_id, job_id)["status"]
+            if batch_id in recovered_ids:
+                self.assertEqual(status, "retry_pending")
+                self.assertEqual(self._scalar(
+                    "SELECT outcome FROM production_attempts WHERE batch_id=%s AND job_id=%s",
+                    (batch_id, job_id),
+                ), "lease_expired")
+                with self.assertRaises(QueueError) as stale:
+                    self.repository.complete(
+                        batch_id, job_id, {"asset_uri": "mock://stale-global"},
+                        worker_id=claimed["worker_id"],
+                        fencing_token=claimed["fencing_token"],
+                    )
+                self.assertEqual(stale.exception.code, "STALE_WORKER")
+            else:
+                self.assertEqual(status, "processing")
+                self.assertEqual(self._scalar(
+                    "SELECT count(*) FROM production_attempts WHERE batch_id=%s AND job_id=%s "
+                    "AND finished_at IS NULL",
+                    (batch_id, job_id),
+                ), 1)
+
     def test_batch_first_lock_allows_only_one_active_job_per_batch(self):
         second_job = "job-" + uuid.uuid4().hex
         with self._raw() as conn:
