@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import unittest
 import uuid
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -107,8 +108,13 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             batch_id=self.batch_id, max_jobs=1,
         )
 
+    @contextmanager
     def _raw(self):
-        return self._connect_in_schema()
+        conn = self._connect_in_schema()
+        try:
+            yield conn
+        finally:
+            conn.close()
 
     def _scalar(self, query: str, params: tuple[Any, ...] = ()) -> Any:
         with self._raw() as conn:
@@ -124,7 +130,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
     def test_migration_installs_schema_and_records_version(self):
         self.assertEqual(self._scalar("SELECT version FROM schema_migrations WHERE version='0001'"), "0001")
         self.assertEqual(self._scalar(
-            "SELECT count(*) FROM information_schema.tables WHERE table_schema=%s AND table_name LIKE 'production_%'",
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema=%s AND left(table_name, 11) = 'production_'",
             (self.schema,),
         ), 7)
 
