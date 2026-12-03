@@ -226,6 +226,7 @@ class TestDriveAppsScript(unittest.TestCase):
             {
                 "id": "video123",
                 "md5": "abc123",
+                "reused": False,
             },
         )
 
@@ -248,6 +249,14 @@ class TestDriveAppsScript(unittest.TestCase):
             "F_WAIT",
         )
 
+        self.assertEqual(payload["sha256"], hashlib.sha256(b"isi video").hexdigest())
+        self.assertEqual(
+            payload["idempotency_key"],
+            hashlib.sha256(
+                f"F_WAIT\\nvideo.mp4\\n{hashlib.sha256(b'isi video').hexdigest()}".encode("utf-8")
+            ).hexdigest(),
+        )
+
         self.assertEqual(
             put.call_args.kwargs["headers"]["Content-Type"],
             "video/mp4",
@@ -255,6 +264,25 @@ class TestDriveAppsScript(unittest.TestCase):
 
     @patch("pipeline.drive.requests.put")
     @patch("pipeline.drive.requests.post")
+    @patch("pipeline.drive.requests.put")
+    @patch("pipeline.drive.requests.post")
+    def test_upload_uses_existing_file_without_second_put(self, post, put):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {"existing_file": {"id": "existing-video", "md5Checksum": "md5-existing"}},
+        })
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "video.mp4"
+            path.write_bytes(b"isi video")
+            result = self.client.unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(result, {
+            "id": "existing-video", "md5": "md5-existing", "reused": True
+        })
+        put.assert_not_called()
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload["action"], "create_upload")
+        self.assertTrue(payload["idempotency_key"])
+
     def test_upload_json_berhasil(self, post, put):
         post.return_value = response_json({
             "ok": True,
