@@ -1,0 +1,12 @@
+{
+  "name": "kvp-neon-dbcheck",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@neon/functions": "latest",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0"
+  }
+}
