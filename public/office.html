@@ -84,7 +84,7 @@ renderActivityControls();
 chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;const screen=screens[seat[i]];if(screen)screen.material.color.setHex(0x37474f)});
 }
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
-refresh();setInterval(refresh,10000);
+refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
 let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
 const tourStops=[["home","Seluruh kantor"],["research","Riset"],["production","Produksi"],["quality","Quality Control"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
@@ -125,7 +125,7 @@ place();renderer.render(scene,camera)}
 let animationFrame=0;
 function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}
 function stopRender(){if(animationFrame){cancelAnimationFrame(animationFrame);animationFrame=0}}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){stopRender();stopTour("Tur dijeda · tab tidak aktif")}else startRender()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){stopRender();stopTour("Tur dijeda · tab tidak aktif")}else{startRender();refresh()}});
 startRender();
 } catch(error) { console.error("Albiruni 3D office initialization failed:",error); showRenderError("Ruang 3D gagal diinisialisasi. Pastikan browser mendukung WebGL, lalu muat ulang halaman."); }
 })();

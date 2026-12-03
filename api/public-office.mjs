@@ -99,6 +99,9 @@ export default async function handler(req, res) {
       snapshot = JSON.parse(file);
     }
     const payload = project(snapshot);
+    // Cache only the sanitized, identical-for-all-visitors public projection at Vercel edge.
+    // Keep browser caching disabled; Vercel-CDN-Cache-Control takes precedence at Vercel.
+    res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=5, stale-while-revalidate=5");
     res.statusCode = 200;
     return res.end(JSON.stringify(payload));
   } catch {
