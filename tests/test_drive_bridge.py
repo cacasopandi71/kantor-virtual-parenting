@@ -198,12 +198,10 @@ class TestDriveAppsScript(unittest.TestCase):
     @patch("pipeline.drive.requests.put")
     @patch("pipeline.drive.requests.post")
     def test_upload_mp4_berhasil(self, post, put):
-        post.return_value = response_json({
-            "ok": True,
-            "result": {
-                "upload_url": "https://upload.example.com/session",
-            },
-        })
+        post.side_effect = [
+            response_json({"ok": True, "result": {"upload_url": "https://upload.example.com/session"}}),
+            response_json({"ok": True, "result": {"completed": True, "file_id": "video123"}}),
+        ]
 
         put.return_value = response_json({
             "id": "video123",
@@ -231,7 +229,7 @@ class TestDriveAppsScript(unittest.TestCase):
         )
 
         payload = json.loads(
-            post.call_args.kwargs["json"]["payload"]
+            post.call_args_list[0].kwargs["json"]["payload"]
         )
 
         self.assertEqual(
@@ -284,12 +282,10 @@ class TestDriveAppsScript(unittest.TestCase):
     @patch("pipeline.drive.requests.put")
     @patch("pipeline.drive.requests.post")
     def test_upload_json_berhasil(self, post, put):
-        post.return_value = response_json({
-            "ok": True,
-            "result": {
-                "upload_url": "https://upload.example.com/session",
-            },
-        })
+        post.side_effect = [
+            response_json({"ok": True, "result": {"upload_url": "https://upload.example.com/session"}}),
+            response_json({"ok": True, "result": {"completed": True, "file_id": "manifest123"}}),
+        ]
 
         put.return_value = response_json({
             "id": "manifest123",
@@ -315,7 +311,7 @@ class TestDriveAppsScript(unittest.TestCase):
         )
 
         payload = json.loads(
-            post.call_args.kwargs["json"]["payload"]
+            post.call_args_list[0].kwargs["json"]["payload"]
         )
 
         self.assertEqual(
