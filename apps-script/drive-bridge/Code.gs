@@ -53,6 +53,9 @@ function verifyEnvelope_(env, payloadText, action) {
   const secret = action === 'approve_and_move_pair'
     ? required_('DRIVE_BRIDGE_APPROVAL_SECRET')
     : required_('DRIVE_BRIDGE_SECRET');
+  if (action === 'approve_and_move_pair' && Utilities.newBlob(secret).getBytes().length < 32) {
+    throw new Error('DRIVE_BRIDGE_APPROVAL_SECRET harus minimal 32 byte');
+  }
   const ts = Number(env.timestamp || 0);
   const nonce = String(env.nonce || '');
   if (!Number.isFinite(ts) || Math.abs(Math.floor(Date.now()/1000) - ts) > 300) throw new Error('Timestamp kedaluwarsa');
