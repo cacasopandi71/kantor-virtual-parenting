@@ -251,8 +251,7 @@ def rekonsiliasi(
     drive,
     cfg,
     workdir,
-    now=None,
-    izin_longgar=False
+    now=None
 ):
     """Membaca posisi video di Drive dan memverifikasi integritasnya."""
 
@@ -436,7 +435,6 @@ def main(argv=None):
                         drive,
                         cfg,
                         d,
-                        izin_longgar=x.izin_longgar
                     )
 
                     if baru is not m:
@@ -445,7 +443,6 @@ def main(argv=None):
                     print(f"{m['id']}: {aksi}")
 
     except (
-        PintuTerbuka,
         SiapKirimGagal
     ) as e:
         print(
