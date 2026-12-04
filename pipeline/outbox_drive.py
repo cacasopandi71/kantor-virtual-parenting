@@ -99,7 +99,7 @@ def build_drive_handoff_processor(
             guard.assert_active()
             video_result = drive.unggah(
                 video_path, waiting_folder_id, f"{job_id}.mp4",
-                manifest.get("title", ""),
+                manifest.get("title", ""), guard=guard,
             )
             if not isinstance(video_result, dict) or not video_result.get("id"):
                 raise DriveHandoffError("Drive tidak mengembalikan ID video")
@@ -130,7 +130,7 @@ def build_drive_handoff_processor(
             guard.assert_active()
             manifest_result = drive.unggah(
                 manifest_path, waiting_folder_id, f"{job_id}.json",
-                f"Manifest produksi {job_id}",
+                f"Manifest produksi {job_id}", guard=guard,
             )
             if not isinstance(manifest_result, dict) or not manifest_result.get("id"):
                 raise DriveHandoffError("Drive tidak mengembalikan ID manifest")
