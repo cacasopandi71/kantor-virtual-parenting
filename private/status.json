@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-02T05:21:15+07:00",
-  "next_run_at": "2026-12-03T05:21:15+07:00",
+  "updated_at": "2026-12-04T08:09:00+07:00",
+  "next_run_at": "2026-12-05T08:09:00+07:00",
   "summary": {
     "waiting_total": 2
   },
@@ -104,6 +104,15 @@
   },
   "videos": [
     {
+      "id": "20261204-109360e7",
+      "title": "Dukung Bahasa Anak Usia 2-5 Tahun",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-04T08:08:41+07:00",
+      "url": "https://drive.google.com/file/d/1OLhEugBtqXEZiPzGTy2WtcAClMeNeHGC/view"
+    },
+    {
       "id": "20261202-3a102060",
       "title": "Permainan 5 Menit: Menyusun Balok untuk Motorik Halus",
       "stage": "ceo",
@@ -115,10 +124,10 @@
     {
       "id": "20261201-68cb14b8",
       "title": "Baca Cerita 5 Menit, Bangun Empati Si Kecil",
-      "stage": "ceo",
-      "status": "waiting",
-      "note": "Menunggu persetujuan CEO",
-      "updated_at": "2026-12-01T05:58:06+07:00",
+      "stage": "publisher",
+      "status": "published",
+      "note": "Tayang",
+      "updated_at": "2026-12-03T13:53:59+07:00",
       "url": "https://drive.google.com/file/d/1v1oDGKGQHg2vUYMb_8HJPzVoIlhosn09/view"
     },
     {
