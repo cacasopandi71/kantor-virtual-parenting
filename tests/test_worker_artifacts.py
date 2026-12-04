@@ -72,7 +72,7 @@ class TestWorkerArtifacts(unittest.TestCase):
                 lambda job, guard: {
                     "video_path": str(video),
                     "qc_passed": True,
-                    "manifest": {"title": "Contoh"},
+                    "manifest": {"id": "job-1", "title": "Contoh"},
                 },
             )
             completed = run_once(repository, "batch-1", worker_config(), processor)
@@ -82,7 +82,7 @@ class TestWorkerArtifacts(unittest.TestCase):
         result = completed["result"]
         self.assertTrue(result["qc_passed"])
         self.assertEqual(result["artifact_ref"], store.ref.to_dict())
-        self.assertEqual(result["manifest"], {"title": "Contoh"})
+        self.assertEqual(result["manifest"], {"id": "job-1", "title": "Contoh"})
         self.assertNotIn("video_path", result)
         self.assertEqual(len(repository.completed), 1)
         self.assertEqual(repository.failed, [])
@@ -112,7 +112,7 @@ class TestWorkerArtifacts(unittest.TestCase):
             video.write_bytes(b"rendered-video")
             processor = build_qc_artifact_processor(
                 store, "batch-1",
-                lambda job, guard: {"video_path": str(video), "qc_passed": True},
+                lambda job, guard: {"video_path": str(video), "qc_passed": True,\n                                   "manifest": {"id": "job-1"}},
             )
             with self.assertRaises(LeaseLostError):
                 run_once(repository, "batch-1", worker_config(), processor)
