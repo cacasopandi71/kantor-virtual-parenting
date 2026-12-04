@@ -183,6 +183,11 @@ test("Drive Bridge clears the pending reservation only after verified upload com
 test("Drive Bridge reuses an existing matching upload by idempotency key", () => {
   const h = bridgeHarness();
   const key = "c".repeat(64);
+  h.props["KVP_UPLOAD_PENDING_" + key] = JSON.stringify({ name: "paket-123.mp4",
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: h.md5 });
+  h.props["KVP_UPLOAD_SESSION_" + key] = JSON.stringify({
+    url: "https://upload.example/session", created_at: "2026-12-04T00:00:00.000Z"
+  });
   h.files["already-uploaded"] = {
     id: "already-uploaded", name: "paket-123.mp4", mimeType: "video/mp4",
     parents: [h.folders.waiting], md5Checksum: h.md5, size: "123",
@@ -198,6 +203,8 @@ test("Drive Bridge reuses an existing matching upload by idempotency key", () =>
     id: "already-uploaded", md5Checksum: h.md5
   });
   assert.equal(h.uploadSessions.length, 0);
+  assert.equal(h.props["KVP_UPLOAD_PENDING_" + key], undefined);
+  assert.equal(h.props["KVP_UPLOAD_SESSION_" + key], undefined);
 });
 
 test("Drive Bridge rejects an existing upload whose content identity conflicts", () => {
