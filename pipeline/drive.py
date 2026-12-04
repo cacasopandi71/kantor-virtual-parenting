@@ -467,6 +467,7 @@ class DriveAppsScript:
         offset = session["next_offset"]
         if offset < 0 or offset >= size:
             raise DriveBridgeError("Offset awal sesi tidak valid")
+        no_progress_probes = 0
 
         while offset < size:
             end_exclusive = min(offset + chunk_size, size)
@@ -490,7 +491,16 @@ class DriveAppsScript:
                     return verified_completed_file()
                 if any(session.get(field) != value for field, value in expected.items()):
                     raise DriveBridgeError("Metadata sesi berubah saat pemulihan")
-                upload_url, offset = session["upload_url"], session["next_offset"]
+                confirmed_offset = session["next_offset"]
+                if confirmed_offset < offset:
+                    raise DriveBridgeError("Offset sesi mundur; pemulihan dihentikan")
+                if confirmed_offset == offset:
+                    no_progress_probes += 1
+                    if no_progress_probes >= 5:
+                        raise DriveBridgeError("Tidak ada kemajuan upload setelah lima probe ulang")
+                else:
+                    no_progress_probes = 0
+                upload_url, offset = session["upload_url"], confirmed_offset
                 continue
 
             status = response.status_code
