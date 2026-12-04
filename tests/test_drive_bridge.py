@@ -199,7 +199,7 @@ class TestDriveAppsScript(unittest.TestCase):
     @patch("pipeline.drive.requests.post")
     def test_upload_mp4_berhasil(self, post, put):
         post.side_effect = [
-            response_json({"ok": True, "result": {"upload_url": "https://upload.example.com/session"}}),
+            response_json({"ok": True, "result": {"upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test"}}),
             response_json({"ok": True, "result": {"completed": True, "file_id": "video123"}}),
         ]
 
@@ -283,7 +283,7 @@ class TestDriveAppsScript(unittest.TestCase):
     @patch("pipeline.drive.requests.post")
     def test_upload_json_berhasil(self, post, put):
         post.side_effect = [
-            response_json({"ok": True, "result": {"upload_url": "https://upload.example.com/session"}}),
+            response_json({"ok": True, "result": {"upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test"}}),
             response_json({"ok": True, "result": {"completed": True, "file_id": "manifest123"}}),
         ]
 
@@ -331,7 +331,7 @@ class TestDriveAppsScript(unittest.TestCase):
         key = hashlib.sha256(
             f"F_WAIT\\nvideo.mp4\\n{hashlib.sha256(content).hexdigest()}".encode()
         ).hexdigest()
-        session = {"status": "active", "upload_url": "https://upload.example/session",
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
                    "next_offset": 0, "size": len(content), "name": "video.mp4",
                    "mime_type": "video/mp4", "sha256": hashlib.sha256(content).hexdigest(),
                    "md5": hashlib.md5(content, usedforsecurity=False).hexdigest(),
@@ -362,7 +362,7 @@ class TestDriveAppsScript(unittest.TestCase):
         md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
         key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
         def session(offset):
-            return {"status": "active", "upload_url": "https://upload.example/session",
+            return {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
                     "next_offset": offset, "size": len(content), "name": "video.mp4",
                     "mime_type": "video/mp4", "sha256": sha, "md5": md5,
                     "idempotency_key": key}
@@ -445,7 +445,7 @@ class TestDriveAppsScript(unittest.TestCase):
         sha = hashlib.sha256(content).hexdigest()
         md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
         key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
-        session = {"status": "active", "upload_url": "https://upload.example/session",
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
                    "next_offset": 0, "size": len(content), "name": "video.mp4",
                    "mime_type": "video/mp4", "sha256": sha, "md5": md5,
                    "idempotency_key": key}
@@ -468,7 +468,7 @@ class TestDriveAppsScript(unittest.TestCase):
         sha = hashlib.sha256(content).hexdigest()
         md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
         key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
-        session = {"status": "active", "upload_url": "https://upload.example/session",
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
                    "next_offset": 0, "size": len(content), "name": "video.mp4",
                    "mime_type": "video/mp4", "sha256": sha, "md5": md5,
                    "idempotency_key": key}
@@ -546,7 +546,7 @@ class TestDriveAppsScript(unittest.TestCase):
         post.return_value = response_json({
             "ok": True,
             "result": {
-                "upload_url": "https://upload.example.com/session",
+                "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
             },
         })
 
