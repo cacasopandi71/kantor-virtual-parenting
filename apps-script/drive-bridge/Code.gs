@@ -230,8 +230,14 @@ function probeResumableSession_(sessionUrl, totalSize) {
     if (status === 308) {
       const headers = response.getAllHeaders() || {};
       const range = headers.Range || headers.range || '';
+      if (!range) return {state: 'active', next_offset: 0, http_status: status};
       const match = String(range).match(/^bytes=0-(\d+)$/);
-      return {state: 'active', next_offset: match ? Number(match[1]) + 1 : 0, http_status: status};
+      if (!match) return {state: 'unknown', next_offset: null, http_status: status};
+      const acknowledged = Number(match[1]) + 1;
+      if (!Number.isSafeInteger(acknowledged) || acknowledged <= 0 || acknowledged >= totalSize) {
+        return {state: 'unknown', next_offset: null, http_status: status};
+      }
+      return {state: 'active', next_offset: acknowledged, http_status: status};
     }
     if (status === 200 || status === 201) {
       return {state: 'completed', next_offset: totalSize, http_status: status};
