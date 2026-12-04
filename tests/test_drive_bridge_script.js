@@ -275,11 +275,14 @@ test("Drive Bridge refuses non-Google session URLs before sending OAuth bearer t
   const inspect = h.post({ action: "inspect_upload", idempotency_key: key });
   assert.equal(inspect.ok, true);
   assert.equal(inspect.result.session_state, "unknown");
-  assert.equal(h.fetchUrls.length, before);
+  // Inspection may still query Drive for matching completed files, but must
+  // not fetch the untrusted session URL or attach the OAuth bearer token to it.
+  assert.equal(h.fetchUrls.length, before + 1);
+  assert.equal(h.fetchUrls.some(url => url.startsWith("https://attacker.example/")), false);
   const resume = h.post({ action: "resume_upload", idempotency_key: key });
   assert.equal(resume.ok, false);
   assert.equal(JSON.stringify(resume).includes("attacker.example"), false);
-  assert.equal(h.fetchUrls.length, before);
+  assert.equal(h.fetchUrls.length, before + 1);
   assert.ok(h.props["KVP_UPLOAD_PENDING_" + key]);
 });
 
