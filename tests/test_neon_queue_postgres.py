@@ -225,13 +225,11 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s", (self.batch_id,)
         ), 0)
 
-    def test_verified_github_manifest_is_mirrored_once_and_job_is_approved(self):
+    def _signed_manifest(self, secret: str, actor: str, sha256: str = "a" * 64):
         import hashlib
         import hmac
         import json
 
-        secret = "local-acceptance-secret-at-least-32-bytes"
-        actor = "caca.sopandi@gmail.com"
         event = {
             "content_id": self.job_id,
             "decision": "approved",
@@ -240,13 +238,13 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             "file_id": "drive-video-" + self.job_id,
             "manifest_file_id": "drive-manifest-" + self.job_id,
             "method": "dashboard",
-            "sha256": "a" * 64,
+            "sha256": sha256,
         }
         canonical = json.dumps(event, ensure_ascii=False, sort_keys=True,
                                separators=(",", ":")).encode("utf-8")
-        manifest = {
+        return {
             "id": self.job_id, "status": "approved", "stage": "publisher",
-            "video": {"file_id": event["file_id"], "sha256": event["sha256"]},
+            "video": {"file_id": event["file_id"], "sha256": sha256},
             "manifest_drive": {"file_id": event["manifest_file_id"]},
             "approval": {
                 **event,
@@ -255,12 +253,48 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             },
         }
 
+    def _record_video_artifact(self, sha256: str = "a" * 64):
+        uri = f"s3://kvp-staging-artifacts/jobs/{self.batch_id}/{self.job_id}/video/{sha256}"
+        metadata = {
+            "bucket": "kvp-staging-artifacts",
+            "key": f"jobs/{self.batch_id}/{self.job_id}/video/{sha256}",
+            "md5": "b" * 32,
+            "size": 123,
+            "content_type": "video/mp4",
+        }
+        with self._raw() as conn:
+            conn.execute(
+                """INSERT INTO production_artifacts
+                   (batch_id,job_id,artifact_type,uri,checksum_sha256,metadata)
+                   VALUES (%s,%s,'video',%s,%s,%s::jsonb)""",
+                (self.batch_id, self.job_id, uri, sha256,
+                 __import__("json").dumps(metadata)),
+            )
+        return {"uri": uri, "bucket": metadata["bucket"], "key": metadata["key"],
+                "sha256": sha256, "md5": metadata["md5"], "size": metadata["size"],
+                "content_type": metadata["content_type"]}
+
+    def test_verified_github_manifest_is_mirrored_once_and_job_is_approved(self):
+        secret = "local-acceptance-secret-at-least-32-bytes"
+        actor = "caca.sopandi@gmail.com"
+        manifest = self._signed_manifest(secret, actor)
         claimed = self._claim()
         self.repository.complete(
             self.batch_id, self.job_id, {"asset_uri": "mock://mirror"},
             worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
         )
         self.repository.submit_for_ceo(self.batch_id, self.job_id)
+        artifact_ref = self._record_video_artifact()
+        # The persisted queue result is the exact QC-passed artifact receipt.
+        with self._raw() as conn:
+            conn.execute(
+                """UPDATE production_jobs SET result=%s::jsonb
+                   WHERE batch_id=%s AND job_id=%s""",
+                (__import__("json").dumps({
+                    "qc_passed": True, "artifact_type": "video",
+                    "artifact_ref": artifact_ref, "manifest": {"id": self.job_id},
+                }), self.batch_id, self.job_id),
+            )
         first = self.repository._mirror_verified_manifest(
             self.batch_id, self.job_id, manifest,
             signing_secret=secret, expected_ceo_email=actor,
