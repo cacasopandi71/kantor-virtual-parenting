@@ -87,9 +87,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   }
   // The door openings are aligned to the same central circulation aisle.
   glassWall(-4.4,-6.2,-4.4,6.2,[[2.05,4.25]]);
-  glassWall(2.8,-6.2,2.8,6.2,[[2.05,4.25]]);
+  glassWall(2.8,-6.2,2.8,6.2,[[.25,1.95]]);
   addGlassDoor(-4.4,2.05,4.25);
-  addGlassDoor(2.8,2.05,4.25);
+  addGlassDoor(2.8,.25,1.95);
   // A dedicated reception vestibule sits just inside the public entrance, outside the work suites.
   glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]]);
   function addHorizontalGlassDoor(z,x0,x1){
@@ -114,12 +114,12 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   };
   wayfinding(-4.53,4.95,0x7b9b8b,"01","RISET");
   wayfinding(-4.27,1.35,0xb58a62,"02","PRODUKSI");
-  wayfinding(2.67,4.95,0x7195a5,"03","QUALITY");
+  wayfinding(2.67,1.1,0x7195a5,"03","QUALITY");
   // Softly differentiated floor finishes visually define each department without heavy geometry.
-  const carpet=(x,width,color)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(width-.12,.035,12.05),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.055,0);m.receiveShadow=true;scene.add(m)};
+  const carpet=(x,width,color,zCenter=0,depth=12.05)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(width-.12,.035,depth),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.055,zCenter);m.receiveShadow=true;scene.add(m)};
   carpet(-7.2,5.45,0xb8c9c1); // Riset: calm sage.
   carpet(-.8,7.05,0xc8c0b2); // Produksi: warm neutral.
-  carpet(4.2,2.65,0xb9cbd2); // Quality Control: cool blue-grey.
+  carpet(4.2,2.65,0xb9cbd2,-2,8.05); // Quality Control ends at the lobby partition.
   label("Riset & Pengembangan",null,-7.2,3.75,-1.8,3.4);
   label("Studio Produksi",null,-.8,3.75,-1.8,3.0);
   label("Quality Control",null,4.2,3.75,-1.8,2.7);
@@ -154,8 +154,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(.55,1.1,.55,0xffffff,-.4,.55,-5.8);const cooler=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.4,12),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8}));cooler.position.set(-.4,1.3,-5.8);scene.add(cooler);
   box(4.4,1,.7,0x8d6e63,2.7,.5,-5.8);box(4.6,.06,.8,0xf2efe6,2.7,1.03,-5.8);box(.5,.6,.4,0x222b30,1.5,1.36,-5.8);box(.7,.05,.45,0x90a4ae,3.4,1.07,-5.8);box(.8,1.8,.7,0xdfe6e9,5,.9,-5.7);label("Pantry",null,2.7,2.7,-5.8,1.6);
   // Reception counter and guest seating are now contained inside the separated lobby.
-  box(2.05,1.05,.72,0xe9e2d0,4.2,.52,4.75);box(2.12,.08,.78,0x37474f,4.2,1.07,4.75);
-  box(.72,.48,.035,0x1c2b33,4.2,1.38,4.36);label("Lobi & Resepsionis",null,4.2,2.65,4.12,2.45);
+  box(.68,1.05,1.55,0xe9e2d0,5.05,.52,4.55);box(.76,.08,1.62,0x37474f,5.05,1.07,4.55);
+  box(.48,.48,.035,0x1c2b33,5.05,1.38,4.18);label("Lobi & Resepsionis",null,4.2,2.65,4.12,2.45);
   box(1.05,.34,.48,0x8d6e63,5.0,.32,3.15);box(1.05,.42,.12,0x6d4c41,5.0,.66,2.93);
   box(.42,.38,.42,0xd6c7b6,3.15,.19,3.12);plant(3.15,3.8);plant(5.2,5.45);
   glassWall(5.8,2.2,5.8,6.2);glassWall(5.8,2.2,10.2,2.2,[[.2,1.2]]);label("Ruang Rapat",null,8,3.7,4.2,2.2);
