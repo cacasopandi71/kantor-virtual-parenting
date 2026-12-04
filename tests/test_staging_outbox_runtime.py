@@ -93,6 +93,7 @@ def drive_event():
 
 def staging_env(**overrides):
     values = {
+        "NEON_DATABASE_URL": "postgresql://staging_user:placeholder@ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech/neondb",
         "KVP_RUNTIME_ENV": "staging",
         "KVP_ENABLE_STAGING_DRIVE_HANDOFF": "true",
         "KVP_NEON_TARGET": "staging",
@@ -136,6 +137,27 @@ class TestStagingOutboxRuntime(unittest.TestCase):
     def test_requires_explicit_neon_staging_target(self):
         with patch.dict(os.environ, staging_env(KVP_NEON_TARGET="production"), clear=True):
             with self.assertRaisesRegex(StagingRuntimeConfigError, "Database target"):
+                build_staging_outbox_worker(
+                    repository=FakeRepository(), artifact_store=FakeStore(), drive=FakeDrive(),
+                )
+
+
+    def test_rejects_production_neon_endpoint_even_when_target_says_staging(self):
+        repo, store, drive = FakeRepository(), FakeStore(), FakeDrive()
+        env = staging_env(
+            NEON_DATABASE_URL="postgresql://user:placeholder@ep-fragrant-sunset-biowf60v.c-5.ap-southeast-1.aws.neon.tech/neondb",
+        )
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(StagingRuntimeConfigError, "endpoint writable Neon staging"):
+                build_staging_outbox_worker(repository=repo, artifact_store=store, drive=drive)
+        self.assertEqual(repo.claims, [])
+        self.assertEqual(drive.files, [])
+
+    def test_rejects_missing_neon_database_url(self):
+        env = staging_env()
+        env.pop("NEON_DATABASE_URL")
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(StagingRuntimeConfigError, "NEON_DATABASE_URL"):
                 build_staging_outbox_worker(
                     repository=FakeRepository(), artifact_store=FakeStore(), drive=FakeDrive(),
                 )
