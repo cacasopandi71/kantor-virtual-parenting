@@ -143,6 +143,16 @@ class TestOutboxDriveProcessor(unittest.TestCase):
             processor(make_event(), Guard())
         self.assertEqual(drive.calls, [])
 
+    def test_unsafe_job_id_fails_before_artifact_or_drive_access(self):
+        store, drive = FakeArtifactStore(), FakeDrive()
+        event = make_event()
+        event["payload"]["manifest"]["id"] = "../outside"
+        processor = build_drive_handoff_processor(store, drive, "WAITING")
+        with self.assertRaisesRegex(DriveHandoffError, "ID job tidak aman"):
+            processor(event, Guard())
+        self.assertEqual(store.calls, [])
+        self.assertEqual(drive.calls, [])
+
     def test_invalid_artifact_type_fails_closed(self):
         store, drive = FakeArtifactStore(), FakeDrive()
         event = make_event()
