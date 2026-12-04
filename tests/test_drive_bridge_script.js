@@ -247,6 +247,32 @@ test("Drive Bridge read-only inspection reports a pending reservation without ch
 });
 
 
+test("Drive Bridge releases resumable URL only for a positively active session", () => {
+  const h = bridgeHarness({ sessionRange: "bytes=0-65535" });
+  const key = "4".repeat(64);
+  h.post({ action: "create_upload", folder_id: h.folders.waiting, name: "resume.mp4",
+    size: 123456, mime_type: "video/mp4", sha256: h.sha, md5: h.md5, idempotency_key: key });
+  const result = h.post({ action: "resume_upload", idempotency_key: key });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.status, "active");
+  assert.equal(result.result.upload_url, "https://upload.example/session");
+  assert.equal(result.result.next_offset, 65536);
+  assert.equal(result.result.size, 123456);
+});
+
+test("Drive Bridge never releases resumable URL for expired or unknown sessions", () => {
+  for (const sessionProbeStatus of [404, 500]) {
+    const h = bridgeHarness({ sessionProbeStatus });
+    const key = (sessionProbeStatus === 404 ? "2" : "3").repeat(64);
+    h.post({ action: "create_upload", folder_id: h.folders.waiting, name: "resume.mp4",
+      size: 123456, mime_type: "video/mp4", sha256: h.sha, md5: h.md5, idempotency_key: key });
+    const result = h.post({ action: "resume_upload", idempotency_key: key });
+    assert.equal(result.ok, false);
+    assert.equal(JSON.stringify(result).includes("https://upload.example/session"), false);
+    assert.ok(h.props["KVP_UPLOAD_PENDING_" + key]);
+  }
+});
+
 test("Drive Bridge reports resumable session offset without exposing the session URL", () => {
   const h = bridgeHarness({ sessionRange: "bytes=0-65535" });
   const key = "6".repeat(64);
