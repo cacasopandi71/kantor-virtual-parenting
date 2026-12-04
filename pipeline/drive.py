@@ -266,7 +266,7 @@ class DriveAppsScript:
             folder_id=folder_id,
         )
 
-    def unggah(self, path, folder_id, nama, deskripsi=""):
+    def unggah(self, path, folder_id, nama, deskripsi="", guard=None):
         """Mengunggah berkas ke folder yang diizinkan Apps Script."""
 
         path = Path(path)
@@ -299,6 +299,8 @@ class DriveAppsScript:
         idempotency_key = hashlib.sha256(
             f"{folder_id}\\n{nama}\\n{sha256}".encode("utf-8")
         ).hexdigest()
+        if guard is not None:
+            guard.assert_active()
         try:
             session = self._call(
                 "create_upload",
@@ -315,7 +317,7 @@ class DriveAppsScript:
             if "masih pending" in str(exc).casefold():
                 # Re-running the normal upload entry point resumes the existing
                 # reservation; it must never ask Bridge to create a second session.
-                return self.resume_unggah(path, folder_id, nama, deskripsi)
+                return self.resume_unggah(path, folder_id, nama, deskripsi, guard=guard)
             raise
 
         existing = session.get("existing_file")
@@ -338,6 +340,8 @@ class DriveAppsScript:
                 "Bridge tidak mengembalikan upload session URL HTTPS yang valid"
             )
 
+        if guard is not None:
+            guard.assert_active()
         try:
             with path.open("rb") as file_obj:
                 response = requests.put(
@@ -384,6 +388,8 @@ class DriveAppsScript:
                 "Google Drive tidak mengembalikan ID file setelah upload"
             )
 
+        if guard is not None:
+            guard.assert_active()
         completed = self._call(
             "complete_upload",
             idempotency_key=idempotency_key,
@@ -400,7 +406,7 @@ class DriveAppsScript:
             "reused": False,
         }
 
-    def resume_unggah(self, path, folder_id, nama, deskripsi="", chunk_size=8 * 1024 * 1024):
+    def resume_unggah(self, path, folder_id, nama, deskripsi="", chunk_size=8 * 1024 * 1024, guard=None):
         """Resume an existing upload from Google's server-confirmed byte offset.
 
         This method never creates a replacement session. A timeout triggers a
@@ -445,6 +451,8 @@ class DriveAppsScript:
                 actual_md5 = hashlib.md5(downloaded.read_bytes(), usedforsecurity=False).hexdigest()
             if actual_sha != sha256 or actual_md5 != md5:
                 raise DriveBridgeError("Checksum konten file Drive tidak cocok dengan artefak lokal")
+            if guard is not None:
+                guard.assert_active()
             receipt = self._call("complete_upload", idempotency_key=key,
                                  sha256=sha256, md5=md5, file_id=item["id"])
             if receipt.get("completed") is not True or receipt.get("file_id") != item["id"]:
@@ -476,6 +484,8 @@ class DriveAppsScript:
                 chunk = source.read(end_exclusive - offset)
             if len(chunk) != end_exclusive - offset:
                 raise DriveBridgeError("Berkas lokal berubah saat proses resume")
+            if guard is not None:
+                guard.assert_active()
             try:
                 response = requests.put(
                     upload_url, data=chunk,
@@ -511,6 +521,8 @@ class DriveAppsScript:
                     raise DriveBridgeError("Respons upload Drive bukan JSON") from exc
                 if not isinstance(result, dict) or not result.get("id"):
                     raise DriveBridgeError("Google Drive tidak mengembalikan ID file setelah upload")
+                if guard is not None:
+                    guard.assert_active()
                 receipt = self._call("complete_upload", idempotency_key=key,
                                      sha256=sha256, md5=md5, file_id=result["id"])
                 if receipt.get("completed") is not True or receipt.get("file_id") != result["id"]:
