@@ -373,3 +373,11 @@ job has been executed.
 - Artefak render tanpa checkpoint render tetap ditolak; checkpoint preproduksi saja tidak membolehkan pemakaian ulang file render parsial.
 
 Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render yang dibangun kembali. Perubahan masih berada pada branch fitur dan menunggu seluruh CI terbaru.
+
+
+### Phase B.6 — executable staging render entry point
+
+- `pipeline/staging_render_cli.py` menyediakan perintah satu-kali `python -m pipeline.staging_render_cli --batch-id <batch-id>`.
+- Entry point memanggil runtime staging yang mem-pin hostname Neon staging dan bucket `kvp-staging-artifacts`; flag opt-in tetap wajib. Import modul tidak melakukan claim, koneksi, atau upload.
+- Output CLI hanya menampilkan status dan ID job/batch. Pesan exception mentah tidak dicetak agar detail provider/kredensial tidak bocor.
+- Ini adalah runner satu-kali, belum scheduler/poller berkelanjutan. Penjadwalan otomatis baru boleh diaktifkan setelah strategi eksekusi staging dan izin operasi aktual disepakati; tidak ada worker yang dijalankan oleh perubahan kode ini.
