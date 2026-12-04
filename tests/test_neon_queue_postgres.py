@@ -265,7 +265,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             self.batch_id, self.job_id, manifest,
             signing_secret=secret, expected_ceo_email=actor,
         )
-        second = self.repository.mirror_ceo_decision(
+        second = self.repository._mirror_verified_manifest(
             self.batch_id, self.job_id, manifest,
             signing_secret=secret, expected_ceo_email=actor,
         )
@@ -295,7 +295,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         )
         self.repository.submit_for_ceo(self.batch_id, self.job_id)
         with self.assertRaises(QueueError) as raised:
-            self.repository.mirror_ceo_decision(
+            self.repository._mirror_verified_manifest(
                 self.batch_id, self.job_id,
                 {"id": self.job_id, "status": "approved", "stage": "publisher"},
                 signing_secret=secret, expected_ceo_email="caca.sopandi@gmail.com",
