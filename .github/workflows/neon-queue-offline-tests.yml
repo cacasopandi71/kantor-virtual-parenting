@@ -17,6 +17,7 @@ on:
       - "pipeline/staging_outbox_runtime.py"
       - "pipeline/staging_render_runtime.py"
       - "pipeline/staging_lifecycle_runtime.py"
+      - "pipeline/staging_queue_runtime.py"
       - "tests/test_staging_render_runtime.py"
       - "tests/test_staging_lifecycle_runtime.py"
       - "tests/test_staging_render_cli.py"
@@ -40,6 +41,7 @@ on:
       - ".github/workflows/neon-queue-offline-tests.yml"
   pull_request:
     paths:
+      - "pipeline/staging_queue_runtime.py"
       - "pipeline/staging_lifecycle_runtime.py"
       - "tests/test_staging_lifecycle_runtime.py"
       - "tests/test_staging_queue_intake.py"
