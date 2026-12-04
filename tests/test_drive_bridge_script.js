@@ -211,6 +211,61 @@ test("Drive Bridge rejects an existing upload whose content identity conflicts",
   assert.equal(h.uploadSessions.length, 0);
 });
 
+test("Drive Bridge read-only inspection reports a pending reservation without changing it", () => {
+  const h = bridgeHarness();
+  const key = "9".repeat(64);
+  const pendingKey = "KVP_UPLOAD_PENDING_" + key;
+  const created = h.post({ action: "create_upload", folder_id: h.folders.waiting,
+    name: "pending.mp4", size: 123, mime_type: "video/mp4",
+    sha256: h.sha, md5: h.md5, idempotency_key: key });
+  assert.equal(created.ok, true);
+  const reservationBefore = h.props[pendingKey];
+  const sessionsBefore = h.uploadSessions.length;
+  const result = h.post({ action: "inspect_upload", idempotency_key: key });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.status, "pending_no_completed_file_session_unknown");
+  assert.equal(result.result.reservation_present, true);
+  assert.equal(result.result.session_state, "unknown_not_recorded");
+  assert.equal(h.props[pendingKey], reservationBefore);
+  assert.equal(h.uploadSessions.length, sessionsBefore);
+});
+
+test("Drive Bridge inspection verifies completed file metadata and leaves reservation intact", () => {
+  const h = bridgeHarness();
+  const key = "8".repeat(64);
+  const pendingKey = "KVP_UPLOAD_PENDING_" + key;
+  h.props[pendingKey] = JSON.stringify({ name: "paket-123.mp4", size: 123,
+    mime_type: "video/mp4", sha256: h.sha, md5: h.md5, created_at: "2026-12-04T00:00:00.000Z" });
+  h.files["verified-file"] = { id: "verified-file", name: "paket-123.mp4",
+    mimeType: "video/mp4", parents: [h.folders.waiting], md5Checksum: h.md5,
+    size: "123", trashed: false,
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: h.md5 } };
+  const before = h.props[pendingKey];
+  const result = h.post({ action: "inspect_upload", idempotency_key: key });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.status, "verified_completed_pending");
+  assert.equal(result.result.matching_file_count, 1);
+  assert.equal(result.result.matching_files[0].id, "verified-file");
+  assert.equal(h.props[pendingKey], before);
+});
+
+test("Drive Bridge inspection flags duplicate matching files as conflict", () => {
+  const h = bridgeHarness();
+  const key = "7".repeat(64);
+  h.props["KVP_UPLOAD_PENDING_" + key] = JSON.stringify({ name: "paket-123.mp4",
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: h.md5 });
+  for (const id of ["duplicate-a", "duplicate-b"]) h.files[id] = {
+    id, name: "paket-123.mp4", mimeType: "video/mp4", parents: [h.folders.waiting],
+    md5Checksum: h.md5, size: "123", trashed: false,
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: h.md5 }
+  };
+  const result = h.post({ action: "inspect_upload", idempotency_key: key });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.status, "duplicate_conflict");
+  assert.equal(result.result.matching_file_count, 2);
+  assert.equal(h.props["KVP_UPLOAD_PENDING_" + key] !== undefined, true);
+});
+
 test("Drive Bridge moves the matching video and JSON pair into Disetujui", () => {
   const h = bridgeHarness();
   const result = h.post({
