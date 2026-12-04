@@ -485,3 +485,19 @@ Offline Python tests cover chunk boundaries, 308 offset acknowledgement, and tim
 
 
 **Retry-entry integration and bounded recovery:** the existing `unggah()` entry point now detects only the Bridge's explicit pending-reservation response and routes that retry into `resume_unggah()`. It does not retry a new session. Repeated ambiguous timeouts with no server-confirmed progress are bounded to five probes; a backward offset or repeated no-progress state stops with the reservation intact. Additional offline tests cover the standard retry entry point, lost-final-response byte verification, expired/unknown fail-closed behavior, and the no-progress bound.
+
+
+### Phase B.16 — lease fencing at every Drive mutation
+
+An end-to-end lease audit found that the outbox processor asserted its lease before calling the Drive adapter, but the chunked resume path could issue several HTTP PUT requests without checking whether the outbox lease had since been lost.
+
+The Drive adapter contract now accepts an optional lease guard and checks it:
+- immediately before creating a resumable upload reservation/session;
+- immediately before the initial upload PUT;
+- immediately before each resumed chunk PUT;
+- immediately before committing `complete_upload` after a successful upload;
+- immediately before committing a recovered completed-file receipt.
+
+The outbox Drive processor passes the same guard into both video and review-manifest uploads. The legacy Google Drive adapter also accepts the optional guard and checks it immediately before its create mutation. Tests verify that the guard reaches both outbox writes and that losing the lease between chunks prevents the next chunk from being sent. Staging fake adapters were updated to the same interface.
+
+**Validation history:** the first CI run after this change exposed stale fake-adapter signatures and two incorrect expectations in older resume tests. Those were corrected. Test Drive Bridge run #199 subsequently passed, including the new lease-before-each-chunk test and the outbox Drive unit suite. The broader PostgreSQL acceptance workflow is being rechecked after updating the staging fakes; its earlier run failed only because those fakes rejected the new `guard` keyword. No live Drive operation, Apps Script deployment, Neon migration, merge, or production deployment occurred.
