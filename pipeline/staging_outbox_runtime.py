@@ -9,7 +9,6 @@ import os
 from typing import Any
 
 from pipeline.artifacts import NeonArtifactStore
-from pipeline.drive import DriveAppsScript
 from pipeline.neon_queue import QueueRepository
 from pipeline.outbox_drive import build_drive_handoff_processor
 from pipeline.outbox_worker import OutboxWorkerConfig, run_outbox_once
@@ -66,7 +65,12 @@ def build_staging_outbox_worker(
 
     repo = repository if repository is not None else QueueRepository()
     store = artifact_store if artifact_store is not None else NeonArtifactStore.from_env(bucket)
-    drive_client = drive if drive is not None else DriveAppsScript()
+    if drive is not None:
+        drive_client = drive
+    else:
+        # Import the HTTP-backed adapter only when constructing a real runtime.
+        from pipeline.drive import DriveAppsScript
+        drive_client = DriveAppsScript()
     processor = build_drive_handoff_processor(store, drive_client, waiting_folder_id)
     return repo, config, processor
 
