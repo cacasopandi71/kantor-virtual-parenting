@@ -72,6 +72,8 @@ Mengembangkan satu kantor 3D menjadi gedung kantor dengan ruang-ruang yang secar
 
 ## Kriteria penerimaan
 
+- [x] Lobby publik memiliki vestibul kaca terpisah, akses internal, finishing lantai khusus, meja resepsionis, signage, dan fokus kamera/tur tersendiri.
+- [ ] Tata letak lobby dan seluruh furnitur telah lolos pemeriksaan visual WebGL desktop dan Android.
 - [ ] Lobby, CEO, Riset, Produksi, QC, Rapat, Arsip, Pantry/Lounge, Musholla, Server, dan Taman memiliki zona visual yang dapat dibedakan.
 - [ ] Riset, Produksi, dan QC benar-benar terpisah secara fisik dengan dinding/sekat dan akses pintu.
 - [ ] Koridor menghubungkan ruang tanpa memotong meja atau furnitur.
