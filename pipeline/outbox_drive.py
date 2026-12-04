@@ -57,6 +57,8 @@ def build_drive_handoff_processor(
         payload = event.get("payload")
         if not isinstance(payload, dict):
             raise DriveHandoffError("Payload outbox tidak valid")
+        if payload.get("qc_passed") is not True:
+            raise DriveHandoffError("Event tidak membawa penanda QC berhasil")
         manifest = payload.get("manifest")
         artifact_ref = payload.get("artifact_ref")
         if not isinstance(manifest, dict) or not isinstance(manifest.get("id"), str):
