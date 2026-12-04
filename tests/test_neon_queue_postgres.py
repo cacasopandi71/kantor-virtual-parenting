@@ -433,7 +433,8 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             "size": 1234,
             "content_type": "video/mp4",
         }
-        result = {"qc_passed": True, "artifact_type": "video", "artifact_ref": artifact_ref}
+        result = {"qc_passed": True, "artifact_type": "video", "artifact_ref": artifact_ref,
+                  "manifest": {"id": self.job_id, "title": "Acceptance", "stage": "arsip", "status": "ok"}}
         completed = self.repository.complete(
             self.batch_id, self.job_id, result,
             worker_id=claimed["worker_id"], fencing_token=claimed["fencing_token"],
@@ -549,7 +550,8 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         with self.assertRaises(QueueError) as invalid:
             self.repository.complete(
                 self.batch_id, self.job_id,
-                {"qc_passed": True, "artifact_type": "video", "artifact_ref": bad_ref},
+                {"qc_passed": True, "artifact_type": "video", "artifact_ref": bad_ref,
+                 "manifest": {"id": self.job_id, "title": "Acceptance"}},
                 worker_id=claimed["worker_id"], fencing_token=claimed["fencing_token"],
             )
         self.assertEqual(invalid.exception.code, "INVALID_ARGUMENT")
