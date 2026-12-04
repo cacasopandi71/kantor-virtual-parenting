@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -61,6 +62,8 @@ def build_drive_handoff_processor(
         if not isinstance(manifest, dict) or not isinstance(manifest.get("id"), str):
             raise DriveHandoffError("Manifest review tidak valid")
         job_id = manifest["id"]
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", job_id):
+            raise DriveHandoffError("ID job tidak aman untuk nama berkas")
         if event.get("job_id") not in (None, job_id):
             raise DriveHandoffError("job_id event tidak cocok dengan manifest")
         if not isinstance(artifact_ref, dict):
