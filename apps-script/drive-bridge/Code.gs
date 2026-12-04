@@ -19,6 +19,7 @@ function doPost(e) {
       case 'health': result = health_(); break;
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
       case 'create_upload': result = createUpload_(p); break;
+      case 'inspect_upload': result = inspectUpload_(p); break;
       case 'complete_upload': result = completeUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
       case 'approve_and_move_pair': result = approveAndMovePair_(p); break;
@@ -133,6 +134,52 @@ function findUploadByKey_(folder, key) {
     "&pageSize=10&spaces=drive&fields=files(id,name,mimeType,size,md5Checksum,parents,trashed,appProperties)";
   const result = JSON.parse(driveFetch_(url).getContentText());
   return result.files || [];
+}
+
+/** Read-only reconciliation; never clears reservations or changes Drive files. */
+function inspectUpload_(p) {
+  const key = String(p.idempotency_key || '').toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Idempotency key tidak valid');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const folder = required_('FOLDER_MENUNGGU');
+    const pendingRaw = props_().getProperty('KVP_UPLOAD_PENDING_' + key);
+    let pending = null;
+    if (pendingRaw) {
+      try { pending = JSON.parse(pendingRaw); }
+      catch (err) { return {status: 'reservation_metadata_invalid', idempotency_key: key,
+        reservation_present: true, matching_files: [], session_state: 'unknown_not_recorded'}; }
+    }
+    const files = findUploadByKey_(folder, key);
+    const matching = [];
+    const conflicts = [];
+    files.forEach(file => {
+      const app = file.appProperties || {};
+      const valid = Boolean(pending) &&
+        file.name === pending.name && file.mimeType === pending.mime_type &&
+        Number(file.size) === Number(pending.size) &&
+        app.kvp_idempotency_key === key && app.kvp_sha256 === pending.sha256 &&
+        app.kvp_md5 === pending.md5 &&
+        String(file.md5Checksum || '').toLowerCase() === String(pending.md5 || '').toLowerCase() &&
+        (file.parents || []).indexOf(folder) >= 0 && !file.trashed;
+      const summary = {id: file.id, name: file.name, mime_type: file.mimeType,
+        size: Number(file.size), md5: file.md5Checksum || null,
+        sha256: app.kvp_sha256 || null, idempotency_key: app.kvp_idempotency_key || null,
+        folder_match: (file.parents || []).indexOf(folder) >= 0, trashed: Boolean(file.trashed)};
+      (valid ? matching : conflicts).push(summary);
+    });
+    let status;
+    if (files.length > 1) status = 'duplicate_conflict';
+    else if (files.length === 1 && matching.length === 1 && pending) status = 'verified_completed_pending';
+    else if (files.length === 1) status = 'completed_file_conflict_or_unreserved';
+    else if (pending) status = 'pending_no_completed_file_session_unknown';
+    else status = 'no_reservation_no_completed_file';
+    return {status, idempotency_key: key, reservation_present: Boolean(pending),
+      reservation: pending, matching_files: matching, conflicting_files: conflicts,
+      matching_file_count: matching.length, conflicting_file_count: conflicts.length,
+      session_state: pending && files.length === 0 ? 'unknown_not_recorded' : 'not_applicable'};
+  } finally { lock.releaseLock(); }
 }
 
 function createUpload_(p) {
