@@ -544,3 +544,9 @@ The probe now distinguishes the two valid 308 cases:
 Malformed ranges, non-zero starts, unsafe integers, and acknowledgements equal to or beyond the total size are classified as `unknown`. `resume_upload` therefore withholds the session URL and leaves the reservation intact.
 
 Apps Script VM tests cover malformed range syntax, non-zero starts, and an acknowledgement at the total size. The test workflow was triggered for commit `b79a49dcf6960ea3eddf4b4eb8f7d1956269e4c0`; its result must be checked before this phase is considered CI-validated. This change is offline-only; no live Drive probe/upload, Apps Script deployment, Neon SQL, merge, or production deployment occurred.
+
+### Phase B.20 — reclaimed outbox lease fencing regression
+
+The outbox repository already enforces the lease owner, fencing token, processing state, and unexpired lease in heartbeat/fail operations, and checks the same ownership contract under row lock before receipt commit. The PostgreSQL acceptance suite already covered recovery of an expired lease and rejection of the old worker's receipt before reclaim. This phase extends that scenario: after a new worker reclaims the event with a higher fencing token, the previous worker must be rejected by heartbeat, fail, and complete operations. The test also verifies that the new worker's processing state, owner, and token remain unchanged.
+
+The delivered-receipt replay path remains an idempotent read/no-op only when the stored receipt exactly matches; a conflicting receipt remains an idempotency conflict. It does not write or change ownership. Validation is pending the PostgreSQL offline acceptance workflow for the latest branch commit. No live Neon migration, staging smoke dispatch, Drive operation, merge, or production deployment is authorized or performed.
