@@ -73,6 +73,11 @@ jobs:
               raise SystemExit("Refusing to run: NEON_DATABASE_URL is not the pinned staging endpoint")
           if os.environ["NEON_ARTIFACTS_BUCKET"] != "kvp-staging-artifacts":
               raise SystemExit("Refusing to run: artifact bucket is not the staging bucket")
+          expected_s3 = "https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech"
+          if os.environ.get("AWS_ENDPOINT_URL_S3", "").rstrip("/") != expected_s3:
+              raise SystemExit("Refusing to run: S3 endpoint is not the pinned staging branch endpoint")
+          if os.environ.get("AWS_REGION") != "ap-southeast-1":
+              raise SystemExit("Refusing to run: object-storage region is not the pinned staging region")
           PY
 
       - name: Run one synthetic job and verify stored artifact
