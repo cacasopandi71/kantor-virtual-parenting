@@ -13,7 +13,7 @@ Status: design and incremental implementation only; no production workflow or da
 ## 2. Approved lifecycle decisions (2026-12-04)
 
 1. **QC boundary: option A.** `qc_passed` means rendering and technical QC have completed successfully. Drive review upload and durable manifest handoff are separate, recoverable operations. A Drive upload failure must not force a successful technical QC stage to rerun.
-2. **CEO approval authority: option A.** Google Drive remains the authoritative source of CEO approval during initial integration. Neon may store an immutable mirrored decision for queue coordination and audit, but it must not independently authorize publishing. The mirror must retain source decision identity, authenticated CEO actor, source timestamp, and idempotency key, and reconciliation must reject conflicting or unverifiable decisions.
+2. **CEO approval authority: option A (confirmed 2026-12-04).** The GitHub manifest on the protected production workflow path, carrying the HMAC signature created by the authenticated CEO dashboard endpoint, is the authoritative decision record. Google Drive stores the paired production artifacts and their review/approved locations; folder location alone is not proof of approval. Neon may store an immutable mirror for queue coordination and audit, but it must not independently authorize publishing. The mirror must retain the signed source-event identity, authenticated CEO actor, source timestamp, and idempotency key, and reconciliation must reject conflicting or unverifiable decisions.
 
 The existing YouTube publisher must continue enforcing its current CEO approval gate. A Neon queue state such as `qc_passed`, `waiting_ceo`, or a mirrored approval record is not by itself permission to publish.
 
@@ -46,8 +46,8 @@ Drive upload and manifest persistence are a separately recoverable handoff after
 
 ## 5. CEO approval authority and synchronization
 
-Google Drive remains authoritative for CEO approval in the initial integration:
-- The CEO decision is made through the existing approved Drive/dashboard flow.
+The signed GitHub manifest is authoritative for CEO approval in the initial integration:
+- The CEO decision is made by the existing authenticated dashboard endpoint and recorded as a signed HMAC event in the GitHub manifest. The manifest must be loaded from the trusted repository/branch before verification.
 - Neon receives an immutable mirror only after reconciliation verifies the original decision, CEO actor, source decision ID, and timestamp.
 - Mirror ingestion is idempotent. Replaying the same source decision must not create a second decision; a conflicting decision for the same job must be quarantined for review.
 - The publisher continues to consult its existing CEO approval gate. It must not trust a Neon-only status transition or mirrored record as a replacement for that gate.
