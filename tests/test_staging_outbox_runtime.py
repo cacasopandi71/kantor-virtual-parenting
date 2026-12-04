@@ -1,5 +1,7 @@
+import hashlib
 import os
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from pipeline.staging_outbox_runtime import (
@@ -9,21 +11,84 @@ from pipeline.staging_outbox_runtime import (
 )
 
 
+VIDEO = b"staging runtime integration video"
+
+
 class FakeRepository:
-    def __init__(self):
+    def __init__(self, event=None):
         self.claims = []
+        self.event = event
+        self.completed = []
+        self.failed = []
 
     def claim_outbox_next(self, **kwargs):
         self.claims.append(kwargs)
-        return None
+        return self.event
+
+    def heartbeat_outbox(self, *args, **kwargs):
+        return {"fencing_token": kwargs["fencing_token"]}
+
+    def complete_drive_handoff(self, outbox_id, **kwargs):
+        self.completed.append((outbox_id, kwargs))
+        return {"status": "delivered", "drive_receipt": kwargs["drive_receipt"]}
+
+    def fail_outbox(self, outbox_id, **kwargs):
+        self.failed.append((outbox_id, kwargs))
 
 
 class FakeStore:
-    pass
+    def get_file(self, ref, destination):
+        Path(destination).write_bytes(VIDEO)
 
 
 class FakeDrive:
-    pass
+    def __init__(self):
+        self.files = []
+
+    def unggah(self, path, folder, name, description=""):
+        file_id = f"drive-{len(self.files) + 1}"
+        content = Path(path).read_bytes()
+        self.files.append((name, folder, content))
+        return {
+            "id": file_id,
+            "md5": hashlib.md5(content, usedforsecurity=False).hexdigest(),
+            "reused": False,
+        }
+
+
+def drive_event():
+    sha = hashlib.sha256(VIDEO).hexdigest()
+    md5 = hashlib.md5(VIDEO, usedforsecurity=False).hexdigest()
+    return {
+        "outbox_id": 17,
+        "fencing_token": 1,
+        "event_type": "drive_review_handoff",
+        "job_id": "job-runtime",
+        "created_at": "2026-12-04T08:00:00+07:00",
+        "payload": {
+            "qc_passed": True,
+            "artifact_type": "video",
+            "artifact_ref": {
+                "uri": f"s3://kvp-staging-artifacts/jobs/batch-runtime/job-runtime/video/{sha}",
+                "bucket": "kvp-staging-artifacts",
+                "key": f"jobs/batch-runtime/job-runtime/video/{sha}",
+                "sha256": sha, "md5": md5, "size": len(VIDEO),
+                "content_type": "video/mp4",
+            },
+            "manifest": {
+                "id": "job-runtime", "title": "Uji integrasi", "stage": "arsip",
+                "status": "ok", "updated_at": "2026-12-04T08:00:00+07:00",
+                "production": {
+                    "script_sha256": "a" * 64, "llm_provider": "test",
+                    "tts_provider": "test", "music_id": "music",
+                    "credits": "licensed",
+                    "qa": {"kehangatan": 5, "akurasi": 5, "kesesuaian_usia": 5},
+                    "clips": [{"provider": "pexels", "id": "clip",
+                               "url": "https://www.pexels.com/video/clip/"}],
+                },
+            },
+        },
+    }
 
 
 def staging_env(**overrides):
@@ -101,6 +166,22 @@ class TestStagingOutboxRuntime(unittest.TestCase):
             "lease_seconds": 90,
             "event_types": ["drive_review_handoff"],
         }])
+
+    def test_run_once_composes_processor_and_commits_drive_receipt(self):
+        repo, store, drive = FakeRepository(drive_event()), FakeStore(), FakeDrive()
+        with patch.dict(os.environ, staging_env(), clear=True):
+            result = run_staging_once(
+                repository=repo, artifact_store=store, drive=drive,
+            )
+        self.assertEqual(len(drive.files), 2)
+        self.assertEqual([item[0] for item in drive.files],
+                         ["job-runtime.mp4", "job-runtime.json"])
+        self.assertEqual(len(repo.completed), 1)
+        self.assertEqual(repo.completed[0][0], 17)
+        self.assertEqual(repo.completed[0][1]["fencing_token"], 1)
+        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(result["drive_receipt"]["manifest_id"], "job-runtime")
+        self.assertEqual(repo.failed, [])
 
 
 if __name__ == "__main__":
