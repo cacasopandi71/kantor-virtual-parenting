@@ -90,6 +90,16 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   glassWall(2.8,-6.2,2.8,6.2,[[2.05,4.25]]);
   addGlassDoor(-4.4,2.05,4.25);
   addGlassDoor(2.8,2.05,4.25);
+  // Subtle wayfinding plates and flush floor inlays make each entrance legible from the corridor.
+  const wayfinding=(x,z,color,code,name)=>{
+   box(.07,.42,1.42,0xe9eef0,x,2.55,z);
+   box(.025,.055,1.08,color,x-.045,2.69,z);
+   label(code+" · "+name,null,x-.08,2.38,z,1.35);
+   box(.9,.018,.12,color,x<0?-4.4:2.8,.078,z<3.15?1.7:4.6);
+  };
+  wayfinding(-4.53,4.95,0x7b9b8b,"01","RISET");
+  wayfinding(-4.27,1.35,0xb58a62,"02","PRODUKSI");
+  wayfinding(2.67,4.95,0x7195a5,"03","QUALITY");
   // Softly differentiated floor finishes visually define each department without heavy geometry.
   const carpet=(x,width,color)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(width-.12,.035,12.05),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.055,0);m.receiveShadow=true;scene.add(m)};
   carpet(-7.2,5.45,0xb8c9c1); // Riset: calm sage.
