@@ -177,8 +177,8 @@ test("resuming a paused camera tour keeps the current room before advancing", ()
   assert.ok(html.includes("scheduleTour()}"));
 });
 
-test("guided camera tour covers all nine published office navigation stops in order", () => {
-  const expected = ["home", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"];
+test("guided camera tour covers all ten published office navigation stops in order", () => {
+  const expected = ["home", "lobby", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"];
   const match = html.match(/const tourStops=\[(.*?)\];let tourIndex/s);
   assert.ok(match, "tour stop list exists");
   for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
