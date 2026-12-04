@@ -1,0 +1,27 @@
+{
+  "_fixture": "SYNTHETIC_TEST_DATA_ONLY",
+  "_warning": "Never use as production activity data. Contains fictional roles and states only.",
+  "schema_version": 3,
+  "updated_at": "2026-12-02T00:00:00.000Z",
+  "summary": {
+    "waiting_total": 1
+  },
+  "agents": {
+    "manajer": { "state": "working" },
+    "peneliti": { "state": "working" },
+    "penulis": { "state": "idle" },
+    "penjaga": { "state": "idle" },
+    "sutradara": { "state": "unknown" },
+    "lisensi": { "state": "idle" },
+    "pengisi_suara": { "state": "idle" },
+    "editor": { "state": "working" },
+    "arsip": { "state": "idle" },
+    "ceo": { "state": "waiting" },
+    "publisher": { "state": "idle" },
+    "analis": { "state": "idle" }
+  },
+  "videos": [],
+  "services": {
+    "fixture_only": true
+  }
+}

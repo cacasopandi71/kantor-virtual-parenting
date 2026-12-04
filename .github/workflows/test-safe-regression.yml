@@ -8,6 +8,7 @@ on:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
       - fix/3d-office-local-threejs-and-webgl-guard
+      - feat/cloudflare-worker-staging-skeleton
     paths:
       - "pipeline/**"
       - "tools/**"
@@ -17,6 +18,7 @@ on:
       - "requirements.txt"
       - "public/**"
       - "scripts/**"
+      - "cloudflare/**"
   pull_request:
     types:
       - opened
@@ -34,6 +36,7 @@ on:
       - "requirements.txt"
       - "public/**"
       - "scripts/**"
+      - "cloudflare/**"
 
 permissions:
   contents: read
@@ -120,6 +123,21 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/test_public_office_render.mjs
+
+      - name: Uji routing Cloudflare Worker staging
+        run: |
+          set -euo pipefail
+          node --test tests/test_cloudflare_worker.mjs
+
+      - name: Validasi bundel Worker tanpa deploy
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/albiruni-worker-dry-run --config cloudflare/worker/wrangler.jsonc
+
+      - name: Simulasi HTTP Worker lokal dengan KV sintetis
+        run: |
+          set -euo pipefail
+          node tests/cloudflare_worker_local_preview.mjs
 
       - name: Simpan bukti visual kantor desktop dan mobile
         if: always()

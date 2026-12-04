@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "albiruni-studio-local-preview",
+  "main": "./src/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "PUBLIC_OFFICE_STATE",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "assets": {
+    "directory": "../../public/",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
