@@ -265,6 +265,7 @@ function createUpload_(p) {
         throw new Error('Konflik idempotensi: artefak Drive yang ditemukan tidak cocok dengan nama, ukuran, MIME, atau SHA-256');
       }
       props_().deleteProperty('KVP_UPLOAD_PENDING_' + key);
+      props_().deleteProperty('KVP_UPLOAD_SESSION_' + key);
       return {existing_file: {id: existing.id, md5Checksum: existing.md5Checksum || null}};
     }
 
