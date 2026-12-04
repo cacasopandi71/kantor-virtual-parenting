@@ -38,7 +38,7 @@ Neon hanya menyimpan mirror immutable untuk koordinasi/audit. Mirror tidak membe
 
 `QueueRepository.mirror_ceo_decision(batch_id, job_id, manifest)` memverifikasi manifest di sisi server sebelum transaksi database, mensyaratkan `content_id == job_id` dan status job `waiting_ceo`, lalu menulis keputusan, mengubah status job, dan membuat audit event dalam satu transaksi. Replay receipt identik mengembalikan hasil yang sama. Konflik identitas/idempotency ditolak. Metode lama `decide_ceo()` tetap fail-closed dengan `SOURCE_RECEIPT_REQUIRED`.
 
-Caller runtime wajib mengambil manifest dari GitHub repository/branch tepercaya di sisi server; jangan menerima manifest/receipt yang dikirim browser. Konfigurasi runtime memerlukan `CEO_APPROVAL_SIGNING_SECRET` dan `CEO_APPROVAL_CEO_EMAIL`.
+Caller runtime wajib menggunakan `QueueRepository.mirror_ceo_decision_from_github(batch_id, job_id)`. Entry point ini memanggil `pipeline/github_manifest.py`, yang mematok repository `cacasopandi71/kantor-virtual-parenting`, branch `main`, path `state/manifests/<content_id>.json`, HTTPS GitHub API, dan validasi blob/path/manifest ID. Browser tidak dapat memasok URL, repository, branch, atau body manifest. Helper yang menerima objek manifest diturunkan menjadi private. Konfigurasi runtime memerlukan `GITHUB_ACTIONS_TOKEN`, `CEO_APPROVAL_SIGNING_SECRET`, dan `CEO_APPROVAL_CEO_EMAIL`.
 
 Migration `migrations/neon/0002_ceo_decision_source_mirror.sql` menambahkan kolom bukti sumber, unique index, dan constraint. Migration ini **belum dijalankan** pada Neon atau database lain selain PostgreSQL ephemeral CI.
 
@@ -70,7 +70,7 @@ Jangan menerima receipt hanya karena field-field tersebut ada. Verifier harus me
 
 1. Pastikan CI menjalankan migration 0001 + 0002 pada PostgreSQL ephemeral dan seluruh acceptance tests lulus.
 2. Tambahkan/selesaikan pengujian konflik unique source ID/idempotency lintas job, serta bukti bahwa mirror Neon tidak pernah dipakai sebagai gerbang Publisher.
-3. Review kontrak runtime GitHub manifest loader yang hanya membaca branch otoritatif di server. Adapter belum dihubungkan ke orchestrator/worker.
+3. Loader server-side GitHub manifest sudah dibuat dan entry point mirror khusus menggunakannya. Adapter belum dihubungkan ke orchestrator/worker; pengambilan manifest dan mirror belum dijadwalkan/diaktifkan secara otomatis.
 4. Setelah review dan persetujuan terpisah, migration 0002 dapat dipertimbangkan untuk Neon staging. Persetujuan implementasi kode tidak dianggap persetujuan menjalankan SQL.
 
 ## 5. Status dan batas eksekusi
