@@ -117,14 +117,14 @@ class TestNeonRenderQC(unittest.TestCase):
             video = work_root / "job-2" / "job-2.mp4"
             subtitle = work_root / "job-2" / "sub.ass"
             brief = {
-                "topik": "Topik", "pilar": "Religius", "usia": "2-5 tahun",
+                "topik": "Topik", "pilar": "permainan_5_menit", "usia": "2-5 tahun",
                 "sudut_bahasan": "Sudut", "poin_berdasar_sumber": [],
                 "hal_yang_harus_dihindari": [], "kata_kunci_visual": [],
                 "sumber_terpakai": [], "penyedia": "fake-provider",
             }
             script = {
                 "id": "job-2", "judul": "Judul", "hook": "Hook",
-                "pilar": "Religius", "usia": "2-5 tahun",
+                "pilar": "permainan_5_menit", "usia": "2-5 tahun",
                 "rujukan_profesional": "", "sumber": [],
                 "adegan": [{"narasi": "Mari bermain bersama anak.", "kata_kunci_visual": "anak bermain", "klaim": []}],
             }
@@ -147,16 +147,16 @@ class TestNeonRenderQC(unittest.TestCase):
                 video.write_bytes(b"synthetic-video")
                 subtitle.write_text("[Script Info]", encoding="utf-8")
                 return {"video_path": str(video), "production": {"music_id": "music-1"}}
-            with patch.dict(os.environ, {"MUSIC_ID": "music-1"}), \\
-                 patch.object(neon_render_qc, "bangun_rantai", return_value=[("fake", lambda *_: "unused")]), \\
-                 patch.object(neon_render_qc, "Router", FakeRouter), \\
-                 patch.object(neon_render_qc, "teliti", side_effect=research), \\
-                 patch.object(neon_render_qc, "jaga_skrip", side_effect=write_script), \\
-                 patch.object(neon_render_qc, "produksi_video", side_effect=render), \\
+            with patch.dict(os.environ, {"MUSIC_ID": "music-1"}), \
+                 patch.object(neon_render_qc, "bangun_rantai", return_value=[("fake", lambda *_: "unused")]), \
+                 patch.object(neon_render_qc, "Router", FakeRouter), \
+                 patch.object(neon_render_qc, "teliti", side_effect=research), \
+                 patch.object(neon_render_qc, "jaga_skrip", side_effect=write_script), \
+                 patch.object(neon_render_qc, "produksi_video", side_effect=render), \
                  patch.object(neon_render_qc, "periksa_video", return_value={"lolos": True}):
                 for _ in range(2):
                     neon_render_qc.render_qc_job(
-                        {"job_id": "job-2", "topic": "Topik", "pillar": "Religius", "age": "2-5 tahun"},
+                        {"job_id": "job-2", "topic": "Topik", "pillar": "permainan_5_menit", "age": "2-5 tahun"},
                         Guard(), sumber_path=source, musik_path=licenses, work_root=work_root,
                     )
             self.assertEqual(counts, {"research": 1, "script": 1, "render": 2})
