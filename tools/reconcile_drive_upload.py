@@ -64,7 +64,7 @@ def main():
     print(json.dumps({
         "observed_at": datetime.now(timezone.utc).isoformat(),
         "runtime_environment": "staging",
-        "mode": "read_only",
+        "mode": "non_mutating_session_probe",
         "idempotency_key": args.idempotency_key,
         "bridge_result": result,
         "downloaded_content_verification": content_verification if result.get("status") in {"verified_completed_pending", "content_checksum_conflict"} else [],
