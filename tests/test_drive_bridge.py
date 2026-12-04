@@ -425,6 +425,18 @@ class TestDriveAppsScript(unittest.TestCase):
                     self.client.resume_unggah(path, "F_WAIT", "video.mp4")
         put.assert_not_called()
 
+    def test_unggah_retries_pending_reservation_through_resume_without_new_session(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "video.mp4"
+            path.write_bytes(b"resume-existing")
+            with patch.object(self.client, "_call",
+                              side_effect=DriveBridgeError("Upload dengan idempotency key ini masih pending")), \
+                 patch.object(self.client, "resume_unggah",
+                              return_value={"id": "resumed-id", "md5": "verified-md5", "reused": False}) as resume:
+                result = self.client.unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(result["id"], "resumed-id")
+        resume.assert_called_once_with(path, "F_WAIT", "video.mp4", "")
+
     def test_upload_file_tidak_ditemukan(self):
         with self.assertRaisesRegex(
             DriveBridgeError,
