@@ -41,7 +41,7 @@ ALTER TABLE production_ceo_decisions
             source_system = 'github_manifest_hmac'
             AND source_decision_id = decision_id
             AND source_decision_id ~ '^[0-9a-f]{64}$'
-            AND idempotency_key LIKE 'ceo-manifest-v1:%'
+            AND idempotency_key = 'ceo-manifest-v1:' || source_event_sha256
             AND source_event_sha256 ~ '^[0-9a-f]{64}$'
             AND source_signature_sha256 ~ '^[0-9a-f]{64}$'
             AND content_id IS NOT NULL AND length(btrim(content_id)) > 0
