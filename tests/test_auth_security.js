@@ -290,7 +290,7 @@ test("CEO approval retries Publisher dispatch after Drive pair was already moved
     if(target==="https://script.google.com/macros/s/test/exec") {
       const envelope=JSON.parse(options.body);
       const expected=crypto.createHmac("sha256",bridgeSecret)
-        .update(envelope.timestamp+"\\n"+envelope.nonce+"\\n"+envelope.payload).digest("hex");
+        .update(envelope.timestamp+"\n"+envelope.nonce+"\n"+envelope.payload).digest("hex");
       assert.equal(envelope.signature,expected);
       bridgeCalls++;
       return {ok:true,status:200,json:async()=>({ok:true,result:{
@@ -382,7 +382,7 @@ test("CEO approval reloads the signed winner after manifest PUT conflict",async(
     if(target==="https://script.google.com/macros/s/test/exec") {
       const envelope=JSON.parse(options.body);
       const expected=crypto.createHmac("sha256",bridgeSecret)
-        .update(envelope.timestamp+"\\n"+envelope.nonce+"\\n"+envelope.payload).digest("hex");
+        .update(envelope.timestamp+"\n"+envelope.nonce+"\n"+envelope.payload).digest("hex");
       assert.equal(envelope.signature,expected);
       bridgeCalls++;
       return {ok:true,status:200,json:async()=>({ok:true,result:{
@@ -469,7 +469,7 @@ test("concurrent CEO approvals converge on the signed manifest winner",async()=>
     if(target==="https://script.google.com/macros/s/test/exec") {
       const envelope=JSON.parse(options.body);
       const expected=crypto.createHmac("sha256",bridgeSecret)
-        .update(envelope.timestamp+"\\n"+envelope.nonce+"\\n"+envelope.payload).digest("hex");
+        .update(envelope.timestamp+"\n"+envelope.nonce+"\n"+envelope.payload).digest("hex");
       assert.equal(envelope.signature,expected);
       bridgeCalls++;
       return {ok:true,status:200,json:async()=>({ok:true,result:{
