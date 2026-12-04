@@ -191,9 +191,9 @@ class TestOutboxDriveProcessor(unittest.TestCase):
         original = guard.assert_active
 
         def lose_after_download():
-            original()
-            if guard.calls >= 3:
+            if guard.calls >= 2:
                 guard.active = False
+            original()
 
         guard.assert_active = lose_after_download
         processor = build_drive_handoff_processor(store, drive, "WAITING")
