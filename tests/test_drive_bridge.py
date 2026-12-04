@@ -324,6 +324,63 @@ class TestDriveAppsScript(unittest.TestCase):
             "application/json",
         )
 
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_uses_server_acknowledged_chunk_offsets(self, put):
+        import hashlib
+        content = b"x" * 300000
+        key = hashlib.sha256(
+            f"F_WAIT\\nvideo.mp4\\n{hashlib.sha256(content).hexdigest()}".encode()
+        ).hexdigest()
+        session = {"status": "active", "upload_url": "https://upload.example/session",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": hashlib.sha256(content).hexdigest(),
+                   "md5": hashlib.md5(content, usedforsecurity=False).hexdigest(),
+                   "idempotency_key": key}
+        response_308 = Mock(status_code=308, headers={"Range": "bytes=0-262143"})
+        response_final = response_json({"id": "resumed-video", "md5Checksum": session["md5"]})
+        response_final.status_code = 200
+        response_final.headers = {}
+        put.side_effect = [response_308, response_final]
+        with patch.object(self.client, "resume_upload", return_value=session), \
+             patch.object(self.client, "_call", return_value={"completed": True, "file_id": "resumed-video"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                result = self.client.resume_unggah(path, "F_WAIT", "video.mp4", chunk_size=262144)
+        self.assertEqual(result["id"], "resumed-video")
+        self.assertEqual([call.kwargs["headers"]["Content-Range"] for call in put.call_args_list],
+                         ["bytes 0-262143/300000", "bytes 262144-299999/300000"])
+        self.assertEqual(len(put.call_args_list[0].kwargs["data"]), 262144)
+        self.assertEqual(len(put.call_args_list[1].kwargs["data"]), 37856)
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_timeout_reprobes_before_sending_more_bytes(self, put):
+        import hashlib
+        import requests
+        content = b"y" * 300000
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        def session(offset):
+            return {"status": "active", "upload_url": "https://upload.example/session",
+                    "next_offset": offset, "size": len(content), "name": "video.mp4",
+                    "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                    "idempotency_key": key}
+        final = response_json({"id": "timeout-recovered", "md5Checksum": md5})
+        final.status_code = 201
+        final.headers = {}
+        put.side_effect = [requests.exceptions.Timeout(), final]
+        with patch.object(self.client, "resume_upload", side_effect=[session(0), session(262144)]) as probe, \
+             patch.object(self.client, "_call", return_value={"completed": True, "file_id": "timeout-recovered"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                result = self.client.resume_unggah(path, "F_WAIT", "video.mp4", chunk_size=262144)
+        self.assertEqual(result["id"], "timeout-recovered")
+        self.assertEqual(probe.call_count, 2)
+        self.assertEqual(put.call_args.kwargs["headers"]["Content-Range"], "bytes 262144-299999/300000")
+        self.assertEqual(len(put.call_args.kwargs["data"]), 37856)
+
     def test_upload_file_tidak_ditemukan(self):
         with self.assertRaisesRegex(
             DriveBridgeError,
