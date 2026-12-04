@@ -139,10 +139,24 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
 
     def test_migration_installs_schema_and_records_version(self):
         self.assertEqual(self._scalar("SELECT version FROM schema_migrations WHERE version='0001'"), "0001")
+        self.assertEqual(self._scalar("SELECT version FROM schema_migrations WHERE version='0002'"), "0002")
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM information_schema.tables WHERE table_schema=%s AND left(table_name, 11) = 'production_'",
             (self.schema,),
         ), 7)
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM information_schema.columns WHERE table_schema=%s "
+            "AND table_name='production_ceo_decisions' AND column_name IN "
+            "('source_system','source_decision_id','idempotency_key','source_event_sha256',"
+            "'source_signature_sha256','authenticated_actor','source_actor','source_decided_at',"
+            "'video_file_id','manifest_file_id','package_sha256','method')",
+            (self.schema,),
+        ), 12)
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM pg_indexes WHERE schemaname=%s AND indexname IN "
+            "('uq_production_ceo_source_decision','uq_production_ceo_idempotency_key')",
+            (self.schema,),
+        ), 2)
 
     def test_per_job_transitions_do_not_increment_batch_revision(self):
         initial = self.repository.get_batch(self.batch_id)["revision"]
