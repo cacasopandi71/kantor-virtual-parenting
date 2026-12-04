@@ -258,3 +258,78 @@ test("Google callback denies a different Google account",async()=>{
   const set=[].concat(res.headers["Set-Cookie"]||[]);
   assert.equal(set.some(x=>x.startsWith(auth.SESSION_COOKIE+"=")),false);
 });
+
+
+test("CEO approval retries Publisher dispatch after Drive pair was already moved",async()=>{
+  const {default:approveHandler}=await import("../api/ceo-approve.mjs");
+  process.env.GITHUB_ACTIONS_TOKEN="unit-test-github-token";
+  process.env.CEO_APPROVAL_SIGNING_SECRET="unit-test-approval-secret-at-least-32-bytes";
+  process.env.DRIVE_BRIDGE_URL="https://script.google.com/macros/s/test/exec";
+  process.env.DRIVE_BRIDGE_APPROVAL_SECRET="unit-test-approval-bridge-secret-at-least-32-bytes";
+  const secret=process.env.CEO_APPROVAL_SIGNING_SECRET;
+  const bridgeSecret=process.env.DRIVE_BRIDGE_APPROVAL_SECRET;
+  const manifest={
+    id:"paket-retry",title:"Video uji",stage:"ceo",status:"waiting",
+    video:{file_id:"drive-video",sha256:"b".repeat(64),md5:"md5-video"},
+    manifest_drive:{file_id:"drive-json"}
+  };
+  let current=manifest, saves=0, bridgeCalls=0, dispatchCalls=0;
+  const originalFetch=global.fetch;
+  global.fetch=async(url,options={})=>{
+    const target=String(url);
+    if(target.includes("/contents/state/manifests/paket-retry.json?ref=main")) {
+      return {ok:true,status:200,json:async()=>({
+        sha:"sha-"+saves,
+        content:Buffer.from(JSON.stringify(current)).toString("base64")
+      })};
+    }
+    if(target.includes("/contents/state/manifests/paket-retry.json")) {
+      current=JSON.parse(Buffer.from(JSON.parse(options.body).content,"base64").toString("utf8"));
+      saves++;
+      return {ok:true,status:200,json:async()=>({content:{sha:"saved-"+saves}})};
+    }
+    if(target==="https://script.google.com/macros/s/test/exec") {
+      const envelope=JSON.parse(options.body);
+      const expected=crypto.createHmac("sha256",bridgeSecret)
+        .update(envelope.timestamp+"\\n"+envelope.nonce+"\\n"+envelope.payload).digest("hex");
+      assert.equal(envelope.signature,expected);
+      bridgeCalls++;
+      return {ok:true,status:200,json:async()=>({ok:true,result:{
+        content_id:"paket-retry",video_file_id:"drive-video",manifest_file_id:"drive-json",
+        destination:"approved",video_moved:true,manifest_moved:true,already_moved:true
+      }})};
+    }
+    if(target.endsWith("/actions/workflows/publisher-youtube.yml/dispatches")) {
+      dispatchCalls++;
+      return dispatchCalls===1
+        ? {ok:false,status:502,json:async()=>({})}
+        : {ok:true,status:204,json:async()=>null};
+    }
+    throw new Error("Unexpected fetch URL: "+target);
+  };
+  const token=auth.signed({role:"ceo",sub:"google-subject",email:"owner@example.com",exp:Math.floor(Date.now()/1000)+300});
+  const makeRequest=()=>({
+    method:"POST",
+    headers:{
+      cookie:auth.SESSION_COOKIE+"="+encodeURIComponent(token),
+      origin:"https://dashboard.example",host:"dashboard.example",
+      "x-forwarded-proto":"https","sec-fetch-site":"same-origin"
+    },
+    body:{content_id:"paket-retry"}
+  });
+  const first=response(), second=response();
+  try {
+    await approveHandler(makeRequest(),first);
+    await approveHandler(makeRequest(),second);
+  } finally { global.fetch=originalFetch; }
+  assert.equal(first.statusCode,503);
+  assert.equal(JSON.parse(first.body).error,"PUBLISHER_DISPATCH_UNAVAILABLE");
+  assert.equal(second.statusCode,202);
+  assert.equal(JSON.parse(second.body).drive_move,"already_moved");
+  assert.equal(JSON.parse(second.body).publisher,"dispatched");
+  assert.equal(current.status,"approved");
+  assert.equal(current.stage,"publisher");
+  assert.equal(saves,1);
+  assert.equal(bridgeCalls,2);
+  assert.equal(dispatchCalls,2);
+});
