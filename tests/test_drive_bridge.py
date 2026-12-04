@@ -461,6 +461,36 @@ class TestDriveAppsScript(unittest.TestCase):
         self.assertEqual(put.call_count, 5)
         self.assertEqual(probe.call_count, 5)
 
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_rechecks_lease_before_each_chunk(self, put):
+        import hashlib
+        content = b"z" * 300000
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        session = {"status": "active", "upload_url": "https://upload.example/session",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                   "idempotency_key": key}
+        class Lease:
+            def __init__(self):
+                self.calls = 0
+            def assert_active(self):
+                self.calls += 1
+                if self.calls >= 2:
+                    raise RuntimeError("lease lost before next chunk")
+        put.return_value = Mock(status_code=308, headers={"Range": "bytes=0-262143"})
+        lease = Lease()
+        with patch.object(self.client, "resume_upload", return_value=session), \
+             tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "video.mp4"
+            path.write_bytes(content)
+            with self.assertRaisesRegex(RuntimeError, "lease lost"):
+                self.client.resume_unggah(path, "F_WAIT", "video.mp4",
+                                          chunk_size=262144, guard=lease)
+        self.assertEqual(put.call_count, 1)
+        self.assertEqual(lease.calls, 2)
+
     def test_upload_file_tidak_ditemukan(self):
         with self.assertRaisesRegex(
             DriveBridgeError,
