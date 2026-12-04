@@ -68,6 +68,12 @@ function bridgeHarness(overrides = {}) {
     UrlFetchApp: {
       fetch: (rawUrl, options = {}) => {
         const url = new URL(rawUrl);
+        if (rawUrl.startsWith("https://upload.example/session")) {
+          const status = overrides.sessionProbeStatus === undefined ? 308 : overrides.sessionProbeStatus;
+          const headers = status === 308 && overrides.sessionRange
+            ? { Range: overrides.sessionRange } : {};
+          return response(status, "", headers);
+        }
         if (url.pathname.endsWith("/files") && url.searchParams.has("q")) {
           const query = url.searchParams.get("q");
           const keyMatch = query.match(/value='([a-f0-9]{64})'/);
@@ -225,9 +231,43 @@ test("Drive Bridge read-only inspection reports a pending reservation without ch
   assert.equal(result.ok, true);
   assert.equal(result.result.status, "pending_no_completed_file_session_unknown");
   assert.equal(result.result.reservation_present, true);
-  assert.equal(result.result.session_state, "unknown_not_recorded");
+  assert.equal(result.result.session_state, "active");
+  assert.equal(result.result.next_offset, 0);
+  assert.equal(JSON.stringify(result).includes("https://upload.example/session"), false);
   assert.equal(h.props[pendingKey], reservationBefore);
   assert.equal(h.uploadSessions.length, sessionsBefore);
+});
+
+
+test("Drive Bridge reports resumable session offset without exposing the session URL", () => {
+  const h = bridgeHarness({ sessionRange: "bytes=0-65535" });
+  const key = "6".repeat(64);
+  const created = h.post({ action: "create_upload", folder_id: h.folders.waiting,
+    name: "offset.mp4", size: 123, mime_type: "video/mp4",
+    sha256: h.sha, md5: h.md5, idempotency_key: key });
+  assert.equal(created.ok, true);
+  const result = h.post({ action: "inspect_upload", idempotency_key: key });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.session_state, "active");
+  assert.equal(result.result.next_offset, 65536);
+  assert.equal(JSON.stringify(result).includes("https://upload.example/session"), false);
+  assert.ok(h.props["KVP_UPLOAD_SESSION_" + key]);
+});
+
+test("Drive Bridge marks an expired resumable session without deleting its reservation", () => {
+  const h = bridgeHarness({ sessionProbeStatus: 404 });
+  const key = "5".repeat(64);
+  const pendingKey = "KVP_UPLOAD_PENDING_" + key;
+  const created = h.post({ action: "create_upload", folder_id: h.folders.waiting,
+    name: "expired.mp4", size: 123, mime_type: "video/mp4",
+    sha256: h.sha, md5: h.md5, idempotency_key: key });
+  assert.equal(created.ok, true);
+  const reservationBefore = h.props[pendingKey];
+  const result = h.post({ action: "inspect_upload", idempotency_key: key });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.session_state, "expired");
+  assert.equal(h.props[pendingKey], reservationBefore);
+  assert.ok(h.props["KVP_UPLOAD_SESSION_" + key]);
 });
 
 test("Drive Bridge inspection verifies completed file metadata and leaves reservation intact", () => {
