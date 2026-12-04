@@ -5,6 +5,7 @@ opens a database connection, or performs storage/Drive operations.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
@@ -50,6 +51,13 @@ def build_qc_artifact_processor(
             raise TypeError("render_and_qc harus mengembalikan dict")
         if produced.get("qc_passed") is not True:
             raise RuntimeError("Artefak tidak boleh disimpan sebelum QC teknis lulus")
+        manifest = produced.get("manifest")
+        if not isinstance(manifest, dict) or manifest.get("id") != job_id:
+            raise RuntimeError("Manifest review wajib memiliki id yang sama dengan job")
+        try:
+            json.dumps(manifest, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise RuntimeError("Manifest review bukan objek JSON valid") from exc
 
         video_path = produced.get("video_path")
         if not isinstance(video_path, (str, Path)) or not Path(video_path).is_file():
