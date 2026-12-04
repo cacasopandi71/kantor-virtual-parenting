@@ -550,3 +550,11 @@ Apps Script VM tests cover malformed range syntax, non-zero starts, and an ackno
 The outbox repository already enforces the lease owner, fencing token, processing state, and unexpired lease in heartbeat/fail operations, and checks the same ownership contract under row lock before receipt commit. The PostgreSQL acceptance suite already covered recovery of an expired lease and rejection of the old worker's receipt before reclaim. This phase extends that scenario: after a new worker reclaims the event with a higher fencing token, the previous worker must be rejected by heartbeat, fail, and complete operations. The test also verifies that the new worker's processing state, owner, and token remain unchanged.
 
 The delivered-receipt replay path remains an idempotent read/no-op only when the stored receipt exactly matches; a conflicting receipt remains an idempotency conflict. It does not write or change ownership. Validation is pending the PostgreSQL offline acceptance workflow for the latest branch commit. No live Neon migration, staging smoke dispatch, Drive operation, merge, or production deployment is authorized or performed.
+
+### Phase B.21 — strict client-side validation of Drive 308 acknowledgements
+
+A follow-up review of the Python resumable uploader found that its Range parser used a prefix match. A response such as `bytes=0-262143trailing` could therefore be accepted as an acknowledgement for byte 262143 even though the complete header was malformed. The Apps Script probe already rejects malformed ranges, but the Python uploader must enforce the same strict boundary independently.
+
+The adapter now uses a full-string match for the exact `bytes=0-N` form. Any suffix, prefix, or malformed syntax is rejected before another chunk is sent or a completion receipt is requested. A regression test supplies a syntactically invalid 308 response and asserts that only the first request occurs and no Bridge completion call is made.
+
+**Validation:** Code and regression test are committed to the feature branch. GitHub Actions Test Drive Bridge and related PR checks are still failing before runner allocation (runner ID 0, no steps); therefore this phase is not yet CI-validated. No live Drive request, Apps Script deployment, Neon SQL, merge, or production deployment occurred.
