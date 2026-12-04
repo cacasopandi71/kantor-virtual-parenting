@@ -810,10 +810,18 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
                 drive_receipt={"manifest_id": "late receipt"},
             )
         self.assertEqual(stale_complete.exception.code, "STALE_WORKER")
-        current = self.repository.get_outbox(event["outbox_id"])
-        self.assertEqual(current["status"], "processing")
-        self.assertEqual(current["locked_by"], "new-worker")
-        self.assertEqual(current["fencing_token"], retried["fencing_token"])
+        self.assertEqual(self._scalar(
+            "SELECT status FROM production_outbox WHERE outbox_id=%s",
+            (event["outbox_id"],),
+        ), "processing")
+        self.assertEqual(self._scalar(
+            "SELECT locked_by FROM production_outbox WHERE outbox_id=%s",
+            (event["outbox_id"],),
+        ), "new-worker")
+        self.assertEqual(self._scalar(
+            "SELECT fencing_token FROM production_outbox WHERE outbox_id=%s",
+            (event["outbox_id"],),
+        ), retried["fencing_token"])
 
     def test_artifact_conflict_rolls_back_qc_completion(self):
         claimed = self._claim()
