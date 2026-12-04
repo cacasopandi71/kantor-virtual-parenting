@@ -36,9 +36,9 @@ Sebelum adapter mirror dibuat, pemilik sistem harus menetapkan secara eksplisit 
 
 Jangan menyimpulkan bahwa perpindahan file ke folder Disetujui adalah bukti keputusan. Kode `pipeline/review.py` secara eksplisit menonaktifkan persetujuan berdasarkan lokasi folder.
 
-## 3. Kontrak mirror yang disarankan (belum menjadi implementasi)
+## 3. Kontrak mirror (verifier awal telah dibuat; persistensi Neon belum diimplementasikan)
 
-Setelah sumber otoritatif dikonfirmasi, buat operasi khusus `mirror_ceo_decision(source_receipt)`; jangan gunakan `decide_ceo()` sebagai pintu masuk integrasi.
+Langkah berikutnya adalah operasi khusus `mirror_ceo_decision(source_receipt)`; jangan gunakan `decide_ceo()` sebagai pintu masuk integrasi. Verifier saat ini hanya menghasilkan receipt tervalidasi; belum menulis ke Neon.
 
 Receipt wajib membawa dan diverifikasi di sisi server:
 - identitas keputusan sumber yang stabil dan unik;
