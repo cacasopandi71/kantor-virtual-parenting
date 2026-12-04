@@ -354,6 +354,28 @@ class TestDriveAppsScript(unittest.TestCase):
         self.assertEqual(len(put.call_args_list[1].kwargs["data"]), 37856)
 
     @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_rejects_malformed_range_acknowledgement(self, put):
+        import hashlib
+        content = b"x" * 300000
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\nvideo.mp4\n{sha}".encode()).hexdigest()
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                   "idempotency_key": key}
+        put.return_value = Mock(status_code=308, headers={"Range": "bytes=0-262143trailing"})
+        with patch.object(self.client, "resume_upload", return_value=session), \
+             patch.object(self.client, "_call") as bridge_call:
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                with self.assertRaisesRegex(DriveBridgeError, "acknowledgement"):
+                    self.client.resume_unggah(path, "F_WAIT", "video.mp4", chunk_size=262144)
+        self.assertEqual(put.call_count, 1)
+        bridge_call.assert_not_called()
+
+    @patch("pipeline.drive.requests.put")
     def test_resume_unggah_timeout_reprobes_before_sending_more_bytes(self, put):
         import hashlib
         import requests
