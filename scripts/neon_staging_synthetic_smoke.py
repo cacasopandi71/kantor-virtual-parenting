@@ -20,6 +20,8 @@ from pipeline.staging_render_runtime import run_staging_render_once
 
 STAGING_HOST = "ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech"
 STAGING_BUCKET = "kvp-staging-artifacts"
+STAGING_S3_ENDPOINT = "https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech"
+STAGING_S3_REGION = "ap-southeast-1"
 
 
 def require_staging() -> None:
@@ -29,6 +31,10 @@ def require_staging() -> None:
         raise RuntimeError("Fail closed: database endpoint bukan Neon staging yang dipatok")
     if os.environ.get("NEON_ARTIFACTS_BUCKET") != STAGING_BUCKET:
         raise RuntimeError("Fail closed: bucket bukan kvp-staging-artifacts")
+    if os.environ.get("AWS_ENDPOINT_URL_S3", "").rstrip("/") != STAGING_S3_ENDPOINT:
+        raise RuntimeError("Fail closed: S3 endpoint bukan endpoint branch staging yang dipatok")
+    if os.environ.get("AWS_REGION") != STAGING_S3_REGION:
+        raise RuntimeError("Fail closed: region Object Storage bukan region staging yang dipatok")
     if os.environ.get("KVP_RUNTIME_ENV") != "staging" or os.environ.get("KVP_NEON_TARGET") != "staging":
         raise RuntimeError("Fail closed: runtime/target bukan staging")
 
