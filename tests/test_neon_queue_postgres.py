@@ -190,17 +190,22 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         self.assertEqual(stale.exception.code, "STALE_WORKER")
 
         self.assertEqual(self.repository.submit_for_ceo(self.batch_id, self.job_id)["status"], "waiting_ceo")
-        approved = self.repository.decide_ceo(
-            self.batch_id, self.job_id, approved=True, actor_id="ceo-test",
-            decision_id="decision-" + uuid.uuid4().hex, reason="Acceptance test",
+        audit_before_unverified_decision = self._scalar(
+            "SELECT count(*) FROM production_audit_events WHERE batch_id=%s", (self.batch_id,)
         )
-        self.assertEqual(approved["status"], "approved")
+        with self.assertRaises(QueueError) as unverified:
+            self.repository.decide_ceo(
+                self.batch_id, self.job_id, approved=True, actor_id="ceo-test",
+                decision_id="decision-" + uuid.uuid4().hex, reason="Acceptance test",
+            )
+        self.assertEqual(unverified.exception.code, "SOURCE_RECEIPT_REQUIRED")
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "waiting_ceo")
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_audit_events WHERE batch_id=%s", (self.batch_id,)
-        ), 5)
+        ), audit_before_unverified_decision)
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s", (self.batch_id,)
-        ), 1)
+        ), 0)
 
     def test_retry_exhaustion_closes_each_attempt_with_matching_outcome(self):
         statuses = []
