@@ -13,6 +13,10 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
+  for (const marker of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "addGlassDoor", "glassWall(-4.4,-6.2,-4.4,6.2", "glassWall(2.8,-6.2,2.8,6.2", "const carpet=", "doorGlass"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
+  assert.ok(html.includes('view([-7.2,1.25,0],12.5'));
+  assert.ok(html.includes('view([-.8,1.25,0],14'));
+  assert.ok(html.includes('view([4.2,1.25,0],9.8'));
   assert.ok(html.includes("Seret untuk memutar"));
 });
 
