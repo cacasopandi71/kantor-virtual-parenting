@@ -145,7 +145,7 @@ The branch now includes `pipeline/worker_artifacts.py`:
 - The queue result contains the immutable `ArtifactRef`, QC status, artifact type, and non-file metadata; it deliberately omits the worker-local video path.
 - Tests cover durable reference persistence, QC failure before upload, and lease loss during upload. The tests use fakes and do not contact Neon Object Storage.
 
-**Remaining integration boundary:** `QueueRepository.complete()` currently transitions a job to `qc_passed`, while `claim_next()` only claims `queued` and `retry_pending` jobs. Therefore a separate Drive handoff worker cannot yet claim a completed QC job through the current repository API. Do not wire a live Drive handoff worker until a separately reviewed repository transition/claim contract is implemented. The current composition helper is an isolated, testable QC-worker primitive, not end-to-end queue orchestration.
+**Historical blocker — resolved at repository/outbox layer:** the concern that a Drive handoff worker would need to reclaim a `qc_passed` production job is no longer current. `QueueRepository.complete()` now atomically records the QC artifact and enqueues a `drive_review_handoff` row in `production_outbox`; the separate worker claims that event through `claim_outbox_next()`, not through `claim_next()`. `complete_drive_handoff()` validates the outbox lease and transitions the job from `qc_passed` to `waiting_ceo` transactionally. The remaining boundary is orchestration: intake, render/QC, and outbox runners are separate explicit staging commands and have not yet been joined into a single lifecycle runner or exercised against live staging services.
 
 
 ### Phase B.3 — Drive Handoff Processor
@@ -159,7 +159,7 @@ Implemented on the feature branch as `pipeline/outbox_drive.py` with offline cov
 - Returns a receipt containing both Drive file IDs, URLs, hashes, size, and reuse indicators. The outbox worker commits that receipt only after its lease remains active.
 - Does not move files into approval folders, create a CEO decision, or authorize publishing.
 
-**Validation gate:** the new processor and test files are committed on the feature branch, but GitHub Actions has not yet reported a queue workflow run for these latest commits. Do not mark Phase B.3 validated until its offline/acceptance workflow is green. No live Drive calls, object uploads, Neon migrations, merge, or deployment were performed.
+**Validation:** the latest observed CI for HEAD `abcba4f27c6480a18eaad247a43a57ace19c6cae` passed the PostgreSQL QueueRepository acceptance workflows on push and pull request, Safe End-to-End Regression, Drive Bridge tests, Dashboard/CEO authentication tests, and Neon Auth staging security tests. These are offline/ephemeral CI validations; no live Drive calls, object uploads, Neon migrations, merge, or deployment were performed.
 
 ### Phase B.2 implementation status (2026-12-04)
 
@@ -259,12 +259,7 @@ Tests reject a production endpoint even when all staging flags are set, and
 reject a missing DSN. The PR path filter now includes both the runtime and its
 tests.
 
-**Validation:** the prior 94-test PostgreSQL CI run (#59) passed on commit
-`f89087e831ac1c5ddad49846f5f62107d7aa863f`. The endpoint-pinning change is
-newer and still requires its own green queue workflow run. The workflow run was
-not returned for the latest commits, so these new guard tests are not yet
-marked validated. No Neon SQL, Neon Object Storage write, Drive upload, merge,
-or deployment was performed.
+**Validation:** endpoint-pinning guard tests are included in the latest successful QueueRepository acceptance CI on HEAD `abcba4f27c6480a18eaad247a43a57ace19c6cae`. CI used ephemeral PostgreSQL and test doubles only. No Neon SQL, Neon Object Storage write, Drive upload, merge, or deployment was performed.
 
 
 ### Phase A.1 — orchestrator integration blocker review (2026-12-04)
@@ -328,10 +323,7 @@ and non-staging target rejection. The render runtime is separate from the
 existing staging outbox/Drive runtime: activating one does not activate the
 other.
 
-**Validation pending:** the latest commit must pass CI before this phase is
-accepted. No staging environment variables were changed, no staging job was
-claimed, no Neon object was written, and no Drive upload was performed.
-Production remains untouched.
+**Validation:** staging render runtime guard tests are included in the successful latest branch CI suite. This confirms the offline configuration gates only; no staging environment variables were changed, no staging job was claimed, no Neon object was written, and no Drive upload was performed. Production remains untouched.
 
 
 ### Phase B.5 — checkpoint recovery for media/TTS stages (2026-12-04)
@@ -372,7 +364,7 @@ job has been executed.
 - Jika proses mati setelah provider berhasil tetapi sebelum checkpoint tersimpan, panggilan provider masih dapat terulang. Karena itu jaminan tetap at-least-once, bukan exactly-once.
 - Artefak render tanpa checkpoint render tetap ditolak; checkpoint preproduksi saja tidak membolehkan pemakaian ulang file render parsial.
 
-Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render yang dibangun kembali. Perubahan masih berada pada branch fitur dan menunggu seluruh CI terbaru.
+Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render yang dibangun kembali. CI terbaru pada HEAD `abcba4f27c6480a18eaad247a43a57ace19c6cae` telah sukses; validasi ini tetap terbatas pada test suite offline/ephemeral CI.
 
 
 ### Phase B.6 — executable staging render entry point
@@ -389,3 +381,13 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - Batch dapat disiapkan dari JSON dan dimasukkan dengan `python -m pipeline.staging_queue_cli --file batch.json`. Batas batch tetap mengikuti kontrak QueueRepository (maksimal tiga job).
 - CLI hanya mengeluarkan batch ID, job ID, dan status; exception mentah tidak ditampilkan. CLI belum dijalankan terhadap Neon sehingga tidak ada record staging baru yang dibuat.
 - Intake CLI ini adalah jalur staging awal, belum menggantikan endpoint/dashboard produksi. Aktivasi write tetap opt-in eksplisit dan tidak menerima DSN atau target database dari argumen CLI.
+
+
+### Audit status terkini — 2026-12-04 (HEAD abcba4f)
+
+- `QueueRepository.complete()` → `production_artifacts` + `production_outbox` adalah satu transaksi; outbox worker mengklaim event secara terpisah. Jangan menyatakan bahwa outbox worker perlu mengklaim ulang job berstatus `qc_passed`.
+- `claim_outbox_next()`, `heartbeat_outbox()`, `complete_drive_handoff()`, dan `fail_outbox()` sudah tersedia. Handoff sukses menandai event delivered dan memindahkan job ke `waiting_ceo` dengan fencing/lease.
+- Jalur staging tersedia sebagai tiga operasi eksplisit: queue intake (`staging_queue_cli`), render/QC satu kali (`staging_render_cli`), dan Drive outbox satu kali (`run_staging_once`). Ketiganya belum diorkestrasi oleh satu runner/scheduler dan belum dijalankan terhadap layanan staging live.
+- Latest CI pada HEAD `abcba4f27c6480a18eaad247a43a57ace19c6cae` sukses untuk push/PR QueueRepository PostgreSQL acceptance, Safe End-to-End Regression, Drive Bridge, Dashboard/CEO Authentication, dan Neon Auth staging security.
+- Batasan pemulihan tetap at-least-once untuk celah antara keberhasilan provider eksternal dan commit checkpoint; bukan exactly-once. Penjadwalan/polling otomatis belum diaktifkan.
+- Tidak ada Neon migration, staging job intake/claim, object upload, Drive/YouTube upload, perubahan produksi, merge, atau deployment dalam checkpoint ini.
