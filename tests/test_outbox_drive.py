@@ -100,6 +100,7 @@ class TestOutboxDriveProcessor(unittest.TestCase):
         receipt = processor(make_event(), guard)
         self.assertEqual(len(drive.calls), 2)
         self.assertEqual([x[0] for x in drive.calls], ["job-1.mp4", "job-1.json"])
+        self.assertTrue(all(x[2] is guard for x in drive.calls))
         self.assertEqual(receipt["manifest_id"], "job-1")
         self.assertEqual(receipt["video_file_id"], "drive-1")
         self.assertEqual(receipt["manifest_file_id"], "drive-2")
