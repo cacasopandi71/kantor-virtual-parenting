@@ -492,6 +492,111 @@ class QueueRepository:
             code="SOURCE_RECEIPT_REQUIRED",
         )
 
+    def mirror_ceo_decision(self, batch_id: str, job_id: str, manifest: dict[str, Any], *,
+                            signing_secret: str | None = None,
+                            expected_ceo_email: str | None = None) -> dict[str, Any]:
+        """Verify the source GitHub manifest HMAC, then mirror it transactionally.
+
+        The manifest must be loaded server-side from the authoritative GitHub
+        repository/branch. A browser-provided receipt is never accepted. The
+        Neon row is an immutable audit mirror only; it is not a publisher grant.
+        """
+        from pipeline.ceo_decision_mirror import build_verified_ceo_receipt
+
+        secret = signing_secret if signing_secret is not None else os.getenv("CEO_APPROVAL_SIGNING_SECRET", "")
+        ceo_email = (expected_ceo_email if expected_ceo_email is not None
+                     else os.getenv("CEO_APPROVAL_CEO_EMAIL", ""))
+        receipt = build_verified_ceo_receipt(
+            manifest, signing_secret=secret, expected_ceo_email=ceo_email,
+        )
+        if receipt["content_id"] != job_id:
+            raise QueueError("Content ID manifest tidak sama dengan job", code="SOURCE_PACKAGE_MISMATCH")
+
+        decision_id = receipt["source_decision_id"]
+        with self._connection() as conn, conn.cursor() as cur:
+            job = self._get_job(cur, batch_id, job_id, lock=True)
+            cur.execute(
+                """SELECT decision_id,batch_id,job_id,actor_id,approved,decided_at,
+                          source_system,source_decision_id,idempotency_key,
+                          source_event_sha256,source_signature_sha256,content_id,
+                          authenticated_actor,source_actor,source_decided_at,
+                          video_file_id,manifest_file_id,package_sha256,method
+                   FROM production_ceo_decisions
+                   WHERE batch_id=%s AND job_id=%s FOR UPDATE""",
+                (batch_id, job_id),
+            )
+            existing = _dict(cur, cur.fetchone())
+            if existing is not None:
+                expected_values = {
+                    "decision_id": decision_id, "actor_id": receipt["authenticated_actor"],
+                    "approved": True, "source_system": receipt["source_system"],
+                    "source_decision_id": decision_id, "idempotency_key": receipt["idempotency_key"],
+                    "source_event_sha256": receipt["source_event_sha256"],
+                    "source_signature_sha256": receipt["source_signature_sha256"],
+                    "content_id": receipt["content_id"],
+                    "authenticated_actor": receipt["authenticated_actor"],
+                    "source_actor": receipt["source_actor"],
+                    "video_file_id": receipt["video_file_id"],
+                    "manifest_file_id": receipt["manifest_file_id"],
+                    "package_sha256": receipt["package_sha256"], "method": receipt["method"],
+                }
+                for key, value in expected_values.items():
+                    if existing.get(key) != value:
+                        raise QueueError("Keputusan CEO berbeda dengan receipt sumber tersimpan",
+                                         code="IDEMPOTENCY_CONFLICT")
+                if job["status"] != "approved":
+                    raise QueueError("Mirror keputusan ada tetapi status job tidak konsisten",
+                                     code="DECISION_INTEGRITY")
+                return _job(job)
+
+            if job["status"] != "waiting_ceo":
+                raise QueueError("Job harus waiting_ceo sebelum mirror keputusan CEO",
+                                 code="INVALID_TRANSITION")
+
+            cur.execute(
+                """INSERT INTO production_ceo_decisions
+                   (decision_id,batch_id,job_id,actor_id,approved,reason,decided_at,
+                    source_system,source_decision_id,idempotency_key,source_event_sha256,
+                    source_signature_sha256,content_id,authenticated_actor,source_actor,
+                    source_decided_at,video_file_id,manifest_file_id,package_sha256,method)
+                   VALUES (%s,%s,%s,%s,TRUE,%s,%s::timestamptz,
+                           %s,%s,%s,%s,%s,%s,%s,%s,%s::timestamptz,%s,%s,%s,%s)""",
+                (decision_id, batch_id, job_id, receipt["authenticated_actor"],
+                 "Mirrored from signed GitHub CEO manifest", receipt["source_decided_at"],
+                 receipt["source_system"], receipt["source_decision_id"],
+                 receipt["idempotency_key"], receipt["source_event_sha256"],
+                 receipt["source_signature_sha256"], receipt["content_id"],
+                 receipt["authenticated_actor"], receipt["source_actor"],
+                 receipt["source_decided_at"], receipt["video_file_id"],
+                 receipt["manifest_file_id"], receipt["package_sha256"], receipt["method"]),
+            )
+            cur.execute(
+                """UPDATE production_jobs SET status='approved',version=version+1,
+                     updated_at=clock_timestamp()
+                   WHERE batch_id=%s AND job_id=%s AND status='waiting_ceo' RETURNING *""",
+                (batch_id, job_id),
+            )
+            updated = _dict(cur, cur.fetchone())
+            if updated is None:
+                raise QueueError("Job berubah saat mirror keputusan CEO", code="INVALID_TRANSITION")
+            self._audit(
+                cur, batch_id, job_id, "ceo_decision_mirrored", "waiting_ceo", "approved",
+                "ceo", receipt["authenticated_actor"], decision_id,
+                reason="GitHub manifest HMAC terverifikasi",
+                payload={
+                    "source_system": receipt["source_system"],
+                    "source_decision_id": decision_id,
+                    "idempotency_key": receipt["idempotency_key"],
+                    "source_event_sha256": receipt["source_event_sha256"],
+                    "source_signature_sha256": receipt["source_signature_sha256"],
+                    "content_id": receipt["content_id"],
+                    "video_file_id": receipt["video_file_id"],
+                    "manifest_file_id": receipt["manifest_file_id"],
+                    "package_sha256": receipt["package_sha256"],
+                },
+            )
+        return _job(updated)
+
     def recover_stale(self, batch_id: str | None = None, *, limit: int = 100) -> list[dict[str, Any]]:
         _positive(limit, "limit")
         recovered: list[dict[str, Any]] = []
