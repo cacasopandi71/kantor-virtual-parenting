@@ -407,8 +407,14 @@ class QueueRepository:
         if artifact is None or artifact["checksum_sha256"] != ref["sha256"] or artifact["metadata"] != metadata:
             raise QueueError("Identitas artefak bertentangan dengan catatan tersimpan",
                              code="IDEMPOTENCY_CONFLICT")
+        manifest = result.get("manifest")
+        if not isinstance(manifest, dict) or manifest.get("id") != job_id:
+            raise QueueError("manifest wajib berupa objek dengan id job yang sama",
+                             code="INVALID_ARGUMENT")
+        _json_object(manifest, "manifest")
         event_key = "drive_review_handoff:" + batch_id + ":" + job_id
-        payload = {"artifact_ref": ref, "artifact_type": artifact_type, "qc_passed": True}
+        payload = {"artifact_ref": ref, "artifact_type": artifact_type,
+                   "manifest": manifest, "qc_passed": True}
         cur.execute(
             """INSERT INTO production_outbox(event_key,batch_id,job_id,event_type,payload)
                VALUES (%s,%s,%s,'drive_review_handoff',%s::jsonb)
