@@ -148,6 +148,19 @@ The branch now includes `pipeline/worker_artifacts.py`:
 **Remaining integration boundary:** `QueueRepository.complete()` currently transitions a job to `qc_passed`, while `claim_next()` only claims `queued` and `retry_pending` jobs. Therefore a separate Drive handoff worker cannot yet claim a completed QC job through the current repository API. Do not wire a live Drive handoff worker until a separately reviewed repository transition/claim contract is implemented. The current composition helper is an isolated, testable QC-worker primitive, not end-to-end queue orchestration.
 
 
+### Phase B.2 implementation status (2026-12-04)
+
+The first repository implementation is now present on `feat/neon-queue-repository-v1`:
+
+- `QueueRepository.complete()` validates a durable `artifact_ref`, inserts the immutable artifact record, and inserts a deterministic `drive_review_handoff` outbox event in the same PostgreSQL transaction as `processing -> qc_passed`.
+- Completion retries verify the same artifact and event identity; conflicting references or payloads fail with an idempotency error. Legacy results without `artifact_ref` remain supported and do not create a Drive handoff event.
+- The outbox adapter now exposes claim, heartbeat, failure/retry, stale-lease recovery, and fenced Drive-handoff completion methods.
+- A successful handoff atomically marks the outbox event delivered and transitions the job from `qc_passed` to `waiting_ceo`; it does not create a CEO decision or authorize publishing.
+- Drive receipt replay is accepted only when the receipt matches the already stored receipt.
+- PostgreSQL acceptance tests were added for artifact/outbox atomicity, lease fencing/recovery, retry claiming, invalid artifact rollback, and the CEO approval boundary.
+
+**Validation status:** code and test changes are committed, but a GitHub Actions run for the newest commits has not yet been returned by the workflow-run lookup. Do not mark Phase B.2 validated until the PostgreSQL acceptance workflow is confirmed green. No Neon migration or live Drive operation has been executed.
+
 ### Phase B.2 — durable Drive handoff through the existing outbox schema
 
 A schema review found that migration `0001_queue_repository_v1.sql` already defines both `production_artifacts` and `production_outbox`. The current Python repository adapter does not yet expose methods for either table, so these tables are not operationally integrated.
