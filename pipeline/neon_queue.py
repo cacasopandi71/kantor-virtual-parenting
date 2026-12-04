@@ -481,38 +481,16 @@ class QueueRepository:
 
     def decide_ceo(self, batch_id: str, job_id: str, *, approved: bool,
                    actor_id: str, decision_id: str, reason: str | None = None) -> dict[str, Any]:
-        if type(approved) is not bool or not isinstance(actor_id, str) or not actor_id.strip():
-            raise QueueError("Keputusan/actor CEO tidak valid", code="INVALID_ARGUMENT")
-        if not isinstance(decision_id, str) or not decision_id.strip():
-            raise QueueError("decision_id tidak boleh kosong", code="INVALID_ARGUMENT")
-        target = "approved" if approved else "rejected"
-        with self._connection() as conn, conn.cursor() as cur:
-            job = self._get_job(cur, batch_id, job_id, lock=True)
-            cur.execute("SELECT * FROM production_ceo_decisions WHERE decision_id=%s FOR UPDATE",
-                        (decision_id,))
-            prior = _dict(cur, cur.fetchone())
-            if prior is not None:
-                expected = (batch_id, job_id, actor_id.strip(), approved, reason)
-                actual = (prior["batch_id"], prior["job_id"], prior["actor_id"],
-                          prior["approved"], prior["reason"])
-                if actual != expected:
-                    raise QueueError("decision_id dipakai untuk keputusan berbeda", code="IDEMPOTENCY_CONFLICT")
-                return _job(job)
-            if job["status"] != "waiting_ceo":
-                raise QueueError("Keputusan CEO hanya berlaku pada waiting_ceo", code="INVALID_TRANSITION")
-            cur.execute(
-                """INSERT INTO production_ceo_decisions
-                   (decision_id,batch_id,job_id,actor_id,approved,reason) VALUES (%s,%s,%s,%s,%s,%s)""",
-                (decision_id, batch_id, job_id, actor_id.strip(), approved, reason),
-            )
-            cur.execute(
-                """UPDATE production_jobs SET status=%s,version=version+1,updated_at=clock_timestamp()
-                   WHERE batch_id=%s AND job_id=%s RETURNING *""", (target, batch_id, job_id),
-            )
-            updated = _dict(cur, cur.fetchone())
-            self._audit(cur, batch_id, job_id, "ceo_decision", "waiting_ceo", target,
-                        "ceo", actor_id.strip(), decision_id, reason, {"approved": approved})
-        return _job(updated)
+        """Reject unverified direct decisions.
+
+        CEO approval authority is the HMAC-signed GitHub manifest. This legacy
+        raw-argument method cannot prove that source and must remain fail-closed
+        until a schema-backed mirror_ceo_decision(receipt) is implemented.
+        """
+        raise QueueError(
+            "Keputusan CEO wajib berasal dari receipt GitHub manifest HMAC terverifikasi",
+            code="SOURCE_RECEIPT_REQUIRED",
+        )
 
     def recover_stale(self, batch_id: str | None = None, *, limit: int = 100) -> list[dict[str, Any]]:
         _positive(limit, "limit")
