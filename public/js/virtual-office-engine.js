@@ -115,12 +115,28 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  function buildWorkstations({THREE,scene,box,colors}={}){
   if(!THREE||!scene||!box||!Array.isArray(colors))throw new TypeError("Workstation scene and colors are required");
   const SC=[],POS=[],WK=[];
+  // One shared, subtle wood-grain texture keeps the desks tactile without multiplying texture memory.
+  const woodCanvas=document.createElement("canvas");woodCanvas.width=256;woodCanvas.height=256;
+  const woodCtx=woodCanvas.getContext("2d");
+  const woodGradient=woodCtx.createLinearGradient(0,0,0,256);woodGradient.addColorStop(0,"#b18b68");woodGradient.addColorStop(.5,"#98714f");woodGradient.addColorStop(1,"#a98260");
+  woodCtx.fillStyle=woodGradient;woodCtx.fillRect(0,0,256,256);
+  for(let i=0;i<58;i++){const y=(i*47)%256;woodCtx.strokeStyle=i%3===0?"rgba(54,34,22,.16)":"rgba(244,218,184,.12)";woodCtx.lineWidth=i%7===0?2:1;woodCtx.beginPath();woodCtx.moveTo(0,y);woodCtx.bezierCurveTo(70,y-5,170,y+5,256,y+(i%5)-2);woodCtx.stroke();}
+  const woodTexture=new THREE.CanvasTexture(woodCanvas);woodTexture.wrapS=THREE.RepeatWrapping;woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(2,1);woodTexture.encoding=THREE.sRGBEncoding;
+  const woodMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:woodTexture,roughness:.7,metalness:.025});
   function desk(x,z,rot,color,big=false){
    const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);
-   box(big?2.6:2,.12,1.1,big?0x8d6e63:0xf3ead9,0,.85,1.2,group);
+   const desktop=new THREE.Mesh(new THREE.BoxGeometry(big?2.6:2,.12,1.1),woodMaterial);desktop.position.set(0,.85,1.2);desktop.castShadow=true;desktop.receiveShadow=true;group.add(desktop);
    [[-.9,.75],[.9,.75],[-.9,1.65],[.9,1.65]].forEach(p=>box(.1,.85,.1,0x7a8c93,p[0],.42,p[1],group));
    // Monitor with a slim bezel, stand and a soft emissive display.
    box(1,.65,.06,0x17232b,0,1.45,1.5,group);
+   // Tiny webcam and restrained UI panels make the display read as an active workstation.
+   box(.075,.035,.025,0x46545b,0,1.79,1.52,group);
+   box(.018,.018,.012,0x63c7d8,.012,1.79,1.538,group);
+   box(.76,.025,.008,0x4c6875,0,1.7,1.48,group);
+   box(.095,.34,.008,0x344c58,-.36,1.43,1.48,group);
+   box(.27,.065,.008,0x8fb7bd,.13,1.55,1.48,group);
+   box(.27,.065,.008,0x789ca8,.13,1.42,1.48,group);
+   box(.46,.035,.008,0x5f8790,.08,1.29,1.48,group);
    box(.12,.28,.1,0x64747c,0,1.08,1.48,group);
    box(.42,.035,.24,0x45545b,0,.94,1.48,group);
    // Ergonomic chair: upholstered seat/back, pedestal and five-point base.
@@ -131,6 +147,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const chairBase=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.055,20),new THREE.MeshStandardMaterial({color:0x596970,metalness:.68,roughness:.38}));chairBase.position.set(0,.07,0);group.add(chairBase);
    // Keyboard, mouse and monitor details.
    box(.72,.045,.25,0x303a40,0,.94,1.05,group);
+   box(.61,.012,.035,0x829097,0,.969,.98,group);
+   box(.61,.012,.035,0x829097,0,.969,1.05,group);
+   box(.61,.012,.035,0x829097,0,.969,1.12,group);
    // Desktop tower, shallow drawer, mouse pad and mouse add practical workstation detail.
    box(.32,.58,.42,0x52636b,-.78,.39,1.45,group);
    box(.34,.035,.44,0x8b9aa0,-.78,.72,1.45,group);
