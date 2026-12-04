@@ -508,3 +508,12 @@ The outbox Drive processor passes the same guard into both video and review-mani
 A security review of the resume flow found that checking only the `https://` prefix was too permissive for a URL that receives video bytes and acts as a bearer credential. The adapter now accepts resumable session URLs only when they use HTTPS, the exact `www.googleapis.com` host, the expected Drive upload path, no embedded username/password, no nonstandard port, and no fragment. Upload requests disable HTTP redirects so a session URL cannot redirect file bytes to an unrelated origin.
 
 Offline coverage includes rejection of an HTTPS URL on an untrusted host. The Drive Bridge workflow's Python test stage and the PostgreSQL acceptance suite passed on the current implementation commit; the Apps Script VM portion of the Drive workflow and the broader Safe End-to-End Regression workflow are still being observed.
+
+
+### Phase B.18 — receipt requires an active reservation
+
+A final Bridge contract review found that `complete_upload` verified the Drive file's idempotency metadata and checksums, but treated the pending reservation as optional. It now fails closed unless the reservation exists, parses correctly, and matches the final file name, MIME type, size, SHA-256, and MD5 before clearing either the pending reservation or stored session reference.
+
+An Apps Script VM test verifies that a file with matching appProperties cannot be certified or used to clear state when no pending reservation exists. The normal successful path and existing-file reuse path remain separate: the latter is reconciled by `create_upload` and does not need a second completion receipt.
+
+**Validation:** Test Drive Bridge #216 passed, including Python adapter tests, CLI syntax, and Apps Script VM contract tests for the required reservation. No live Drive operation or Apps Script deployment was performed.
