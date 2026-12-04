@@ -1,4 +1,4 @@
-name: Neon staging synthetic queue smoke test
+name: Neon staging synthetic queue smoke test (one-job verification)
 
 on:
   workflow_dispatch:
