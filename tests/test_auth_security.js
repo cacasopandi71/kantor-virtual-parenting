@@ -517,3 +517,76 @@ test("concurrent CEO approvals converge on the signed manifest winner",async()=>
   };
   assert.equal(winner.approval.signature,crypto.createHmac("sha256",secret).update(canonical(event)).digest("hex"));
 });
+
+
+test("CEO approval conflict reload rejects invalid signature and a different CEO",async()=>{
+  const {default:approveHandler}=await import("../api/ceo-approve.mjs");
+  const secret="unit-test-approval-secret-at-least-32-bytes";
+  const bridgeSecret="unit-test-approval-bridge-secret-at-least-32-bytes";
+  Object.assign(process.env,{
+    GITHUB_ACTIONS_TOKEN:"unit-test-github-token",
+    CEO_APPROVAL_SIGNING_SECRET:secret,
+    DRIVE_BRIDGE_URL:"https://script.google.com/macros/s/test/exec",
+    DRIVE_BRIDGE_APPROVAL_SECRET:bridgeSecret
+  });
+  const canonical=value=>{
+    if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
+    if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";
+    return JSON.stringify(value);
+  };
+  const token=auth.signed({role:"ceo",sub:"google-subject",email:"owner@example.com",exp:Math.floor(Date.now()/1000)+300});
+  for(const scenario of ["invalid_signature","different_ceo"]) {
+    const id="paket-"+scenario;
+    const waiting={
+      id,stage:"ceo",status:"waiting",
+      video:{file_id:"drive-video",sha256:"e".repeat(64)},
+      manifest_drive:{file_id:"drive-json"}
+    };
+    const event={
+      content_id:id,decision:"approved",decided_at:"2026-12-05T00:00:00.000Z",
+      decided_by:scenario==="different_ceo"?"other@example.com":"owner@example.com",
+      file_id:"drive-video",manifest_file_id:"drive-json",method:"dashboard",sha256:"e".repeat(64)
+    };
+    const signature=crypto.createHmac("sha256",secret).update(canonical(event)).digest("hex");
+    const approved={
+      ...waiting,stage:"publisher",status:"approved",
+      approval:{...event,signature:scenario==="invalid_signature"?"0".repeat(64):signature}
+    };
+    let reads=0,bridgeCalls=0,dispatchCalls=0;
+    const originalFetch=global.fetch;
+    global.fetch=async(url,options={})=>{
+      const target=String(url);
+      if(target.includes("/contents/state/manifests/"+id+".json?ref=main")) {
+        reads++;
+        const selected=reads===1?waiting:approved;
+        return {ok:true,status:200,json:async()=>({
+          sha:reads===1?"stale-sha":"winning-sha",
+          content:Buffer.from(JSON.stringify(selected)).toString("base64")
+        })};
+      }
+      if(target.includes("/contents/state/manifests/"+id+".json")) {
+        return {ok:false,status:409,json:async()=>({})};
+      }
+      if(target==="https://script.google.com/macros/s/test/exec") {bridgeCalls++;return {ok:true,status:200,json:async()=>({ok:true,result:{}})};}
+      if(target.endsWith("/actions/workflows/publisher-youtube.yml/dispatches")) {dispatchCalls++;return {ok:true,status:204,json:async()=>null};}
+      throw new Error("Unexpected fetch URL: "+target);
+    };
+    const res=response();
+    try {
+      await approveHandler({
+        method:"POST",
+        headers:{
+          cookie:auth.SESSION_COOKIE+"="+encodeURIComponent(token),
+          origin:"https://dashboard.example",host:"dashboard.example",
+          "x-forwarded-proto":"https","sec-fetch-site":"same-origin"
+        },
+        body:{content_id:id}
+      },res);
+    } finally {global.fetch=originalFetch;}
+    assert.equal(res.statusCode,409,scenario);
+    assert.equal(JSON.parse(res.body).error,"APPROVAL_STATE_CONFLICT",scenario);
+    assert.equal(reads,2,scenario);
+    assert.equal(bridgeCalls,0,scenario);
+    assert.equal(dispatchCalls,0,scenario);
+  }
+});
