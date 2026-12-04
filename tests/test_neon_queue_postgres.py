@@ -302,11 +302,12 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             worker_id="acceptance-worker", fencing_token=second_claim["fencing_token"],
         )
         self.repository.submit_for_ceo(second_batch, self.job_id)
-        with self.assertRaises(self.psycopg.errors.UniqueViolation):
+        with self.assertRaises(QueueError) as replay:
             self.repository._mirror_verified_manifest(
                 second_batch, self.job_id, manifest,
                 signing_secret=secret, expected_ceo_email=actor,
             )
+        self.assertEqual(replay.exception.code, "IDEMPOTENCY_CONFLICT")
         self.assertEqual(self.repository.get_job(second_batch, self.job_id)["status"], "waiting_ceo")
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s",
