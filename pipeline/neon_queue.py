@@ -560,3 +560,162 @@ class QueueRepository:
                                 payload={"fencing_token": stale["fencing_token"]})
                     recovered.append({"batch_id": current_batch, **_job(updated)})
         return recovered
+
+    def claim_outbox_next(self, *, worker_id: str, lease_seconds: int,
+                          event_types: list[str] | None = None) -> dict[str, Any] | None:
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise QueueError("worker_id tidak boleh kosong", code="INVALID_ARGUMENT")
+        _positive(lease_seconds, "lease_seconds")
+        if event_types is not None and (not isinstance(event_types, list)
+                or any(not isinstance(x, str) or not x.strip() for x in event_types)):
+            raise QueueError("event_types tidak valid", code="INVALID_ARGUMENT")
+        if event_types == []:
+            return None
+        with self._connection() as conn, conn.cursor() as cur:
+            sql = """SELECT * FROM production_outbox
+                     WHERE status IN ('pending','failed') AND available_at<=clock_timestamp()"""
+            params: list[Any] = []
+            if event_types is not None:
+                sql += " AND event_type = ANY(%s)"
+                params.append(event_types)
+            sql += " ORDER BY available_at,outbox_id FOR UPDATE SKIP LOCKED LIMIT 1"
+            cur.execute(sql, tuple(params))
+            event = _dict(cur, cur.fetchone())
+            if event is None:
+                return None
+            cur.execute(
+                """UPDATE production_outbox SET status='processing',attempts=attempts+1,
+                     locked_by=%s,fencing_token=fencing_token+1,
+                     lease_expires_at=clock_timestamp()+(%s * interval '1 second'),
+                     last_error=NULL,updated_at=clock_timestamp()
+                   WHERE outbox_id=%s RETURNING *""",
+                (worker_id.strip(), lease_seconds, event["outbox_id"]),
+            )
+            claimed = _dict(cur, cur.fetchone())
+        return {**claimed, "lease_expires_at": _timestamp(claimed["lease_expires_at"]),
+                "available_at": _timestamp(claimed["available_at"]),
+                "created_at": _timestamp(claimed["created_at"]),
+                "updated_at": _timestamp(claimed["updated_at"])}
+
+    def heartbeat_outbox(self, outbox_id: int, *, worker_id: str,
+                         fencing_token: int, lease_seconds: int) -> dict[str, Any]:
+        _positive(outbox_id, "outbox_id")
+        _positive(fencing_token, "fencing_token")
+        _positive(lease_seconds, "lease_seconds")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise QueueError("worker_id tidak boleh kosong", code="INVALID_ARGUMENT")
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """UPDATE production_outbox SET lease_expires_at=clock_timestamp()+(%s * interval '1 second'),
+                     updated_at=clock_timestamp()
+                   WHERE outbox_id=%s AND status='processing' AND locked_by=%s
+                     AND fencing_token=%s AND lease_expires_at>clock_timestamp() RETURNING *""",
+                (lease_seconds, outbox_id, worker_id.strip(), fencing_token),
+            )
+            row = _dict(cur, cur.fetchone())
+            if row is None:
+                raise QueueError("Lease outbox sudah tidak berlaku", code="STALE_WORKER")
+        return {**row, "lease_expires_at": _timestamp(row["lease_expires_at"]),
+                "available_at": _timestamp(row["available_at"]),
+                "created_at": _timestamp(row["created_at"]),
+                "updated_at": _timestamp(row["updated_at"])}
+
+    def complete_drive_handoff(self, outbox_id: int, *, worker_id: str,
+                                fencing_token: int, drive_receipt: dict[str, Any]) -> dict[str, Any]:
+        _positive(outbox_id, "outbox_id")
+        _positive(fencing_token, "fencing_token")
+        receipt_json = _json_object(drive_receipt, "drive_receipt")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise QueueError("worker_id tidak boleh kosong", code="INVALID_ARGUMENT")
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT *,clock_timestamp() AS db_now FROM production_outbox WHERE outbox_id=%s FOR UPDATE",
+                        (outbox_id,))
+            event = _dict(cur, cur.fetchone())
+            if event is None:
+                raise QueueError("Outbox event tidak ditemukan", code="OUTBOX_NOT_FOUND")
+            if event["status"] == "delivered":
+                if event["event_type"] != "drive_review_handoff":
+                    raise QueueError("Jenis event bukan Drive handoff", code="INVALID_TRANSITION")
+                return event
+            if (event["status"] != "processing" or event["locked_by"] != worker_id.strip()
+                    or event["fencing_token"] != fencing_token
+                    or event["lease_expires_at"] is None
+                    or event["lease_expires_at"] <= event["db_now"]):
+                raise QueueError("Lease outbox sudah tidak berlaku", code="STALE_WORKER")
+            if event["event_type"] != "drive_review_handoff":
+                raise QueueError("Jenis event bukan Drive handoff", code="INVALID_TRANSITION")
+            job = self._get_job(cur, event["batch_id"], event["job_id"], lock=True)
+            if job["status"] != "qc_passed":
+                raise QueueError("Job harus qc_passed sebelum handoff", code="INVALID_TRANSITION")
+            cur.execute(
+                """UPDATE production_outbox SET status='delivered',delivered_at=clock_timestamp(),
+                     locked_by=NULL,lease_expires_at=NULL,updated_at=clock_timestamp(),
+                     payload=payload || jsonb_build_object('drive_receipt',%s::jsonb)
+                   WHERE outbox_id=%s AND status='processing' AND locked_by=%s AND fencing_token=%s
+                     AND lease_expires_at>clock_timestamp() RETURNING *""",
+                (receipt_json, outbox_id, worker_id.strip(), fencing_token),
+            )
+            delivered = _dict(cur, cur.fetchone())
+            if delivered is None:
+                raise QueueError("Lease outbox kedaluwarsa saat commit", code="STALE_WORKER")
+            cur.execute(
+                """UPDATE production_jobs SET status='waiting_ceo',version=version+1,
+                     updated_at=clock_timestamp()
+                   WHERE batch_id=%s AND job_id=%s AND status='qc_passed' RETURNING *""",
+                (event["batch_id"], event["job_id"]),
+            )
+            if cur.fetchone() is None:
+                raise QueueError("Job berubah sebelum handoff selesai", code="INVALID_TRANSITION")
+            self._audit(cur, event["batch_id"], event["job_id"], "drive_handoff_completed",
+                        "qc_passed", "waiting_ceo", "worker", worker_id.strip(),
+                        payload={"outbox_id": outbox_id, "fencing_token": fencing_token,
+                                 "drive_receipt": drive_receipt})
+        return delivered
+
+    def fail_outbox(self, outbox_id: int, *, worker_id: str, fencing_token: int,
+                    error: str, retry_after_seconds: int = 60) -> dict[str, Any]:
+        _positive(outbox_id, "outbox_id")
+        _positive(fencing_token, "fencing_token")
+        _positive(retry_after_seconds, "retry_after_seconds")
+        if retry_after_seconds > 86400:
+            raise QueueError("retry_after_seconds maksimum 86400", code="INVALID_ARGUMENT")
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise QueueError("worker_id tidak boleh kosong", code="INVALID_ARGUMENT")
+        message = str(error or "kesalahan tidak diketahui")[:1000]
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """UPDATE production_outbox SET status='failed',last_error=%s,
+                     available_at=clock_timestamp()+(%s * interval '1 second'),
+                     locked_by=NULL,lease_expires_at=NULL,updated_at=clock_timestamp()
+                   WHERE outbox_id=%s AND status='processing' AND locked_by=%s
+                     AND fencing_token=%s AND lease_expires_at>clock_timestamp() RETURNING *""",
+                (message, retry_after_seconds, outbox_id, worker_id.strip(), fencing_token),
+            )
+            row = _dict(cur, cur.fetchone())
+            if row is None:
+                raise QueueError("Lease outbox sudah tidak berlaku", code="STALE_WORKER")
+        return row
+
+    def recover_stale_outbox(self, *, limit: int = 100,
+                             retry_after_seconds: int = 60) -> list[dict[str, Any]]:
+        _positive(limit, "limit")
+        _positive(retry_after_seconds, "retry_after_seconds")
+        if retry_after_seconds > 86400:
+            raise QueueError("retry_after_seconds maksimum 86400", code="INVALID_ARGUMENT")
+        with self._connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """WITH stale AS (
+                     SELECT outbox_id FROM production_outbox
+                     WHERE status='processing' AND lease_expires_at<=clock_timestamp()
+                     ORDER BY lease_expires_at,outbox_id
+                     FOR UPDATE SKIP LOCKED LIMIT %s
+                   )
+                   UPDATE production_outbox o SET status='failed',
+                     last_error='lease outbox kedaluwarsa',
+                     available_at=clock_timestamp()+(%s * interval '1 second'),
+                     locked_by=NULL,lease_expires_at=NULL,updated_at=clock_timestamp()
+                   FROM stale WHERE o.outbox_id=stale.outbox_id RETURNING o.*""",
+                (limit, retry_after_seconds),
+            )
+            return [_dict(cur, row) for row in cur.fetchall()]
+
