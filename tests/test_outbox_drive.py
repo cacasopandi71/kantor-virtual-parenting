@@ -133,7 +133,7 @@ class TestOutboxDriveProcessor(unittest.TestCase):
                      video={"file_id": "drive-1", "sha256": hashlib.sha256(VIDEO).hexdigest(),
                             "md5": hashlib.md5(VIDEO, usedforsecurity=False).hexdigest()}),
                 ensure_ascii=False, indent=2,
-            ).encode("utf-8") + b"\\n"
+            ).encode("utf-8") + bytes([10])
         ).hexdigest())
 
     def test_bad_checksum_fails_before_drive_upload(self):
