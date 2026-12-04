@@ -290,7 +290,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             "FROM production_ceo_decisions WHERE batch_id=%s AND job_id=%s",
             (self.batch_id, self.job_id),
         )
-        stored_key, stored_event_hash = stored_receipt.split("\\n", 1)
+        stored_key, stored_event_hash = stored_receipt.split("\n", 1)
         self.assertEqual(stored_key, "ceo-manifest-v1:" + stored_event_hash)
 
         # A merely well-prefixed key must not pass the database constraint.
