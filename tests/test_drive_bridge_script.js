@@ -30,6 +30,7 @@ function bridgeHarness(overrides = {}) {
   };
   let patchCount = 0;
   const uploadSessions = [];
+  const fetchUrls = [];
   const usedNonces = new Set();
   const props = {
     DRIVE_BRIDGE_SECRET: "test-drive-secret",
@@ -67,8 +68,9 @@ function bridgeHarness(overrides = {}) {
     },
     UrlFetchApp: {
       fetch: (rawUrl, options = {}) => {
+        fetchUrls.push(rawUrl);
         const url = new URL(rawUrl);
-        if (rawUrl.startsWith("https://upload.example/session")) {
+        if (rawUrl.startsWith("https://www.googleapis.com/upload/drive/v3/files?upload_id=test")) {
           const status = overrides.sessionProbeStatus === undefined ? 308 : overrides.sessionProbeStatus;
           const headers = status === 308 && overrides.sessionRange
             ? { Range: overrides.sessionRange } : {};
@@ -86,7 +88,7 @@ function bridgeHarness(overrides = {}) {
         }
         if (url.pathname.endsWith("/files") && url.searchParams.get("uploadType") === "resumable") {
           uploadSessions.push(JSON.parse(options.payload));
-          return response(200, "", { Location: "https://upload.example/session" });
+          return response(200, "", { Location: "https://www.googleapis.com/upload/drive/v3/files?upload_id=test" });
         }
         const match = url.pathname.match(/\/files\/([^/]+)$/);
         if (!match) throw new Error("Unexpected Drive API URL");
@@ -129,7 +131,7 @@ function bridgeHarness(overrides = {}) {
     }) } });
     return JSON.parse(result.getContent());
   }
-  return { files, folders, contentId, videoId, manifestId, sha, md5, post, props, uploadSessions,
+  return { files, folders, contentId, videoId, manifestId, sha, md5, post, props, uploadSessions, fetchUrls,
     get patchCount() { return patchCount; } };
 }
 
@@ -141,7 +143,7 @@ test("Drive Bridge reserves an upload idempotency key before creating a session"
   };
   const first = h.post(payload);
   assert.equal(first.ok, true);
-  assert.equal(first.result.upload_url, "https://upload.example/session");
+  assert.equal(first.result.upload_url, "https://www.googleapis.com/upload/drive/v3/files?upload_id=test");
   assert.equal(h.uploadSessions.length, 1);
   assert.equal(h.uploadSessions[0].appProperties.kvp_idempotency_key, "b".repeat(64));
   assert.equal(h.uploadSessions[0].appProperties.kvp_sha256, h.sha);
@@ -200,7 +202,7 @@ test("Drive Bridge reuses an existing matching upload by idempotency key", () =>
   h.props["KVP_UPLOAD_PENDING_" + key] = JSON.stringify({ name: "paket-123.mp4",
     size: 123, mime_type: "video/mp4", sha256: h.sha, md5: h.md5 });
   h.props["KVP_UPLOAD_SESSION_" + key] = JSON.stringify({
-    url: "https://upload.example/session", created_at: "2026-12-04T00:00:00.000Z"
+    url: "https://www.googleapis.com/upload/drive/v3/files?upload_id=test", created_at: "2026-12-04T00:00:00.000Z"
   });
   h.files["already-uploaded"] = {
     id: "already-uploaded", name: "paket-123.mp4", mimeType: "video/mp4",
@@ -255,11 +257,41 @@ test("Drive Bridge read-only inspection reports a pending reservation without ch
   assert.equal(result.result.reservation_present, true);
   assert.equal(result.result.session_state, "active");
   assert.equal(result.result.next_offset, 0);
-  assert.equal(JSON.stringify(result).includes("https://upload.example/session"), false);
+  assert.equal(JSON.stringify(result).includes("https://www.googleapis.com/upload/drive/v3/files?upload_id=test"), false);
   assert.equal(h.props[pendingKey], reservationBefore);
   assert.equal(h.uploadSessions.length, sessionsBefore);
 });
 
+
+test("Drive Bridge refuses non-Google session URLs before sending OAuth bearer token", () => {
+  const h = bridgeHarness();
+  const key = "a".repeat(64);
+  h.post({ action: "create_upload", folder_id: h.folders.waiting, name: "unsafe.mp4",
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: h.md5, idempotency_key: key });
+  h.props["KVP_UPLOAD_SESSION_" + key] = JSON.stringify({
+    url: "https://attacker.example/collect?token=please"
+  });
+  const before = h.fetchUrls.length;
+  const inspect = h.post({ action: "inspect_upload", idempotency_key: key });
+  assert.equal(inspect.ok, true);
+  assert.equal(inspect.result.session_state, "unknown");
+  assert.equal(h.fetchUrls.length, before);
+  const resume = h.post({ action: "resume_upload", idempotency_key: key });
+  assert.equal(resume.ok, false);
+  assert.equal(JSON.stringify(resume).includes("attacker.example"), false);
+  assert.equal(h.fetchUrls.length, before);
+  assert.ok(h.props["KVP_UPLOAD_PENDING_" + key]);
+});
+
+test("Drive Bridge accepts only the canonical Google Drive resumable endpoint", () => {
+  const h = bridgeHarness();
+  const key = "e".repeat(64);
+  h.post({ action: "create_upload", folder_id: h.folders.waiting, name: "safe.mp4",
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: h.md5, idempotency_key: key });
+  const result = h.post({ action: "resume_upload", idempotency_key: key });
+  assert.equal(result.ok, true);
+  assert.match(result.result.upload_url, /^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/);
+});
 
 test("Drive Bridge releases resumable URL only for a positively active session", () => {
   const h = bridgeHarness({ sessionRange: "bytes=0-65535" });
@@ -269,7 +301,7 @@ test("Drive Bridge releases resumable URL only for a positively active session",
   const result = h.post({ action: "resume_upload", idempotency_key: key });
   assert.equal(result.ok, true);
   assert.equal(result.result.status, "active");
-  assert.equal(result.result.upload_url, "https://upload.example/session");
+  assert.equal(result.result.upload_url, "https://www.googleapis.com/upload/drive/v3/files?upload_id=test");
   assert.equal(result.result.next_offset, 65536);
   assert.equal(result.result.size, 123456);
 });
@@ -282,7 +314,7 @@ test("Drive Bridge never releases resumable URL for expired or unknown sessions"
       size: 123456, mime_type: "video/mp4", sha256: h.sha, md5: h.md5, idempotency_key: key });
     const result = h.post({ action: "resume_upload", idempotency_key: key });
     assert.equal(result.ok, false);
-    assert.equal(JSON.stringify(result).includes("https://upload.example/session"), false);
+    assert.equal(JSON.stringify(result).includes("https://www.googleapis.com/upload/drive/v3/files?upload_id=test"), false);
     assert.ok(h.props["KVP_UPLOAD_PENDING_" + key]);
   }
 });
@@ -298,7 +330,7 @@ test("Drive Bridge reports resumable session offset without exposing the session
   assert.equal(result.ok, true);
   assert.equal(result.result.session_state, "active");
   assert.equal(result.result.next_offset, 65536);
-  assert.equal(JSON.stringify(result).includes("https://upload.example/session"), false);
+  assert.equal(JSON.stringify(result).includes("https://www.googleapis.com/upload/drive/v3/files?upload_id=test"), false);
   assert.ok(h.props["KVP_UPLOAD_SESSION_" + key]);
 });
 
