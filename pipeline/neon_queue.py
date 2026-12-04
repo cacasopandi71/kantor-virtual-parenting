@@ -339,6 +339,7 @@ class QueueRepository:
                 if (not _completion_attempt_matches(job, attempt, worker_id, fencing_token)
                         or job.get("result") != result):
                     raise QueueError("Worker/token lama atau result berbeda", code="STALE_WORKER")
+                self._persist_qc_artifact_outbox(cur, batch_id, job_id, result)
                 return _job(job)
             self._fence(job, worker_id, fencing_token)
             cur.execute(
@@ -362,9 +363,65 @@ class QueueRepository:
                 (batch_id, job_id, worker_id, fencing_token),
                 "complete",
             )
+            self._persist_qc_artifact_outbox(cur, batch_id, job_id, result)
             self._audit(cur, batch_id, job_id, "job_completed", "processing", "qc_passed",
                         "worker", worker_id, payload={"fencing_token": fencing_token})
         return _job(updated)
+
+    @staticmethod
+    def _persist_qc_artifact_outbox(cur: Any, batch_id: str, job_id: str,
+                                    result: dict[str, Any]) -> None:
+        """Atomically register a durable QC artifact and Drive handoff event."""
+        ref = result.get("artifact_ref")
+        if ref is None:
+            return
+        required = {"uri", "bucket", "key", "sha256", "md5", "size", "content_type"}
+        if not isinstance(ref, dict) or not required.issubset(ref):
+            raise QueueError("artifact_ref tidak lengkap", code="INVALID_ARGUMENT")
+        if (not all(isinstance(ref[k], str) and ref[k].strip()
+                    for k in ("uri", "bucket", "key", "sha256", "md5", "content_type"))
+                or type(ref["size"]) is not int or ref["size"] <= 0
+                or len(ref["sha256"]) != 64 or any(x not in "0123456789abcdef" for x in ref["sha256"])
+                or len(ref["md5"]) != 32 or any(x not in "0123456789abcdef" for x in ref["md5"])
+                or ref["uri"] != "s3://" + ref["bucket"] + "/" + ref["key"]
+                or not ref["key"].startswith("jobs/" + batch_id + "/" + job_id + "/")):
+            raise QueueError("artifact_ref tidak valid atau tidak cocok dengan job", code="INVALID_ARGUMENT")
+        artifact_type = result.get("artifact_type")
+        if not isinstance(artifact_type, str) or not artifact_type.strip():
+            raise QueueError("artifact_type wajib untuk artifact_ref", code="INVALID_ARGUMENT")
+        metadata = {k: ref[k] for k in ("bucket", "key", "md5", "size", "content_type")}
+        cur.execute(
+            """INSERT INTO production_artifacts
+               (batch_id,job_id,artifact_type,uri,checksum_sha256,metadata)
+               VALUES (%s,%s,%s,%s,%s,%s::jsonb)
+               ON CONFLICT (batch_id,job_id,artifact_type,uri) DO NOTHING""",
+            (batch_id, job_id, artifact_type, ref["uri"], ref["sha256"],
+             json.dumps(metadata, ensure_ascii=False)),
+        )
+        cur.execute(
+            """SELECT checksum_sha256,metadata FROM production_artifacts
+               WHERE batch_id=%s AND job_id=%s AND artifact_type=%s AND uri=%s""",
+            (batch_id, job_id, artifact_type, ref["uri"]),
+        )
+        artifact = _dict(cur, cur.fetchone())
+        if artifact is None or artifact["checksum_sha256"] != ref["sha256"] or artifact["metadata"] != metadata:
+            raise QueueError("Identitas artefak bertentangan dengan catatan tersimpan",
+                             code="IDEMPOTENCY_CONFLICT")
+        event_key = "drive_review_handoff:" + batch_id + ":" + job_id
+        payload = {"artifact_ref": ref, "artifact_type": artifact_type, "qc_passed": True}
+        cur.execute(
+            """INSERT INTO production_outbox(event_key,batch_id,job_id,event_type,payload)
+               VALUES (%s,%s,%s,'drive_review_handoff',%s::jsonb)
+               ON CONFLICT (event_key) DO NOTHING""",
+            (event_key, batch_id, job_id, json.dumps(payload, ensure_ascii=False)),
+        )
+        cur.execute("SELECT batch_id,job_id,event_type,payload FROM production_outbox WHERE event_key=%s",
+                    (event_key,))
+        event = _dict(cur, cur.fetchone())
+        if (event is None or event["batch_id"] != batch_id or event["job_id"] != job_id
+                or event["event_type"] != "drive_review_handoff" or event["payload"] != payload):
+            raise QueueError("Event outbox bertentangan dengan event yang sudah ada",
+                             code="IDEMPOTENCY_CONFLICT")
 
     def fail(self, batch_id: str, job_id: str, error: str, *,
              worker_id: str, fencing_token: int) -> dict[str, Any]:
