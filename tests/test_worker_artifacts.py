@@ -112,7 +112,8 @@ class TestWorkerArtifacts(unittest.TestCase):
             video.write_bytes(b"rendered-video")
             processor = build_qc_artifact_processor(
                 store, "batch-1",
-                lambda job, guard: {"video_path": str(video), "qc_passed": True,\n                                   "manifest": {"id": "job-1"}},
+                lambda job, guard: {"video_path": str(video), "qc_passed": True,
+                                   "manifest": {"id": "job-1"}},
             )
             with self.assertRaises(LeaseLostError):
                 run_once(repository, "batch-1", worker_config(), processor)
