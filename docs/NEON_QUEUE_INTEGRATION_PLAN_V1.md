@@ -402,3 +402,12 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - Acceptance workflow run #198 for commit `49838e252581af98cd83baeb3ea3e9d4abc1df8b` completed successfully, including the queue/PostgreSQL/orchestration regression test step. The subsequent documentation-only commit does not itself have a new acceptance run.
 - Vercel status on these commits reports deployment rate limiting (retry in 24 hours); this is separate from Python acceptance and no deployment retry was attempted.
 - This composition is a bounded one-shot runner, not a scheduler or continuous poller. It does not change the production orchestrator. No staging live workflow was dispatched and no Neon, Object Storage, Drive, YouTube, production, merge, or deployment action was performed.
+
+
+### Phase B.9 — fake end-to-end lifecycle acceptance (2026-12-04)
+
+- Expanded `tests/test_staging_lifecycle_runtime.py` with a full offline execution of intake → render/QC → artifact persistence → outbox claim → Drive video/manifest upload → handoff receipt commit.
+- The test uses a fake QueueRepository, in-memory artifact store, temporary MP4, injected render/QC callback, and fake Drive adapter. It exercises the actual staging lifecycle, render worker, QC processor, outbox worker, and Drive handoff processor code paths while patching staging environment values to the pinned staging identity; no network adapter is constructed because all external dependencies are injected.
+- The test asserts the batch ID, QC artifact metadata, two deterministic Drive filenames, delivered outbox receipt, and absence of job/outbox failures.
+- Neon QueueRepository PostgreSQL acceptance workflow run #202 for commit `8c5213e8b81cc6c33e7fbfc37e28a72a0d6be545` completed successfully. The combined queue/PostgreSQL/orchestration test command passed.
+- This remains a fake-based offline integration test, not a live staging smoke test. No Neon migration, staging database access, Object Storage upload, real Drive upload, YouTube publication, production change, merge, or deployment was performed.
