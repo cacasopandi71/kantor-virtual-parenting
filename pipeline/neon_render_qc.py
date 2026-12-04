@@ -167,16 +167,20 @@ def render_qc_job(
         job_id=job_id, fingerprint=request_fingerprint, guard=guard,
     )
 
-    chain = bangun_rantai()
-    if not chain:
-        raise NeonRenderQCError("Tidak ada LLM provider aktif")
-    cache = ROOT / ".cache" / "llm"
-    writer = _LeaseBoundRouter(Router(chain, cache), guard)
-    reviewer_chain = chain[::-1] if len(chain) > 1 else chain
-    reviewer = _LeaseBoundRouter(Router(reviewer_chain, cache), guard)
-
     source_ids = {item["id"] for item in sources if isinstance(item, dict) and isinstance(item.get("id"), str)}
     brief = pre_checkpoint.get_stage("research")
+    guarded = pre_checkpoint.get_stage("guarded_script")
+
+    writer = reviewer = None
+    if brief is None or guarded is None:
+        chain = bangun_rantai()
+        if not chain:
+            raise NeonRenderQCError("Tidak ada LLM provider aktif")
+        cache = ROOT / ".cache" / "llm"
+        writer = _LeaseBoundRouter(Router(chain, cache), guard)
+        reviewer_chain = chain[::-1] if len(chain) > 1 else chain
+        reviewer = _LeaseBoundRouter(Router(reviewer_chain, cache), guard)
+
     if brief is None:
         guard.assert_active()
         brief = teliti(writer, sources, topic, pillar, age, judul_terbaru(()))
@@ -194,7 +198,6 @@ def render_qc_job(
         + "\\nHindari: "
         + json.dumps(brief.get("hal_yang_harus_dihindari", []), ensure_ascii=False)
     )
-    guarded = pre_checkpoint.get_stage("guarded_script")
     if guarded is None:
         guard.assert_active()
         guarded = jaga_skrip(
