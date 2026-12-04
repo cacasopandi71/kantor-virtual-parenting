@@ -494,6 +494,45 @@ class QueueRepository:
             code="SOURCE_RECEIPT_REQUIRED",
         )
 
+    def mirror_ceo_decision_from_github(
+        self, batch_id: str, job_id: str, *,
+        signing_secret: str | None = None,
+        expected_ceo_email: str | None = None,
+        github_token: str | None = None,
+    ) -> dict[str, Any]:
+        """Load the authoritative manifest from fixed GitHub main, then mirror it.
+
+        This is the intended backend entry point. Repository, branch and path
+        are pinned inside the loader; browser-provided URLs/manifests are not
+        accepted. No GitHub write, Drive operation, or Publisher dispatch occurs.
+        """
+        from pipeline.github_manifest import load_authoritative_ceo_manifest
+
+        try:
+            loaded = load_authoritative_ceo_manifest(job_id, token=github_token)
+        except ValueError as exc:
+            raise QueueError("Content ID tidak valid", code="INVALID_ARGUMENT") from exc
+        except LookupError as exc:
+            raise QueueError("Manifest otoritatif tidak ditemukan di GitHub main",
+                             code="SOURCE_MANIFEST_NOT_FOUND") from exc
+        except RuntimeError as exc:
+            code = str(exc)
+            if code == "GITHUB_TOKEN_MISSING":
+                raise QueueError("GITHUB_ACTIONS_TOKEN belum dikonfigurasi",
+                                 code="CONFIG_MISSING") from exc
+            raise QueueError("Manifest GitHub tidak dapat diverifikasi/dibaca",
+                             code="SOURCE_MANIFEST_UNAVAILABLE") from exc
+
+        manifest = loaded["manifest"]
+        if manifest.get("id") != job_id:
+            raise QueueError("ID manifest GitHub tidak sama dengan job",
+                             code="SOURCE_PACKAGE_MISMATCH")
+        return self.mirror_ceo_decision(
+            batch_id, job_id, manifest,
+            signing_secret=signing_secret,
+            expected_ceo_email=expected_ceo_email,
+        )
+
     def mirror_ceo_decision(self, batch_id: str, job_id: str, manifest: dict[str, Any], *,
                             signing_secret: str | None = None,
                             expected_ceo_email: str | None = None) -> dict[str, Any]:
