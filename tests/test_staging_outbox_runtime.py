@@ -98,6 +98,8 @@ def staging_env(**overrides):
         "KVP_ENABLE_STAGING_DRIVE_HANDOFF": "true",
         "KVP_NEON_TARGET": "staging",
         "NEON_ARTIFACTS_BUCKET": "kvp-staging-artifacts",
+        "AWS_ENDPOINT_URL_S3": "https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech",
+        "AWS_REGION": "ap-southeast-1",
         "DRIVE_WAITING_FOLDER_ID": "folder-waiting",
         "NEON_OUTBOX_WORKER_ID": "staging-worker-1",
         "NEON_OUTBOX_LEASE_SECONDS": "90",
@@ -168,6 +170,18 @@ class TestStagingOutboxRuntime(unittest.TestCase):
                 build_staging_outbox_worker(
                     repository=FakeRepository(), artifact_store=FakeStore(), drive=FakeDrive(),
                 )
+
+    def test_rejects_non_staging_object_storage_endpoint(self):
+        env = staging_env(AWS_ENDPOINT_URL_S3="https://production.storage.example")
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(StagingRuntimeConfigError, "Endpoint Object Storage"):
+                build_staging_outbox_worker(repository=FakeRepository(), artifact_store=FakeStore(), drive=FakeDrive())
+
+    def test_rejects_wrong_object_storage_region(self):
+        env = staging_env(AWS_REGION="us-east-1")
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(StagingRuntimeConfigError, "Region Object Storage"):
+                build_staging_outbox_worker(repository=FakeRepository(), artifact_store=FakeStore(), drive=FakeDrive())
 
     def test_rejects_invalid_lease_configuration(self):
         with patch.dict(os.environ, staging_env(NEON_OUTBOX_HEARTBEAT_SECONDS="30"), clear=True):
