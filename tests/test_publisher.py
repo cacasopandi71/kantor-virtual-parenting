@@ -993,7 +993,7 @@ class T(unittest.TestCase):
             WAKTU,
         )
 
-        self.assertEqual(aksi, "privasi_tidak_sah")
+        self.assertEqual(aksi, "status_youtube_tidak_sah")
         self.assertEqual(hasil["status"], "error")
         self.assertIn("PUBLIC", hasil["note"])
 
