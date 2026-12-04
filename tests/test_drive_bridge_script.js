@@ -151,6 +151,20 @@ test("Drive Bridge reserves an upload idempotency key before creating a session"
   assert.equal(h.uploadSessions.length, 1);
 });
 
+test("Drive Bridge refuses to commit a receipt without a pending reservation", () => {
+  const h = bridgeHarness();
+  const key = "9".repeat(64);
+  h.files["unreserved-file"] = {
+    id: "unreserved-file", name: "paket-123.mp4", mimeType: "video/mp4",
+    parents: [h.folders.waiting], md5Checksum: h.md5, size: "123", trashed: false,
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: h.md5 }
+  };
+  const result = h.post({ action: "complete_upload", idempotency_key: key,
+    sha256: h.sha, md5: h.md5, file_id: "unreserved-file" });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /Reservasi upload tidak ditemukan/);
+});
+
 test("Drive Bridge clears the pending reservation only after verified upload completion", () => {
   const h = bridgeHarness();
   const key = "f".repeat(64);
