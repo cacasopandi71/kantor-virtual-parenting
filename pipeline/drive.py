@@ -27,12 +27,32 @@ import time
 import uuid
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
 
 class DriveBridgeError(RuntimeError):
     """Kesalahan komunikasi atau operasi Google Drive Bridge."""
+
+
+def _valid_google_resumable_url(value):
+    """Accept only Google's HTTPS Drive upload endpoint; session URLs are bearer credentials."""
+    if not isinstance(value, str):
+        return False
+    try:
+        parsed = urlsplit(value)
+        return (
+            parsed.scheme == "https"
+            and parsed.hostname == "www.googleapis.com"
+            and parsed.port in (None, 443)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.fragment
+            and parsed.path.startswith("/upload/drive/")
+        )
+    except ValueError:
+        return False
 
 
 def _mime_type_berkas(path):
@@ -247,7 +267,7 @@ class DriveAppsScript:
         if result.get("status") != "active":
             raise DriveBridgeError("Bridge tidak mengonfirmasi sesi upload aktif")
         upload_url = result.get("upload_url")
-        if not isinstance(upload_url, str) or not upload_url.startswith("https://"):
+        if not _valid_google_resumable_url(upload_url):
             raise DriveBridgeError("Bridge tidak mengembalikan upload session URL HTTPS yang valid")
         try:
             size = int(result.get("size"))
@@ -332,10 +352,7 @@ class DriveAppsScript:
 
         upload_url = session.get("upload_url")
 
-        if (
-            not isinstance(upload_url, str)
-            or not upload_url.startswith("https://")
-        ):
+        if not _valid_google_resumable_url(upload_url):
             raise DriveBridgeError(
                 "Bridge tidak mengembalikan upload session URL HTTPS yang valid"
             )
@@ -352,6 +369,7 @@ class DriveAppsScript:
                         "Content-Type": mime,
                     },
                     timeout=(30, 900),
+                allow_redirects=False,
                 )
 
             response.raise_for_status()
@@ -492,6 +510,7 @@ class DriveAppsScript:
                     headers={"Content-Length": str(len(chunk)), "Content-Type": mime,
                              "Content-Range": f"bytes {offset}-{end_exclusive - 1}/{size}"},
                     timeout=(30, 900),
+                allow_redirects=False,
                 )
             except requests.exceptions.RequestException:
                 # Never guess progress after an ambiguous network outcome.
