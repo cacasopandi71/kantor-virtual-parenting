@@ -1,9 +1,10 @@
 """Lease-aware worker primitives for durable PostgreSQL outbox events.
 
 The module is dependency-injected and performs no Drive/Neon operations at import.
-A processor must call guard.assert_active() immediately before each external
-side effect. The worker itself only commits a Drive receipt after the processor
-returns and the lease is still valid.
+A processor consumes the artifact reference and review manifest from the event
+payload. It must call guard.assert_active() immediately before each external side
+effect. The worker commits a Drive receipt only after processing succeeds and
+the lease is still valid.
 """
 from __future__ import annotations
 
