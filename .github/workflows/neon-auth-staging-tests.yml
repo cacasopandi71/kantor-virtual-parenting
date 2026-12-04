@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - feat/neon-queue-repository-v1
+    paths:
+      - "api/_lib/auth.cjs"
+      - "api/_lib/neon-auth.cjs"
+      - "api/auth/**"
+      - "api/ceo*.mjs"
+      - "tests/test_auth_security.js"
+      - "tests/test_neon_auth_security.js"
+      - "tests/test_neon_function_contract.js"
+      - ".github/workflows/neon-auth-staging-tests.yml"
   pull_request:
     branches:
       - main
