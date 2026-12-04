@@ -789,6 +789,31 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         retried = self.repository.claim_outbox_next(worker_id="new-worker", lease_seconds=60)
         self.assertEqual(retried["outbox_id"], event["outbox_id"])
         self.assertGreater(retried["fencing_token"], event["fencing_token"])
+        # Once a new worker owns a higher fencing token, every mutating
+        # operation from the previous worker must remain rejected.
+        with self.assertRaises(QueueError) as stale_heartbeat:
+            self.repository.heartbeat_outbox(
+                event["outbox_id"], worker_id="expired-worker",
+                fencing_token=event["fencing_token"], lease_seconds=60,
+            )
+        self.assertEqual(stale_heartbeat.exception.code, "STALE_WORKER")
+        with self.assertRaises(QueueError) as stale_fail:
+            self.repository.fail_outbox(
+                event["outbox_id"], worker_id="expired-worker",
+                fencing_token=event["fencing_token"], error="late failure",
+            )
+        self.assertEqual(stale_fail.exception.code, "STALE_WORKER")
+        with self.assertRaises(QueueError) as stale_complete:
+            self.repository.complete_drive_handoff(
+                event["outbox_id"], worker_id="expired-worker",
+                fencing_token=event["fencing_token"],
+                drive_receipt={"manifest_id": "late receipt"},
+            )
+        self.assertEqual(stale_complete.exception.code, "STALE_WORKER")
+        current = self.repository.get_outbox(event["outbox_id"])
+        self.assertEqual(current["status"], "processing")
+        self.assertEqual(current["locked_by"], "new-worker")
+        self.assertEqual(current["fencing_token"], retried["fencing_token"])
 
     def test_artifact_conflict_rolls_back_qc_completion(self):
         claimed = self._claim()
