@@ -310,3 +310,25 @@ Added:
 Lease fencing now wraps each LLM router request (before and after), the media/TTS/render side effects, the overall render/QC boundary, and the artifact upload boundary. The existing synchronous CLI remains unchanged and does not use this worker path.
 
 **Important recovery limitation:** the extracted renderer currently rejects a non-empty work directory rather than overwriting partial output. This is fail-closed, but it means crash recovery during research/render is not yet implemented. A durable per-stage checkpoint/recovery design and tests are required before automatic retry of interrupted renders. The runtime is a composable callable, not a deployed scheduler. No staging job was enqueued and no Neon object was uploaded in this phase.
+
+
+### Phase B.3 — fail-closed staging render runtime (2026-12-04)
+
+Added `pipeline/staging_render_runtime.py` as the staging-only composition root for
+the render/QC worker. It requires explicit `KVP_ENABLE_STAGING_RENDER_WORKER=true`,
+`KVP_RUNTIME_ENV=staging`, and `KVP_NEON_TARGET=staging`; pins the writable
+Neon database hostname for branch `br-green-bread-bizztdvg`; and pins the
+artifact bucket to private `kvp-staging-artifacts`. The worker identity and
+lease/heartbeat values are validated before composition. It does not create a
+scheduler, claim a job, upload an object, or contact Drive during construction.
+
+Offline tests in `tests/test_staging_render_runtime.py` cover the explicit opt-in,
+production-host rejection even under staging labels, wrong-bucket rejection,
+and non-staging target rejection. The render runtime is separate from the
+existing staging outbox/Drive runtime: activating one does not activate the
+other.
+
+**Validation pending:** the latest commit must pass CI before this phase is
+accepted. No staging environment variables were changed, no staging job was
+claimed, no Neon object was written, and no Drive upload was performed.
+Production remains untouched.
