@@ -2,7 +2,8 @@
 export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0xdcebf0,fog=true,shadows=false}={}){
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha,powerPreference:"high-performance"});
- const mobileViewport=typeof globalThis.matchMedia==="function"&&globalThis.matchMedia("(max-width: 700px)").matches;\n renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,mobileViewport?1.35:1.65));
+ const mobileViewport=typeof globalThis.matchMedia==="function"&&globalThis.matchMedia("(max-width: 700px)").matches;
+ renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,mobileViewport?1.35:1.65));
  renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.12;
