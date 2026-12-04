@@ -15,9 +15,14 @@ permissions:
 jobs:
   deploy-dbcheck:
     name: Build and deploy read-only DB check to Neon staging
+    if: >-
+      github.ref == 'refs/heads/feat/neon-queue-repository-v1' &&
+      github.actor == 'cacasopandi71'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
