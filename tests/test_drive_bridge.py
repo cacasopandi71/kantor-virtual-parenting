@@ -381,6 +381,50 @@ class TestDriveAppsScript(unittest.TestCase):
         self.assertEqual(put.call_args.kwargs["headers"]["Content-Range"], "bytes 262144-299999/300000")
         self.assertEqual(len(put.call_args.kwargs["data"]), 37856)
 
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_reconciles_lost_final_response_by_verifying_drive_bytes(self, put):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        content = b"completed-on-drive"
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        reservation = {"name": "video.mp4", "mime_type": "video/mp4", "size": len(content),
+                       "sha256": sha, "md5": md5}
+        inspection = {"status": "verified_completed_pending", "reservation": reservation,
+                      "matching_files": [{"id": "already-finished"}]}
+        with patch.object(self.client, "resume_upload",
+                          side_effect=DriveBridgeError("session completed")), \
+             patch.object(self.client, "inspect_upload", return_value=inspection), \
+             patch.object(self.client, "unduh",
+                          side_effect=lambda file_id, target: Path(target).write_bytes(content)), \
+             patch.object(self.client, "_call",
+                          return_value={"completed": True, "file_id": "already-finished"}) as call:
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                result = self.client.resume_unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(result, {"id": "already-finished", "md5": md5, "reused": True})
+        put.assert_not_called()
+        self.assertEqual(call.call_args.args[0], "complete_upload")
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_expired_or_unknown_session_does_not_create_new_upload(self, put):
+        import hashlib
+        content = b"still-pending"
+        sha = hashlib.sha256(content).hexdigest()
+        with patch.object(self.client, "resume_upload",
+                          side_effect=DriveBridgeError("session expired")), \
+             patch.object(self.client, "inspect_upload",
+                          return_value={"status": "pending_no_completed_file_session_unknown"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                with self.assertRaises(DriveBridgeError):
+                    self.client.resume_unggah(path, "F_WAIT", "video.mp4")
+        put.assert_not_called()
+
     def test_upload_file_tidak_ditemukan(self):
         with self.assertRaisesRegex(
             DriveBridgeError,
