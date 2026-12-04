@@ -411,3 +411,13 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - The test asserts the batch ID, QC artifact metadata, two deterministic Drive filenames, delivered outbox receipt, and absence of job/outbox failures.
 - Neon QueueRepository PostgreSQL acceptance workflow run #202 for commit `8c5213e8b81cc6c33e7fbfc37e28a72a0d6be545` completed successfully. The combined queue/PostgreSQL/orchestration test command passed.
 - This remains a fake-based offline integration test, not a live staging smoke test. No Neon migration, staging database access, Object Storage upload, real Drive upload, YouTube publication, production change, merge, or deployment was performed.
+
+
+### Phase B.10 — outbox retry after external success / receipt commit failure (2026-12-04)
+
+- Added `test_receipt_commit_failure_retries_without_duplicate_external_side_effect` to `tests/test_outbox_worker.py`.
+- The test models the critical ambiguous outcome: Drive-side idempotent write succeeds, but the PostgreSQL receipt commit acknowledgement is lost. A later worker invocation reclaims the same event and repeats the processor; the stable external idempotency key resolves to the existing file, and only one external object plus one successful receipt is observed.
+- Existing `tests/test_outbox_drive.py` already covers partial pair upload (video succeeds, manifest fails) and confirms a retry reuses the original video file before completing the manifest upload.
+- Acceptance run #207 was triggered for test commit `1e6d0482293639f4cbf3b344984cc7f98242eb16`; it was still in progress when this note was written. An earlier superseded run #206 was cancelled by workflow concurrency after a subsequent branch commit; its test step was skipped, not failed.
+- The pull-request path filter was also updated to include the lifecycle runtime and lifecycle test, ensuring these changes are validated for PR events.
+- No Neon/Drive live operations, migration, production change, merge, or deployment was performed.
