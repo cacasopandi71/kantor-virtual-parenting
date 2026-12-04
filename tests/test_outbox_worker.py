@@ -93,6 +93,50 @@ class TestOutboxWorker(unittest.TestCase):
         self.assertEqual(repo.completed, [])
         self.assertEqual(repo.failed, [])
 
+
+    def test_receipt_commit_failure_retries_without_duplicate_external_side_effect(self):
+        class CommitFlakyRepository(FakeOutboxRepository):
+            def __init__(self):
+                super().__init__()
+                self.commit_attempts = 0
+
+            def complete_drive_handoff(self, outbox_id, *, worker_id, fencing_token, drive_receipt):
+                self.commit_attempts += 1
+                if self.commit_attempts == 1:
+                    # Drive has already accepted the upload, but the DB commit
+                    # response is lost. The event will be reclaimed after lease expiry.
+                    raise ConnectionError("database commit acknowledgement lost")
+                return super().complete_drive_handoff(
+                    outbox_id, worker_id=worker_id,
+                    fencing_token=fencing_token, drive_receipt=drive_receipt,
+                )
+
+        repo = CommitFlakyRepository()
+        external_objects = {}
+        processor_calls = []
+
+        def idempotent_processor(event, guard):
+            guard.assert_active()
+            processor_calls.append(event["outbox_id"])
+            # Model Drive Bridge's stable idempotency key: the same event
+            # retry resolves to the same external file rather than creating
+            # a second object.
+            key = ("WAITING", "job-1.mp4", "sha256:video")
+            external_objects.setdefault(key, "drive-file-1")
+            return {"video_file_id": external_objects[key]}
+
+        with self.assertRaisesRegex(ConnectionError, "acknowledgement lost"):
+            run_outbox_once(repo, config(), idempotent_processor)
+
+        result = run_outbox_once(repo, config(), idempotent_processor)
+
+        self.assertEqual(result["status"], "delivered")
+        self.assertEqual(repo.commit_attempts, 2)
+        self.assertEqual(processor_calls, [7, 7])
+        self.assertEqual(len(external_objects), 1)
+        self.assertEqual(len(repo.completed), 1)
+        self.assertEqual(repo.failed, [])
+
     def test_invalid_config_is_rejected(self):
         with self.assertRaises(ValueError):
             OutboxWorkerConfig(worker_id="", lease_seconds=3, heartbeat_interval_seconds=0.1)
