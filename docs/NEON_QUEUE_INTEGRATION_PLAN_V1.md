@@ -391,3 +391,14 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - Latest CI pada HEAD `abcba4f27c6480a18eaad247a43a57ace19c6cae` sukses untuk push/PR QueueRepository PostgreSQL acceptance, Safe End-to-End Regression, Drive Bridge, Dashboard/CEO Authentication, dan Neon Auth staging security.
 - Batasan pemulihan tetap at-least-once untuk celah antara keberhasilan provider eksternal dan commit checkpoint; bukan exactly-once. Penjadwalan/polling otomatis belum diaktifkan.
 - Tidak ada Neon migration, staging job intake/claim, object upload, Drive/YouTube upload, perubahan produksi, merge, atau deployment dalam checkpoint ini.
+
+
+### Phase B.8 — staging lifecycle runner composition (2026-12-04)
+
+- Added `pipeline/staging_lifecycle_runtime.py` as an explicit, inert-on-import composition root. It optionally creates a staging batch through the existing queue runtime, then invokes at most one render/QC job and at most one `drive_review_handoff` outbox event.
+- Existing-batch mode requires a non-empty `batch_id`; intake mode requires an object with a `jobs` list and obtains the canonical batch ID from `QueueRepository.create_batch()`. Supplying both modes is rejected.
+- The same injected repository, artifact store, and Drive adapter are passed to the relevant phases. Each phase still delegates target validation and opt-in enforcement to its existing staging runtime. Render failure stops the invocation before the Drive outbox phase.
+- Added `tests/test_staging_lifecycle_runtime.py` for phase ordering, dependency reuse, intake propagation, invalid/ambiguous input, and fail-fast behavior. Added the new runtime/test paths and test module to `.github/workflows/neon-queue-offline-tests.yml`.
+- Acceptance workflow run #198 was triggered for commit `49838e252581af98cd83baeb3ea3e9d4abc1df8b`; at documentation time it was still in progress. Do not treat it as passed until the run concludes successfully.
+- Vercel status on these commits reports deployment rate limiting (retry in 24 hours); this is separate from Python acceptance and no deployment retry was attempted.
+- This composition is a bounded one-shot runner, not a scheduler or continuous poller. It does not change the production orchestrator. No staging live workflow was dispatched and no Neon, Object Storage, Drive, YouTube, production, merge, or deployment action was performed.
