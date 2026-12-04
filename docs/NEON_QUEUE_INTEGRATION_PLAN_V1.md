@@ -159,7 +159,7 @@ The first repository implementation is now present on `feat/neon-queue-repositor
 - Drive receipt replay is accepted only when the receipt matches the already stored receipt.
 - PostgreSQL acceptance tests were added for artifact/outbox atomicity, lease fencing/recovery, retry claiming, invalid artifact rollback, and the CEO approval boundary.
 
-**Validation status:** code and test changes are committed, but a GitHub Actions run for the newest commits has not yet been returned by the workflow-run lookup. Do not mark Phase B.2 validated until the PostgreSQL acceptance workflow is confirmed green. No Neon migration or live Drive operation has been executed.
+**Validation status:** GitHub Actions run [#31](https://github.com/cacasopandi71/kantor-virtual-parenting/actions/runs/47235723860) completed successfully. Its PostgreSQL 16 service applied the migration only inside a unique disposable CI schema and passed the queue/PostgreSQL/orchestration/worker/artifact suite. Neon Auth staging security workflow [#94](https://github.com/cacasopandi71/kantor-virtual-parenting/actions/runs/47235723754) also passed. This validates the adapter against ephemeral CI PostgreSQL, not against Neon staging. No Neon migration or live Drive operation has been executed.
 
 ### Phase B.2 — durable Drive handoff through the existing outbox schema
 
