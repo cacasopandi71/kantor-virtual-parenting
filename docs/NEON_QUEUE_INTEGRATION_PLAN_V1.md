@@ -360,3 +360,16 @@ Research and script generation also remain at-least-once until their own
 immutable output checkpoint is implemented. Therefore this is checkpointed
 best-effort recovery, not an exactly-once guarantee. No production or staging
 job has been executed.
+
+
+### Phase B.5 — checkpoint riset dan skrip untuk retry worker
+
+`pipeline/neon_render_qc.py` kini menyimpan research brief dan hasil skrip yang telah lolos Penjaga Fakta/QA ke checkpoint lokal terpisah yang terikat pada `job_id` dan fingerprint permintaan, katalog sumber, serta konfigurasi skrip.
+
+- Retry dengan input identik dapat melewati panggilan LLM riset dan penulisan/QA; provider tidak perlu aktif jika kedua hasil sudah tersedia dan tervalidasi.
+- Brief divalidasi ulang terhadap pilar dan ID sumber yang diizinkan. Skrip divalidasi ulang dengan `periksa_skrip`, checksum kanonik, dan skor QA 1–5 sebelum dipakai kembali.
+- Checkpoint ditulis atomik dan setiap mutasi tetap lease-fenced. Checkpoint bukan bukti persetujuan CEO atau sumber otoritas publikasi.
+- Jika proses mati setelah provider berhasil tetapi sebelum checkpoint tersimpan, panggilan provider masih dapat terulang. Karena itu jaminan tetap at-least-once, bukan exactly-once.
+- Artefak render tanpa checkpoint render tetap ditolak; checkpoint preproduksi saja tidak membolehkan pemakaian ulang file render parsial.
+
+Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render yang dibangun kembali. Perubahan masih berada pada branch fitur dan menunggu seluruh CI terbaru.
