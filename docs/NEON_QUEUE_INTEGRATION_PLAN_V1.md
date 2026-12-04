@@ -431,3 +431,13 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - A verified `complete_upload` call clears the reservation. If a complete matching Drive file exists, reconciliation can call `complete_upload` with the verified file ID; if no completed file exists, do not blindly delete the reservation or rotate the idempotency key. First reconcile whether an in-flight resumable session or partial upload remains.
 - Existing Node tests cover reservation-before-session, rejection of duplicate session creation while pending, clearing only after verified completion, reuse of an existing matching file, and rejection of metadata conflicts.
 - This is a deliberate fail-closed recovery boundary, not exactly-once delivery. Current automation safely retries completed uploads and pauses ambiguous incomplete sessions for controlled reconciliation.
+
+
+### Phase B.12 — read-only pending-upload reconciliation (2026-12-04)
+
+- Added the signed Apps Script action `inspect_upload`. It reads the pending ScriptProperty and searches the configured Menunggu-Review folder by the exact idempotency key. It compares expected name, MIME, size, SHA-256, MD5, appProperties, folder membership, and trash state. It never deletes a reservation, creates an upload session, or changes a Drive file.
+- Statuses distinguish: `verified_completed_pending`, `duplicate_conflict`, `completed_file_conflict_or_unreserved`, `pending_no_completed_file_session_unknown`, `no_reservation_no_completed_file`, and `reservation_metadata_invalid`.
+- Important limitation: the current Bridge does not persist the resumable session URL or session status. An empty completed-file search cannot establish whether a resumable session is still active, expired, or never created. The report therefore labels this state `unknown_not_recorded`; it is not permission to clear the reservation or create a new session.
+- Added `DriveAppsScript.inspect_upload()` and the staging-gated read-only command `python tools/reconcile_drive_upload.py --idempotency-key <64-char-key>`. The command requires `KVP_RUNTIME_ENV=staging`, explicit `KVP_ENABLE_STAGING_DRIVE_RECONCILIATION=true`, and a separately configured staging Bridge URL/secret. It emits an audit timestamp and explicitly reports that no mutation/cleanup occurred.
+- Offline tests cover pending/no-file, matching completed file, duplicate matches, client request signing, and invalid key rejection. The Apps Script deployment itself is not changed by repository commits; this action remains unavailable on the deployed Bridge until a separately approved Apps Script deployment.
+- No live Drive inspection, reservation cleanup, resumable-session operation, Neon operation, production change, merge, or deployment was performed.
