@@ -20,7 +20,8 @@ def produksi_video(
     rantai_tts,
     folder_musik="musik",
     font="DejaVu Sans",
-    on_stage=None
+    on_stage=None,
+    before_effect=None,
 ):
     workdir = Path(workdir).resolve()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -30,19 +31,23 @@ def produksi_video(
     adegan = []
     penyedia_tts = None
     emit = on_stage or (lambda stage, state: None)
+    before = before_effect or (lambda: None)
     emit("sutradara", "working")
     emit("pengisi_suara", "working")
 
     try:
         for i, a in enumerate(skrip["adegan"]):
+            before()
             k = cari(a["kata_kunci_visual"], dipakai)
             dipakai.append(k["id"])
             tujuan_klip = workdir / f"klip{i}.mp4"
+            before()
             berkas = Path(unduh(k["file_url"], tujuan_klip)).resolve()
             if not berkas.is_file() or berkas.stat().st_size == 0:
                 raise FileNotFoundError(f"Footage adegan {i} gagal diunduh: {berkas}")
 
             audio = workdir / f"suara{i}.mp3"
+            before()
             penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
             if not audio.is_file() or audio.stat().st_size == 0:
                 raise FileNotFoundError(f"Audio adegan {i} gagal dibuat: {audio}")
@@ -85,6 +90,7 @@ def produksi_video(
     video = (workdir / f"{skrip['id']}.mp4").resolve()
     emit("editor", "working")
     try:
+        before()
         info = rakit(adegan, video, workdir, musik=musik, font=font)
         if not video.is_file():
             raise FileNotFoundError(f"FFmpeg selesai tetapi video tidak ditemukan: {video}")
