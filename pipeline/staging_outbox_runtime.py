@@ -42,6 +42,9 @@ def build_staging_outbox_worker(
     if _required("KVP_ENABLE_STAGING_DRIVE_HANDOFF").lower() != "true":
         raise StagingRuntimeConfigError("Aktivasi staging Drive handoff belum diizinkan")
 
+    if _required("KVP_NEON_TARGET").lower() != "staging":
+        raise StagingRuntimeConfigError("Database target harus secara eksplisit staging")
+
     bucket = _required("NEON_ARTIFACTS_BUCKET")
     if bucket != "kvp-staging-artifacts":
         raise StagingRuntimeConfigError("Bucket harus kvp-staging-artifacts")
