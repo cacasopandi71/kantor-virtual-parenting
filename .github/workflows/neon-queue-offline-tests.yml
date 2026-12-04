@@ -33,6 +33,7 @@ on:
     paths:
       - "pipeline/queue.py"
       - "pipeline/neon_queue.py"
+      - "pipeline/ceo_decision_mirror.py"
       - "pipeline/orchestrator.py"
       - "pipeline/worker.py"
       - "pipeline/outbox_worker.py"
@@ -50,6 +51,7 @@ on:
       - "migrations/neon/**"
       - "tests/test_queue.py"
       - "tests/test_neon_queue.py"
+      - "tests/test_ceo_decision_mirror.py"
       - "tests/test_neon_queue_postgres.py"
       - ".github/workflows/neon-queue-offline-tests.yml"
   workflow_dispatch:
