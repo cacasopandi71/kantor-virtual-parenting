@@ -146,3 +146,28 @@ The branch now includes `pipeline/worker_artifacts.py`:
 - Tests cover durable reference persistence, QC failure before upload, and lease loss during upload. The tests use fakes and do not contact Neon Object Storage.
 
 **Remaining integration boundary:** `QueueRepository.complete()` currently transitions a job to `qc_passed`, while `claim_next()` only claims `queued` and `retry_pending` jobs. Therefore a separate Drive handoff worker cannot yet claim a completed QC job through the current repository API. Do not wire a live Drive handoff worker until a separately reviewed repository transition/claim contract is implemented. The current composition helper is an isolated, testable QC-worker primitive, not end-to-end queue orchestration.
+
+
+### Phase B.2 — durable Drive handoff through the existing outbox schema
+
+A schema review found that migration `0001_queue_repository_v1.sql` already defines both `production_artifacts` and `production_outbox`. The current Python repository adapter does not yet expose methods for either table, so these tables are not operationally integrated.
+
+The next adapter increment should use the existing schema rather than add another job status or let Drive handoff reclaim a `qc_passed` production job:
+
+1. In the same PostgreSQL transaction that changes a worker job from `processing` to `qc_passed`, validate and insert its immutable artifact reference into `production_artifacts`.
+2. In that same transaction, enqueue one deterministic `drive_review_handoff` event in `production_outbox`. Its payload carries the artifact reference and only the manifest metadata required by the Drive handoff stage. A stable `event_key` prevents duplicate handoff events.
+3. A dedicated outbox worker claims events using `FOR UPDATE SKIP LOCKED`, a lease, worker identity, and monotonically increasing fencing token. It downloads the object through `NeonArtifactStore.get_file()`, which verifies bucket, metadata, checksum, and size before returning a local file.
+4. The Drive callback must assert the outbox lease immediately before each Drive mutation and use the existing deterministic Drive Bridge idempotency contract.
+5. Only after Drive files and the review manifest are durably reconciled should the outbox event be marked delivered and the production job transition from `qc_passed` to `waiting_ceo`. Those two database changes must be one transaction.
+6. A lost lease leaves the event recoverable. A retry reuses the same Drive idempotency keys; it must never open a second upload session while an earlier resumable session is unresolved.
+
+Required repository API proposal (not yet implemented):
+- `claim_outbox_next(worker_id, lease_seconds, event_types)`
+- `heartbeat_outbox(outbox_id, worker_id, fencing_token, lease_seconds)`
+- `complete_drive_handoff(outbox_id, worker_id, fencing_token, drive_receipt)`
+- `fail_outbox(outbox_id, worker_id, fencing_token, error, retry_after_seconds)`
+- `recover_stale_outbox(limit)`
+
+The outbox lease is separate from the production-job lease. A delivered outbox event must not be re-claimed, and an event for an artifact without a valid private-bucket `ArtifactRef` must fail closed. CEO approval remains a separate later decision sourced from Google Drive; successful Drive handoff only moves the job to `waiting_ceo`.
+
+**No Neon migration was run for this design review.** The DDL exists only as a repository migration file and has been used only in disposable local/CI PostgreSQL schemas.
