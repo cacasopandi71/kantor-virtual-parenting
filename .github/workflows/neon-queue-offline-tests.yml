@@ -1,4 +1,5 @@
 name: Neon QueueRepository PostgreSQL acceptance tests
+# Covers the staging outbox composition and Drive handoff regression suite.
 
 on:
   push:
