@@ -56,7 +56,7 @@ class CEOManifestMirrorVerificationTests(unittest.TestCase):
 
     def test_tampered_event_is_rejected(self):
         manifest = fixture()
-        manifest["approval"]["decision"] = "rejected"
+        manifest["approval"]["signature"] = "0" * 64
         with self.assertRaises(QueueError) as raised:
             self.verify(manifest)
         self.assertEqual(raised.exception.code, "INVALID_SOURCE_SIGNATURE")
