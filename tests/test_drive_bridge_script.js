@@ -31,6 +31,7 @@ function bridgeHarness(overrides = {}) {
   let patchCount = 0;
   const uploadSessions = [];
   const fetchUrls = [];
+  const probeOptions = [];
   const usedNonces = new Set();
   const props = {
     DRIVE_BRIDGE_SECRET: "test-drive-secret",
@@ -71,6 +72,7 @@ function bridgeHarness(overrides = {}) {
         fetchUrls.push(rawUrl);
         const url = new URL(rawUrl);
         if (rawUrl.startsWith("https://www.googleapis.com/upload/drive/v3/files?upload_id=test")) {
+          probeOptions.push(options);
           const status = overrides.sessionProbeStatus === undefined ? 308 : overrides.sessionProbeStatus;
           const headers = status === 308 && overrides.sessionRange
             ? { Range: overrides.sessionRange } : {};
@@ -131,7 +133,7 @@ function bridgeHarness(overrides = {}) {
     }) } });
     return JSON.parse(result.getContent());
   }
-  return { files, folders, contentId, videoId, manifestId, sha, md5, post, props, uploadSessions, fetchUrls,
+  return { files, folders, contentId, videoId, manifestId, sha, md5, post, props, uploadSessions, fetchUrls, probeOptions,
     get patchCount() { return patchCount; } };
 }
 
@@ -307,6 +309,7 @@ test("Drive Bridge releases resumable URL only for a positively active session",
   assert.equal(result.result.upload_url, "https://www.googleapis.com/upload/drive/v3/files?upload_id=test");
   assert.equal(result.result.next_offset, 65536);
   assert.equal(result.result.size, 123456);
+  assert.equal(h.probeOptions.at(-1).followRedirects, false);
 });
 
 test("Drive Bridge never releases resumable URL for expired or unknown sessions", () => {
