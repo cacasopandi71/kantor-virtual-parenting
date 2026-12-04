@@ -94,5 +94,61 @@ class TestNeonRenderQC(unittest.TestCase):
                     )
 
 
+    def test_reuses_checkpointed_research_and_script_after_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "sources.json"
+            licenses = root / "licenses.json"
+            source.write_text("[]", encoding="utf-8")
+            licenses.write_text(json.dumps({"music-1": {"berkas": "music.mp3"}}), encoding="utf-8")
+            work_root = root / "work"
+            video = work_root / "job-2" / "job-2.mp4"
+            subtitle = work_root / "job-2" / "sub.ass"
+            brief = {
+                "topik": "Topik", "pilar": "Religius", "usia": "2-5 tahun",
+                "sudut_bahasan": "Sudut", "poin_berdasar_sumber": [],
+                "hal_yang_harus_dihindari": [], "kata_kunci_visual": [],
+                "sumber_terpakai": [], "penyedia": "fake-provider",
+            }
+            script = {
+                "id": "job-2", "judul": "Judul", "hook": "Hook",
+                "pilar": "Religius", "usia": "2-5 tahun",
+                "rujukan_profesional": "", "sumber": [],
+                "adegan": [{"narasi": "Mari bermain bersama anak.", "kata_kunci_visual": "anak bermain", "klaim": []}],
+            }
+            guarded = {
+                "skrip": script, "script_sha256": __import__("pipeline.production", fromlist=["sha256_skrip"]).sha256_skrip(script),
+                "penulis": "fake-writer", "penilai": "fake-reviewer",
+                "qa": {"kehangatan": 5, "akurasi": 5, "kesesuaian_usia": 5},
+                "riwayat": [{"putaran": 1, "masalah": []}],
+            }
+            counts = {"research": 0, "script": 0, "render": 0}
+            def research(*_args):
+                counts["research"] += 1
+                return brief
+            def write_script(*_args):
+                counts["script"] += 1
+                return guarded
+            def render(*_args, **kwargs):
+                counts["render"] += 1
+                video.parent.mkdir(parents=True, exist_ok=True)
+                video.write_bytes(b"synthetic-video")
+                subtitle.write_text("[Script Info]", encoding="utf-8")
+                return {"video_path": str(video), "production": {"music_id": "music-1"}}
+            with patch.dict(os.environ, {"MUSIC_ID": "music-1"}), \\
+                 patch.object(neon_render_qc, "bangun_rantai", return_value=[("fake", lambda *_: "unused")]), \\
+                 patch.object(neon_render_qc, "Router", FakeRouter), \\
+                 patch.object(neon_render_qc, "teliti", side_effect=research), \\
+                 patch.object(neon_render_qc, "jaga_skrip", side_effect=write_script), \\
+                 patch.object(neon_render_qc, "produksi_video", side_effect=render), \\
+                 patch.object(neon_render_qc, "periksa_video", return_value={"lolos": True}):
+                for _ in range(2):
+                    neon_render_qc.render_qc_job(
+                        {"job_id": "job-2", "topic": "Topik", "pillar": "Religius", "age": "2-5 tahun"},
+                        Guard(), sumber_path=source, musik_path=licenses, work_root=work_root,
+                    )
+            self.assertEqual(counts, {"research": 1, "script": 1, "render": 2})
+
+
 if __name__ == "__main__":
     unittest.main()
