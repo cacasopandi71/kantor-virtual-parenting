@@ -68,8 +68,11 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         cls.dsn = os.environ[_DSN_ENV]
         _validate_local_dsn(cls.dsn, conninfo_to_dict)
         cls.schema = "qr_acceptance_" + uuid.uuid4().hex
-        ddl_path = Path(__file__).resolve().parents[1] / "migrations" / "neon" / "0001_queue_repository_v1.sql"
-        cls.ddl = ddl_path.read_text(encoding="utf-8")
+        migration_dir = Path(__file__).resolve().parents[1] / "migrations" / "neon"
+        cls.ddl = [
+            (migration_dir / "0001_queue_repository_v1.sql").read_text(encoding="utf-8"),
+            (migration_dir / "0002_ceo_decision_source_mirror.sql").read_text(encoding="utf-8"),
+        ]
 
         # Create an isolated schema in an already-existing local test database.
         with psycopg.connect(cls.dsn, autocommit=True) as conn:
@@ -78,8 +81,9 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             with psycopg.connect(
                 cls.dsn, autocommit=True, options=f"-c search_path={cls.schema}"
             ) as conn:
-                # The migration owns its explicit BEGIN/COMMIT boundary.
-                conn.execute(cls.ddl)
+                # Each migration owns its explicit BEGIN/COMMIT boundary.
+                for ddl in cls.ddl:
+                    conn.execute(ddl)
         except Exception:
             with psycopg.connect(cls.dsn, autocommit=True) as conn:
                 conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(cls.schema)))
@@ -203,6 +207,87 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_audit_events WHERE batch_id=%s", (self.batch_id,)
         ), audit_before_unverified_decision)
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s", (self.batch_id,)
+        ), 0)
+
+    def test_verified_github_manifest_is_mirrored_once_and_job_is_approved(self):
+        import hashlib
+        import hmac
+        import json
+
+        secret = "local-acceptance-secret-at-least-32-bytes"
+        actor = "caca.sopandi@gmail.com"
+        event = {
+            "content_id": self.job_id,
+            "decision": "approved",
+            "decided_at": "2026-12-04T05:00:00+07:00",
+            "decided_by": actor,
+            "file_id": "drive-video-" + self.job_id,
+            "manifest_file_id": "drive-manifest-" + self.job_id,
+            "method": "dashboard",
+            "sha256": "a" * 64,
+        }
+        canonical = json.dumps(event, ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":")).encode("utf-8")
+        manifest = {
+            "id": self.job_id, "status": "approved", "stage": "publisher",
+            "video": {"file_id": event["file_id"], "sha256": event["sha256"]},
+            "manifest_drive": {"file_id": event["manifest_file_id"]},
+            "approval": {
+                **event,
+                "signature": hmac.new(secret.encode("utf-8"), canonical,
+                                      hashlib.sha256).hexdigest(),
+            },
+        }
+
+        claimed = self._claim()
+        self.repository.complete(
+            self.batch_id, self.job_id, {"asset_uri": "mock://mirror"},
+            worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+        )
+        self.repository.submit_for_ceo(self.batch_id, self.job_id)
+        first = self.repository.mirror_ceo_decision(
+            self.batch_id, self.job_id, manifest,
+            signing_secret=secret, expected_ceo_email=actor,
+        )
+        second = self.repository.mirror_ceo_decision(
+            self.batch_id, self.job_id, manifest,
+            signing_secret=secret, expected_ceo_email=actor,
+        )
+        self.assertEqual(first["status"], "approved")
+        self.assertEqual(second["status"], "approved")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s AND job_id=%s",
+            (self.batch_id, self.job_id),
+        ), 1)
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_audit_events WHERE batch_id=%s AND job_id=%s "
+            "AND event_type='ceo_decision_mirrored'",
+            (self.batch_id, self.job_id),
+        ), 1)
+        stored = self._scalar(
+            "SELECT source_system FROM production_ceo_decisions WHERE batch_id=%s AND job_id=%s",
+            (self.batch_id, self.job_id),
+        )
+        self.assertEqual(stored, "github_manifest_hmac")
+
+    def test_forged_github_manifest_cannot_change_waiting_ceo_job(self):
+        secret = "local-acceptance-secret-at-least-32-bytes"
+        claimed = self._claim()
+        self.repository.complete(
+            self.batch_id, self.job_id, {"asset_uri": "mock://forged"},
+            worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+        )
+        self.repository.submit_for_ceo(self.batch_id, self.job_id)
+        with self.assertRaises(QueueError) as raised:
+            self.repository.mirror_ceo_decision(
+                self.batch_id, self.job_id,
+                {"id": self.job_id, "status": "approved", "stage": "publisher"},
+                signing_secret=secret, expected_ceo_email="caca.sopandi@gmail.com",
+            )
+        self.assertEqual(raised.exception.code, "INVALID_SOURCE_RECEIPT")
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "waiting_ceo")
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s", (self.batch_id,)
         ), 0)
