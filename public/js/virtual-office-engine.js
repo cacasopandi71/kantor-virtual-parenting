@@ -95,7 +95,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    box(.07,.42,1.42,0xe9eef0,x,2.55,z);
    box(.025,.055,1.08,color,x-.045,2.69,z);
    label(code+" · "+name,null,x-.08,2.38,z,1.35);
-   box(.9,.018,.12,color,x<0?-4.4:2.8,.078,z<3.15?1.7:4.6);
+   box(.9,.018,.12,color,x<0?-4.4:2.8,.078,3.15);
   };
   wayfinding(-4.53,4.95,0x7b9b8b,"01","RISET");
   wayfinding(-4.27,1.35,0xb58a62,"02","PRODUKSI");
