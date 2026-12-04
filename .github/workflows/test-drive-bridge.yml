@@ -1,6 +1,6 @@
 
 name: Test Drive Bridge
-# Offline contract suite for guarded resumable-session recovery and chunked upload resume.
+# Offline contract suite for guarded resumable-session recovery, chunked upload resume, and retry entry-point integration.
 
 on:
   workflow_dispatch:
