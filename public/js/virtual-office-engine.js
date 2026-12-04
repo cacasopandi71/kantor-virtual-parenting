@@ -2,7 +2,7 @@
 export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0xdcebf0,fog=true,shadows=false}={}){
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.75));
+ const mobileViewport=typeof globalThis.matchMedia==="function"&&globalThis.matchMedia("(max-width: 700px)").matches;\n renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,mobileViewport?1.35:1.65));
  renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.12;
@@ -198,7 +198,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.315,32,24,0,Math.PI*2,0,Math.PI*.53),hairMat);cap.position.set(0,1.52,-.012);cap.castShadow=true;hip.add(cap);
   sphere(hip,hairMat,-.275,1.42,-.015,.075,.19,.11,20);
   sphere(hip,hairMat,.275,1.42,-.015,.075,.19,.11,20);
-  sphere(hip,hairMat,0,1.27,-.12,.22,.11,.16,20);
+  sphere(hip,hairMat,0,1.27,-.12,.22,.11,.16,20);\n  // Small swept fringe locks add a more natural hairline without a heavy mesh cost.\n  [-.16,-.055,.055,.16].forEach((x,i)=>{const lock=sphere(hip,i%2?hairHighlight:hairMat,x,1.685-(i%2)*.025,.205,.075,.105,.105,16);lock.rotation.z=(i-1.5)*-.12});
   // Pivoted upper/lower arms and hands. The existing activity animator drives these pivots.
   const arms=[-.405,.405].map((x,index)=>{
    const arm=new THREE.Group();arm.position.set(x,1.0,0);hip.add(arm);
