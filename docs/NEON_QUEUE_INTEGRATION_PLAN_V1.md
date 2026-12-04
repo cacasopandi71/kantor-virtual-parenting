@@ -228,3 +228,19 @@ staging opt-in gates and QC marker rejection. The CI workflow includes these
 tests, but no GitHub Actions run has yet been observed for the latest branch
 commits. This phase remains unvalidated pending a green CI run and controlled
 staging configuration review.
+
+### Validation checkpoint — 2026-12-04
+
+GitHub Actions run **#59** for commit `f89087e831ac1c5ddad49846f5f62107d7aa863f`
+completed successfully. The PostgreSQL 16 ephemeral CI service ran **94 tests**
+across QueueRepository, orchestration, worker, outbox, Drive handoff, artifact
+storage, and staging runtime composition. This includes the regression for lease
+loss before upload and the end-to-end fake staging composition that verifies the
+Drive receipt is committed through the outbox repository. No Neon database,
+Neon Object Storage, or real Google Drive endpoint was contacted by this test
+run. Neon Auth security workflow #139 for the same commit also completed
+successfully.
+
+This is CI validation of the branch code and fake/in-memory integration only.
+It does not authorize or establish a successful live staging migration, object
+write, Drive upload, production change, merge, or deployment.
