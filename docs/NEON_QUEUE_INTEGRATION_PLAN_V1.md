@@ -517,3 +517,18 @@ A final Bridge contract review found that `complete_upload` verified the Drive f
 An Apps Script VM test verifies that a file with matching appProperties cannot be certified or used to clear state when no pending reservation exists. The normal successful path and existing-file reuse path remain separate: the latter is reconciled by `create_upload` and does not need a second completion receipt.
 
 **Validation:** Test Drive Bridge #216 passed, including Python adapter tests, CLI syntax, and Apps Script VM contract tests for the required reservation. No live Drive operation or Apps Script deployment was performed.
+
+
+### Phase B.16 — Google resumable-session URL allowlist
+
+A security review found that the Apps Script session probe previously accepted any HTTPS URL from Script Properties before attaching the script's Google OAuth bearer token. A corrupted or tampered session property could therefore have caused credential disclosure to an arbitrary HTTPS host.
+
+The Bridge now validates the session URL **before every probe** (including probes reached through `inspect_upload`) and accepts only the canonical Google Drive resumable endpoint:
+
+`https://www.googleapis.com/upload/drive/vN/files[?query]`
+
+The validator rejects alternate hosts, ports, paths, userinfo, fragments, and whitespace. Invalid stored session URLs are classified as unknown by inspection and cannot be returned by `resume_upload`. The Python adapter independently retains its HTTPS/host/path validation as a second boundary.
+
+Apps Script VM regression coverage mutates the stored session property to an attacker-controlled HTTPS URL and verifies that neither `inspect_upload` nor `resume_upload` causes a fetch to that host or discloses the URL. The existing active-session release test now uses the canonical Google Drive URL.
+
+**Validation:** GitHub Actions for the exact code/test commit `a41895e2c146827d3e477d05e2d86255274c1f0f` is pending at the time of this documentation update. No Apps Script deployment, live Drive request, Neon SQL, merge, or production deployment was performed.
