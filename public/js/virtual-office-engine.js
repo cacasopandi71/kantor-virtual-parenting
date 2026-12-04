@@ -90,6 +90,21 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   glassWall(2.8,-6.2,2.8,6.2,[[2.05,4.25]]);
   addGlassDoor(-4.4,2.05,4.25);
   addGlassDoor(2.8,2.05,4.25);
+  // A dedicated reception vestibule sits just inside the public entrance, outside the work suites.
+  glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]]);
+  function addHorizontalGlassDoor(z,x0,x1){
+   const width=x1-x0,hinge=new THREE.Group();hinge.position.set(x0,0,z);hinge.rotation.y=.58;scene.add(hinge);
+   const leaf=new THREE.Mesh(new THREE.BoxGeometry(width-.12,2.12,.065),doorGlass);
+   leaf.position.set((width-.12)/2,1.06,0);leaf.castShadow=true;hinge.add(leaf);
+   const handle=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),frameMetal);
+   handle.position.set(width-.3,1.02,.09);hinge.add(handle);
+   box(.13,2.28,.13,0x82969e,x0,1.14,z);box(.13,2.28,.13,0x82969e,x1,1.14,z);
+   box(width,.13,.13,0x82969e,(x0+x1)/2,2.28,z);
+  }
+  addHorizontalGlassDoor(2.2,3.6,5.0);
+  // A warm stone-toned floor insert identifies the lobby without adding heavy geometry.
+  const lobbyFloor=new THREE.Mesh(new THREE.BoxGeometry(2.65,.035,3.85),new THREE.MeshStandardMaterial({color:0xd9c9b5,roughness:.96}));
+  lobbyFloor.position.set(4.2,.057,4.18);lobbyFloor.receiveShadow=true;scene.add(lobbyFloor);
   // Subtle wayfinding plates and flush floor inlays make each entrance legible from the corridor.
   const wayfinding=(x,z,color,code,name)=>{
    box(.07,.42,1.42,0xe9eef0,x,2.55,z);
@@ -138,8 +153,11 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   plant(-9.3,1.8);plant(9.7,2.8);plant(-6.2,-5.5);plant(-9.3,-3.5);
   box(.55,1.1,.55,0xffffff,-.4,.55,-5.8);const cooler=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.4,12),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8}));cooler.position.set(-.4,1.3,-5.8);scene.add(cooler);
   box(4.4,1,.7,0x8d6e63,2.7,.5,-5.8);box(4.6,.06,.8,0xf2efe6,2.7,1.03,-5.8);box(.5,.6,.4,0x222b30,1.5,1.36,-5.8);box(.7,.05,.45,0x90a4ae,3.4,1.07,-5.8);box(.8,1.8,.7,0xdfe6e9,5,.9,-5.7);label("Pantry",null,2.7,2.7,-5.8,1.6);
-  box(.8,1.05,3,0xe9e2d0,-9.1,.52,4.2);box(1,.08,3.2,0x37474f,-9.1,1.07,4.2);box(.08,.5,.7,0x1c2b33,-9.2,1.4,4.2);label("Resepsionis",null,-8.8,2.6,4.2,2.2);
-  box(3,.03,2.6,0xb5838d,-7,.05,4.7);box(2.2,.45,.9,0xe07a5f,-7,.25,5.5);box(2.2,.6,.25,0xc8553d,-7,.65,5.95);box(1,.3,.7,0xf2efe6,-7,.15,4.4);
+  // Reception counter and guest seating are now contained inside the separated lobby.
+  box(2.05,1.05,.72,0xe9e2d0,4.2,.52,4.75);box(2.12,.08,.78,0x37474f,4.2,1.07,4.75);
+  box(.72,.48,.035,0x1c2b33,4.2,1.38,4.36);label("Lobi & Resepsionis",null,4.2,2.65,4.12,2.45);
+  box(1.05,.34,.48,0x8d6e63,5.0,.32,3.15);box(1.05,.42,.12,0x6d4c41,5.0,.66,2.93);
+  box(.42,.38,.42,0xd6c7b6,3.15,.19,3.12);plant(3.15,3.8);plant(5.2,5.45);
   glassWall(5.8,2.2,5.8,6.2);glassWall(5.8,2.2,10.2,2.2,[[.2,1.2]]);label("Ruang Rapat",null,8,3.7,4.2,2.2);
   box(2.8,.1,1.2,0x8d6e63,8,.85,4.2);box(.15,.8,.9,0x6d4c41,6.9,.4,4.2);box(.15,.8,.9,0x6d4c41,9.1,.4,4.2);
   box(2.2,1.1,.06,0x111c24,8,2,6.1);box(2,.9,.02,0x4cc9f0,8,2,6.06);
@@ -207,7 +225,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
-  for(let i=0;i<11;i++){const row=i<6?0:1,col=row?11-i:i,x=-2+(col-2.5)*2.4,z=row?3.2:-3.2;WK.push([x,z,row?Math.PI:0]);}
+  for(let i=0;i<11;i++){const row=i<6?0:1,col=row?11-i:i,x=-2+(col-2.5)*2.4,z=row?.2:-3.2;WK.push([x,z,row?Math.PI:0]);}
   WK.push([7.8,-3.8,-Math.PI/2]);
   for(let i=0;i<11;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,false);
   desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true);
