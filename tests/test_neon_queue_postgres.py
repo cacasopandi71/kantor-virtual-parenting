@@ -422,5 +422,126 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         self.assertEqual(getattr(batch_error.exception, "sqlstate", None), "55000")
 
 
+    def _complete_with_artifact(self):
+        claimed = self._claim()
+        artifact_ref = {
+            "uri": f"s3://kvp-staging-artifacts/jobs/{self.batch_id}/{self.job_id}/video/" + "a" * 64,
+            "bucket": "kvp-staging-artifacts",
+            "key": f"jobs/{self.batch_id}/{self.job_id}/video/" + "a" * 64,
+            "sha256": "a" * 64,
+            "md5": "b" * 32,
+            "size": 1234,
+            "content_type": "video/mp4",
+        }
+        result = {"qc_passed": True, "artifact_type": "video", "artifact_ref": artifact_ref}
+        completed = self.repository.complete(
+            self.batch_id, self.job_id, result,
+            worker_id=claimed["worker_id"], fencing_token=claimed["fencing_token"],
+        )
+        self.assertEqual(completed["status"], "qc_passed")
+        return result, artifact_ref
+
+    def test_qc_completion_atomically_persists_artifact_and_outbox(self):
+        result, artifact_ref = self._complete_with_artifact()
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_artifacts WHERE batch_id=%s AND job_id=%s",
+            (self.batch_id, self.job_id),
+        ), 1)
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_outbox WHERE batch_id=%s AND job_id=%s "
+            "AND event_type='drive_review_handoff' AND status='pending'",
+            (self.batch_id, self.job_id),
+        ), 1)
+        # Repeated completion must not create duplicate records.
+        claimed = self.repository.get_job(self.batch_id, self.job_id)
+        with self.assertRaises(QueueError):
+            self.repository.complete(
+                self.batch_id, self.job_id, {**result, "unexpected": True},
+                worker_id="acceptance-worker", fencing_token=1,
+            )
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_outbox WHERE batch_id=%s AND job_id=%s",
+            (self.batch_id, self.job_id),
+        ), 1)
+        self.assertTrue(artifact_ref["uri"].startswith("s3://kvp-staging-artifacts/"))
+
+    def test_outbox_claim_heartbeat_and_drive_handoff_are_fenced_and_atomic(self):
+        self._complete_with_artifact()
+        event = self.repository.claim_outbox_next(
+            worker_id="drive-worker", lease_seconds=60,
+            event_types=["drive_review_handoff"],
+        )
+        self.assertIsNotNone(event)
+        self.assertEqual(event["status"], "processing")
+        renewed = self.repository.heartbeat_outbox(
+            event["outbox_id"], worker_id="drive-worker",
+            fencing_token=event["fencing_token"], lease_seconds=90,
+        )
+        self.assertEqual(renewed["fencing_token"], event["fencing_token"])
+        receipt = {"manifest_id": "mock-manifest-1", "files": ["mock-drive-file-1"]}
+        delivered = self.repository.complete_drive_handoff(
+            event["outbox_id"], worker_id="drive-worker",
+            fencing_token=event["fencing_token"], drive_receipt=receipt,
+        )
+        self.assertEqual(delivered["status"], "delivered")
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "waiting_ceo")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_audit_events WHERE batch_id=%s "
+            "AND event_type='drive_handoff_completed' AND to_status='waiting_ceo'",
+            (self.batch_id,),
+        ), 1)
+        # Handoff is not CEO approval.
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s", (self.batch_id,)
+        ), 0)
+
+    def test_stale_outbox_lease_is_recovered_and_old_worker_is_fenced(self):
+        self._complete_with_artifact()
+        event = self.repository.claim_outbox_next(worker_id="expired-worker", lease_seconds=60)
+        self.assertIsNotNone(event)
+        with self._raw() as conn:
+            conn.execute(
+                "UPDATE production_outbox SET lease_expires_at=clock_timestamp()-interval '1 second' "
+                "WHERE outbox_id=%s", (event["outbox_id"],),
+            )
+        recovered = self.repository.recover_stale_outbox(limit=5, retry_after_seconds=1)
+        self.assertEqual(len(recovered), 1)
+        self.assertEqual(recovered[0]["status"], "failed")
+        with self.assertRaises(QueueError) as stale:
+            self.repository.complete_drive_handoff(
+                event["outbox_id"], worker_id="expired-worker",
+                fencing_token=event["fencing_token"], drive_receipt={"manifest_id": "stale"},
+            )
+        self.assertEqual(stale.exception.code, "STALE_WORKER")
+        with self._raw() as conn:
+            conn.execute(
+                "UPDATE production_outbox SET available_at=clock_timestamp()-interval '1 second' "
+                "WHERE outbox_id=%s", (event["outbox_id"],),
+            )
+        retried = self.repository.claim_outbox_next(worker_id="new-worker", lease_seconds=60)
+        self.assertEqual(retried["outbox_id"], event["outbox_id"])
+        self.assertGreater(retried["fencing_token"], event["fencing_token"])
+
+    def test_artifact_conflict_rolls_back_qc_completion(self):
+        claimed = self._claim()
+        bad_ref = {
+            "uri": f"s3://other-bucket/jobs/{self.batch_id}/{self.job_id}/video/" + "c" * 64,
+            "bucket": "other-bucket",
+            "key": f"jobs/{self.batch_id}/{self.job_id}/video/" + "c" * 64,
+            "sha256": "c" * 64, "md5": "d" * 32, "size": 10,
+            "content_type": "video/mp4",
+        }
+        with self.assertRaises(QueueError) as invalid:
+            self.repository.complete(
+                self.batch_id, self.job_id,
+                {"qc_passed": True, "artifact_type": "video", "artifact_ref": bad_ref},
+                worker_id=claimed["worker_id"], fencing_token=claimed["fencing_token"],
+            )
+        self.assertEqual(invalid.exception.code, "INVALID_ARGUMENT")
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "processing")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_outbox WHERE batch_id=%s", (self.batch_id,)
+        ), 0)
+
 if __name__ == "__main__":
     unittest.main()
