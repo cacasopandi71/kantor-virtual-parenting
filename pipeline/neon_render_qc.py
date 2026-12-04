@@ -6,6 +6,7 @@ write GitHub manifests, or make CEO decisions.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .job_checkpoint import JobCheckpoint
 from .llm_router import Router
 from .manajer import judul_terbaru
 from .peneliti import teliti
@@ -63,10 +65,10 @@ def render_qc_job(
 ) -> dict[str, Any]:
     """Run research, script QA, render and technical QC for one claimed queue job.
 
-    A non-empty work directory is rejected rather than overwritten. This first
-    extraction is intentionally fail-closed on interrupted local renders; a
-    durable stage checkpoint/recovery protocol is a separate implementation
-    requirement before automatic retries can safely resume mid-render.
+    Research/script generation remains at-least-once if a process crashes
+    before the immutable script fingerprint is checkpointed. Once that boundary
+    is reached, verified footage and TTS files are reused on retry; partial or
+    corrupted files are regenerated. FFmpeg output is always rebuilt locally.
     """
     if not isinstance(job, dict):
         raise NeonRenderQCError("Job queue harus berupa objek")
@@ -91,9 +93,10 @@ def render_qc_job(
         raise NeonRenderQCError("MUSIC_ID harus menunjuk entri lisensi musik yang tersedia")
 
     workdir = base_work / job_id
-    if workdir.exists() and any(workdir.iterdir()):
+    checkpoint_path = workdir / ".render-checkpoint.json"
+    if workdir.exists() and any(workdir.iterdir()) and not checkpoint_path.is_file():
         raise NeonRenderQCError(
-            "Workdir job sudah berisi artefak; pemulihan otomatis belum diaktifkan"
+            "Workdir berisi artefak tanpa checkpoint; pemulihan otomatis ditolak"
         )
     workdir.mkdir(parents=True, exist_ok=True)
 
@@ -123,6 +126,18 @@ def render_qc_job(
     )
     guard.assert_active()
     script = guarded["skrip"]
+    if not isinstance(script, dict) or script.get("id") != job_id:
+        raise NeonRenderQCError("ID skrip hasil QA tidak cocok dengan job queue")
+    fingerprint_payload = {
+        "script": script, "music_id": music_id, "licenses": licenses, "font": font,
+    }
+    fingerprint = hashlib.sha256(
+        json.dumps(fingerprint_payload, ensure_ascii=False, sort_keys=True,
+                   separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    checkpoint = JobCheckpoint(
+        checkpoint_path, job_id=job_id, fingerprint=fingerprint, guard=guard,
+    )
 
     tts_chain = [
         ("edge_tts", edge_tts_sintesis),
@@ -131,6 +146,7 @@ def render_qc_job(
     produced = produksi_video(
         script, workdir, music_id, licenses, cari_klip, unduh, tts_chain,
         folder_musik=music_dir, font=font, before_effect=guard.assert_active,
+        checkpoint=checkpoint,
     )
     guard.assert_active()
     qc = periksa_video(produced["video_path"])
