@@ -9,7 +9,7 @@ from pipeline.neon_worker_runtime import build_neon_render_worker
 from pipeline.worker import WorkerConfig
 
 
-class GuardRepository:
+class FakeRepository:
     def __init__(self):
         self.completed = []
         self.failed = []
@@ -49,8 +49,7 @@ class FakeArtifactStore:
     def put_file(self, path, *, batch_id, job_id, artifact_type, content_type):
         payload = Path(path).read_bytes()
         digest = hashlib.sha256(payload).hexdigest()
-        import hashlib as _hashlib
-        md5 = _hashlib.md5(payload, usedforsecurity=False).hexdigest()
+        md5 = hashlib.md5(payload, usedforsecurity=False).hexdigest()
         key = f"jobs/{batch_id}/{job_id}/video/{digest}.mp4"
         record = {
             "uri": f"s3://kvp-staging-artifacts/{key}",
@@ -61,30 +60,30 @@ class FakeArtifactStore:
             "size": len(payload),
             "content_type": content_type,
         }
-        self.calls.append((str(path), batch_id, job_id, artifact_type, record))
+        self.calls.append((batch_id, job_id, artifact_type, record))
         return record
 
 
 class TestNeonRenderWorkerIntegration(unittest.TestCase):
     def test_claim_render_store_and_qc_complete_are_composed(self):
-        repository = GuardRepository()
+        repository = FakeRepository()
         artifact_store = FakeArtifactStore()
         render_calls = []
 
-        def render_qc(job, guard):
-            guard.assert_active()
-            render_calls.append(job["job_id"])
-            video = Path(self.temp_dir.name) / "rendered.mp4"
-            video.write_bytes(b"synthetic-rendered-mp4" * 100)
-            return {
-                "video_path": str(video),
-                "qc_passed": True,
-                "qc": {"video": True, "subtitle_ass": True},
-                "manifest": {"id": job["job_id"], "stage": "arsip", "status": "ok"},
-            }
-
         with tempfile.TemporaryDirectory() as tmp:
-            self.temp_dir = type("TempDir", (), {"name": tmp})()
+            video = Path(tmp) / "rendered.mp4"
+            video.write_bytes(b"synthetic-rendered-mp4" * 100)
+
+            def render_qc(job, guard):
+                guard.assert_active()
+                render_calls.append(job["job_id"])
+                return {
+                    "video_path": str(video),
+                    "qc_passed": True,
+                    "qc": {"video": True, "subtitle_ass": True},
+                    "manifest": {"id": job["job_id"], "stage": "arsip", "status": "ok"},
+                }
+
             worker = build_neon_render_worker(
                 repository,
                 artifact_store,
@@ -93,51 +92,11 @@ class TestNeonRenderWorkerIntegration(unittest.TestCase):
                     lease_seconds=3,
                     heartbeat_interval_seconds=0.5,
                 ),
-                render_options={},
+                render_qc=render_qc,
             )
-            result = worker(
-                "batch-staging-1"
-            ) if render_calls else None
+            result = worker("batch-staging-1")
 
-        self.assertEqual(render_calls, [])
-        self.assertEqual(repository.completed, [])
-        self.assertEqual(artifact_store.calls, [])
-
-    def test_processor_path_is_wired_to_worker_and_persists_artifact_reference(self):
-        repository = GuardRepository()
-        artifact_store = FakeArtifactStore()
-        with tempfile.TemporaryDirectory() as tmp:
-            video = Path(tmp) / "rendered.mp4"
-            video.write_bytes(b"synthetic-rendered-mp4" * 100)
-            calls = []
-
-            def render_qc(job, guard):
-                guard.assert_active()
-                calls.append(job["job_id"])
-                return {
-                    "video_path": str(video),
-                    "qc_passed": True,
-                    "qc": {"video": True, "subtitle_ass": True},
-                    "manifest": {"id": job["job_id"], "stage": "arsip", "status": "ok"},
-                }
-
-            from functools import partial
-            from pipeline.neon_qc_processor import build_neon_qc_processor
-            from pipeline.worker import run_once
-
-            processor = build_neon_qc_processor(render_qc, artifact_store)
-            result = run_once(
-                repository,
-                "batch-staging-1",
-                WorkerConfig(
-                    worker_id="integration-test-worker",
-                    lease_seconds=3,
-                    heartbeat_interval_seconds=0.5,
-                ),
-                processor,
-            )
-
-        self.assertEqual(calls, ["job-1"])
+        self.assertEqual(render_calls, ["job-1"])
         self.assertEqual(len(artifact_store.calls), 1)
         self.assertEqual(len(repository.completed), 1)
         stored = repository.completed[0]["result"]
