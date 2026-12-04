@@ -286,6 +286,33 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         )
         self.assertEqual(stored, "github_manifest_hmac")
 
+        # The same signed source decision cannot approve a second batch's job,
+        # even when the job/content ID is identical across tenants/batches.
+        second_batch = "batch-replay-" + uuid.uuid4().hex
+        self.repository.create_batch(
+            [{"job_id": self.job_id, "topic": "Cross-batch replay",
+              "pillar": "motorik", "age": "2-5 tahun"}],
+            batch_id=second_batch, max_jobs=1,
+        )
+        second_claim = self.repository.claim_next(
+            second_batch, worker_id="acceptance-worker", lease_seconds=60,
+        )
+        self.repository.complete(
+            second_batch, self.job_id, {"asset_uri": "mock://cross-batch"},
+            worker_id="acceptance-worker", fencing_token=second_claim["fencing_token"],
+        )
+        self.repository.submit_for_ceo(second_batch, self.job_id)
+        with self.assertRaises(self.psycopg.errors.UniqueViolation):
+            self.repository._mirror_verified_manifest(
+                second_batch, self.job_id, manifest,
+                signing_secret=secret, expected_ceo_email=actor,
+            )
+        self.assertEqual(self.repository.get_job(second_batch, self.job_id)["status"], "waiting_ceo")
+        self.assertEqual(self._scalar(
+            "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s",
+            (second_batch,),
+        ), 0)
+
     def test_forged_github_manifest_cannot_change_waiting_ceo_job(self):
         secret = "local-acceptance-secret-at-least-32-bytes"
         claimed = self._claim()
