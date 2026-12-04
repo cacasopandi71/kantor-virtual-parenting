@@ -419,7 +419,8 @@ class QueueRepository:
                     (event_key,))
         event = _dict(cur, cur.fetchone())
         if (event is None or event["batch_id"] != batch_id or event["job_id"] != job_id
-                or event["event_type"] != "drive_review_handoff" or event["payload"] != payload):
+                or event["event_type"] != "drive_review_handoff"
+                or any(event["payload"].get(key) != value for key, value in payload.items())):
             raise QueueError("Event outbox bertentangan dengan event yang sudah ada",
                              code="IDEMPOTENCY_CONFLICT")
 
