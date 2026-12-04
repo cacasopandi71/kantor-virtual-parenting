@@ -437,6 +437,30 @@ class TestDriveAppsScript(unittest.TestCase):
         self.assertEqual(result["id"], "resumed-id")
         resume.assert_called_once_with(path, "F_WAIT", "video.mp4", "")
 
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_stops_after_repeated_timeouts_without_progress(self, put):
+        import hashlib
+        import requests
+        content = b"no-progress"
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        session = {"status": "active", "upload_url": "https://upload.example/session",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                   "idempotency_key": key}
+        put.side_effect = [requests.exceptions.Timeout() for _ in range(5)]
+        with patch.object(self.client, "resume_upload", return_value=session) as probe, \
+             patch.object(self.client, "inspect_upload",
+                          return_value={"status": "pending_no_completed_file_session_unknown"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                with self.assertRaisesRegex(DriveBridgeError, "lima probe ulang"):
+                    self.client.resume_unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(put.call_count, 5)
+        self.assertEqual(probe.call_count, 5)
+
     def test_upload_file_tidak_ditemukan(self):
         with self.assertRaisesRegex(
             DriveBridgeError,
