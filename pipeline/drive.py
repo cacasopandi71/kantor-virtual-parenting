@@ -504,7 +504,7 @@ class DriveAppsScript:
                     raise DriveBridgeError("Sesi resumable kedaluwarsa; reservasi dipertahankan tanpa sesi pengganti")
                 raise DriveBridgeError(f"HTTP error saat upload Google Drive: {status}")
             range_header = response.headers.get("Range", "")
-            match = __import__("re").match(r"^bytes=0-(\\d+)$", str(range_header))
+            match = __import__("re").match(r"^bytes=0-(\d+)$", str(range_header))
             acknowledged = int(match.group(1)) + 1 if match else 0
             if acknowledged <= offset or acknowledged > size:
                 raise DriveBridgeError("Offset acknowledgement Google tidak maju atau tidak valid")
