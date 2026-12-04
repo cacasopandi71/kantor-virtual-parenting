@@ -367,12 +367,13 @@ function completeUpload_(p) {
     }
     const pendingKey = 'KVP_UPLOAD_PENDING_' + key;
     const pending = props_().getProperty(pendingKey);
-    if (pending) {
-      const metadata = JSON.parse(pending);
-      if (metadata.sha256 !== sha || metadata.md5 !== md5 || metadata.name !== file.name ||
-          Number(metadata.size) !== Number(file.size) || metadata.mime_type !== file.mimeType) {
-        throw new Error('Metadata reservasi upload tidak cocok dengan file hasil');
-      }
+    if (!pending) throw new Error('Reservasi upload tidak ditemukan; receipt tidak dapat dikomit');
+    let metadata;
+    try { metadata = JSON.parse(pending); }
+    catch (err) { throw new Error('Metadata reservasi upload tidak valid; receipt ditolak'); }
+    if (metadata.sha256 !== sha || metadata.md5 !== md5 || metadata.name !== file.name ||
+        Number(metadata.size) !== Number(file.size) || metadata.mime_type !== file.mimeType) {
+      throw new Error('Metadata reservasi upload tidak cocok dengan file hasil');
     }
     props_().deleteProperty(pendingKey);
     props_().deleteProperty('KVP_UPLOAD_SESSION_' + key);
