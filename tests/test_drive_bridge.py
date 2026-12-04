@@ -359,7 +359,7 @@ class TestDriveAppsScript(unittest.TestCase):
         content = b"x" * 300000
         sha = hashlib.sha256(content).hexdigest()
         md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
-        key = hashlib.sha256(f"F_WAIT\nvideo.mp4\n{sha}".encode()).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
         session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
                    "next_offset": 0, "size": len(content), "name": "video.mp4",
                    "mime_type": "video/mp4", "sha256": sha, "md5": md5,
