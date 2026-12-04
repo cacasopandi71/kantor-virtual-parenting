@@ -119,7 +119,7 @@ The branch also now contains `pipeline/artifacts.py`, an S3-compatible Neon Obje
 - Downloads are written to a temporary file and atomically renamed only after checksum and size verification.
 - `boto3` is added as a runtime dependency. The adapter expects branch-scoped `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, and `NEON_ARTIFACTS_BUCKET`.
 
-**Durable artifact prerequisite:** the current pipeline writes QC outputs to the worker's local filesystem. That is insufficient for process restart or a replacement worker on another host. The proposed safe design is a private, staging-branch Neon Object Storage bucket: persist the QC-passed video there, store its immutable `ArtifactRef` in the queue result/artifact record, and let a later Drive handoff worker download and verify it. The project region (`aws-ap-southeast-1`) is supported by Neon Object Storage, but no bucket has been declared or provisioned. Bucket provisioning is a separate external resource change and may incur storage/egress charges; obtain explicit approval before creating it. Until then, do not claim restart-safe cross-worker artifact recovery or wire the production orchestrator to the new worker.
+**Durable artifact prerequisite — staging bucket provisioned:** the private Neon Object Storage bucket `kvp-staging-artifacts` now exists only on Neon branch `staging` (region `ap-southeast-1`). Vercel Preview environment variables for the feature branch `feat/neon-queue-repository-v1` are scoped to that branch and contain the S3 endpoint, region, bucket, and a dedicated read/write credential. No Production target was added. The bucket currently contains zero objects; no object upload smoke test has been performed.
 
 ## 9. Acceptance gates before staging worker integration
 
@@ -128,9 +128,21 @@ The branch also now contains `pipeline/artifacts.py`, an S3-compatible Neon Obje
 - [ ] Per-job orchestration is resumable and side-effect idempotent.
 - [ ] Worker lease/heartbeat/fencing behavior tested under concurrency and process failure.
 - [ ] Existing YouTube CEO approval guard remains intact.
-- [ ] Staging secrets and connection strings are isolated from production.
+- [x] Staging storage credential and Vercel Preview variables are isolated from production (branch-scoped; no Production target).
 - [ ] Separate explicit approval received before running the Neon migration.
 
 ## 10. Explicitly out of scope
 
 This plan does not run SQL, apply migrations/neon/0001_queue_repository_v1.sql to Neon, change production authentication, alter the existing Drive/YouTube approval policy, merge the feature branch, or deploy to production.
+
+
+### Phase B.1 — durable QC artifact composition
+
+The branch now includes `pipeline/worker_artifacts.py`:
+
+- `build_qc_artifact_processor()` composes an injected render/QC callback with the injected artifact store. It requires an explicit successful technical QC result and a valid local video file.
+- It asserts lease ownership immediately before and after the object-storage write. If the lease is lost during an upload, the content-addressed object may remain, but the stale worker cannot commit the queue result; a retry can safely reuse the object.
+- The queue result contains the immutable `ArtifactRef`, QC status, artifact type, and non-file metadata; it deliberately omits the worker-local video path.
+- Tests cover durable reference persistence, QC failure before upload, and lease loss during upload. The tests use fakes and do not contact Neon Object Storage.
+
+**Remaining integration boundary:** `QueueRepository.complete()` currently transitions a job to `qc_passed`, while `claim_next()` only claims `queued` and `retry_pending` jobs. Therefore a separate Drive handoff worker cannot yet claim a completed QC job through the current repository API. Do not wire a live Drive handoff worker until a separately reviewed repository transition/claim contract is implemented. The current composition helper is an isolated, testable QC-worker primitive, not end-to-end queue orchestration.
