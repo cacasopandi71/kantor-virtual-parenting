@@ -10,9 +10,8 @@ import hashlib
 import json
 import os
 import tempfile
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 
 class DriveHandoffError(RuntimeError):
@@ -35,16 +34,11 @@ def _drive_url(file_id: str) -> str:
     return f"https://drive.google.com/file/d/{file_id}/view"
 
 
-def _default_now() -> str:
-    return datetime.now(timezone(timedelta(hours=7))).isoformat(timespec="seconds")
-
-
 def build_drive_handoff_processor(
     artifact_store: Any,
     drive: Any,
     waiting_folder_id: str,
     *,
-    now: Callable[[], str] = _default_now,
     work_root: str | Path | None = None,
 ):
     """Build a processor that uploads a verified video and review JSON.
@@ -107,12 +101,15 @@ def build_drive_handoff_processor(
             if video_result.get("md5") and video_result["md5"].lower() != md5:
                 raise DriveHandoffError("Checksum MD5 video di Drive tidak cocok")
 
+            handoff_timestamp = event.get("created_at") or manifest.get("updated_at")
+            if not isinstance(handoff_timestamp, str) or not handoff_timestamp.strip():
+                raise DriveHandoffError("Timestamp handoff yang stabil wajib tersedia")
             review_manifest = dict(
                 manifest,
                 stage="ceo",
                 status="waiting",
                 note="Menunggu persetujuan CEO",
-                updated_at=now(),
+                updated_at=handoff_timestamp,
                 url=_drive_url(video_result["id"]),
                 video={"file_id": video_result["id"], "sha256": sha, "md5": md5},
             )
