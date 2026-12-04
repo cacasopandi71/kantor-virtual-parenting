@@ -282,3 +282,18 @@ Required next implementation slice (must remain feature-branch-only):
 6. Add tests for lease loss at each stage boundary, restart after render/QC, duplicate claim, provider timeout, no Drive calls from QC worker, and no CEO manifest before outbox completion.
 
 No worker has been connected to the live orchestrator and no staging queue job has been enqueued by this review. This is an intentional safety boundary, not a completed migration.
+
+
+### Phase B.1 — fenced QC-to-Neon artifact processor (2026-12-04)
+
+Added `pipeline/neon_qc_processor.py` and offline tests in `tests/test_neon_qc_processor.py`.
+
+The new injected processor:
+- accepts one already-claimed QueueRepository job and the worker's LeaseGuard;
+- calls an injected `render_qc(job, guard)` callback, requiring `qc_passed=True`, a manifest bound to the exact job ID, QC evidence, and a non-empty local MP4;
+- asserts the lease before render, after render, immediately before object storage, and after upload;
+- stores the MP4 using the injected NeonArtifactStore content-addressed `put_file()`;
+- returns only the manifest, QC evidence, artifact type, and complete artifact reference expected by `QueueRepository.complete()`;
+- performs no Drive, YouTube, GitHub, CEO approval, or manifest publication side effect.
+
+The processor is a composable worker boundary, not yet a production-ready end-to-end renderer: the existing synchronous orchestrator has not yet been extracted into the injected `render_qc` callback. It is not wired to a scheduled worker, no job was enqueued, and no object was uploaded to Neon. Offline tests cover successful artifact contract, QC rejection, manifest/job mismatch, and lease loss after render preventing storage. CI for the new commit must pass before this slice is accepted.
