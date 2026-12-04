@@ -124,7 +124,7 @@ The branch also now contains `pipeline/artifacts.py`, an S3-compatible Neon Obje
 ## 9. Acceptance gates before staging worker integration
 
 - [x] Meaning of `qc_passed` and Drive handoff boundary approved (option A).
-- [x] CEO approval source of truth selected (Google Drive, option A).
+- [x] CEO approval source of truth selected (GitHub manifest HMAC, option A; confirmed 2026-12-04). Drive folder location is not an approval signal; Neon stores only an immutable mirror.
 - [ ] Per-job orchestration is resumable and side-effect idempotent.
 - [ ] Worker lease/heartbeat/fencing behavior tested under concurrency and process failure.
 - [ ] Existing YouTube CEO approval guard remains intact.
@@ -265,3 +265,20 @@ newer and still requires its own green queue workflow run. The workflow run was
 not returned for the latest commits, so these new guard tests are not yet
 marked validated. No Neon SQL, Neon Object Storage write, Drive upload, merge,
 or deployment was performed.
+
+
+### Phase A.1 — orchestrator integration blocker review (2026-12-04)
+
+The current synchronous `pipeline.orchestrator._jalankan()` still performs research, script generation, render, technical QC, and Google Drive handoff in one invocation. It validates Drive configuration before starting and calls `_serahkan_ke_drive()` directly after QC. Therefore it cannot yet be used as the QueueRepository worker processor without violating the approved lifecycle boundary.
+
+The existing `qc-checkpoint.json` is a local resumability aid for the legacy Drive handoff path; it is not yet a queue-owned durable checkpoint and does not by itself establish worker fencing around every external side effect. In particular, public activity updates, LLM/media provider calls, local checkpoint writes, and Drive handoff need explicit stage/lease boundaries before a queue worker can safely resume work.
+
+Required next implementation slice (must remain feature-branch-only):
+1. Extract a pure per-job render/QC service with explicit dependencies and a structured `QCResult` (`job_id`, immutable manifest metadata, local video path, SHA-256, QC evidence, request fingerprint). It must not instantiate Drive or write a CEO-waiting manifest.
+2. Make the worker processor call `LeaseGuard.assert_active()` before and after each externally billable/provider operation and before persisting any checkpoint/result. If a provider cannot be interrupted, its output must remain uncommitted after lease loss and be safely reconciled on retry.
+3. Persist the QC video through `NeonArtifactStore` using the existing content-addressed key. Verify the artifact reference and manifest/job binding before calling `QueueRepository.complete()`.
+4. Let `complete()` atomically set `qc_passed`, register the immutable artifact, and enqueue `drive_review_handoff`; only the separate outbox worker may upload to Drive and move the job to `waiting_ceo`.
+5. Preserve the legacy CLI behavior behind its current explicit production path until the new worker passes offline and staging acceptance tests. Do not make the old CLI silently switch queue backends.
+6. Add tests for lease loss at each stage boundary, restart after render/QC, duplicate claim, provider timeout, no Drive calls from QC worker, and no CEO manifest before outbox completion.
+
+No worker has been connected to the live orchestrator and no staging queue job has been enqueued by this review. This is an intentional safety boundary, not a completed migration.
