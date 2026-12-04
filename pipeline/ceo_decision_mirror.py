@@ -66,7 +66,9 @@ def build_verified_ceo_receipt(
     if (
         not isinstance(manifest.get("id"), str) or not manifest["id"].strip()
         or event["content_id"] != manifest["id"]
-        or event["decision"] not in {"approved", "rejected"}
+        or manifest.get("status") != "approved"
+        or manifest.get("stage") != "publisher"
+        or event["decision"] != "approved"
         or event["method"] != "dashboard"
         or not isinstance(event["decided_by"], str)
         or event["decided_by"].strip().lower() != expected
