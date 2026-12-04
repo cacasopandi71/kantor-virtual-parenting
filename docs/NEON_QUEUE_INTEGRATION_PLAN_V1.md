@@ -381,3 +381,11 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - Entry point memanggil runtime staging yang mem-pin hostname Neon staging dan bucket `kvp-staging-artifacts`; flag opt-in tetap wajib. Import modul tidak melakukan claim, koneksi, atau upload.
 - Output CLI hanya menampilkan status dan ID job/batch. Pesan exception mentah tidak dicetak agar detail provider/kredensial tidak bocor.
 - Ini adalah runner satu-kali, belum scheduler/poller berkelanjutan. Penjadwalan otomatis baru boleh diaktifkan setelah strategi eksekusi staging dan izin operasi aktual disepakati; tidak ada worker yang dijalankan oleh perubahan kode ini.
+
+
+### Phase B.7 — staging queue intake
+
+- `pipeline/staging_queue_runtime.py` hanya membangun QueueRepository jika `KVP_RUNTIME_ENV=staging`, `KVP_NEON_TARGET=staging`, `KVP_ENABLE_STAGING_QUEUE_WRITE=true`, dan hostname DSN cocok persis dengan endpoint staging yang dipatok.
+- Batch dapat disiapkan dari JSON dan dimasukkan dengan `python -m pipeline.staging_queue_cli --file batch.json`. Batas batch tetap mengikuti kontrak QueueRepository (maksimal tiga job).
+- CLI hanya mengeluarkan batch ID, job ID, dan status; exception mentah tidak ditampilkan. CLI belum dijalankan terhadap Neon sehingga tidak ada record staging baru yang dibuat.
+- Intake CLI ini adalah jalur staging awal, belum menggantikan endpoint/dashboard produksi. Aktivasi write tetap opt-in eksplisit dan tidak menerima DSN atau target database dari argumen CLI.
