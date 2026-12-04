@@ -332,3 +332,31 @@ other.
 accepted. No staging environment variables were changed, no staging job was
 claimed, no Neon object was written, and no Drive upload was performed.
 Production remains untouched.
+
+
+### Phase B.5 — checkpoint recovery for media/TTS stages (2026-12-04)
+
+Added `pipeline/job_checkpoint.py` and optional checkpoint support to
+`pipeline/produksi.py`. After research/script QA produces a job-bound script,
+`pipeline/neon_render_qc.py` fingerprints the script, music selection, license
+catalog, and font. A checkpoint with a different job ID or fingerprint is
+rejected. Each scene stores the selected footage metadata and SHA-256/size
+identities for downloaded footage and synthesized audio. On retry, a cached
+file is reused only after re-hashing its bytes; missing or modified files are
+regenerated. Checkpoint writes use fsync + atomic replace and are fenced by
+`LeaseGuard.assert_active()`. FFmpeg output is rebuilt locally rather than
+reusing a potentially truncated render.
+
+Tests cover job/fingerprint binding, tamper detection, atomic/fenced writes, and
+the prior fail-closed behavior for a work directory with partial files but no
+checkpoint.
+
+**Recovery guarantee and remaining limitation:** this reduces duplicate media
+search/download and TTS work after the checkpoint has committed. A process
+crash in the narrow interval after a provider successfully returns but before
+its output identity is committed can still cause that provider operation to be
+repeated; external providers do not expose a common idempotency key contract.
+Research and script generation also remain at-least-once until their own
+immutable output checkpoint is implemented. Therefore this is checkpointed
+best-effort recovery, not an exactly-once guarantee. No production or staging
+job has been executed.
