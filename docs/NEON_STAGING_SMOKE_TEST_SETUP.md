@@ -3,8 +3,10 @@
 Workflow: `.github/workflows/neon-staging-synthetic-smoke.yml`
 
 The workflow is deliberately staging-only. It pins the PostgreSQL hostname to
-`ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech` and the object bucket
-to `kvp-staging-artifacts`. Do not reuse these credentials for production.
+`ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech`, the S3 endpoint to
+`https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech`, the
+region to `ap-southeast-1`, and the object bucket to `kvp-staging-artifacts`.
+Do not reuse these credentials for production.
 
 ## Required GitHub Actions repository secrets
 
@@ -14,8 +16,8 @@ Configure the following under GitHub repository Settings → Secrets and variabl
 | Secret name | Value source / purpose |
 | --- | --- |
 | `NEON_STAGING_DATABASE_URL` | Connection string for the Neon **staging branch only**. Host must be the pinned staging hostname. |
-| `NEON_STAGING_S3_ENDPOINT` | S3-compatible endpoint URL for Neon Object Storage on the staging branch. |
-| `NEON_STAGING_AWS_REGION` | Region required by the staging bucket's S3-compatible endpoint. |
+| `NEON_STAGING_S3_ENDPOINT` | Must equal the pinned staging branch endpoint above. |
+| `NEON_STAGING_AWS_REGION` | Must equal `ap-southeast-1`. |
 | `NEON_STAGING_AWS_ACCESS_KEY_ID` | Access key scoped to the staging object-storage credentials. |
 | `NEON_STAGING_AWS_SECRET_ACCESS_KEY` | Secret key paired with the staging access key. |
 
