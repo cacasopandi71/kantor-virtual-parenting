@@ -247,7 +247,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
         )
         self.repository.submit_for_ceo(self.batch_id, self.job_id)
-        first = self.repository.mirror_ceo_decision(
+        first = self.repository._mirror_verified_manifest(
             self.batch_id, self.job_id, manifest,
             signing_secret=secret, expected_ceo_email=actor,
         )
