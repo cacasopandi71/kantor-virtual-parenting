@@ -285,6 +285,30 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             (self.batch_id, self.job_id),
         )
         self.assertEqual(stored, "github_manifest_hmac")
+        stored_receipt = self._scalar(
+            "SELECT idempotency_key || E'\\n' || source_event_sha256 "
+            "FROM production_ceo_decisions WHERE batch_id=%s AND job_id=%s",
+            (self.batch_id, self.job_id),
+        )
+        stored_key, stored_event_hash = stored_receipt.split("\\n", 1)
+        self.assertEqual(stored_key, "ceo-manifest-v1:" + stored_event_hash)
+
+        # A merely well-prefixed key must not pass the database constraint.
+        with self.assertRaises(self.psycopg.errors.CheckViolation):
+            with self._raw() as conn:
+                conn.execute(
+                    "UPDATE production_ceo_decisions SET idempotency_key=%s "
+                    "WHERE batch_id=%s AND job_id=%s",
+                    ("ceo-manifest-v1:" + "f" * 64, self.batch_id, self.job_id),
+                )
+        self.assertEqual(
+            self._scalar(
+                "SELECT idempotency_key FROM production_ceo_decisions "
+                "WHERE batch_id=%s AND job_id=%s",
+                (self.batch_id, self.job_id),
+            ),
+            stored_key,
+        )
 
         # The same signed source decision cannot approve a second batch's job,
         # even when the job/content ID is identical across tenants/batches.
