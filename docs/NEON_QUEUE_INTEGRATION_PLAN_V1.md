@@ -501,3 +501,10 @@ The Drive adapter contract now accepts an optional lease guard and checks it:
 The outbox Drive processor passes the same guard into both video and review-manifest uploads. The legacy Google Drive adapter also accepts the optional guard and checks it immediately before its create mutation. Tests verify that the guard reaches both outbox writes and that losing the lease between chunks prevents the next chunk from being sent. Staging fake adapters were updated to the same interface.
 
 **Validation history:** the first CI run after this change exposed stale fake-adapter signatures and two incorrect expectations in older resume tests. Those were corrected. Test Drive Bridge run #199 subsequently passed, including the new lease-before-each-chunk test and the outbox Drive unit suite. The broader PostgreSQL acceptance workflow is being rechecked after updating the staging fakes; its earlier run failed only because those fakes rejected the new `guard` keyword. No live Drive operation, Apps Script deployment, Neon migration, merge, or production deployment occurred.
+
+
+### Phase B.17 — resumable bearer URL origin validation
+
+A security review of the resume flow found that checking only the `https://` prefix was too permissive for a URL that receives video bytes and acts as a bearer credential. The adapter now accepts resumable session URLs only when they use HTTPS, the exact `www.googleapis.com` host, the expected Drive upload path, no embedded username/password, no nonstandard port, and no fragment. Upload requests disable HTTP redirects so a session URL cannot redirect file bytes to an unrelated origin.
+
+Offline coverage includes rejection of an HTTPS URL on an untrusted host. The Drive Bridge workflow's Python test stage and the PostgreSQL acceptance suite passed on the current implementation commit; the Apps Script VM portion of the Drive workflow and the broader Safe End-to-End Regression workflow are still being observed.
