@@ -523,7 +523,7 @@ An Apps Script VM test verifies that a file with matching appProperties cannot b
 
 A security review found that the Apps Script session probe previously accepted any HTTPS URL from Script Properties before attaching the script's Google OAuth bearer token. A corrupted or tampered session property could therefore have caused credential disclosure to an arbitrary HTTPS host.
 
-The Bridge now validates the session URL **before every probe** (including probes reached through `inspect_upload`) and accepts only the canonical Google Drive resumable endpoint:
+The Bridge now validates the session URL **before every probe** (including probes reached through `inspect_upload`), accepts only the canonical Google Drive resumable endpoint, and disables HTTP redirect following on OAuth-authenticated probes:
 
 `https://www.googleapis.com/upload/drive/vN/files[?query]`
 
