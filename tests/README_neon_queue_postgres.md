@@ -65,6 +65,9 @@ Do not use a Neon connection string or any shared/production database.
 - Deferred cross-table invariant failures and transaction rollback.
 - Rollback of the adapter's job update when exactly-one attempt closure fails.
 - Empty batch rejection and immutable batch/job identities.
+- Atomic QC artifact registration plus deterministic Drive handoff outbox insertion.
+- Outbox claim, heartbeat, retry, stale-lease recovery, fencing, and atomic transition to `waiting_ceo`.
+- Handoff receipt idempotency/conflict checks; handoff never creates CEO approval.
 
 The PostgreSQL acceptance suite is not a substitute for a migration runner,
 Neon provisioning, or production cutover approval.
