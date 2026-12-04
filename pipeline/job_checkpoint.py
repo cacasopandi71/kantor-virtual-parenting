@@ -46,7 +46,7 @@ class JobCheckpoint:
         self.guard = guard
         self.data: dict[str, Any] = {
             "version": self.VERSION, "job_id": job_id,
-            "fingerprint": fingerprint, "scenes": {},
+            "fingerprint": fingerprint, "scenes": {}, "stages": {},
         }
         if self.path.exists():
             self._load()
@@ -59,9 +59,22 @@ class JobCheckpoint:
         if (not isinstance(loaded, dict) or loaded.get("version") != self.VERSION
                 or loaded.get("job_id") != self.job_id
                 or loaded.get("fingerprint") != self.fingerprint
-                or not isinstance(loaded.get("scenes"), dict)):
+                or not isinstance(loaded.get("scenes"), dict)
+                or not isinstance(loaded.get("stages", {}), dict)):
             raise JobCheckpointError("Checkpoint tidak cocok dengan job/fingerprint saat ini")
+        loaded.setdefault("stages", {})
         self.data = loaded
+
+    def get_stage(self, name: str) -> Any:
+        value = self.data["stages"].get(name)
+        return value
+
+    def set_stage(self, name: str, value: Any) -> None:
+        if not isinstance(name, str) or not name.strip():
+            raise JobCheckpointError("Nama stage checkpoint tidak valid")
+        self.guard.assert_active()
+        self.data["stages"][name] = value
+        self.save()
 
     def save(self) -> None:
         self.guard.assert_active()
