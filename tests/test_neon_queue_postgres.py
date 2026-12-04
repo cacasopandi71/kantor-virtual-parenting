@@ -439,10 +439,10 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             worker_id=claimed["worker_id"], fencing_token=claimed["fencing_token"],
         )
         self.assertEqual(completed["status"], "qc_passed")
-        return result, artifact_ref
+        return result, artifact_ref, claimed
 
     def test_qc_completion_atomically_persists_artifact_and_outbox(self):
-        result, artifact_ref = self._complete_with_artifact()
+        result, artifact_ref, claimed = self._complete_with_artifact()
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_artifacts WHERE batch_id=%s AND job_id=%s",
             (self.batch_id, self.job_id),
@@ -452,12 +452,16 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             "AND event_type='drive_review_handoff' AND status='pending'",
             (self.batch_id, self.job_id),
         ), 1)
-        # Repeated completion must not create duplicate records.
-        claimed = self.repository.get_job(self.batch_id, self.job_id)
+        # Matching completion is idempotent; a conflicting result is rejected.
+        repeated = self.repository.complete(
+            self.batch_id, self.job_id, result,
+            worker_id=claimed["worker_id"], fencing_token=claimed["fencing_token"],
+        )
+        self.assertEqual(repeated["status"], "qc_passed")
         with self.assertRaises(QueueError):
             self.repository.complete(
                 self.batch_id, self.job_id, {**result, "unexpected": True},
-                worker_id="acceptance-worker", fencing_token=1,
+                worker_id=claimed["worker_id"], fencing_token=claimed["fencing_token"],
             )
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_outbox WHERE batch_id=%s AND job_id=%s",
