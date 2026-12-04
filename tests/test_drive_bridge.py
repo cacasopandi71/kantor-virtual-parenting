@@ -435,7 +435,7 @@ class TestDriveAppsScript(unittest.TestCase):
                               return_value={"id": "resumed-id", "md5": "verified-md5", "reused": False}) as resume:
                 result = self.client.unggah(path, "F_WAIT", "video.mp4")
         self.assertEqual(result["id"], "resumed-id")
-        resume.assert_called_once_with(path, "F_WAIT", "video.mp4", "")
+        resume.assert_called_once_with(path, "F_WAIT", "video.mp4", "", guard=None)
 
     @patch("pipeline.drive.requests.put")
     def test_resume_unggah_stops_after_repeated_timeouts_without_progress(self, put):
@@ -459,7 +459,7 @@ class TestDriveAppsScript(unittest.TestCase):
                 with self.assertRaisesRegex(DriveBridgeError, "lima probe ulang"):
                     self.client.resume_unggah(path, "F_WAIT", "video.mp4")
         self.assertEqual(put.call_count, 5)
-        self.assertEqual(probe.call_count, 5)
+        self.assertEqual(probe.call_count, 6)
 
     @patch("pipeline.drive.requests.put")
     def test_resume_unggah_rechecks_lease_before_each_chunk(self, put):
