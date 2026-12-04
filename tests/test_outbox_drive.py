@@ -40,9 +40,9 @@ class FakeDrive:
         self.fail_name = fail_name
         self.calls = []
 
-    def unggah(self, path, folder, name, description=""):
+    def unggah(self, path, folder, name, description="", guard=None):
         path = Path(path)
-        self.calls.append((name, folder))
+        self.calls.append((name, folder, guard))
         if name == self.fail_name:
             raise RuntimeError("mock upload failure")
         content = path.read_bytes()
