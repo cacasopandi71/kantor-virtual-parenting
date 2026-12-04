@@ -346,7 +346,7 @@ test("Drive Bridge reports resumable session offset without exposing the session
   const h = bridgeHarness({ sessionRange: "bytes=0-65535" });
   const key = "6".repeat(64);
   const created = h.post({ action: "create_upload", folder_id: h.folders.waiting,
-    name: "offset.mp4", size: 123, mime_type: "video/mp4",
+    name: "offset.mp4", size: 123456, mime_type: "video/mp4",
     sha256: h.sha, md5: h.md5, idempotency_key: key });
   assert.equal(created.ok, true);
   const result = h.post({ action: "inspect_upload", idempotency_key: key });
