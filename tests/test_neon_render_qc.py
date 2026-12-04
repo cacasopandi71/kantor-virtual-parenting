@@ -149,7 +149,10 @@ class TestNeonRenderQC(unittest.TestCase):
                 kwargs["checkpoint"].save()
                 return {"video_path": str(video), "production": {"music_id": "music-1"}}
             with patch.dict(os.environ, {"MUSIC_ID": "music-1"}), \
-                 patch.object(neon_render_qc, "bangun_rantai", return_value=[("fake", lambda *_: "unused")]), \
+                 patch.object(neon_render_qc, "bangun_rantai", side_effect=[
+                     [("fake", lambda *_: "unused")],
+                     AssertionError("cached retry must not initialize LLM providers"),
+                 ]) as build_chain, \
                  patch.object(neon_render_qc, "Router", FakeRouter), \
                  patch.object(neon_render_qc, "teliti", side_effect=research), \
                  patch.object(neon_render_qc, "jaga_skrip", side_effect=write_script), \
@@ -161,6 +164,7 @@ class TestNeonRenderQC(unittest.TestCase):
                         Guard(), sumber_path=source, musik_path=licenses, work_root=work_root,
                     )
             self.assertEqual(counts, {"research": 1, "script": 1, "render": 2})
+            self.assertEqual(build_chain.call_count, 1)
 
 
 if __name__ == "__main__":
