@@ -997,6 +997,34 @@ class T(unittest.TestCase):
         self.assertEqual(hasil["status"], "error")
         self.assertIn("PUBLIC", hasil["note"])
 
+    def test_sinkron_tidak_menetapkan_published_jika_upload_belum_processed(self):
+        baru, _ = self.pub()
+        self.yt.v["yt1"]["unggah"] = "uploaded"
+
+        hasil, aksi = sinkron_tayang(
+            baru,
+            self.yt,
+            WAKTU,
+        )
+
+        self.assertEqual(aksi, "status_youtube_tidak_sah")
+        self.assertEqual(hasil["status"], "error")
+        self.assertIn("uploadStatus processed", hasil["note"])
+
+    def test_sinkron_tidak_menetapkan_published_jika_upload_status_kosong(self):
+        baru, _ = self.pub()
+        self.yt.v["yt1"]["unggah"] = None
+
+        hasil, aksi = sinkron_tayang(
+            baru,
+            self.yt,
+            WAKTU,
+        )
+
+        self.assertEqual(aksi, "status_youtube_tidak_sah")
+        self.assertEqual(hasil["status"], "error")
+        self.assertNotEqual(hasil["status"], "published")
+
     # ---------------------------------------------------------
     # PENGUJIAN KLIEN YOUTUBE NYATA DENGAN FAKE SERVICE
     # ---------------------------------------------------------
