@@ -146,6 +146,7 @@ class TestNeonRenderQC(unittest.TestCase):
                 video.parent.mkdir(parents=True, exist_ok=True)
                 video.write_bytes(b"synthetic-video")
                 subtitle.write_text("[Script Info]", encoding="utf-8")
+                kwargs["checkpoint"].save()
                 return {"video_path": str(video), "production": {"music_id": "music-1"}}
             with patch.dict(os.environ, {"MUSIC_ID": "music-1"}), \
                  patch.object(neon_render_qc, "bangun_rantai", return_value=[("fake", lambda *_: "unused")]), \
