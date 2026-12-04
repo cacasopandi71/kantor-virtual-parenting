@@ -69,6 +69,42 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   }
   glassWall(-10,-6.2,10.2,-6.2);glassWall(-10,6.2,10.2,6.2,[[12.5,14.5]]);
   glassWall(-10,-6.2,-10,6.2,[[5.3,7.1]]);glassWall(10.2,-6.2,10.2,6.2,[[5.3,7.1]]);
+  // Three genuinely separate department suites: research, production and quality control.
+  // Each divider has a generous doorway; transparent panels preserve daylight and sight lines.
+  const frameMetal=new THREE.MeshStandardMaterial({color:0x82969e,metalness:.42,roughness:.38});
+  const doorGlass=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.38,depthWrite:false,roughness:.18,metalness:.12});
+  function addGlassDoor(x,z0,z1){
+   const width=z1-z0,mid=(z0+z1)/2;
+   box(.13,2.28,.13,0x82969e,x,1.14,z0);
+   box(.13,2.28,.13,0x82969e,x,1.14,z1);
+   box(.13,.13,width+.13,0x82969e,x,2.28,mid);
+   const hinge=new THREE.Group();hinge.position.set(x,0,z0);hinge.rotation.y=-.62;scene.add(hinge);
+   const leaf=new THREE.Mesh(new THREE.BoxGeometry(.065,2.12,width-.12),doorGlass);
+   leaf.position.set(0,1.06,(width-.12)/2);leaf.castShadow=true;hinge.add(leaf);
+   const handle=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),frameMetal);
+   handle.position.set(.09,1.02,width-.32);hinge.add(handle);
+   box(.18,.035,width,0xc5d2d6,x,.055,mid);
+  }
+  // The door openings are aligned to the same central circulation aisle.
+  glassWall(-4.4,-6.2,-4.4,6.2,[[2.05,4.25]]);
+  glassWall(2.8,-6.2,2.8,6.2,[[2.05,4.25]]);
+  addGlassDoor(-4.4,2.05,4.25);
+  addGlassDoor(2.8,2.05,4.25);
+  // Softly differentiated floor finishes visually define each department without heavy geometry.
+  const carpet=(x,width,color)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(width-.12,.035,12.05),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.055,0);m.receiveShadow=true;scene.add(m)};
+  carpet(-7.2,5.45,0xb8c9c1); // Riset: calm sage.
+  carpet(-.8,7.05,0xc8c0b2); // Produksi: warm neutral.
+  carpet(4.2,2.65,0xb9cbd2); // Quality Control: cool blue-grey.
+  label("Riset & Pengembangan",null,-7.2,3.75,-1.8,3.4);
+  label("Studio Produksi",null,-.8,3.75,-1.8,3.0);
+  label("Quality Control",null,4.2,3.75,-1.8,2.7);
+  // Department-specific fixtures: research planning board, production acoustic treatment,
+  // and a QC review display. These are fixed lightweight meshes, not per-frame effects.
+  box(2.25,1.45,.08,0xf2eee4,-7.35,2.05,-6.02);
+  [-8.1,-7.55,-7.0,-6.45].forEach((x,i)=>box(.32,.52,.035,[0x7b9b8b,0xd9a441,0x7195a5,0xc47d68][i],x,2.08,-5.95));
+  [-2.7,-1.9,-1.1,-.3,.5,1.3].forEach((x,i)=>box(.48,.82,.09,i%2?0x667c86:0x82969e,x,2.35,-6.0));
+  box(1.9,1.15,.07,0x172b35,4.2,2.05,-6.02);
+  box(1.72,.92,.025,0x75aeb9,4.2,2.05,-5.97);
   glassWall(5.6,-6.2,5.6,-2.2);glassWall(5.6,-2.2,10.2,-2.2,[[1.6,3.2]]);
   label("Ruang CEO",null,8,3.6,-4.2,2.2);
   label("Ruang Kerja",null,-2,4,-6.2,2.4);
