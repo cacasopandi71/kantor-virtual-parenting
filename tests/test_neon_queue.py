@@ -12,6 +12,39 @@ from pipeline.neon_queue import (
 from pipeline.queue import QueueError
 
 
+class GitHubCEOManifestEntrypointTests(unittest.TestCase):
+    def test_public_entrypoint_loads_manifest_from_fixed_github_loader(self):
+        repository = QueueRepository.__new__(QueueRepository)
+        marker = {"status": "waiting_ceo"}
+        manifest = {"id": "job-123", "status": "approved", "stage": "publisher"}
+        with patch(
+            "pipeline.github_manifest.load_authoritative_ceo_manifest",
+            return_value={"manifest": manifest, "blob_sha": "a" * 40,
+                          "repository": "cacasopandi71/kantor-virtual-parenting",
+                          "branch": "main", "path": "state/manifests/job-123.json"},
+        ) as loader, patch.object(repository, "_mirror_verified_manifest",
+                                  return_value=marker) as mirror:
+            result = repository.mirror_ceo_decision_from_github(
+                "batch-123", "job-123", signing_secret="x" * 32,
+                expected_ceo_email="caca.sopandi@gmail.com", github_token="test-token",
+            )
+        self.assertIs(result, marker)
+        loader.assert_called_once_with("job-123", token="test-token")
+        mirror.assert_called_once_with(
+            "batch-123", "job-123", manifest,
+            signing_secret="x" * 32,
+            expected_ceo_email="caca.sopandi@gmail.com",
+        )
+
+    def test_public_entrypoint_rejects_missing_source_manifest(self):
+        repository = QueueRepository.__new__(QueueRepository)
+        with patch("pipeline.github_manifest.load_authoritative_ceo_manifest",
+                   side_effect=LookupError("GITHUB_MANIFEST_NOT_FOUND")):
+            with self.assertRaises(QueueError) as raised:
+                repository.mirror_ceo_decision_from_github("batch-123", "job-123")
+        self.assertEqual(raised.exception.code, "SOURCE_MANIFEST_NOT_FOUND")
+
+
 class NeonQueueConfigurationTests(unittest.TestCase):
     def test_missing_dsn_fails_without_connecting(self):
         with patch.dict(os.environ, {}, clear=True):
