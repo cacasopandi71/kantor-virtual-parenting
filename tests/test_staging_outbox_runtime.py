@@ -30,6 +30,7 @@ def staging_env(**overrides):
     values = {
         "KVP_RUNTIME_ENV": "staging",
         "KVP_ENABLE_STAGING_DRIVE_HANDOFF": "true",
+        "KVP_NEON_TARGET": "staging",
         "NEON_ARTIFACTS_BUCKET": "kvp-staging-artifacts",
         "DRIVE_WAITING_FOLDER_ID": "folder-waiting",
         "NEON_OUTBOX_WORKER_ID": "staging-worker-1",
@@ -63,6 +64,13 @@ class TestStagingOutboxRuntime(unittest.TestCase):
     def test_requires_explicit_enable_flag(self):
         with patch.dict(os.environ, staging_env(KVP_ENABLE_STAGING_DRIVE_HANDOFF="false"), clear=True):
             with self.assertRaisesRegex(StagingRuntimeConfigError, "belum diizinkan"):
+                build_staging_outbox_worker(
+                    repository=FakeRepository(), artifact_store=FakeStore(), drive=FakeDrive(),
+                )
+
+    def test_requires_explicit_neon_staging_target(self):
+        with patch.dict(os.environ, staging_env(KVP_NEON_TARGET="production"), clear=True):
+            with self.assertRaisesRegex(StagingRuntimeConfigError, "Database target"):
                 build_staging_outbox_worker(
                     repository=FakeRepository(), artifact_store=FakeStore(), drive=FakeDrive(),
                 )
