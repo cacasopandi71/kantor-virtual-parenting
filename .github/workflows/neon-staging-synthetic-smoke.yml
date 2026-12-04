@@ -20,7 +20,9 @@ concurrency:
 jobs:
   synthetic-smoke:
     name: One synthetic job on Neon staging
-    if: github.ref == 'refs/heads/feat/neon-queue-repository-v1'
+    if: >-
+      github.ref == 'refs/heads/feat/neon-queue-repository-v1' &&
+      github.actor == 'cacasopandi71'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -38,6 +40,8 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.NEON_STAGING_AWS_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
