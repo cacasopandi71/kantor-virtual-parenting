@@ -532,3 +532,15 @@ The validator rejects alternate hosts, ports, paths, userinfo, fragments, and wh
 Apps Script VM regression coverage mutates the stored session property to an attacker-controlled HTTPS URL and verifies that neither `inspect_upload` nor `resume_upload` causes a fetch to that host or discloses the URL. The existing active-session release test now uses the canonical Google Drive URL.
 
 **Validation:** GitHub Actions **Test Drive Bridge #230** (`47377217968`) completed successfully for code/test commit `d5bdf3e764fa87cb67c8a2842edf4fbac1af2ed9`; the Apps Script VM tests, Python Drive adapter tests, and reconciliation CLI syntax check all passed. Neon Auth staging security run #488 (`47377218115`) also passed. The earlier run #224 exposed only a test assertion that counted the expected Drive metadata lookup as an unsafe session fetch; the assertion was corrected, then #230 passed. No Apps Script deployment, live Drive request, Neon SQL, merge, or production deployment was performed.
+
+### Phase B.19 — strict validation of resumable-session offsets
+
+A final review of the Google 308 probe found that any unrecognized `Range` header was being treated like an empty acknowledgement (offset zero). That was fail-closed with respect to data loss, but it could misclassify a malformed or out-of-range server response as a resumable active session and release the bearer upload URL.
+
+The probe now distinguishes the two valid 308 cases:
+- no `Range` header means Google has acknowledged zero bytes;
+- a `Range` header must exactly match `bytes=0-N`, where the resulting next offset is a safe integer strictly below the declared total size.
+
+Malformed ranges, non-zero starts, unsafe integers, and acknowledgements equal to or beyond the total size are classified as `unknown`. `resume_upload` therefore withholds the session URL and leaves the reservation intact.
+
+Apps Script VM tests cover malformed range syntax, non-zero starts, and an acknowledgement at the total size. The test workflow was triggered for commit `b79a49dcf6960ea3eddf4b4eb8f7d1956269e4c0`; its result must be checked before this phase is considered CI-validated. This change is offline-only; no live Drive probe/upload, Apps Script deployment, Neon SQL, merge, or production deployment occurred.
