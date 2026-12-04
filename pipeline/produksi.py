@@ -8,6 +8,7 @@ from pathlib import Path
 from .credits import bangun_kredit
 from .editor import rakit
 from .suara import jalankan_rantai
+from .job_checkpoint import file_identity
 
 
 def produksi_video(
@@ -20,7 +21,9 @@ def produksi_video(
     rantai_tts,
     folder_musik="musik",
     font="DejaVu Sans",
-    on_stage=None
+    on_stage=None,
+    before_effect=None,
+    checkpoint=None,
 ):
     workdir = Path(workdir).resolve()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -30,22 +33,46 @@ def produksi_video(
     adegan = []
     penyedia_tts = None
     emit = on_stage or (lambda stage, state: None)
+    before = before_effect or (lambda: None)
     emit("sutradara", "working")
     emit("pengisi_suara", "working")
 
     try:
         for i, a in enumerate(skrip["adegan"]):
-            k = cari(a["kata_kunci_visual"], dipakai)
+            saved = checkpoint.scene(i) if checkpoint is not None else {}
+            k = saved.get("clip_metadata")
+            if not isinstance(k, dict) or not k.get("id") or not k.get("file_url"):
+                before()
+                k = cari(a["kata_kunci_visual"], dipakai)
+                if not isinstance(k, dict) or not k.get("id") or not k.get("file_url"):
+                    raise RuntimeError(f"Hasil pencarian footage adegan {i} tidak valid")
+                if checkpoint is not None:
+                    checkpoint.update_scene(i, clip_metadata=k)
             dipakai.append(k["id"])
+
             tujuan_klip = workdir / f"klip{i}.mp4"
-            berkas = Path(unduh(k["file_url"], tujuan_klip)).resolve()
-            if not berkas.is_file() or berkas.stat().st_size == 0:
-                raise FileNotFoundError(f"Footage adegan {i} gagal diunduh: {berkas}")
+            berkas = checkpoint.valid_file(saved.get("clip_file")) if checkpoint is not None else None
+            if berkas is None:
+                before()
+                berkas = Path(unduh(k["file_url"], tujuan_klip)).resolve()
+                if not berkas.is_file() or berkas.stat().st_size == 0:
+                    raise FileNotFoundError(f"Footage adegan {i} gagal diunduh: {berkas}")
+                if checkpoint is not None:
+                    checkpoint.update_scene(i, clip_file=file_identity(berkas))
 
             audio = workdir / f"suara{i}.mp3"
-            penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
-            if not audio.is_file() or audio.stat().st_size == 0:
-                raise FileNotFoundError(f"Audio adegan {i} gagal dibuat: {audio}")
+            audio_cached = checkpoint.valid_file(saved.get("audio_file")) if checkpoint is not None else None
+            if audio_cached is None:
+                before()
+                penyedia_tts = jalankan_rantai(rantai_tts, a["narasi"], audio)
+                if not audio.is_file() or audio.stat().st_size == 0:
+                    raise FileNotFoundError(f"Audio adegan {i} gagal dibuat: {audio}")
+                if checkpoint is not None:
+                    checkpoint.update_scene(i, audio_file=file_identity(audio),
+                                            tts_provider=penyedia_tts)
+            else:
+                audio = audio_cached
+                penyedia_tts = saved.get("tts_provider", penyedia_tts)
 
             klip.append({
                 x: k[x]
@@ -85,6 +112,7 @@ def produksi_video(
     video = (workdir / f"{skrip['id']}.mp4").resolve()
     emit("editor", "working")
     try:
+        before()
         info = rakit(adegan, video, workdir, musik=musik, font=font)
         if not video.is_file():
             raise FileNotFoundError(f"FFmpeg selesai tetapi video tidak ditemukan: {video}")

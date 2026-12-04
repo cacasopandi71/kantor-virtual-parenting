@@ -198,12 +198,10 @@ class TestDriveAppsScript(unittest.TestCase):
     @patch("pipeline.drive.requests.put")
     @patch("pipeline.drive.requests.post")
     def test_upload_mp4_berhasil(self, post, put):
-        post.return_value = response_json({
-            "ok": True,
-            "result": {
-                "upload_url": "https://upload.example.com/session",
-            },
-        })
+        post.side_effect = [
+            response_json({"ok": True, "result": {"upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test"}}),
+            response_json({"ok": True, "result": {"completed": True, "file_id": "video123"}}),
+        ]
 
         put.return_value = response_json({
             "id": "video123",
@@ -226,11 +224,12 @@ class TestDriveAppsScript(unittest.TestCase):
             {
                 "id": "video123",
                 "md5": "abc123",
+                "reused": False,
             },
         )
 
         payload = json.loads(
-            post.call_args.kwargs["json"]["payload"]
+            post.call_args_list[0].kwargs["json"]["payload"]
         )
 
         self.assertEqual(
@@ -248,6 +247,14 @@ class TestDriveAppsScript(unittest.TestCase):
             "F_WAIT",
         )
 
+        self.assertEqual(payload["sha256"], hashlib.sha256(b"isi video").hexdigest())
+        self.assertEqual(
+            payload["idempotency_key"],
+            hashlib.sha256(
+                f"F_WAIT\\nvideo.mp4\\n{hashlib.sha256(b'isi video').hexdigest()}".encode("utf-8")
+            ).hexdigest(),
+        )
+
         self.assertEqual(
             put.call_args.kwargs["headers"]["Content-Type"],
             "video/mp4",
@@ -255,13 +262,30 @@ class TestDriveAppsScript(unittest.TestCase):
 
     @patch("pipeline.drive.requests.put")
     @patch("pipeline.drive.requests.post")
-    def test_upload_json_berhasil(self, post, put):
+    def test_upload_uses_existing_file_without_second_put(self, post, put):
         post.return_value = response_json({
             "ok": True,
-            "result": {
-                "upload_url": "https://upload.example.com/session",
-            },
+            "result": {"existing_file": {"id": "existing-video", "md5Checksum": "md5-existing"}},
         })
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "video.mp4"
+            path.write_bytes(b"isi video")
+            result = self.client.unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(result, {
+            "id": "existing-video", "md5": "md5-existing", "reused": True
+        })
+        put.assert_not_called()
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload["action"], "create_upload")
+        self.assertTrue(payload["idempotency_key"])
+
+    @patch("pipeline.drive.requests.put")
+    @patch("pipeline.drive.requests.post")
+    def test_upload_json_berhasil(self, post, put):
+        post.side_effect = [
+            response_json({"ok": True, "result": {"upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test"}}),
+            response_json({"ok": True, "result": {"completed": True, "file_id": "manifest123"}}),
+        ]
 
         put.return_value = response_json({
             "id": "manifest123",
@@ -287,7 +311,7 @@ class TestDriveAppsScript(unittest.TestCase):
         )
 
         payload = json.loads(
-            post.call_args.kwargs["json"]["payload"]
+            post.call_args_list[0].kwargs["json"]["payload"]
         )
 
         self.assertEqual(
@@ -299,6 +323,195 @@ class TestDriveAppsScript(unittest.TestCase):
             put.call_args.kwargs["headers"]["Content-Type"],
             "application/json",
         )
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_uses_server_acknowledged_chunk_offsets(self, put):
+        import hashlib
+        content = b"x" * 300000
+        key = hashlib.sha256(
+            f"F_WAIT\\nvideo.mp4\\n{hashlib.sha256(content).hexdigest()}".encode()
+        ).hexdigest()
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": hashlib.sha256(content).hexdigest(),
+                   "md5": hashlib.md5(content, usedforsecurity=False).hexdigest(),
+                   "idempotency_key": key}
+        response_308 = Mock(status_code=308, headers={"Range": "bytes=0-262143"})
+        response_final = response_json({"id": "resumed-video", "md5Checksum": session["md5"]})
+        response_final.status_code = 200
+        response_final.headers = {}
+        put.side_effect = [response_308, response_final]
+        with patch.object(self.client, "resume_upload", return_value=session), \
+             patch.object(self.client, "_call", return_value={"completed": True, "file_id": "resumed-video"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                result = self.client.resume_unggah(path, "F_WAIT", "video.mp4", chunk_size=262144)
+        self.assertEqual(result["id"], "resumed-video")
+        self.assertEqual([call.kwargs["headers"]["Content-Range"] for call in put.call_args_list],
+                         ["bytes 0-262143/300000", "bytes 262144-299999/300000"])
+        self.assertEqual(len(put.call_args_list[0].kwargs["data"]), 262144)
+        self.assertEqual(len(put.call_args_list[1].kwargs["data"]), 37856)
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_rejects_malformed_range_acknowledgement(self, put):
+        import hashlib
+        content = b"x" * 300000
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                   "idempotency_key": key}
+        put.return_value = Mock(status_code=308, headers={"Range": "bytes=0-262143trailing"})
+        with patch.object(self.client, "resume_upload", return_value=session), \
+             patch.object(self.client, "_call") as bridge_call:
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                with self.assertRaisesRegex(DriveBridgeError, "acknowledgement"):
+                    self.client.resume_unggah(path, "F_WAIT", "video.mp4", chunk_size=262144)
+        self.assertEqual(put.call_count, 1)
+        bridge_call.assert_not_called()
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_timeout_reprobes_before_sending_more_bytes(self, put):
+        import hashlib
+        import requests
+        content = b"y" * 300000
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        def session(offset):
+            return {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
+                    "next_offset": offset, "size": len(content), "name": "video.mp4",
+                    "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                    "idempotency_key": key}
+        final = response_json({"id": "timeout-recovered", "md5Checksum": md5})
+        final.status_code = 201
+        final.headers = {}
+        put.side_effect = [requests.exceptions.Timeout(), final]
+        with patch.object(self.client, "resume_upload", side_effect=[session(0), session(262144)]) as probe, \
+             patch.object(self.client, "_call", return_value={"completed": True, "file_id": "timeout-recovered"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                result = self.client.resume_unggah(path, "F_WAIT", "video.mp4", chunk_size=262144)
+        self.assertEqual(result["id"], "timeout-recovered")
+        self.assertEqual(probe.call_count, 2)
+        self.assertEqual(put.call_args.kwargs["headers"]["Content-Range"], "bytes 262144-299999/300000")
+        self.assertEqual(len(put.call_args.kwargs["data"]), 37856)
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_reconciles_lost_final_response_by_verifying_drive_bytes(self, put):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        content = b"completed-on-drive"
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        reservation = {"name": "video.mp4", "mime_type": "video/mp4", "size": len(content),
+                       "sha256": sha, "md5": md5}
+        inspection = {"status": "verified_completed_pending", "reservation": reservation,
+                      "matching_files": [{"id": "already-finished"}]}
+        with patch.object(self.client, "resume_upload",
+                          side_effect=DriveBridgeError("session completed")), \
+             patch.object(self.client, "inspect_upload", return_value=inspection), \
+             patch.object(self.client, "unduh",
+                          side_effect=lambda file_id, target: Path(target).write_bytes(content)), \
+             patch.object(self.client, "_call",
+                          return_value={"completed": True, "file_id": "already-finished"}) as call:
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                result = self.client.resume_unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(result, {"id": "already-finished", "md5": md5, "reused": True})
+        put.assert_not_called()
+        self.assertEqual(call.call_args.args[0], "complete_upload")
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_expired_or_unknown_session_does_not_create_new_upload(self, put):
+        import hashlib
+        content = b"still-pending"
+        sha = hashlib.sha256(content).hexdigest()
+        with patch.object(self.client, "resume_upload",
+                          side_effect=DriveBridgeError("session expired")), \
+             patch.object(self.client, "inspect_upload",
+                          return_value={"status": "pending_no_completed_file_session_unknown"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                with self.assertRaises(DriveBridgeError):
+                    self.client.resume_unggah(path, "F_WAIT", "video.mp4")
+        put.assert_not_called()
+
+    def test_unggah_retries_pending_reservation_through_resume_without_new_session(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "video.mp4"
+            path.write_bytes(b"resume-existing")
+            with patch.object(self.client, "_call",
+                              side_effect=DriveBridgeError("Upload dengan idempotency key ini masih pending")), \
+                 patch.object(self.client, "resume_unggah",
+                              return_value={"id": "resumed-id", "md5": "verified-md5", "reused": False}) as resume:
+                result = self.client.unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(result["id"], "resumed-id")
+        resume.assert_called_once_with(path, "F_WAIT", "video.mp4", "", guard=None)
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_stops_after_repeated_timeouts_without_progress(self, put):
+        import hashlib
+        import requests
+        content = b"no-progress"
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                   "idempotency_key": key}
+        put.side_effect = [requests.exceptions.Timeout() for _ in range(5)]
+        with patch.object(self.client, "resume_upload", return_value=session) as probe, \
+             patch.object(self.client, "inspect_upload",
+                          return_value={"status": "pending_no_completed_file_session_unknown"}):
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "video.mp4"
+                path.write_bytes(content)
+                with self.assertRaisesRegex(DriveBridgeError, "lima probe ulang"):
+                    self.client.resume_unggah(path, "F_WAIT", "video.mp4")
+        self.assertEqual(put.call_count, 5)
+        self.assertEqual(probe.call_count, 6)
+
+    @patch("pipeline.drive.requests.put")
+    def test_resume_unggah_rechecks_lease_before_each_chunk(self, put):
+        import hashlib
+        content = b"z" * 300000
+        sha = hashlib.sha256(content).hexdigest()
+        md5 = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        key = hashlib.sha256(f"F_WAIT\\nvideo.mp4\\n{sha}".encode()).hexdigest()
+        session = {"status": "active", "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
+                   "next_offset": 0, "size": len(content), "name": "video.mp4",
+                   "mime_type": "video/mp4", "sha256": sha, "md5": md5,
+                   "idempotency_key": key}
+        class Lease:
+            def __init__(self):
+                self.calls = 0
+            def assert_active(self):
+                self.calls += 1
+                if self.calls >= 2:
+                    raise RuntimeError("lease lost before next chunk")
+        put.return_value = Mock(status_code=308, headers={"Range": "bytes=0-262143"})
+        lease = Lease()
+        with patch.object(self.client, "resume_upload", return_value=session), \
+             tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "video.mp4"
+            path.write_bytes(content)
+            with self.assertRaisesRegex(RuntimeError, "lease lost"):
+                self.client.resume_unggah(path, "F_WAIT", "video.mp4",
+                                          chunk_size=262144, guard=lease)
+        self.assertEqual(put.call_count, 1)
+        self.assertEqual(lease.calls, 2)
 
     def test_upload_file_tidak_ditemukan(self):
         with self.assertRaisesRegex(
@@ -325,6 +538,16 @@ class TestDriveAppsScript(unittest.TestCase):
                     "F_WAIT",
                     "kosong.mp4",
                 )
+
+    @patch("pipeline.drive.requests.post")
+    def test_resume_upload_rejects_https_url_outside_google_drive(self, post):
+        key = "d" * 64
+        post.return_value = response_json({"ok": True, "result": {
+            "status": "active", "upload_url": "https://evil.example/session",
+            "next_offset": 0, "size": 100, "idempotency_key": key,
+        }})
+        with self.assertRaisesRegex(DriveBridgeError, "URL HTTPS"):
+            self.client.resume_upload(key)
 
     @patch("pipeline.drive.requests.post")
     def test_upload_url_harus_https(self, post):
@@ -355,7 +578,7 @@ class TestDriveAppsScript(unittest.TestCase):
         post.return_value = response_json({
             "ok": True,
             "result": {
-                "upload_url": "https://upload.example.com/session",
+                "upload_url": "https://www.googleapis.com/upload/drive/v3/files?upload_id=test",
             },
         })
 
@@ -376,6 +599,26 @@ class TestDriveAppsScript(unittest.TestCase):
                     "F_WAIT",
                     "video.mp4",
                 )
+
+    @patch("pipeline.drive.requests.post")
+    def test_inspect_upload_is_read_only(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {"status": "pending_no_completed_file_session_unknown",
+                       "reservation_present": True, "matching_files": [],
+                       "session_state": "unknown_not_recorded"},
+        })
+        key = "a" * 64
+        result = self.client.inspect_upload(key)
+        self.assertEqual(result["status"], "pending_no_completed_file_session_unknown")
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload, {"action": "inspect_upload", "idempotency_key": key})
+
+    def test_inspect_upload_rejects_invalid_key_without_network(self):
+        with patch("pipeline.drive.requests.post") as post:
+            with self.assertRaisesRegex(DriveBridgeError, "64 karakter"):
+                self.client.inspect_upload("invalid")
+            post.assert_not_called()
 
     # --------------------------------------------------
     # DOWNLOAD

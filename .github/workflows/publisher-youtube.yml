@@ -13,6 +13,7 @@ on:
 concurrency:
   group: kantor-virtual-v8-produksi
   cancel-in-progress: false
+  queue: max
 
 # Default seluruh job hanya boleh membaca repository.
 permissions:

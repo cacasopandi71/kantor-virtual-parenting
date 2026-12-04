@@ -31,6 +31,7 @@ async function verifyGoogleIdToken(token, expectedNonce) {
 
 export default async function handler(req,res) {
   securityHeaders(res);
+  if (process.env.VERCEL_ENV === "preview" && process.env.NEON_AUTH_BASE_URL) { res.statusCode = 404; return res.end("Not Found"); }
   if(req.method!=="GET"){res.statusCode=405;res.setHeader("Allow","GET");return res.end("Method Not Allowed");}
   try {
     requireConfig();

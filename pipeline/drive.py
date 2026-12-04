@@ -25,13 +25,34 @@ import mimetypes
 import os
 import time
 import uuid
+import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
 
 class DriveBridgeError(RuntimeError):
     """Kesalahan komunikasi atau operasi Google Drive Bridge."""
+
+
+def _valid_google_resumable_url(value):
+    """Accept only Google's HTTPS Drive upload endpoint; session URLs are bearer credentials."""
+    if not isinstance(value, str):
+        return False
+    try:
+        parsed = urlsplit(value)
+        return (
+            parsed.scheme == "https"
+            and parsed.hostname == "www.googleapis.com"
+            and parsed.port in (None, 443)
+            and parsed.username is None
+            and parsed.password is None
+            and not parsed.fragment
+            and parsed.path.startswith("/upload/drive/")
+        )
+    except ValueError:
+        return False
 
 
 def _mime_type_berkas(path):
@@ -230,13 +251,42 @@ class DriveAppsScript:
     def health(self):
         return self._call("health")
 
+    def inspect_upload(self, idempotency_key):
+        """Read-only inspection of one pending upload; never clears its reservation."""
+        key = str(idempotency_key or "").lower()
+        if len(key) != 64 or any(ch not in "0123456789abcdef" for ch in key):
+            raise DriveBridgeError("Idempotency key harus berupa SHA-256 hex 64 karakter")
+        return self._call("inspect_upload", idempotency_key=key)
+
+    def resume_upload(self, idempotency_key):
+        """Return a live resumable session only after Bridge positively probes it."""
+        key = str(idempotency_key or "").lower()
+        if len(key) != 64 or any(ch not in "0123456789abcdef" for ch in key):
+            raise DriveBridgeError("Idempotency key harus berupa SHA-256 hex 64 karakter")
+        result = self._call("resume_upload", idempotency_key=key)
+        if result.get("status") != "active":
+            raise DriveBridgeError("Bridge tidak mengonfirmasi sesi upload aktif")
+        upload_url = result.get("upload_url")
+        if not _valid_google_resumable_url(upload_url):
+            raise DriveBridgeError("Bridge tidak mengembalikan upload session URL HTTPS yang valid")
+        try:
+            size = int(result.get("size"))
+            offset = int(result.get("next_offset"))
+        except (TypeError, ValueError) as exc:
+            raise DriveBridgeError("Ukuran atau offset sesi upload tidak valid") from exc
+        if size <= 0 or offset < 0 or offset >= size:
+            raise DriveBridgeError("Offset sesi upload berada di luar rentang yang diizinkan")
+        if result.get("idempotency_key") != key:
+            raise DriveBridgeError("Identitas sesi upload tidak cocok")
+        return result
+
     def folder_info(self, folder_id):
         return self._call(
             "folder_info",
             folder_id=folder_id,
         )
 
-    def unggah(self, path, folder_id, nama, deskripsi=""):
+    def unggah(self, path, folder_id, nama, deskripsi="", guard=None):
         """Mengunggah berkas ke folder yang diizinkan Apps Script."""
 
         path = Path(path)
@@ -258,25 +308,57 @@ class DriveAppsScript:
             f"[DRIVE-UPLOAD] nama={nama} mime={mime} ukuran={size}"
         )
 
-        session = self._call(
-            "create_upload",
-            folder_id=folder_id,
-            name=nama,
-            description=deskripsi,
-            mime_type=mime,
-            size=size,
-        )
+        digest = hashlib.sha256()
+        md5_digest = hashlib.md5(usedforsecurity=False)
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+                md5_digest.update(chunk)
+        sha256 = digest.hexdigest()
+        md5 = md5_digest.hexdigest()
+        idempotency_key = hashlib.sha256(
+            f"{folder_id}\\n{nama}\\n{sha256}".encode("utf-8")
+        ).hexdigest()
+        if guard is not None:
+            guard.assert_active()
+        try:
+            session = self._call(
+                "create_upload",
+                folder_id=folder_id,
+                name=nama,
+                description=deskripsi,
+                mime_type=mime,
+                size=size,
+                sha256=sha256,
+                md5=md5,
+                idempotency_key=idempotency_key,
+            )
+        except DriveBridgeError as exc:
+            if "masih pending" in str(exc).casefold():
+                # Re-running the normal upload entry point resumes the existing
+                # reservation; it must never ask Bridge to create a second session.
+                return self.resume_unggah(path, folder_id, nama, deskripsi, guard=guard)
+            raise
+
+        existing = session.get("existing_file")
+        if existing is not None:
+            if not isinstance(existing, dict) or not existing.get("id"):
+                raise DriveBridgeError("Referensi file existing dari Bridge tidak valid")
+            return {
+                "id": existing["id"],
+                "md5": existing.get("md5Checksum"),
+                "reused": True,
+            }
 
         upload_url = session.get("upload_url")
 
-        if (
-            not isinstance(upload_url, str)
-            or not upload_url.startswith("https://")
-        ):
+        if not _valid_google_resumable_url(upload_url):
             raise DriveBridgeError(
                 "Bridge tidak mengembalikan upload session URL HTTPS yang valid"
             )
 
+        if guard is not None:
+            guard.assert_active()
         try:
             with path.open("rb") as file_obj:
                 response = requests.put(
@@ -287,6 +369,7 @@ class DriveAppsScript:
                         "Content-Type": mime,
                     },
                     timeout=(30, 900),
+                allow_redirects=False,
                 )
 
             response.raise_for_status()
@@ -323,10 +406,159 @@ class DriveAppsScript:
                 "Google Drive tidak mengembalikan ID file setelah upload"
             )
 
+        if guard is not None:
+            guard.assert_active()
+        completed = self._call(
+            "complete_upload",
+            idempotency_key=idempotency_key,
+            sha256=sha256,
+            md5=md5,
+            file_id=result["id"],
+        )
+        if completed.get("completed") is not True or completed.get("file_id") != result["id"]:
+            raise DriveBridgeError("Bridge gagal mengonfirmasi penyelesaian upload idempoten")
+
         return {
             "id": result["id"],
             "md5": result.get("md5Checksum"),
+            "reused": False,
         }
+
+    def resume_unggah(self, path, folder_id, nama, deskripsi="", chunk_size=8 * 1024 * 1024, guard=None):
+        """Resume an existing upload from Google's server-confirmed byte offset.
+
+        This method never creates a replacement session. A timeout triggers a
+        fresh Bridge probe; only the offset reported by Google is trusted.
+        """
+        path = Path(path)
+        if not path.is_file():
+            raise DriveBridgeError(f"Berkas yang akan diunggah tidak ditemukan: {path}")
+        mime = _mime_type_berkas(path)
+        size = path.stat().st_size
+        if size <= 0:
+            raise DriveBridgeError("Berkas kosong tidak dapat diunggah")
+        if not isinstance(chunk_size, int) or chunk_size < 256 * 1024 or chunk_size % (256 * 1024):
+            raise DriveBridgeError("Ukuran chunk harus kelipatan 256 KiB dan minimal 256 KiB")
+
+        sha_digest = hashlib.sha256()
+        md5_digest = hashlib.md5(usedforsecurity=False)
+        with path.open("rb") as source:
+            for data in iter(lambda: source.read(1024 * 1024), b""):
+                sha_digest.update(data)
+                md5_digest.update(data)
+        sha256, md5 = sha_digest.hexdigest(), md5_digest.hexdigest()
+        key = hashlib.sha256(f"{folder_id}\\n{nama}\\n{sha256}".encode("utf-8")).hexdigest()
+
+        def verified_completed_file():
+            inspected = self.inspect_upload(key)
+            if inspected.get("status") != "verified_completed_pending":
+                raise DriveBridgeError("Sesi tidak aktif dan tidak ada file selesai yang dapat diverifikasi")
+            reservation = inspected.get("reservation") or {}
+            if (reservation.get("name") != nama or reservation.get("mime_type") != mime or
+                    int(reservation.get("size", -1)) != size or reservation.get("sha256") != sha256 or
+                    reservation.get("md5") != md5):
+                raise DriveBridgeError("Metadata file selesai tidak cocok dengan artefak lokal")
+            matches = inspected.get("matching_files") or []
+            if len(matches) != 1:
+                raise DriveBridgeError("Jumlah file hasil rekonsiliasi tidak tunggal")
+            item = matches[0]
+            with tempfile.TemporaryDirectory(prefix="kvp-resume-verify-") as tmp:
+                downloaded = Path(tmp) / "artifact.bin"
+                self.unduh(item["id"], downloaded)
+                actual_sha = hashlib.sha256(downloaded.read_bytes()).hexdigest()
+                actual_md5 = hashlib.md5(downloaded.read_bytes(), usedforsecurity=False).hexdigest()
+            if actual_sha != sha256 or actual_md5 != md5:
+                raise DriveBridgeError("Checksum konten file Drive tidak cocok dengan artefak lokal")
+            if guard is not None:
+                guard.assert_active()
+            receipt = self._call("complete_upload", idempotency_key=key,
+                                 sha256=sha256, md5=md5, file_id=item["id"])
+            if receipt.get("completed") is not True or receipt.get("file_id") != item["id"]:
+                raise DriveBridgeError("Bridge gagal mengonfirmasi file hasil pemulihan")
+            return {"id": item["id"], "md5": md5, "reused": True}
+
+        try:
+            session = self.resume_upload(key)
+        except DriveBridgeError:
+            # A final chunk may have completed at Google while its response was
+            # lost. Reconcile the completed file before deciding this is blocked.
+            return verified_completed_file()
+
+        expected = {"name": nama, "mime_type": mime, "size": size,
+                    "sha256": sha256, "md5": md5, "idempotency_key": key}
+        for field, value in expected.items():
+            if session.get(field) != value:
+                raise DriveBridgeError(f"Metadata sesi tidak cocok: {field}")
+        upload_url = session["upload_url"]
+        offset = session["next_offset"]
+        if offset < 0 or offset >= size:
+            raise DriveBridgeError("Offset awal sesi tidak valid")
+        no_progress_probes = 0
+
+        while offset < size:
+            end_exclusive = min(offset + chunk_size, size)
+            with path.open("rb") as source:
+                source.seek(offset)
+                chunk = source.read(end_exclusive - offset)
+            if len(chunk) != end_exclusive - offset:
+                raise DriveBridgeError("Berkas lokal berubah saat proses resume")
+            if guard is not None:
+                guard.assert_active()
+            try:
+                response = requests.put(
+                    upload_url, data=chunk,
+                    headers={"Content-Length": str(len(chunk)), "Content-Type": mime,
+                             "Content-Range": f"bytes {offset}-{end_exclusive - 1}/{size}"},
+                    timeout=(30, 900),
+                allow_redirects=False,
+                )
+            except requests.exceptions.RequestException:
+                # Never guess progress after an ambiguous network outcome.
+                try:
+                    session = self.resume_upload(key)
+                except DriveBridgeError:
+                    return verified_completed_file()
+                if any(session.get(field) != value for field, value in expected.items()):
+                    raise DriveBridgeError("Metadata sesi berubah saat pemulihan")
+                confirmed_offset = session["next_offset"]
+                if confirmed_offset < offset:
+                    raise DriveBridgeError("Offset sesi mundur; pemulihan dihentikan")
+                if confirmed_offset == offset:
+                    no_progress_probes += 1
+                    if no_progress_probes >= 5:
+                        raise DriveBridgeError("Tidak ada kemajuan upload setelah lima probe ulang")
+                else:
+                    no_progress_probes = 0
+                upload_url, offset = session["upload_url"], confirmed_offset
+                continue
+
+            status = response.status_code
+            if status in (200, 201):
+                try:
+                    result = response.json()
+                except ValueError as exc:
+                    raise DriveBridgeError("Respons upload Drive bukan JSON") from exc
+                if not isinstance(result, dict) or not result.get("id"):
+                    raise DriveBridgeError("Google Drive tidak mengembalikan ID file setelah upload")
+                if guard is not None:
+                    guard.assert_active()
+                receipt = self._call("complete_upload", idempotency_key=key,
+                                     sha256=sha256, md5=md5, file_id=result["id"])
+                if receipt.get("completed") is not True or receipt.get("file_id") != result["id"]:
+                    raise DriveBridgeError("Bridge gagal mengonfirmasi penyelesaian upload")
+                return {"id": result["id"], "md5": result.get("md5Checksum"), "reused": False}
+            if status != 308:
+                if status in (404, 410):
+                    raise DriveBridgeError("Sesi resumable kedaluwarsa; reservasi dipertahankan tanpa sesi pengganti")
+                raise DriveBridgeError(f"HTTP error saat upload Google Drive: {status}")
+            range_header = response.headers.get("Range", "")
+            match = __import__("re").fullmatch(r"bytes=0-([0-9]+)", str(range_header))
+            acknowledged = int(match.group(1)) + 1 if match else 0
+            if acknowledged <= offset or acknowledged > size:
+                raise DriveBridgeError("Offset acknowledgement Google tidak maju atau tidak valid")
+            offset = acknowledged
+
+        raise DriveBridgeError("Upload berhenti tanpa receipt final Google Drive")
 
     def info(self, file_id):
         return self._call(
@@ -501,7 +733,7 @@ class DriveNyata:
             cache_discovery=False,
         )
 
-    def unggah(self, path, folder_id, nama, deskripsi=""):
+    def unggah(self, path, folder_id, nama, deskripsi="", guard=None):
         from googleapiclient.http import MediaFileUpload
 
         path = Path(path)
@@ -519,6 +751,8 @@ class DriveNyata:
             resumable=True,
         )
 
+        if guard is not None:
+            guard.assert_active()
         result = self.s.files().create(
             body={
                 "name": nama,

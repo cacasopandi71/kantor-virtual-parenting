@@ -2,4 +2,85 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Masuk CEO · Kantor Virtual Albiruni Studio</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7f2;color:#172b2b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.panel{width:min(440px,100%);padding:36px;border:1px solid #dfe8df;border-radius:24px;background:#fff;box-shadow:0 24px 70px #19372d14}.mark{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:#246b58;color:white;font-size:24px}.eyebrow{margin:24px 0 8px;color:#246b58;font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}h1{margin:0;font-size:30px;letter-spacing:-.04em}p{color:#617472;line-height:1.7}.btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:26px;padding:14px 18px;border:0;border-radius:99px;background:#246b58;color:#fff;text-decoration:none;font-weight:750}.btn:hover{background:#1b5546}.foot{margin-top:22px;font-size:12px;color:#82918d}
-</style></head><body><main class="panel"><div class="mark">♡</div><div class="eyebrow">Akses terbatas</div><h1>Dashboard CEO</h1><p>Masuk menggunakan akun Google CEO yang telah diizinkan. Akun Google lainnya tidak dapat mengakses ruang operasional.</p><a class="btn" href="/api/auth/google"><span aria-hidden="true">G</span> Lanjutkan dengan Google</a><div class="foot">Kantor Virtual Albiruni Studio · Sesi aman dan terbatas.</div></main></body></html>
+</style></head><body><main class="panel"><div class="mark">♡</div><div class="eyebrow">Akses terbatas</div><h1>Dashboard CEO</h1><p>Masuk menggunakan akun Google CEO yang telah diizinkan. Akun Google lainnya tidak dapat mengakses ruang operasional.</p><a class="btn" id="ceo-google-login" href="/api/auth/google"><span aria-hidden="true">G</span> Lanjutkan dengan Google</a><p id="login-message" role="status" aria-live="polite" class="foot"></p><div class="foot">Kantor Virtual Albiruni Studio · Sesi aman dan terbatas.</div></main>
+<script type="module">
+(async () => {
+  const button = document.getElementById("ceo-google-login");
+  const message = document.getElementById("login-message");
+  const showError = text => {
+    message.textContent = text;
+    button.style.pointerEvents = "";
+    button.innerHTML = '<span aria-hidden="true">G</span> Coba masuk kembali';
+  };
+  try {
+    const configResponse = await fetch("/api/auth/neon-config", {
+      credentials: "same-origin", cache: "no-store"
+    });
+    if (!configResponse.ok) return; // Production keeps its existing OAuth route.
+    const config = await configResponse.json();
+    const sdk = await import("https://esm.sh/@neon/auth@0.8.2");
+    const client = sdk.createAuthClient(config.authUrl);
+
+    // OAuth may return to this page in a fresh document. Always resume from
+    // the SDK-managed session instead of assuming the original click survives.
+    async function establishApplicationSession() {
+      const sessionResult = await client.getSession();
+      if (sessionResult?.error) throw new Error("Sesi Google tidak dapat diverifikasi.");
+      if (!sessionResult?.data?.user) return false;
+      const tokenResult = await client.token();
+      if (tokenResult?.error) throw new Error("Token autentikasi tidak tersedia.");
+      const token = tokenResult?.data?.token;
+      if (!token) throw new Error("Token autentikasi tidak tersedia.");
+      const response = await fetch("/api/auth/neon-session", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+        body: "{}"
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (result.error === "CEO_ACCOUNT_NOT_ALLOWED") {
+          await client.signOut();
+          throw new Error("Akun Google ini tidak memiliki izin CEO.");
+        }
+        throw new Error("Verifikasi sesi gagal. Silakan coba kembali.");
+      }
+      location.replace("/ceo");
+      return true;
+    }
+
+    // A valid SDK session after OAuth callback completes the server-side
+    // allowlist check and creates the existing HttpOnly application cookie.
+    try { if (await establishApplicationSession()) return; }
+    catch (error) { showError(error?.message || "Login gagal."); return; }
+
+    button.href = "#";
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      button.style.pointerEvents = "none";
+      button.textContent = "Menghubungkan ke Google…";
+      message.textContent = "";
+      try {
+        const result = await client.signIn.social({
+          provider: "google",
+          callbackURL: location.origin + "/login"
+        });
+        if (result?.error) throw new Error("Google sign-in gagal.");
+        // Supports SDK flows that resolve in-page as well as callback redirects.
+        if (await establishApplicationSession()) return;
+        throw new Error("Login Google belum selesai. Silakan coba kembali.");
+      } catch (error) {
+        showError(error?.message || "Login gagal. Silakan coba kembali.");
+      }
+    });
+  } catch {
+    // Do not silently fall back to legacy OAuth in a Neon-enabled preview.
+    message.textContent = "Layanan login Neon Auth belum dapat dimuat. Silakan coba kembali nanti.";
+    button.removeAttribute("href");
+    button.setAttribute("aria-disabled", "true");
+    button.style.opacity = "0.65";
+  }
+})();
+</script>
+</body></html>

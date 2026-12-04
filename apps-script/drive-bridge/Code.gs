@@ -19,6 +19,9 @@ function doPost(e) {
       case 'health': result = health_(); break;
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
       case 'create_upload': result = createUpload_(p); break;
+      case 'inspect_upload': result = inspectUpload_(p); break;
+      case 'resume_upload': result = resumeUpload_(p); break;
+      case 'complete_upload': result = completeUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
       case 'approve_and_move_pair': result = approveAndMovePair_(p); break;
       case 'download_chunk': result = downloadChunk_(p); break;
@@ -125,26 +128,276 @@ function folderInfo_(id) {
     canAddChildren: Boolean(f.capabilities && f.capabilities.canAddChildren)
   };
 }
+function findUploadByKey_(folder, key) {
+  const q = "trashed = false and '" + folder +
+    "' in parents and appProperties has { key='kvp_idempotency_key' and value='" + key + "' }";
+  const url = API + "?q=" + encodeURIComponent(q) +
+    "&pageSize=10&spaces=drive&fields=files(id,name,mimeType,size,md5Checksum,parents,trashed,appProperties)";
+  const result = JSON.parse(driveFetch_(url).getContentText());
+  return result.files || [];
+}
+
+/** Read-only reconciliation; never clears reservations or changes Drive files. */
+function inspectUpload_(p) {
+  const key = String(p.idempotency_key || '').toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Idempotency key tidak valid');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const folder = required_('FOLDER_MENUNGGU');
+    const pendingRaw = props_().getProperty('KVP_UPLOAD_PENDING_' + key);
+    let pending = null;
+    if (pendingRaw) {
+      try { pending = JSON.parse(pendingRaw); }
+      catch (err) { return {status: 'reservation_metadata_invalid', idempotency_key: key,
+        reservation_present: true, matching_files: [], session_state: 'unknown_not_recorded'}; }
+    }
+    const files = findUploadByKey_(folder, key);
+    const sessionRaw = props_().getProperty('KVP_UPLOAD_SESSION_' + key);
+    let sessionStatus = {state: pending ? 'not_recorded' : 'not_applicable',
+      next_offset: null, http_status: null};
+    if (pending && sessionRaw) {
+      try {
+        const session = JSON.parse(sessionRaw);
+        sessionStatus = probeResumableSession_(session.url, Number(pending.size));
+      } catch (err) {
+        sessionStatus = {state: 'unknown', next_offset: null, http_status: null};
+      }
+    }
+    const matching = [];
+    const conflicts = [];
+    files.forEach(file => {
+      const app = file.appProperties || {};
+      const valid = Boolean(pending) &&
+        file.name === pending.name && file.mimeType === pending.mime_type &&
+        Number(file.size) === Number(pending.size) &&
+        app.kvp_idempotency_key === key && app.kvp_sha256 === pending.sha256 &&
+        app.kvp_md5 === pending.md5 &&
+        String(file.md5Checksum || '').toLowerCase() === String(pending.md5 || '').toLowerCase() &&
+        (file.parents || []).indexOf(folder) >= 0 && !file.trashed;
+      const summary = {id: file.id, name: file.name, mime_type: file.mimeType,
+        size: Number(file.size), md5: file.md5Checksum || null,
+        sha256: app.kvp_sha256 || null, idempotency_key: app.kvp_idempotency_key || null,
+        folder_match: (file.parents || []).indexOf(folder) >= 0, trashed: Boolean(file.trashed)};
+      (valid ? matching : conflicts).push(summary);
+    });
+    let status;
+    if (files.length > 1) status = 'duplicate_conflict';
+    else if (files.length === 1 && matching.length === 1 && pending) status = 'verified_completed_pending';
+    else if (files.length === 1) status = 'completed_file_conflict_or_unreserved';
+    else if (pending) status = 'pending_no_completed_file_session_unknown';
+    else status = 'no_reservation_no_completed_file';
+    if (sessionStatus.state === 'completed' && matching.length === 1 && files.length === 1) {
+      status = 'verified_completed_pending';
+    }
+    return {status, idempotency_key: key, reservation_present: Boolean(pending),
+      reservation: pending, matching_files: matching, conflicting_files: conflicts,
+      matching_file_count: matching.length, conflicting_file_count: conflicts.length,
+      session_state: sessionStatus.state, next_offset: sessionStatus.next_offset,
+      session_http_status: sessionStatus.http_status};
+  } finally { lock.releaseLock(); }
+}
+
+/**
+ * Query Google Drive resumable session progress without uploading bytes.
+ * 308 = active, 200/201 = completed, 404/410 = expired.
+ * The session URL is never returned to the caller.
+ */
+function isGoogleResumableSessionUrl_(sessionUrl) {
+  // Session URLs are bearer credentials. Never send the Apps Script OAuth token
+  // to an arbitrary HTTPS host, even if ScriptProperties were corrupted.
+  return typeof sessionUrl === 'string' &&
+    /^https:\/\/www\.googleapis\.com\/upload\/drive\/v[0-9]+\/files(?:\?[^#\s]*)?$/i.test(sessionUrl);
+}
+
+function probeResumableSession_(sessionUrl, totalSize) {
+  if (!isGoogleResumableSessionUrl_(sessionUrl) ||
+      !Number.isSafeInteger(totalSize) || totalSize <= 0) {
+    return {state: 'unknown', next_offset: null, http_status: null};
+  }
+  try {
+    const response = UrlFetchApp.fetch(sessionUrl, {
+      method: 'put',
+      headers: {
+        'Authorization': 'Bearer ' + ScriptApp.getOAuthToken(),
+        'Content-Range': 'bytes */' + totalSize,
+        'Content-Length': '0'
+      },
+      muteHttpExceptions: true,
+      followRedirects: false
+    });
+    const status = response.getResponseCode();
+    if (status === 308) {
+      const headers = response.getAllHeaders() || {};
+      const range = headers.Range || headers.range || '';
+      if (!range) return {state: 'active', next_offset: 0, http_status: status};
+      const match = String(range).match(/^bytes=0-(\d+)$/);
+      if (!match) return {state: 'unknown', next_offset: null, http_status: status};
+      const acknowledged = Number(match[1]) + 1;
+      if (!Number.isSafeInteger(acknowledged) || acknowledged <= 0 || acknowledged >= totalSize) {
+        return {state: 'unknown', next_offset: null, http_status: status};
+      }
+      return {state: 'active', next_offset: acknowledged, http_status: status};
+    }
+    if (status === 200 || status === 201) {
+      return {state: 'completed', next_offset: totalSize, http_status: status};
+    }
+    if (status === 404 || status === 410) {
+      return {state: 'expired', next_offset: null, http_status: status};
+    }
+    return {state: 'unknown', next_offset: null, http_status: status};
+  } catch (err) {
+    return {state: 'unknown', next_offset: null, http_status: null};
+  }
+}
+
+/** Release a resumable URL only after a fresh positive active-session probe. */
+function resumeUpload_(p) {
+  const key = String(p.idempotency_key || '').toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Idempotency key tidak valid');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const pendingRaw = props_().getProperty('KVP_UPLOAD_PENDING_' + key);
+    const sessionRaw = props_().getProperty('KVP_UPLOAD_SESSION_' + key);
+    if (!pendingRaw || !sessionRaw) throw new Error('Reservasi atau sesi upload tidak tercatat; pemulihan otomatis ditolak');
+    let pending, session;
+    try {
+      pending = JSON.parse(pendingRaw);
+      session = JSON.parse(sessionRaw);
+    } catch (err) {
+      throw new Error('Metadata reservasi/sesi tidak valid; pemulihan ditolak');
+    }
+    if (!isGoogleResumableSessionUrl_(session.url)) throw new Error('URL sesi bukan endpoint Google Drive resumable yang diizinkan');
+    const probe = probeResumableSession_(session.url, Number(pending.size));
+    if (probe.state !== 'active' || !Number.isSafeInteger(probe.next_offset) ||
+        probe.next_offset < 0 || probe.next_offset >= Number(pending.size)) {
+      throw new Error('Sesi tidak terbukti aktif atau sudah selesai/kedaluwarsa; status=' + probe.state);
+    }
+    if (typeof session.url !== 'string' || !/^https:\/\//.test(session.url)) {
+      throw new Error('URL sesi upload tidak valid');
+    }
+    return {
+      status: 'active', upload_url: session.url, next_offset: probe.next_offset,
+      size: Number(pending.size), name: pending.name, mime_type: pending.mime_type,
+      sha256: pending.sha256, md5: pending.md5, idempotency_key: key
+    };
+  } finally { lock.releaseLock(); }
+}
+
 function createUpload_(p) {
   const folder = String(p.folder_id || '');
   if (folder !== required_('FOLDER_MENUNGGU')) throw new Error('Upload hanya diizinkan ke Menunggu-Review');
   const name = String(p.name || '');
   const size = Number(p.size || 0);
   const mime = String(p.mime_type || 'application/octet-stream');
+  const key = String(p.idempotency_key || '').toLowerCase();
+  const sha = String(p.sha256 || '').toLowerCase();
+  const md5 = String(p.md5 || '').toLowerCase();
   if (!name || name.length > 180 || name.indexOf('/') >= 0) throw new Error('Nama file tidak valid');
   if (!Number.isSafeInteger(size) || size <= 0 || size > 200 * 1024 * 1024) throw new Error('Ukuran file tidak diizinkan (maksimum 200 MB)');
-  const metadata = {name: name, parents: [folder], description: String(p.description || '').slice(0, 1000)};
-  const r = UrlFetchApp.fetch(UPLOAD_API + '?uploadType=resumable&fields=id,name,md5Checksum,size,parents,trashed', {
-    method: 'post', contentType: 'application/json', payload: JSON.stringify(metadata),
-    headers: {'Authorization': 'Bearer ' + ScriptApp.getOAuthToken(),
-      'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size)}, muteHttpExceptions: true
-  });
-  if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) throw new Error('Gagal membuat sesi upload: HTTP ' + r.getResponseCode());
-  const h = r.getAllHeaders();
-  const location = h.Location || h.location;
-  if (!location) throw new Error('Google Drive tidak mengembalikan upload session URL');
-  return {upload_url: String(location)};
+  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha) || !/^[a-f0-9]{32}$/.test(md5)) throw new Error('Idempotency key/SHA-256/MD5 tidak valid');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const matches = findUploadByKey_(folder, key);
+    if (matches.length > 1) throw new Error('Konflik: lebih dari satu file Drive memakai idempotency key yang sama');
+    if (matches.length === 1) {
+      const existing = matches[0];
+      const app = existing.appProperties || {};
+      if (existing.name !== name || existing.mimeType !== mime ||
+          Number(existing.size) !== size || app.kvp_sha256 !== sha ||
+          !existing.md5Checksum || existing.md5Checksum.toLowerCase() !== md5 ||
+          app.kvp_md5 !== md5 ||
+          (existing.parents || []).indexOf(folder) < 0 || existing.trashed) {
+        throw new Error('Konflik idempotensi: artefak Drive yang ditemukan tidak cocok dengan nama, ukuran, MIME, atau SHA-256');
+      }
+      props_().deleteProperty('KVP_UPLOAD_PENDING_' + key);
+      props_().deleteProperty('KVP_UPLOAD_SESSION_' + key);
+      return {existing_file: {id: existing.id, md5Checksum: existing.md5Checksum || null}};
+    }
+
+    const pendingKey = 'KVP_UPLOAD_PENDING_' + key;
+    if (props_().getProperty(pendingKey)) {
+      throw new Error('Upload dengan idempotency key ini masih pending; rekonsiliasi Drive diperlukan sebelum retry');
+    }
+
+    // Reserve before creating the session so a crash in this gap cannot
+    // open a second session on retry. A stale reservation is reconciled manually.
+    props_().setProperty(pendingKey, JSON.stringify({
+      name: name, size: size, mime_type: mime, sha256: sha, md5: md5,
+      created_at: new Date().toISOString()
+    }));
+    const metadata = {
+      name: name,
+      parents: [folder],
+      description: String(p.description || '').slice(0, 1000),
+      appProperties: {
+        kvp_idempotency_key: key,
+        kvp_sha256: sha,
+        kvp_md5: md5
+      }
+    };
+    const r = UrlFetchApp.fetch(UPLOAD_API + '?uploadType=resumable&fields=id,name,md5Checksum,size,parents,trashed,appProperties', {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(metadata),
+      headers: {'Authorization': 'Bearer ' + ScriptApp.getOAuthToken(),
+        'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size)}, muteHttpExceptions: true
+    });
+    if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) throw new Error('Gagal membuat sesi upload: HTTP ' + r.getResponseCode());
+    const h = r.getAllHeaders();
+    const location = h.Location || h.location;
+    if (!location) throw new Error('Google Drive tidak mengembalikan upload session URL');
+
+    // The resumable URL is a bearer credential. Keep a server-side copy for
+    // status probing; never include it in inspect_upload responses.
+    props_().setProperty('KVP_UPLOAD_SESSION_' + key, JSON.stringify({
+      url: String(location), created_at: new Date().toISOString()
+    }));
+    return {upload_url: String(location)};
+  } finally {
+    lock.releaseLock();
+  }
 }
+function completeUpload_(p) {
+  const key = String(p.idempotency_key || '').toLowerCase();
+  const sha = String(p.sha256 || '').toLowerCase();
+  const md5 = String(p.md5 || '').toLowerCase();
+  const fileId = String(p.file_id || '');
+  if (!/^[a-f0-9]{64}$/.test(key) || !/^[a-f0-9]{64}$/.test(sha) ||
+      !/^[a-f0-9]{32}$/.test(md5) || !fileId) {
+    throw new Error('Referensi penyelesaian upload tidak valid');
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const fields = 'id,name,mimeType,size,parents,trashed,appProperties,md5Checksum';
+    const file = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(fileId) +
+      '?fields=' + encodeURIComponent(fields)).getContentText());
+    const app = file.appProperties || {};
+    if (file.trashed || (file.parents || []).indexOf(required_('FOLDER_MENUNGGU')) < 0 ||
+        app.kvp_idempotency_key !== key || app.kvp_sha256 !== sha ||
+        app.kvp_md5 !== md5 || String(file.md5Checksum || '').toLowerCase() !== md5) {
+      throw new Error('File hasil upload tidak cocok dengan identitas idempotensi');
+    }
+    const pendingKey = 'KVP_UPLOAD_PENDING_' + key;
+    const pending = props_().getProperty(pendingKey);
+    if (!pending) throw new Error('Reservasi upload tidak ditemukan; receipt tidak dapat dikomit');
+    let metadata;
+    try { metadata = JSON.parse(pending); }
+    catch (err) { throw new Error('Metadata reservasi upload tidak valid; receipt ditolak'); }
+    if (metadata.sha256 !== sha || metadata.md5 !== md5 || metadata.name !== file.name ||
+        Number(metadata.size) !== Number(file.size) || metadata.mime_type !== file.mimeType) {
+      throw new Error('Metadata reservasi upload tidak cocok dengan file hasil');
+    }
+    props_().deleteProperty(pendingKey);
+    props_().deleteProperty('KVP_UPLOAD_SESSION_' + key);
+    return {completed: true, file_id: fileId};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function fileInfo_(id) {
   if (!id) throw new Error('file_id wajib');
   const f = JSON.parse(driveFetch_(API + '/' + encodeURIComponent(id) + '?fields=id,name,parents,description,md5Checksum,size,trashed,mimeType').getContentText());

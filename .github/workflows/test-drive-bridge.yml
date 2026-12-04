@@ -1,8 +1,29 @@
 
 name: Test Drive Bridge
+# Offline contract suite for guarded resumable-session recovery, chunked upload resume, and retry entry-point integration.
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/neon-queue-repository-v1
+    paths:
+      - "apps-script/drive-bridge/Code.gs"
+      - "pipeline/drive.py"
+      - "pipeline/outbox_drive.py"
+      - "tests/test_drive_bridge.py"
+      - "tests/test_outbox_drive.py"
+      - "tools/reconcile_drive_upload.py"
+      - "tests/test_drive_bridge_script.js"
+      - ".github/workflows/test-drive-bridge.yml"
+  pull_request:
+    paths:
+      - "apps-script/drive-bridge/Code.gs"
+      - "pipeline/drive.py"
+      - "tools/reconcile_drive_upload.py"
+      - "tests/test_drive_bridge.py"
+      - "tests/test_drive_bridge_script.js"
+      - ".github/workflows/test-drive-bridge.yml"
 
 permissions:
   contents: read
@@ -60,8 +81,21 @@ jobs:
 
           mkdir -p test-results
 
-          python -m unittest tests.test_drive_bridge -v \
+          python -m unittest tests.test_drive_bridge tests.test_outbox_drive -v \
             2>&1 | tee test-results/drive-bridge.log
+
+      - name: Periksa sintaks CLI rekonsiliasi
+        run: python -m py_compile tools/reconcile_drive_upload.py
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Uji kontrak Apps Script Bridge tanpa Drive aktual
+        run: |
+          set -euo pipefail
+          node --test tests/test_drive_bridge_script.js
 
       - name: Unggah log pengujian
         if: always()

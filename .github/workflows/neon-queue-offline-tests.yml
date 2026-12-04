@@ -1,0 +1,114 @@
+name: Neon QueueRepository PostgreSQL acceptance tests
+# Covers the staging outbox composition and Drive handoff regression suite.
+
+on:
+  push:
+    branches:
+      - feat/neon-queue-repository-v1
+    paths:
+      - "pipeline/queue.py"
+      - "pipeline/neon_queue.py"
+      - "pipeline/ceo_decision_mirror.py"
+      - "pipeline/github_manifest.py"
+      - "pipeline/orchestrator.py"
+      - "pipeline/worker.py"
+      - "pipeline/outbox_worker.py"
+      - "pipeline/outbox_drive.py"
+      - "pipeline/staging_outbox_runtime.py"
+      - "pipeline/staging_render_runtime.py"
+      - "pipeline/staging_lifecycle_runtime.py"
+      - "pipeline/staging_lifecycle_runtime.py"
+      - "tests/test_staging_render_runtime.py"
+      - "tests/test_staging_lifecycle_runtime.py"
+      - "tests/test_staging_lifecycle_runtime.py"
+      - "tests/test_staging_render_cli.py"
+      - "scripts/neon_staging_synthetic_smoke.py"
+      - ".github/workflows/neon-staging-synthetic-smoke.yml"
+      - "pipeline/worker_artifacts.py"
+      - "pipeline/artifacts.py"
+      - "tests/test_orchestrator_refactor.py"
+      - "tests/test_worker.py"
+      - "tests/test_outbox_worker.py"
+      - "tests/test_outbox_drive.py"
+      - "tests/test_staging_outbox_runtime.py"
+      - "tests/test_worker_artifacts.py"
+      - "tests/test_artifacts.py"
+      - "migrations/neon/**"
+      - "tests/test_queue.py"
+      - "tests/test_neon_queue.py"
+      - "tests/test_ceo_decision_mirror.py"
+      - "tests/test_github_manifest.py"
+      - "tests/test_neon_queue_postgres.py"
+      - ".github/workflows/neon-queue-offline-tests.yml"
+  pull_request:
+    paths:
+      - "pipeline/queue.py"
+      - "pipeline/neon_queue.py"
+      - "pipeline/ceo_decision_mirror.py"
+      - "pipeline/github_manifest.py"
+      - "pipeline/orchestrator.py"
+      - "pipeline/worker.py"
+      - "pipeline/outbox_worker.py"
+      - "pipeline/outbox_drive.py"
+      - "pipeline/staging_outbox_runtime.py"
+      - "pipeline/staging_render_runtime.py"
+      - "tests/test_staging_render_runtime.py"
+      - "scripts/neon_staging_synthetic_smoke.py"
+      - ".github/workflows/neon-staging-synthetic-smoke.yml"
+      - "pipeline/worker_artifacts.py"
+      - "pipeline/artifacts.py"
+      - "tests/test_orchestrator_refactor.py"
+      - "tests/test_worker.py"
+      - "tests/test_outbox_worker.py"
+      - "tests/test_outbox_drive.py"
+      - "tests/test_staging_outbox_runtime.py"
+      - "tests/test_worker_artifacts.py"
+      - "tests/test_artifacts.py"
+      - "migrations/neon/**"
+      - "tests/test_queue.py"
+      - "tests/test_neon_queue.py"
+      - "tests/test_ceo_decision_mirror.py"
+      - "tests/test_github_manifest.py"
+      - "tests/test_neon_queue_postgres.py"
+      - ".github/workflows/neon-queue-offline-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-queue-postgres-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  acceptance-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: queue_repository_test_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d queue_repository_test_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      QUEUE_REPOSITORY_TEST_DSN: postgresql://postgres:postgres@127.0.0.1:5432/queue_repository_test_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Run queue, PostgreSQL, and isolated orchestration regression tests
+        run: |
+          python -m unittest tests.test_queue tests.test_neon_queue tests.test_ceo_decision_mirror tests.test_github_manifest tests.test_neon_queue_postgres tests.test_orchestrator_refactor tests.test_worker tests.test_outbox_worker tests.test_outbox_drive tests.test_staging_outbox_runtime tests.test_staging_render_runtime tests.test_staging_render_cli tests.test_staging_lifecycle_runtime tests.test_artifacts tests.test_worker_artifacts -v
