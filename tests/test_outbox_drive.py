@@ -76,6 +76,7 @@ def make_event():
         "event_type": "drive_review_handoff",
         "payload": {
             "artifact_type": "video",
+            "qc_passed": True,
             "artifact_ref": {
                 "uri": f"s3://bucket/jobs/batch-1/job-1/video/{sha}",
                 "bucket": "bucket",
@@ -149,6 +150,16 @@ class TestOutboxDriveProcessor(unittest.TestCase):
         event["payload"]["manifest"]["id"] = "../outside"
         processor = build_drive_handoff_processor(store, drive, "WAITING")
         with self.assertRaisesRegex(DriveHandoffError, "ID job tidak aman"):
+            processor(event, Guard())
+        self.assertEqual(store.calls, [])
+        self.assertEqual(drive.calls, [])
+
+    def test_missing_qc_success_marker_fails_closed(self):
+        store, drive = FakeArtifactStore(), FakeDrive()
+        event = make_event()
+        event["payload"].pop("qc_passed")
+        processor = build_drive_handoff_processor(store, drive, "WAITING")
+        with self.assertRaisesRegex(DriveHandoffError, "penanda QC berhasil"):
             processor(event, Guard())
         self.assertEqual(store.calls, [])
         self.assertEqual(drive.calls, [])
