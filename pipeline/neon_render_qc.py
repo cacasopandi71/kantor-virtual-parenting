@@ -91,8 +91,11 @@ def _valid_guarded_script(value: Any, job_id: str) -> bool:
         return False
     if value.get("script_sha256") != sha256_skrip(script):
         return False
+    qa = value.get("qa")
+    if not isinstance(qa, dict):
+        return False
     for key in KUNCI_QA:
-        score = (value.get("qa") or {}).get(key)
+        score = qa.get(key)
         if type(score) is not int or not 1 <= score <= 5:
             return False
     for key in ("penulis", "penilai"):
