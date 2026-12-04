@@ -148,6 +148,19 @@ The branch now includes `pipeline/worker_artifacts.py`:
 **Remaining integration boundary:** `QueueRepository.complete()` currently transitions a job to `qc_passed`, while `claim_next()` only claims `queued` and `retry_pending` jobs. Therefore a separate Drive handoff worker cannot yet claim a completed QC job through the current repository API. Do not wire a live Drive handoff worker until a separately reviewed repository transition/claim contract is implemented. The current composition helper is an isolated, testable QC-worker primitive, not end-to-end queue orchestration.
 
 
+### Phase B.3 — Drive Handoff Processor
+
+Implemented on the feature branch as `pipeline/outbox_drive.py` with offline coverage in `tests/test_outbox_drive.py`.
+
+- Consumes only the `drive_review_handoff` event and requires a video ArtifactRef plus a review manifest whose ID matches the event job ID.
+- Downloads the object through the injected branch-scoped artifact store and independently verifies SHA-256, MD5, and byte length before any Drive write.
+- Uploads the video and its JSON review manifest separately, checking the lease immediately before each Drive mutation.
+- Uses stable filenames and the existing Drive Bridge content-derived idempotency key. If video upload succeeds but JSON upload fails, retry reuses the video and resumes the manifest upload.
+- Returns a receipt containing both Drive file IDs, URLs, hashes, size, and reuse indicators. The outbox worker commits that receipt only after its lease remains active.
+- Does not move files into approval folders, create a CEO decision, or authorize publishing.
+
+**Validation gate:** the new processor and test files are committed on the feature branch, but GitHub Actions has not yet reported a queue workflow run for these latest commits. Do not mark Phase B.3 validated until its offline/acceptance workflow is green. No live Drive calls, object uploads, Neon migrations, merge, or deployment were performed.
+
 ### Phase B.2 implementation status (2026-12-04)
 
 The first repository implementation is now present on `feat/neon-queue-repository-v1`:
