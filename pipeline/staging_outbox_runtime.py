@@ -1,0 +1,83 @@
+"""Explicitly opt-in staging composition for the Neon outbox Drive worker.
+
+Importing this module is inert. Building the worker validates staging-only
+configuration; no database or Drive request is made until run_staging_once().
+"""
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from pipeline.artifacts import NeonArtifactStore
+from pipeline.drive import DriveAppsScript
+from pipeline.neon_queue import QueueRepository
+from pipeline.outbox_drive import build_drive_handoff_processor
+from pipeline.outbox_worker import OutboxWorkerConfig, run_outbox_once
+
+
+class StagingRuntimeConfigError(RuntimeError):
+    """Staging worker configuration is incomplete or unsafe."""
+
+
+def _required(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise StagingRuntimeConfigError(f"{name} wajib diatur")
+    return value
+
+
+def build_staging_outbox_worker(
+    *,
+    repository: Any | None = None,
+    artifact_store: Any | None = None,
+    drive: Any | None = None,
+):
+    """Compose staging-only worker dependencies without performing I/O.
+
+    Dependencies may be injected by tests. The real adapters are lazy with
+    respect to network operations; no SQL or Drive call occurs in this factory.
+    """
+    if _required("KVP_RUNTIME_ENV").lower() != "staging":
+        raise StagingRuntimeConfigError("Worker ini hanya boleh dijalankan pada staging")
+    if _required("KVP_ENABLE_STAGING_DRIVE_HANDOFF").lower() != "true":
+        raise StagingRuntimeConfigError("Aktivasi staging Drive handoff belum diizinkan")
+
+    bucket = _required("NEON_ARTIFACTS_BUCKET")
+    if bucket != "kvp-staging-artifacts":
+        raise StagingRuntimeConfigError("Bucket harus kvp-staging-artifacts")
+
+    waiting_folder_id = _required("DRIVE_WAITING_FOLDER_ID")
+    worker_id = _required("NEON_OUTBOX_WORKER_ID")
+    try:
+        lease_seconds = int(os.getenv("NEON_OUTBOX_LEASE_SECONDS", "90"))
+        heartbeat_seconds = float(os.getenv("NEON_OUTBOX_HEARTBEAT_SECONDS", "20"))
+        retry_seconds = int(os.getenv("NEON_OUTBOX_RETRY_SECONDS", "60"))
+        config = OutboxWorkerConfig(
+            worker_id=worker_id,
+            lease_seconds=lease_seconds,
+            heartbeat_interval_seconds=heartbeat_seconds,
+            retry_after_seconds=retry_seconds,
+        )
+    except (TypeError, ValueError) as exc:
+        raise StagingRuntimeConfigError("Konfigurasi lease/heartbeat/retry tidak valid") from exc
+
+    repo = repository if repository is not None else QueueRepository()
+    store = artifact_store if artifact_store is not None else NeonArtifactStore.from_env(bucket)
+    drive_client = drive if drive is not None else DriveAppsScript()
+    processor = build_drive_handoff_processor(store, drive_client, waiting_folder_id)
+    return repo, config, processor
+
+
+def run_staging_once(
+    *,
+    repository: Any | None = None,
+    artifact_store: Any | None = None,
+    drive: Any | None = None,
+) -> dict[str, Any] | None:
+    """Process at most one Drive review event after explicit staging opt-in."""
+    repo, config, processor = build_staging_outbox_worker(
+        repository=repository, artifact_store=artifact_store, drive=drive,
+    )
+    return run_outbox_once(
+        repo, config, processor, event_types=["drive_review_handoff"],
+    )
