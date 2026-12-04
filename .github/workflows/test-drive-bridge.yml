@@ -17,6 +17,7 @@ on:
     paths:
       - "apps-script/drive-bridge/Code.gs"
       - "pipeline/drive.py"
+      - "tools/reconcile_drive_upload.py"
       - "tests/test_drive_bridge.py"
       - "tests/test_drive_bridge_script.js"
       - ".github/workflows/test-drive-bridge.yml"
