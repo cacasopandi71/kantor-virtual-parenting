@@ -244,3 +244,24 @@ successfully.
 This is CI validation of the branch code and fake/in-memory integration only.
 It does not authorize or establish a successful live staging migration, object
 write, Drive upload, production change, merge, or deployment.
+
+
+### Phase B.4 — staging database endpoint pinning
+
+A final static security review found that checking only `KVP_NEON_TARGET=staging`
+was insufficient: a misconfigured `NEON_DATABASE_URL` could still point at the
+production branch. The staging composition root now parses the DSN and requires
+the exact writable hostname returned by Neon for branch
+`br-green-bread-bizztdvg` (`ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech`).
+The expected host is pinned in code rather than supplied by another environment
+variable, so a matching but user-controlled label cannot bypass the check.
+Tests reject a production endpoint even when all staging flags are set, and
+reject a missing DSN. The PR path filter now includes both the runtime and its
+tests.
+
+**Validation:** the prior 94-test PostgreSQL CI run (#59) passed on commit
+`f89087e831ac1c5ddad49846f5f62107d7aa863f`. The endpoint-pinning change is
+newer and still requires its own green queue workflow run. The workflow run was
+not returned for the latest commits, so these new guard tests are not yet
+marked validated. No Neon SQL, Neon Object Storage write, Drive upload, merge,
+or deployment was performed.
