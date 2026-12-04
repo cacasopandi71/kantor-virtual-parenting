@@ -20,12 +20,15 @@ def build_neon_render_worker(
     config: WorkerConfig,
     *,
     render_options: dict[str, Any] | None = None,
+    render_qc: Callable[[dict[str, Any], Any], dict[str, Any]] | None = None,
 ) -> Callable[[str], dict[str, Any] | None]:
-    """Return a callable that claims and processes at most one job in a batch."""
-    processor = build_neon_qc_processor(
-        partial(render_qc_job, **(render_options or {})),
-        artifact_store,
-    )
+    """Return a callable that claims and processes at most one job in a batch.
+
+    render_qc is an optional injection seam for deterministic offline tests;
+    normal staging/production callers use the real render_qc_job implementation.
+    """
+    render_callback = render_qc or partial(render_qc_job, **(render_options or {}))
+    processor = build_neon_qc_processor(render_callback, artifact_store)
 
     def run_batch_once(batch_id: str) -> dict[str, Any] | None:
         if not isinstance(batch_id, str) or not batch_id.strip():
