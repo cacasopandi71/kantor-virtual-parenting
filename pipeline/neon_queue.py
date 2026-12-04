@@ -556,6 +556,60 @@ class QueueRepository:
         decision_id = receipt["source_decision_id"]
         with self._connection() as conn, conn.cursor() as cur:
             job = self._get_job(cur, batch_id, job_id, lock=True)
+            # Bind the CEO's signed package hash to the exact QC-passed video
+            # artifact currently committed on this job, not merely to a hash
+            # repeated inside the GitHub manifest.
+            result = job.get("result")
+            artifact_ref = result.get("artifact_ref") if isinstance(result, dict) else None
+            if (
+                not isinstance(result, dict)
+                or result.get("qc_passed") is not True
+                or result.get("artifact_type") != "video"
+                or not isinstance(artifact_ref, dict)
+                or artifact_ref.get("sha256") != receipt["package_sha256"]
+            ):
+                raise QueueError(
+                    "Artefak video QC yang disetujui tidak cocok dengan hasil job tersimpan",
+                    code="SOURCE_PACKAGE_MISMATCH",
+                )
+            cur.execute(
+                """SELECT checksum_sha256,metadata FROM production_artifacts
+                   WHERE batch_id=%s AND job_id=%s AND artifact_type='video'
+                     AND checksum_sha256=%s
+                   FOR UPDATE""",
+                (batch_id, job_id, receipt["package_sha256"]),
+            )
+            stored_artifact = _dict(cur, cur.fetchone())
+            if stored_artifact is None:
+                cur.execute(
+                    """SELECT count(*) FROM production_artifacts
+                       WHERE batch_id=%s AND job_id=%s AND artifact_type='video'""",
+                    (batch_id, job_id),
+                )
+                artifact_count = cur.fetchone()[0]
+                code = "SOURCE_ARTIFACT_NOT_FOUND" if artifact_count == 0 else "SOURCE_PACKAGE_MISMATCH"
+                raise QueueError(
+                    "Checksum approval tidak cocok dengan artefak video QueueRepository",
+                    code=code,
+                )
+            expected_metadata = {
+                "bucket": artifact_ref.get("bucket"),
+                "key": artifact_ref.get("key"),
+                "md5": artifact_ref.get("md5"),
+                "size": artifact_ref.get("size"),
+                "content_type": artifact_ref.get("content_type"),
+            }
+            if (
+                stored_artifact["checksum_sha256"] != artifact_ref["sha256"]
+                or stored_artifact["metadata"] != expected_metadata
+                or not isinstance(artifact_ref.get("content_type"), str)
+                or not artifact_ref["content_type"].startswith("video/")
+            ):
+                raise QueueError(
+                    "Checksum/metadata artefak video tersimpan tidak cocok dengan hasil job",
+                    code="SOURCE_PACKAGE_MISMATCH",
+                )
+
             cur.execute(
                 """SELECT decision_id,batch_id,job_id,actor_id,approved,decided_at,
                           source_system,source_decision_id,idempotency_key,
@@ -595,47 +649,6 @@ class QueueRepository:
                 raise QueueError("Job harus waiting_ceo sebelum mirror keputusan CEO",
                                  code="INVALID_TRANSITION")
 
-            # Bind the CEO's signed package hash to the exact QC-passed video
-            # artifact currently committed on this job, not merely to a hash
-            # repeated inside the GitHub manifest.
-            result = job.get("result")
-            artifact_ref = result.get("artifact_ref") if isinstance(result, dict) else None
-            if (
-                not isinstance(result, dict)
-                or result.get("qc_passed") is not True
-                or result.get("artifact_type") != "video"
-                or not isinstance(artifact_ref, dict)
-                or artifact_ref.get("sha256") != receipt["package_sha256"]
-            ):
-                raise QueueError(
-                    "Artefak video QC yang disetujui tidak cocok dengan hasil job tersimpan",
-                    code="SOURCE_PACKAGE_MISMATCH",
-                )
-            cur.execute(
-                """SELECT checksum_sha256,metadata FROM production_artifacts
-                   WHERE batch_id=%s AND job_id=%s AND artifact_type='video'
-                     AND checksum_sha256=%s
-                   FOR UPDATE""",
-                (batch_id, job_id, receipt["package_sha256"]),
-            )
-            stored_artifact = _dict(cur, cur.fetchone())
-            if stored_artifact is None:
-                cur.execute(
-                    """SELECT count(*) FROM production_artifacts
-                       WHERE batch_id=%s AND job_id=%s AND artifact_type='video'""",
-                    (batch_id, job_id),
-                )
-                artifact_count = cur.fetchone()[0]
-                code = "SOURCE_ARTIFACT_NOT_FOUND" if artifact_count == 0 else "SOURCE_PACKAGE_MISMATCH"
-                raise QueueError(
-                    "Checksum approval tidak cocok dengan artefak video QueueRepository",
-                    code=code,
-                )
-            if stored_artifact["checksum_sha256"] != artifact_ref["sha256"]:
-                raise QueueError(
-                    "Checksum artefak video tersimpan tidak cocok dengan hasil job",
-                    code="SOURCE_PACKAGE_MISMATCH",
-                )
 
             cur.execute(
                 """INSERT INTO production_ceo_decisions
