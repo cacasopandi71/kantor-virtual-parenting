@@ -297,3 +297,16 @@ The new injected processor:
 - performs no Drive, YouTube, GitHub, CEO approval, or manifest publication side effect.
 
 The processor is a composable worker boundary, not yet a production-ready end-to-end renderer: the existing synchronous orchestrator has not yet been extracted into the injected `render_qc` callback. It is not wired to a scheduled worker, no job was enqueued, and no object was uploaded to Neon. Offline tests cover successful artifact contract, QC rejection, manifest/job mismatch, and lease loss after render preventing storage. CI for the new commit must pass before this slice is accepted.
+
+
+### Phase B.2 — extracted render/QC service and worker composition (2026-12-04)
+
+Added:
+- `pipeline/neon_render_qc.py`: Drive-free service for one queue job. It uses the existing research, script QA, video production, and technical QC components; binds the output manifest to the queue job ID; and returns the local video path plus QC evidence expected by the Neon QC artifact processor. It does not read Drive configuration or create Drive/GitHub/YouTube clients.
+- `pipeline/produksi.py`: optional `before_effect` fence callback, invoked immediately before footage search/download, TTS synthesis, and FFmpeg render. Existing synchronous callers remain compatible because the callback is optional.
+- `pipeline/neon_worker_runtime.py`: explicit composition of QueueRepository worker primitives, the Drive-free render/QC service, Neon QC processor, and injected artifact store. It claims at most one job per invocation. Database and object-storage clients are injected; import has no network side effects.
+- Offline tests for the render/QC service and runtime composition.
+
+Lease fencing now wraps each LLM router request (before and after), the media/TTS/render side effects, the overall render/QC boundary, and the artifact upload boundary. The existing synchronous CLI remains unchanged and does not use this worker path.
+
+**Important recovery limitation:** the extracted renderer currently rejects a non-empty work directory rather than overwriting partial output. This is fail-closed, but it means crash recovery during research/render is not yet implemented. A durable per-stage checkpoint/recovery design and tests are required before automatic retry of interrupted renders. The runtime is a composable callable, not a deployed scheduler. No staging job was enqueued and no Neon object was uploaded in this phase.
