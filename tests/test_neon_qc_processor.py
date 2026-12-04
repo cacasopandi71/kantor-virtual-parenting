@@ -71,6 +71,12 @@ class TestNeonQCProcessor(unittest.TestCase):
             self.assertEqual(result["artifact_ref"]["bucket"], "staging")
             self.assertNotIn("video_path", result)
 
+    def test_rejects_invalid_dependencies_at_construction(self):
+        with self.assertRaises(TypeError):
+            build_neon_qc_processor(None, FakeArtifactStore())
+        with self.assertRaises(TypeError):
+            build_neon_qc_processor(lambda job, guard: {}, object())
+
     def test_rejects_qc_failure_before_storage(self):
         with tempfile.TemporaryDirectory() as directory:
             video = Path(directory) / "result.mp4"
