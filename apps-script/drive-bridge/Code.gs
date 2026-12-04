@@ -152,6 +152,17 @@ function inspectUpload_(p) {
         reservation_present: true, matching_files: [], session_state: 'unknown_not_recorded'}; }
     }
     const files = findUploadByKey_(folder, key);
+    const sessionRaw = props_().getProperty('KVP_UPLOAD_SESSION_' + key);
+    let sessionStatus = {state: pending ? 'not_recorded' : 'not_applicable',
+      next_offset: null, http_status: null};
+    if (pending && sessionRaw) {
+      try {
+        const session = JSON.parse(sessionRaw);
+        sessionStatus = probeResumableSession_(session.url, Number(pending.size));
+      } catch (err) {
+        sessionStatus = {state: 'unknown', next_offset: null, http_status: null};
+      }
+    }
     const matching = [];
     const conflicts = [];
     files.forEach(file => {
@@ -175,11 +186,54 @@ function inspectUpload_(p) {
     else if (files.length === 1) status = 'completed_file_conflict_or_unreserved';
     else if (pending) status = 'pending_no_completed_file_session_unknown';
     else status = 'no_reservation_no_completed_file';
+    if (sessionStatus.state === 'completed' && matching.length === 1 && files.length === 1) {
+      status = 'verified_completed_pending';
+    }
     return {status, idempotency_key: key, reservation_present: Boolean(pending),
       reservation: pending, matching_files: matching, conflicting_files: conflicts,
       matching_file_count: matching.length, conflicting_file_count: conflicts.length,
-      session_state: pending && files.length === 0 ? 'unknown_not_recorded' : 'not_applicable'};
+      session_state: sessionStatus.state, next_offset: sessionStatus.next_offset,
+      session_http_status: sessionStatus.http_status};
   } finally { lock.releaseLock(); }
+}
+
+/**
+ * Query Google Drive resumable session progress without uploading bytes.
+ * 308 = active, 200/201 = completed, 404/410 = expired.
+ * The session URL is never returned to the caller.
+ */
+function probeResumableSession_(sessionUrl, totalSize) {
+  if (typeof sessionUrl !== 'string' || !/^https:\/\//.test(sessionUrl) ||
+      !Number.isSafeInteger(totalSize) || totalSize <= 0) {
+    return {state: 'unknown', next_offset: null, http_status: null};
+  }
+  try {
+    const response = UrlFetchApp.fetch(sessionUrl, {
+      method: 'put',
+      headers: {
+        'Authorization': 'Bearer ' + ScriptApp.getOAuthToken(),
+        'Content-Range': 'bytes */' + totalSize,
+        'Content-Length': '0'
+      },
+      muteHttpExceptions: true
+    });
+    const status = response.getResponseCode();
+    if (status === 308) {
+      const headers = response.getAllHeaders() || {};
+      const range = headers.Range || headers.range || '';
+      const match = String(range).match(/^bytes=0-(\d+)$/);
+      return {state: 'active', next_offset: match ? Number(match[1]) + 1 : 0, http_status: status};
+    }
+    if (status === 200 || status === 201) {
+      return {state: 'completed', next_offset: totalSize, http_status: status};
+    }
+    if (status === 404 || status === 410) {
+      return {state: 'expired', next_offset: null, http_status: status};
+    }
+    return {state: 'unknown', next_offset: null, http_status: status};
+  } catch (err) {
+    return {state: 'unknown', next_offset: null, http_status: null};
+  }
 }
 
 function createUpload_(p) {
@@ -245,6 +299,11 @@ function createUpload_(p) {
     const location = h.Location || h.location;
     if (!location) throw new Error('Google Drive tidak mengembalikan upload session URL');
 
+    // The resumable URL is a bearer credential. Keep a server-side copy for
+    // status probing; never include it in inspect_upload responses.
+    props_().setProperty('KVP_UPLOAD_SESSION_' + key, JSON.stringify({
+      url: String(location), created_at: new Date().toISOString()
+    }));
     return {upload_url: String(location)};
   } finally {
     lock.releaseLock();
@@ -281,6 +340,7 @@ function completeUpload_(p) {
       }
     }
     props_().deleteProperty(pendingKey);
+    props_().deleteProperty('KVP_UPLOAD_SESSION_' + key);
     return {completed: true, file_id: fileId};
   } finally {
     lock.releaseLock();
