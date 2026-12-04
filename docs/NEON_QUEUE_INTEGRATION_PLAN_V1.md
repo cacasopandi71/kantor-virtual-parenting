@@ -466,3 +466,19 @@ The Drive Bridge now exposes a narrowly scoped `resume_upload` action for a prev
 Offline coverage now includes active-only URL release, expired/unknown rejection, HTTPS and offset validation, and retained reservations. This is a session-discovery primitive only: the chunked uploader, server-acknowledged offset loop, timeout re-probing, and final receipt flow are not yet implemented. A live bearer URL is returned to the trusted Python caller only after the active probe; protect process logs and memory accordingly.
 
 **Validation boundary:** the new changes are committed on the feature branch. GitHub Actions validation must be observed for the exact resulting commit before claiming tests passed. No Apps Script deployment, Drive upload/probe, Neon SQL, merge, or production deployment was performed.
+
+
+### Phase B.15 — offset-aware chunked resume uploader
+
+The Python Drive adapter now includes an explicit `resume_unggah()` path for an already-reserved upload:
+
+- It recomputes the local file's SHA-256/MD5 and stable idempotency key, then requires the Bridge's reservation metadata to match the local filename, MIME type, size, and checksums before sending bytes.
+- It sends resumable chunks (default 8 MiB; configurable only in 256 KiB multiples) with explicit `Content-Range` and `Content-Length`.
+- On HTTP 308 it advances only to the byte offset acknowledged by Google's `Range` header. A missing/non-advancing/invalid acknowledgement fails closed.
+- On ambiguous network exceptions it probes the Bridge again and continues from Google's newly confirmed offset; it never guesses how many bytes arrived and never creates a replacement session.
+- If the final chunk may have completed but its response was lost, the adapter inspects the reservation, downloads the unique matching Drive file, verifies actual SHA-256 and MD5 against the local artifact, and only then asks the Bridge to commit the completion receipt.
+- Expired sessions remain blocked with their reservation intact. Automatic session replacement is still intentionally absent.
+
+Offline Python tests cover chunk boundaries, 308 offset acknowledgement, and timeout followed by a fresh server-side offset probe. The Apps Script Bridge active-only URL-release tests remain part of the same workflow.
+
+**Remaining validation:** observe GitHub Actions for the exact chunk-uploader test commit. This uploader has not been used against the live Drive Bridge. Apps Script deployment, live Drive probe/upload, Neon SQL, merge, and production deployment remain out of scope.
