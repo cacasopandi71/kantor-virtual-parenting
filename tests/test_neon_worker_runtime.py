@@ -37,6 +37,55 @@ class TestNeonWorkerRuntime(unittest.TestCase):
         self.assertIsNone(worker("batch-1"))
         self.assertEqual(repository.claims, ["batch-1"])
 
+    def test_one_claim_runs_qc_processor_and_commits_artifact_contract(self):
+        import tempfile
+        from pathlib import Path
+
+        class ClaimedRepository(FakeRepository):
+            def __init__(self):
+                super().__init__()
+                self.completed = []
+            def claim_next(self, batch_id, *, worker_id, lease_seconds):
+                self.claims.append(batch_id)
+                return {"batch_id": batch_id, "job_id": "job-1", "fencing_token": 4}
+            def complete(self, batch_id, job_id, result, *, worker_id, fencing_token):
+                self.completed.append(result)
+                return {"job_id": job_id, "status": "qc_passed", "result": result}
+            def fail(self, *args, **kwargs):
+                raise AssertionError("unexpected worker failure")
+
+        class ArtifactStore:
+            def put_file(self, path, *, batch_id, job_id, artifact_type, content_type):
+                key = f"jobs/{batch_id}/{job_id}/video/" + "a" * 64
+                return {
+                    "uri": "s3://staging/" + key, "bucket": "staging", "key": key,
+                    "sha256": "a" * 64, "md5": "b" * 32,
+                    "size": Path(path).stat().st_size, "content_type": "video/mp4",
+                }
+
+        with tempfile.TemporaryDirectory() as directory:
+            video = Path(directory) / "result.mp4"
+            video.write_bytes(b"synthetic-mp4")
+            repository = ClaimedRepository()
+            with patch("pipeline.neon_worker_runtime.render_qc_job") as render:
+                render.return_value = {
+                    "video_path": video, "qc_passed": True,
+                    "manifest": {"id": "job-1", "stage": "arsip"},
+                    "qc": {"technical_passed": True},
+                }
+                worker = build_neon_render_worker(
+                    repository, ArtifactStore(),
+                    WorkerConfig("worker-test", lease_seconds=9, heartbeat_interval_seconds=1),
+                )
+                result = worker("batch-1")
+
+            self.assertEqual(result["status"], "qc_passed")
+            self.assertEqual(len(repository.completed), 1)
+            committed = repository.completed[0]
+            self.assertTrue(committed["qc_passed"])
+            self.assertEqual(committed["manifest"]["id"], "job-1")
+            self.assertTrue(committed["artifact_ref"]["key"].startswith("jobs/batch-1/job-1/video/"))
+
     def test_rejects_empty_batch_id_before_claim(self):
         repository = FakeRepository()
         worker = build_neon_render_worker(
