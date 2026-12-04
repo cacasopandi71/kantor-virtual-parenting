@@ -209,3 +209,22 @@ filenames. Offline regression tests cover stable retry identity and path travers
 rejection. These changes remain unvalidated by GitHub Actions until the queue workflow
 is runnable from an enabled/default-branch workflow definition; no Drive or Neon writes
 were used for these checks.
+
+### Phase B.4 — explicit staging runtime composition
+
+Added `pipeline/staging_outbox_runtime.py` as an opt-in composition root for
+`QueueRepository`, `NeonArtifactStore`, `DriveAppsScript`, and the outbox
+worker. Importing the module is inert; building it performs configuration checks
+only. Processing one event requires both `KVP_RUNTIME_ENV=staging` and
+`KVP_ENABLE_STAGING_DRIVE_HANDOFF=true`, plus the explicit
+`KVP_NEON_TARGET=staging` attestation and the exact private bucket
+`kvp-staging-artifacts`. The runtime filters claims to
+`drive_review_handoff` only. The factory does not run automatically and no live
+database, object-storage, or Drive operation was performed.
+
+The Drive processor additionally requires `payload.qc_passed is true`, matching
+the atomic outbox payload written by QueueRepository. Offline tests cover the
+staging opt-in gates and QC marker rejection. The CI workflow includes these
+tests, but no GitHub Actions run has yet been observed for the latest branch
+commits. This phase remains unvalidated pending a green CI run and controlled
+staging configuration review.
