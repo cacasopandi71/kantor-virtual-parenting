@@ -266,7 +266,6 @@ test("CEO approval retries Publisher dispatch after Drive pair was already moved
   process.env.CEO_APPROVAL_SIGNING_SECRET="unit-test-approval-secret-at-least-32-bytes";
   process.env.DRIVE_BRIDGE_URL="https://script.google.com/macros/s/test/exec";
   process.env.DRIVE_BRIDGE_APPROVAL_SECRET="unit-test-approval-bridge-secret-at-least-32-bytes";
-  const secret=process.env.CEO_APPROVAL_SIGNING_SECRET;
   const bridgeSecret=process.env.DRIVE_BRIDGE_APPROVAL_SECRET;
   const manifest={
     id:"paket-retry",title:"Video uji",stage:"ceo",status:"waiting",
