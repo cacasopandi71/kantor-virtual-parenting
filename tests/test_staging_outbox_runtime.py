@@ -45,7 +45,7 @@ class FakeDrive:
     def __init__(self):
         self.files = []
 
-    def unggah(self, path, folder, name, description=""):
+    def unggah(self, path, folder, name, description="", guard=None):
         file_id = f"drive-{len(self.files) + 1}"
         content = Path(path).read_bytes()
         self.files.append((name, folder, content))
