@@ -421,3 +421,13 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - Acceptance run #207 was triggered for test commit `1e6d0482293639f4cbf3b344984cc7f98242eb16`; it was still in progress when this note was written. An earlier superseded run #206 was cancelled by workflow concurrency after a subsequent branch commit; its test step was skipped, not failed.
 - The pull-request path filter was also updated to include the lifecycle runtime and lifecycle test, ensuring these changes are validated for PR events.
 - No Neon/Drive live operations, migration, production change, merge, or deployment was performed.
+
+
+### Phase B.11 — Drive Bridge pending-upload recovery boundary (2026-12-04)
+
+- Audited `apps-script/drive-bridge/Code.gs` and `tests/test_drive_bridge_script.js`.
+- The Bridge reserves `KVP_UPLOAD_PENDING_<idempotency_key>` under a script lock before opening a resumable upload session. A retry first searches the waiting folder for a completed file with the same appProperties idempotency key and validates name, MIME, size, SHA-256, and MD5. A matching file is reused; conflicting or duplicate matches fail closed.
+- If no completed file exists but a pending reservation remains, Bridge rejects automatic retry with an explicit pending/reconciliation error instead of creating another resumable session. This protects against duplicate files but can require operator intervention after a process crash or lost session response.
+- A verified `complete_upload` call clears the reservation. If a complete matching Drive file exists, reconciliation can call `complete_upload` with the verified file ID; if no completed file exists, do not blindly delete the reservation or rotate the idempotency key. First reconcile whether an in-flight resumable session or partial upload remains.
+- Existing Node tests cover reservation-before-session, rejection of duplicate session creation while pending, clearing only after verified completion, reuse of an existing matching file, and rejection of metadata conflicts.
+- This is a deliberate fail-closed recovery boundary, not exactly-once delivery. Current automation safely retries completed uploads and pauses ambiguous incomplete sessions for controlled reconciliation.
