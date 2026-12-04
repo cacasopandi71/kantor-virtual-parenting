@@ -557,7 +557,11 @@ def sinkron_tayang(m, yt, now=None):
             "gagal",
         )
 
-    if s.get("privasi") == "public" and s.get("pemrosesan") == "succeeded":
+    if (
+        s.get("privasi") == "public"
+        and s.get("unggah") == "processed"
+        and s.get("pemrosesan") == "succeeded"
+    ):
         return (
             dict(
                 m,
@@ -568,7 +572,11 @@ def sinkron_tayang(m, yt, now=None):
             "tayang",
         )
 
-    if s.get("privasi") == "public" and s.get("pemrosesan") in (None, "processing"):
+    if (
+        s.get("privasi") == "public"
+        and s.get("unggah") in ("uploaded", "processed")
+        and s.get("pemrosesan") in (None, "processing")
+    ):
         return m, "belum_diproses"
 
     return (
@@ -576,12 +584,13 @@ def sinkron_tayang(m, yt, now=None):
             m,
             status="error",
             note=(
-                "Privasi atau pemrosesan video tidak sesuai kebijakan. "
-                "Video harus PUBLIC dan pemrosesannya berhasil."
+                "Status unggah, privasi, atau pemrosesan video tidak sesuai "
+                "kebijakan. Video harus PUBLIC, uploadStatus processed, "
+                "dan pemrosesannya succeeded."
             ),
             updated_at=now,
         ),
-        "privasi_tidak_sah",
+        "status_youtube_tidak_sah",
     )
 
 

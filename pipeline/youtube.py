@@ -87,36 +87,49 @@ class YouTubeNyata:
         if self._channel_info is not None:
             return self._channel_info
 
-        hasil = (
-            self.s.channels()
-            .list(
-                part="id,contentDetails",
-                mine=True,
-                maxResults=2,
-            )
-            .execute(num_retries=MAKS_RETRY)
-        )
-        items = hasil.get("items") or []
+        # Ambil seluruh kanal yang dapat diakses OAuth. Akun dapat memiliki
+        # beberapa Brand Account; hanya ID yang dikonfigurasi yang boleh dipilih.
+        page_token = None
+        token_yang_dilihat = set()
+        cocok = []
 
-        # Jika akun memiliki beberapa kanal, jangan memilih kanal pertama
-        # secara diam-diam. Identitas harus tunggal dan eksplisit.
-        if len(items) != 1:
+        while True:
+            if page_token:
+                if page_token in token_yang_dilihat:
+                    raise RuntimeError(
+                        "Pagination daftar kanal YouTube mengulang token."
+                    )
+                token_yang_dilihat.add(page_token)
+
+            hasil = (
+                self.s.channels()
+                .list(
+                    part="id,contentDetails",
+                    mine=True,
+                    maxResults=50,
+                    **({"pageToken": page_token} if page_token else {}),
+                )
+                .execute(num_retries=MAKS_RETRY)
+            )
+            items = hasil.get("items") or []
+            cocok.extend(
+                info for info in items
+                if str(info.get("id") or "").strip()
+                == self.expected_channel_id
+            )
+
+            page_token = hasil.get("nextPageToken")
+            if not page_token:
+                break
+
+        if len(cocok) != 1:
             raise RuntimeError(
-                "Identitas kanal OAuth tidak tunggal atau tidak ditemukan. "
-                "Publisher dihentikan untuk pemeriksaan manual."
+                "YT_EXPECTED_CHANNEL_ID tidak ditemukan secara unik "
+                "pada kanal yang dapat diakses OAuth. Publisher dihentikan."
             )
 
-        info = items[0]
-        channel_id = str(info.get("id") or "").strip()
-
-        if not channel_id or channel_id != self.expected_channel_id:
-            raise RuntimeError(
-                "Kanal OAuth tidak cocok dengan YT_EXPECTED_CHANNEL_ID. "
-                "Publisher dihentikan tanpa mengunggah video."
-            )
-
-        self._channel_info = info
-        return info
+        self._channel_info = cocok[0]
+        return self._channel_info
 
     def unggah(
         self,
@@ -192,7 +205,7 @@ class YouTubeNyata:
         hasil = (
             self.s.videos()
             .list(
-                part="status,processingDetails",
+                part="snippet,status,processingDetails",
                 id=video_id,
             )
             .execute(num_retries=MAKS_RETRY)
@@ -203,10 +216,20 @@ class YouTubeNyata:
         if not items:
             return None
 
-        data = items[0].get("status") or {}
-        processing = items[0].get("processingDetails") or {}
+        video = items[0]
+        snippet = video.get("snippet") or {}
+        channel_id = str(snippet.get("channelId") or "").strip()
+        if channel_id != self.expected_channel_id:
+            raise RuntimeError(
+                "Video ID tidak dimiliki YT_EXPECTED_CHANNEL_ID. "
+                "Rekonsiliasi dihentikan."
+            )
+
+        data = video.get("status") or {}
+        processing = video.get("processingDetails") or {}
 
         return {
+            "channel_id": channel_id,
             "privasi": data.get("privacyStatus"),
             "unggah": data.get("uploadStatus"),
             "pemrosesan": processing.get("processingStatus"),

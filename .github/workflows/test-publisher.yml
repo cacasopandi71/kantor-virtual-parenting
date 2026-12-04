@@ -2,6 +2,22 @@
 name: Test Publisher YouTube v8.1
 
 on:
+  push:
+    branches:
+      - fix/youtube-channel-reconciliation
+    paths:
+      - "pipeline/publisher.py"
+      - "pipeline/youtube.py"
+      - "tests/test_publisher.py"
+      - "tests/test_youtube_channel_identity.py"
+      - ".github/workflows/test-publisher.yml"
+  pull_request:
+    paths:
+      - "pipeline/publisher.py"
+      - "pipeline/youtube.py"
+      - "tests/test_publisher.py"
+      - "tests/test_youtube_channel_identity.py"
+      - ".github/workflows/test-publisher.yml"
   workflow_dispatch:
 
 permissions:
@@ -30,4 +46,4 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Run Publisher tests
-        run: python -m unittest tests.test_publisher -v
+        run: |\n          python -m unittest tests.test_publisher tests.test_youtube_channel_identity -v
