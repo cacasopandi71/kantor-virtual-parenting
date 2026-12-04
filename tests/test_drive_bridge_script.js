@@ -174,6 +174,7 @@ test("Drive Bridge clears the pending reservation only after verified upload com
   assert.equal(completed.ok, true);
   assert.equal(completed.result.completed, true);
   assert.equal(h.props[pendingKey], undefined);
+  assert.equal(h.props["KVP_UPLOAD_SESSION_" + key], undefined);
   const retry = h.post(payload);
   assert.equal(retry.ok, true);
   assert.equal(retry.result.existing_file.id, "completed-upload");
