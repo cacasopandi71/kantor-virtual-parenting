@@ -248,3 +248,17 @@ class NeonQueueConfigurationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CEODecisionFailClosedTests(unittest.TestCase):
+    def test_raw_ceo_decision_is_rejected_without_database_connection(self):
+        repository = QueueRepository(
+            dsn="postgresql://placeholder.invalid/db",
+            connection_factory=lambda: (_ for _ in ()).throw(AssertionError("must not connect")),
+        )
+        with self.assertRaises(QueueError) as raised:
+            repository.decide_ceo(
+                "batch", "job", approved=True, actor_id="claimed-ceo",
+                decision_id="unverified-decision",
+            )
+        self.assertEqual(raised.exception.code, "SOURCE_RECEIPT_REQUIRED")
