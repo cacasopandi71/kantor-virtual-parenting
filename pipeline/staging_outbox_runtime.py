@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import urlsplit
 
 from pipeline.artifacts import NeonArtifactStore
 from pipeline.neon_queue import QueueRepository
@@ -18,11 +19,30 @@ class StagingRuntimeConfigError(RuntimeError):
     """Staging worker configuration is incomplete or unsafe."""
 
 
+# Pin the writable endpoint returned by Neon for branch br-green-bread-bizztdvg.
+# Do not replace this with a user-controlled env var: that would recreate the
+# risk of a "staging" label pointing at a production database.
+_STAGING_NEON_DATABASE_HOST = "ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech"
+
+
 def _required(name: str) -> str:
     value = os.getenv(name, "").strip()
     if not value:
         raise StagingRuntimeConfigError(f"{name} wajib diatur")
     return value
+
+
+def _validate_staging_database_url() -> None:
+    dsn = _required("NEON_DATABASE_URL")
+    try:
+        parsed = urlsplit(dsn)
+        hostname = (parsed.hostname or "").lower()
+    except ValueError as exc:
+        raise StagingRuntimeConfigError("NEON_DATABASE_URL tidak valid") from exc
+    if parsed.scheme not in {"postgres", "postgresql"} or hostname != _STAGING_NEON_DATABASE_HOST:
+        raise StagingRuntimeConfigError(
+            "NEON_DATABASE_URL tidak menunjuk ke endpoint writable Neon staging yang diizinkan"
+        )
 
 
 def build_staging_outbox_worker(
@@ -43,6 +63,7 @@ def build_staging_outbox_worker(
 
     if _required("KVP_NEON_TARGET").lower() != "staging":
         raise StagingRuntimeConfigError("Database target harus secara eksplisit staging")
+    _validate_staging_database_url()
 
     bucket = _required("NEON_ARTIFACTS_BUCKET")
     if bucket != "kvp-staging-artifacts":
