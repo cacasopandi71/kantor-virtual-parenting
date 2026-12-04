@@ -518,6 +518,16 @@ class TestDriveAppsScript(unittest.TestCase):
                 )
 
     @patch("pipeline.drive.requests.post")
+    @patch("pipeline.drive.requests.post")
+    def test_resume_upload_rejects_https_url_outside_google_drive(self, post):
+        key = "d" * 64
+        post.return_value = response_json({"ok": True, "result": {
+            "status": "active", "upload_url": "https://evil.example/session",
+            "next_offset": 0, "size": 100, "idempotency_key": key,
+        }})
+        with self.assertRaisesRegex(DriveBridgeError, "URL HTTPS"):
+            self.client.resume_upload(key)
+
     def test_upload_url_harus_https(self, post):
         post.return_value = response_json({
             "ok": True,
