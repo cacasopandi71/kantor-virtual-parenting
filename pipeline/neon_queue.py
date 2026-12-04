@@ -637,6 +637,9 @@ class QueueRepository:
             if event["status"] == "delivered":
                 if event["event_type"] != "drive_review_handoff":
                     raise QueueError("Jenis event bukan Drive handoff", code="INVALID_TRANSITION")
+                if event["payload"].get("drive_receipt") != drive_receipt:
+                    raise QueueError("Receipt handoff berbeda dari receipt tersimpan",
+                                     code="IDEMPOTENCY_CONFLICT")
                 return event
             if (event["status"] != "processing" or event["locked_by"] != worker_id.strip()
                     or event["fencing_token"] != fencing_token
