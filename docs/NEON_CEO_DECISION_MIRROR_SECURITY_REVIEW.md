@@ -1,8 +1,8 @@
 # Kontrak Mirror Keputusan CEO ke Neon — Review Keamanan
 
-Status: **rancangan / belum diimplementasikan**  
-Cakupan: branch `feat/neon-queue-repository-v1`; dokumentasi saja.  
-Larangan: tidak menjalankan SQL, tidak mengubah endpoint produksi, tidak menghubungi Drive, tidak mengubah alur Publisher, tidak merge/deploy.
+Status: **verifier dan adapter mirror telah diimplementasikan pada branch; validasi CI sedang berjalan**  
+Cakupan: branch `feat/neon-queue-repository-v1`; migration 0002 hanya draft repository.  
+Larangan: tidak menjalankan SQL tambahan pada Neon, tidak mengubah endpoint produksi, tidak menghubungi Drive, tidak mengubah alur Publisher, tidak merge/deploy.
 
 ## 1. Temuan dari implementasi saat ini
 
@@ -26,19 +26,21 @@ Tabel `production_ceo_decisions` pada migration 0001 hanya menyimpan `decision_i
 
 Karena itu, metode `decide_ceo()` tidak boleh dipakai oleh runtime integrasi untuk meniru atau menggantikan keputusan CEO. SQL smoke test sebelumnya hanya menguji perilaku tabel dan transisi status; itu bukan bukti bahwa keputusan CEO telah diverifikasi.
 
-## 2. Ketidaksesuaian otoritas yang harus diselesaikan
+## 2. Otoritas keputusan telah ditetapkan
 
-Keputusan arsitektur sebelumnya menyatakan Google Drive tetap menjadi sumber otoritatif keputusan CEO dan Neon hanya menjadi mirror immutable. Namun, implementasi yang ditemukan saat ini membuat keputusan melalui endpoint CEO, menyimpan catatan bertanda tangan ke GitHub manifest, dan kemudian memindahkan file Drive.
+Pemilik sistem memilih **A pada 2026-12-04**: catatan keputusan HMAC yang dibuat endpoint CEO setelah autentikasi sesi dan disimpan pada GitHub manifest di branch `main` adalah sumber keputusan otoritatif. Google Drive menyimpan pasangan artefak dan lokasi review/approved. Lokasi folder Drive bukan bukti persetujuan.
 
-Sebelum adapter mirror dibuat, pemilik sistem harus menetapkan secara eksplisit apakah:
-- **A.** catatan keputusan bertanda tangan HMAC yang dibuat endpoint CEO dan disimpan pada GitHub manifest adalah bukti sumber yang otoritatif, sedangkan Drive menyimpan pasangan artefak; atau
-- **B.** terdapat catatan keputusan otoritatif tersendiri di Google Drive/Drive Bridge yang belum tercermin pada kode endpoint saat ini.
+Neon hanya menyimpan mirror immutable untuk koordinasi/audit. Mirror tidak memberi izin publikasi. Publisher YouTube tetap memverifikasi HMAC dan keterikatan paket secara independen. Kode `pipeline/review.py` tetap tidak menganggap lokasi folder sebagai persetujuan.
 
-Jangan menyimpulkan bahwa perpindahan file ke folder Disetujui adalah bukti keputusan. Kode `pipeline/review.py` secara eksplisit menonaktifkan persetujuan berdasarkan lokasi folder.
+## 3. Implementasi verifier dan mirror
 
-## 3. Kontrak mirror (verifier awal telah dibuat; persistensi Neon belum diimplementasikan)
+`pipeline/ceo_decision_mirror.py` memverifikasi HMAC dengan format kanonis yang sama dengan `api/ceo-approve.mjs`, allowlist CEO, status/stage manifest, timestamp timezone-aware, serta ikatan ID video, ID manifest Drive, dan SHA-256 paket.
 
-Langkah berikutnya adalah operasi khusus `mirror_ceo_decision(source_receipt)`; jangan gunakan `decide_ceo()` sebagai pintu masuk integrasi. Verifier saat ini hanya menghasilkan receipt tervalidasi; belum menulis ke Neon.
+`QueueRepository.mirror_ceo_decision(batch_id, job_id, manifest)` memverifikasi manifest di sisi server sebelum transaksi database, mensyaratkan `content_id == job_id` dan status job `waiting_ceo`, lalu menulis keputusan, mengubah status job, dan membuat audit event dalam satu transaksi. Replay receipt identik mengembalikan hasil yang sama. Konflik identitas/idempotency ditolak. Metode lama `decide_ceo()` tetap fail-closed dengan `SOURCE_RECEIPT_REQUIRED`.
+
+Caller runtime wajib mengambil manifest dari GitHub repository/branch tepercaya di sisi server; jangan menerima manifest/receipt yang dikirim browser. Konfigurasi runtime memerlukan `CEO_APPROVAL_SIGNING_SECRET` dan `CEO_APPROVAL_CEO_EMAIL`.
+
+Migration `migrations/neon/0002_ceo_decision_source_mirror.sql` menambahkan kolom bukti sumber, unique index, dan constraint. Migration ini **belum dijalankan** pada Neon atau database lain selain PostgreSQL ephemeral CI.
 
 Receipt wajib membawa dan diverifikasi di sisi server:
 - identitas keputusan sumber yang stabil dan unik;
@@ -64,18 +66,18 @@ Jangan menerima receipt hanya karena field-field tersebut ada. Verifier harus me
 - Record mirror bersifat append-only. Koreksi dilakukan melalui peristiwa koreksi baru yang dapat diaudit, bukan UPDATE/DELETE.
 - Neon hanya menyimpan mirror untuk koordinasi/audit. Status `approved` di Neon tidak boleh menjadi otorisasi mandiri untuk memanggil YouTube.
 
-## 4. Perubahan yang dibutuhkan setelah otoritas dipastikan
+## 4. Validasi tersisa
 
-1. Definisikan tipe receipt dan verifier yang menggunakan format HMAC yang benar-benar diterbitkan endpoint CEO.
-2. Tambahkan metode mirror khusus dan deprecate/guard `decide_ceo()` agar tidak bisa dipanggil oleh jalur runtime.
-3. Rancang migration berikutnya untuk source decision ID, source timestamp, idempotency key, source evidence hash, dan metadata verifier. Migration hanya berupa file di repository sampai ada persetujuan SQL terpisah.
-4. Tambahkan tes replay identik, konflik idempotency, source ID duplikat, tanda tangan salah, actor tidak sah, timestamp invalid, package mismatch, serta larangan Neon mengotorisasi Publisher.
-5. Uji hanya dengan fixture/fake dan PostgreSQL lokal/CI. Jangan memanggil endpoint produksi, Drive, atau YouTube.
+1. Pastikan CI menjalankan migration 0001 + 0002 pada PostgreSQL ephemeral dan seluruh acceptance tests lulus.
+2. Tambahkan/selesaikan pengujian konflik unique source ID/idempotency lintas job, serta bukti bahwa mirror Neon tidak pernah dipakai sebagai gerbang Publisher.
+3. Review kontrak runtime GitHub manifest loader yang hanya membaca branch otoritatif di server. Adapter belum dihubungkan ke orchestrator/worker.
+4. Setelah review dan persetujuan terpisah, migration 0002 dapat dipertimbangkan untuk Neon staging. Persetujuan implementasi kode tidak dianggap persetujuan menjalankan SQL.
 
 ## 5. Status dan batas eksekusi
 
 - Migration 0001 sudah diterapkan ke branch Neon `staging` berdasarkan persetujuan eksplisit sebelumnya.
-- Tidak ada migration tambahan yang disetujui.
+- Migration 0002 hanya tersedia sebagai file draft; tidak ada SQL tambahan yang dijalankan pada Neon.
 - Tidak ada keputusan CEO nyata yang dimirror.
 - Tidak ada perubahan pada production auth, Drive, Publisher, atau deployment.
-- Implementasi mirror belum aman dimulai sampai sumber keputusan otoritatif pada bagian 2 dipastikan.
+- CI acceptance PostgreSQL lokal/ephemeral masih harus dipastikan selesai pada commit terbaru.
+- QueueRepository belum dihubungkan ke orchestrator/worker; metode mirror ini belum menjadi jalur produksi.
