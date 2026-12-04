@@ -120,7 +120,7 @@ def build_drive_handoff_processor(
             with manifest_path.open("w", encoding="utf-8") as output:
                 json.dump(review_manifest, output, ensure_ascii=False, indent=2,
                           allow_nan=False)
-                output.write("\\n")
+                output.write("\n")
                 output.flush()
                 os.fsync(output.fileno())
 
