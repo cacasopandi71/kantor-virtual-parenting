@@ -95,9 +95,7 @@ def make_event():
 class TestOutboxDriveProcessor(unittest.TestCase):
     def test_upload_video_and_manifest_and_return_receipt(self):
         store, drive, guard = FakeArtifactStore(), FakeDrive(), Guard()
-        processor = build_drive_handoff_processor(
-            store, drive, "WAITING", now=lambda: "2026-12-04T05:00:00+07:00",
-        )
+        processor = build_drive_handoff_processor(store, drive, "WAITING")
         receipt = processor(make_event(), guard)
         self.assertEqual(len(drive.calls), 2)
         self.assertEqual([x[0] for x in drive.calls], ["job-1.mp4", "job-1.json"])
@@ -110,14 +108,33 @@ class TestOutboxDriveProcessor(unittest.TestCase):
 
     def test_retry_reuses_same_drive_files(self):
         store, drive = FakeArtifactStore(), FakeDrive()
-        processor = build_drive_handoff_processor(
-            store, drive, "WAITING", now=lambda: "2026-12-04T05:00:00+07:00",
-        )
+        processor = build_drive_handoff_processor(store, drive, "WAITING")
         first = processor(make_event(), Guard())
         second = processor(make_event(), Guard())
         self.assertEqual(first["video_file_id"], second["video_file_id"])
         self.assertEqual(first["manifest_file_id"], second["manifest_file_id"])
         self.assertEqual(len(drive.files), 2)
+
+    def test_retry_uses_stable_outbox_timestamp_for_manifest_bytes(self):
+        store, drive = FakeArtifactStore(), FakeDrive()
+        processor = build_drive_handoff_processor(store, drive, "WAITING")
+        event = make_event()
+        event["created_at"] = "2026-12-04T05:01:00+07:00"
+        first = processor(event, Guard())
+        second = processor(event, Guard())
+        self.assertEqual(first["manifest_file_id"], second["manifest_file_id"])
+        manifest_key = next(key for key in drive.files if key[1] == "job-1.json")
+        self.assertEqual(len(drive.files), 2)
+        self.assertEqual(manifest_key[2], hashlib.sha256(
+            json.dumps(
+                dict(event["payload"]["manifest"], stage="ceo", status="waiting",
+                     note="Menunggu persetujuan CEO", updated_at=event["created_at"],
+                     url="https://drive.google.com/file/d/drive-1/view",
+                     video={"file_id": "drive-1", "sha256": hashlib.sha256(VIDEO).hexdigest(),
+                            "md5": hashlib.md5(VIDEO, usedforsecurity=False).hexdigest()}),
+                ensure_ascii=False, indent=2,
+            ).encode("utf-8") + b"\\n"
+        ).hexdigest())
 
     def test_bad_checksum_fails_before_drive_upload(self):
         store, drive = FakeArtifactStore(b"tampered"), FakeDrive()
@@ -138,9 +155,7 @@ class TestOutboxDriveProcessor(unittest.TestCase):
 
     def test_manifest_upload_failure_leaves_video_for_idempotent_retry(self):
         store, drive = FakeArtifactStore(), FakeDrive(fail_name="job-1.json")
-        processor = build_drive_handoff_processor(
-            store, drive, "WAITING", now=lambda: "2026-12-04T05:00:00+07:00",
-        )
+        processor = build_drive_handoff_processor(store, drive, "WAITING")
         with self.assertRaisesRegex(RuntimeError, "mock upload failure"):
             processor(make_event(), Guard())
         self.assertEqual(len(drive.files), 1)
