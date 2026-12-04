@@ -23,6 +23,8 @@ class StagingRuntimeConfigError(RuntimeError):
 # Do not replace this with a user-controlled env var: that would recreate the
 # risk of a "staging" label pointing at a production database.
 _STAGING_NEON_DATABASE_HOST = "ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech"
+_STAGING_S3_ENDPOINT = "https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech"
+_STAGING_S3_REGION = "ap-southeast-1"
 
 
 def _required(name: str) -> str:
@@ -68,6 +70,10 @@ def build_staging_outbox_worker(
     bucket = _required("NEON_ARTIFACTS_BUCKET")
     if bucket != "kvp-staging-artifacts":
         raise StagingRuntimeConfigError("Bucket harus kvp-staging-artifacts")
+    if _required("AWS_ENDPOINT_URL_S3").rstrip("/") != _STAGING_S3_ENDPOINT:
+        raise StagingRuntimeConfigError("Endpoint Object Storage bukan endpoint branch staging yang dipatok")
+    if _required("AWS_REGION") != _STAGING_S3_REGION:
+        raise StagingRuntimeConfigError("Region Object Storage bukan region branch staging yang dipatok")
 
     waiting_folder_id = _required("DRIVE_WAITING_FOLDER_ID")
     worker_id = _required("NEON_OUTBOX_WORKER_ID")
