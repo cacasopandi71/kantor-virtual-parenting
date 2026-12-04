@@ -296,6 +296,14 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         # A merely well-prefixed key must not pass the database constraint.
         with self.assertRaises(self.psycopg.errors.CheckViolation):
             with self._raw() as conn:
+                # The production table is intentionally append-only. Disable
+                # only that guard inside this disposable test transaction so
+                # this test can independently exercise the CHECK constraint.
+                # The expected CHECK violation rolls back this DDL as well.
+                conn.execute(
+                    "ALTER TABLE production_ceo_decisions "
+                    "DISABLE TRIGGER trg_production_ceo_decisions_immutable"
+                )
                 conn.execute(
                     "UPDATE production_ceo_decisions SET idempotency_key=%s "
                     "WHERE batch_id=%s AND job_id=%s",
