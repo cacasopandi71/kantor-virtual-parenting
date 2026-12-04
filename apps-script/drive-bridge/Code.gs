@@ -223,7 +223,8 @@ function probeResumableSession_(sessionUrl, totalSize) {
         'Content-Range': 'bytes */' + totalSize,
         'Content-Length': '0'
       },
-      muteHttpExceptions: true
+      muteHttpExceptions: true,
+      followRedirects: false
     });
     const status = response.getResponseCode();
     if (status === 308) {
