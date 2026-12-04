@@ -401,6 +401,26 @@ class TestDriveAppsScript(unittest.TestCase):
                     "video.mp4",
                 )
 
+    @patch("pipeline.drive.requests.post")
+    def test_inspect_upload_is_read_only(self, post):
+        post.return_value = response_json({
+            "ok": True,
+            "result": {"status": "pending_no_completed_file_session_unknown",
+                       "reservation_present": True, "matching_files": [],
+                       "session_state": "unknown_not_recorded"},
+        })
+        key = "a" * 64
+        result = self.client.inspect_upload(key)
+        self.assertEqual(result["status"], "pending_no_completed_file_session_unknown")
+        payload = json.loads(post.call_args.kwargs["json"]["payload"])
+        self.assertEqual(payload, {"action": "inspect_upload", "idempotency_key": key})
+
+    def test_inspect_upload_rejects_invalid_key_without_network(self):
+        with patch("pipeline.drive.requests.post") as post:
+            with self.assertRaisesRegex(DriveBridgeError, "64 karakter"):
+                self.client.inspect_upload("invalid")
+            post.assert_not_called()
+
     # --------------------------------------------------
     # DOWNLOAD
     # --------------------------------------------------
