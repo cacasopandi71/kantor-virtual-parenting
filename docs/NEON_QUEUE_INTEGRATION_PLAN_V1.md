@@ -197,3 +197,15 @@ Required repository API proposal (not yet implemented):
 The outbox lease is separate from the production-job lease. A delivered outbox event must not be re-claimed, and an event for an artifact without a valid private-bucket `ArtifactRef` must fail closed. CEO approval remains a separate later decision sourced from Google Drive; successful Drive handoff only moves the job to `waiting_ceo`.
 
 **No Neon migration was run for this design review.** The DDL exists only as a repository migration file and has been used only in disposable local/CI PostgreSQL schemas.
+
+### Phase B.3 — hardening Drive handoff retry semantics
+
+The Drive handoff processor now derives the review manifest timestamp from the immutable
+outbox `created_at` value (falling back only to the original manifest timestamp). It
+does not generate a fresh timestamp during retries, so the manifest bytes and Drive
+content-derived idempotency key remain stable after a partial handoff. Job IDs are
+validated against the safe path-segment format before they are used in temporary
+filenames. Offline regression tests cover stable retry identity and path traversal
+rejection. These changes remain unvalidated by GitHub Actions until the queue workflow
+is runnable from an enabled/default-branch workflow definition; no Drive or Neon writes
+were used for these checks.
