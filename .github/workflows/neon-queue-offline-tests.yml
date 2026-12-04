@@ -17,9 +17,7 @@ on:
       - "pipeline/staging_outbox_runtime.py"
       - "pipeline/staging_render_runtime.py"
       - "pipeline/staging_lifecycle_runtime.py"
-      - "pipeline/staging_lifecycle_runtime.py"
       - "tests/test_staging_render_runtime.py"
-      - "tests/test_staging_lifecycle_runtime.py"
       - "tests/test_staging_lifecycle_runtime.py"
       - "tests/test_staging_render_cli.py"
       - "scripts/neon_staging_synthetic_smoke.py"
@@ -42,6 +40,9 @@ on:
       - ".github/workflows/neon-queue-offline-tests.yml"
   pull_request:
     paths:
+      - "pipeline/staging_lifecycle_runtime.py"
+      - "tests/test_staging_lifecycle_runtime.py"
+      - "tests/test_staging_queue_intake.py"
       - "pipeline/queue.py"
       - "pipeline/neon_queue.py"
       - "pipeline/ceo_decision_mirror.py"
@@ -102,6 +103,8 @@ jobs:
       QUEUE_REPOSITORY_TEST_DSN: postgresql://postgres:postgres@127.0.0.1:5432/queue_repository_test_ci
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
