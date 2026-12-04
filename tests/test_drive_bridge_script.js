@@ -312,6 +312,23 @@ test("Drive Bridge releases resumable URL only for a positively active session",
   assert.equal(h.probeOptions.at(-1).followRedirects, false);
 });
 
+test("Drive Bridge fails closed on malformed or out-of-range 308 Range acknowledgements", () => {
+  for (const sessionRange of ["bytes=1-65535", "bytes=0-not-a-number", "bytes=0-123455"]) {
+    const h = bridgeHarness({ sessionRange });
+    const key = (sessionRange.length.toString(16)).repeat(64).slice(0, 64);
+    h.post({ action: "create_upload", folder_id: h.folders.waiting, name: "range.mp4",
+      size: 123456, mime_type: "video/mp4", sha256: h.sha, md5: h.md5, idempotency_key: key });
+    const inspected = h.post({ action: "inspect_upload", idempotency_key: key });
+    assert.equal(inspected.ok, true);
+    assert.equal(inspected.result.session_state, "unknown");
+    assert.equal(inspected.result.next_offset, null);
+    const resumed = h.post({ action: "resume_upload", idempotency_key: key });
+    assert.equal(resumed.ok, false);
+    assert.equal(JSON.stringify(resumed).includes("upload_id=test"), false);
+    assert.ok(h.props["KVP_UPLOAD_PENDING_" + key]);
+  }
+});
+
 test("Drive Bridge never releases resumable URL for expired or unknown sessions", () => {
   for (const sessionProbeStatus of [404, 500]) {
     const h = bridgeHarness({ sessionProbeStatus });
