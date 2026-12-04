@@ -253,11 +253,14 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             },
         }
 
-    def _record_video_artifact(self, sha256: str = "a" * 64):
-        uri = f"s3://kvp-staging-artifacts/jobs/{self.batch_id}/{self.job_id}/video/{sha256}"
+    def _record_video_artifact(self, sha256: str = "a" * 64, *, batch_id: str | None = None,
+                               job_id: str | None = None):
+        batch_id = batch_id or self.batch_id
+        job_id = job_id or self.job_id
+        uri = f"s3://kvp-staging-artifacts/jobs/{batch_id}/{job_id}/video/{sha256}"
         metadata = {
             "bucket": "kvp-staging-artifacts",
-            "key": f"jobs/{self.batch_id}/{self.job_id}/video/{sha256}",
+            "key": f"jobs/{batch_id}/{job_id}/video/{sha256}",
             "md5": "b" * 32,
             "size": 123,
             "content_type": "video/mp4",
@@ -267,8 +270,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
                 """INSERT INTO production_artifacts
                    (batch_id,job_id,artifact_type,uri,checksum_sha256,metadata)
                    VALUES (%s,%s,'video',%s,%s,%s::jsonb)""",
-                (self.batch_id, self.job_id, uri, sha256,
-                 __import__("json").dumps(metadata)),
+                (batch_id, job_id, uri, sha256, __import__("json").dumps(metadata)),
             )
         return {"uri": uri, "bucket": metadata["bucket"], "key": metadata["key"],
                 "sha256": sha256, "md5": metadata["md5"], "size": metadata["size"],
@@ -279,22 +281,14 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         actor = "caca.sopandi@gmail.com"
         manifest = self._signed_manifest(secret, actor)
         claimed = self._claim()
+        artifact_ref = self._record_video_artifact()
         self.repository.complete(
-            self.batch_id, self.job_id, {"asset_uri": "mock://mirror"},
+            self.batch_id, self.job_id,
+            {"qc_passed": True, "artifact_type": "video",
+             "artifact_ref": artifact_ref, "manifest": {"id": self.job_id}},
             worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
         )
         self.repository.submit_for_ceo(self.batch_id, self.job_id)
-        artifact_ref = self._record_video_artifact()
-        # The persisted queue result is the exact QC-passed artifact receipt.
-        with self._raw() as conn:
-            conn.execute(
-                """UPDATE production_jobs SET result=%s::jsonb
-                   WHERE batch_id=%s AND job_id=%s""",
-                (__import__("json").dumps({
-                    "qc_passed": True, "artifact_type": "video",
-                    "artifact_ref": artifact_ref, "manifest": {"id": self.job_id},
-                }), self.batch_id, self.job_id),
-            )
         first = self.repository._mirror_verified_manifest(
             self.batch_id, self.job_id, manifest,
             signing_secret=secret, expected_ceo_email=actor,
@@ -363,8 +357,11 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
         second_claim = self.repository.claim_next(
             second_batch, worker_id="acceptance-worker", lease_seconds=60,
         )
+        second_artifact = self._record_video_artifact(batch_id=second_batch)
         self.repository.complete(
-            second_batch, self.job_id, {"asset_uri": "mock://cross-batch"},
+            second_batch, self.job_id,
+            {"qc_passed": True, "artifact_type": "video",
+             "artifact_ref": second_artifact, "manifest": {"id": self.job_id}},
             worker_id="acceptance-worker", fencing_token=second_claim["fencing_token"],
         )
         self.repository.submit_for_ceo(second_batch, self.job_id)
@@ -379,6 +376,59 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             "SELECT count(*) FROM production_ceo_decisions WHERE batch_id=%s",
             (second_batch,),
         ), 0)
+
+    def test_ceo_mirror_rejects_manifest_when_video_artifact_is_missing(self):
+        secret = "local-acceptance-secret-at-least-32-bytes"
+        actor = "caca.sopandi@gmail.com"
+        manifest = self._signed_manifest(secret, actor)
+        claimed = self._claim()
+        artifact_ref = self._record_video_artifact()
+        self.repository.complete(
+            self.batch_id, self.job_id,
+            {"qc_passed": True, "artifact_type": "video",
+             "artifact_ref": artifact_ref, "manifest": {"id": self.job_id}},
+            worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+        )
+        self.repository.submit_for_ceo(self.batch_id, self.job_id)
+        with self._raw() as conn:
+            conn.execute(
+                "DELETE FROM production_artifacts WHERE batch_id=%s AND job_id=%s AND artifact_type='video'",
+                (self.batch_id, self.job_id),
+            )
+        with self.assertRaises(QueueError) as raised:
+            self.repository._mirror_verified_manifest(
+                self.batch_id, self.job_id, manifest,
+                signing_secret=secret, expected_ceo_email=actor,
+            )
+        self.assertEqual(raised.exception.code, "SOURCE_ARTIFACT_NOT_FOUND")
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "waiting_ceo")
+
+    def test_ceo_mirror_rejects_checksum_mismatch_with_recorded_video_artifact(self):
+        secret = "local-acceptance-secret-at-least-32-bytes"
+        actor = "caca.sopandi@gmail.com"
+        manifest = self._signed_manifest(secret, actor)
+        claimed = self._claim()
+        artifact_ref = self._record_video_artifact()
+        self.repository.complete(
+            self.batch_id, self.job_id,
+            {"qc_passed": True, "artifact_type": "video",
+             "artifact_ref": artifact_ref, "manifest": {"id": self.job_id}},
+            worker_id="acceptance-worker", fencing_token=claimed["fencing_token"],
+        )
+        self.repository.submit_for_ceo(self.batch_id, self.job_id)
+        with self._raw() as conn:
+            conn.execute(
+                """UPDATE production_artifacts SET checksum_sha256=%s
+                   WHERE batch_id=%s AND job_id=%s AND artifact_type='video'""",
+                ("c" * 64, self.batch_id, self.job_id),
+            )
+        with self.assertRaises(QueueError) as raised:
+            self.repository._mirror_verified_manifest(
+                self.batch_id, self.job_id, manifest,
+                signing_secret=secret, expected_ceo_email=actor,
+            )
+        self.assertEqual(raised.exception.code, "SOURCE_PACKAGE_MISMATCH")
+        self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "waiting_ceo")
 
     def test_forged_github_manifest_cannot_change_waiting_ceo_job(self):
         secret = "local-acceptance-secret-at-least-32-bytes"
