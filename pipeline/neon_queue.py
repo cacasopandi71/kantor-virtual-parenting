@@ -77,6 +77,8 @@ def _map_database_error(exc: Exception) -> QueueError:
         elif constraint in {
             "production_ceo_decisions_pkey",
             "uq_production_ceo_decisions_job",
+            "uq_production_ceo_source_decision",
+            "uq_production_ceo_idempotency_key",
             "uq_production_audit_decision_id",
         }:
             code = "IDEMPOTENCY_CONFLICT"
@@ -536,6 +538,7 @@ class QueueRepository:
                     "content_id": receipt["content_id"],
                     "authenticated_actor": receipt["authenticated_actor"],
                     "source_actor": receipt["source_actor"],
+                    "source_decided_at": datetime.fromisoformat(receipt["source_decided_at"]),
                     "video_file_id": receipt["video_file_id"],
                     "manifest_file_id": receipt["manifest_file_id"],
                     "package_sha256": receipt["package_sha256"], "method": receipt["method"],
