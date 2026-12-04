@@ -194,7 +194,7 @@ class TestStagingLifecycleRuntime(unittest.TestCase):
             def __init__(self):
                 self.uploads = []
 
-            def unggah(self, path, folder, name, description=""):
+            def unggah(self, path, folder, name, description="", guard=None):
                 data = Path(path).read_bytes()
                 file_id = f"drive-{len(self.uploads) + 1}"
                 md5 = hashlib.md5(data, usedforsecurity=False).hexdigest()
