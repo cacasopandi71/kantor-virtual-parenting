@@ -20,6 +20,7 @@ function doPost(e) {
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
       case 'create_upload': result = createUpload_(p); break;
       case 'inspect_upload': result = inspectUpload_(p); break;
+      case 'resume_upload': result = resumeUpload_(p); break;
       case 'complete_upload': result = completeUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
       case 'approve_and_move_pair': result = approveAndMovePair_(p); break;
@@ -234,6 +235,39 @@ function probeResumableSession_(sessionUrl, totalSize) {
   } catch (err) {
     return {state: 'unknown', next_offset: null, http_status: null};
   }
+}
+
+/** Release a resumable URL only after a fresh positive active-session probe. */
+function resumeUpload_(p) {
+  const key = String(p.idempotency_key || '').toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Idempotency key tidak valid');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const pendingRaw = props_().getProperty('KVP_UPLOAD_PENDING_' + key);
+    const sessionRaw = props_().getProperty('KVP_UPLOAD_SESSION_' + key);
+    if (!pendingRaw || !sessionRaw) throw new Error('Reservasi atau sesi upload tidak tercatat; pemulihan otomatis ditolak');
+    let pending, session;
+    try {
+      pending = JSON.parse(pendingRaw);
+      session = JSON.parse(sessionRaw);
+    } catch (err) {
+      throw new Error('Metadata reservasi/sesi tidak valid; pemulihan ditolak');
+    }
+    const probe = probeResumableSession_(session.url, Number(pending.size));
+    if (probe.state !== 'active' || !Number.isSafeInteger(probe.next_offset) ||
+        probe.next_offset < 0 || probe.next_offset >= Number(pending.size)) {
+      throw new Error('Sesi tidak terbukti aktif atau sudah selesai/kedaluwarsa; status=' + probe.state);
+    }
+    if (typeof session.url !== 'string' || !/^https:\/\//.test(session.url)) {
+      throw new Error('URL sesi upload tidak valid');
+    }
+    return {
+      status: 'active', upload_url: session.url, next_offset: probe.next_offset,
+      size: Number(pending.size), name: pending.name, mime_type: pending.mime_type,
+      sha256: pending.sha256, md5: pending.md5, idempotency_key: key
+    };
+  } finally { lock.releaseLock(); }
 }
 
 function createUpload_(p) {
