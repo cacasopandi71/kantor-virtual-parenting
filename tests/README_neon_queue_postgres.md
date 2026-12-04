@@ -73,3 +73,12 @@ Do not use a Neon connection string or any shared/production database.
 
 The PostgreSQL acceptance suite is not a substitute for a migration runner,
 Neon provisioning, or production cutover approval.
+
+### Staging outbox runtime composition
+
+`tests.test_staging_outbox_runtime` checks that the composition root requires
+explicit staging runtime and Neon-target attestations, an explicit handoff enable
+flag, and the staging-only artifact bucket. The factory is dependency-injectable
+and does not perform database or Drive requests. `run_staging_once` claims only
+`drive_review_handoff` events; a real invocation can upload to Drive and must
+therefore be separately enabled and reviewed before use.
