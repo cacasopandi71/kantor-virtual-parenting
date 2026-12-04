@@ -40,7 +40,7 @@ The worker calls a refactored, resumable per-job orchestration function. The cur
 | Terminal processing error | failed via fail() | Retry budget exhausted |
 | Render and technical QC complete | qc_passed via complete() | Persist artifact references and QC evidence; no Drive dependency |
 | Drive review handoff complete | waiting_ceo via submit_for_ceo() | Only after Drive upload and manifest are durably recorded |
-| CEO decision mirrored | approved via a future mirror_ceo_decision(verified_receipt) | Verify GitHub manifest HMAC, CEO allowlist, source timestamp, package binding, and idempotency; Neon remains non-authoritative |
+| CEO decision mirrored | approved via mirror_ceo_decision(batch_id, job_id, manifest) | Verify GitHub manifest HMAC, CEO allowlist, source timestamp, package binding, and idempotency; Neon remains non-authoritative. Requires migration 0002, currently draft only |
 
 Drive upload and manifest persistence are a separately recoverable handoff after `qc_passed`. Use deterministic idempotency keys and reconcile existing Drive artifacts before retrying an upload.
 
@@ -50,7 +50,7 @@ The signed GitHub manifest is authoritative for CEO approval in the initial inte
 - The CEO decision is made by the existing authenticated dashboard endpoint and recorded as a signed HMAC event in the GitHub manifest. The manifest must be loaded from the trusted repository/branch before verification.
 - Neon receives an immutable mirror only after reconciliation verifies the original decision, CEO actor, source decision ID, and timestamp.
 - Mirror ingestion is idempotent. Replaying the same source decision must not create a second decision; a conflicting decision for the same job must be quarantined for review.
-- The publisher continues to consult its existing CEO approval gate. It must not trust a Neon-only status transition or mirrored record as a replacement for that gate. The legacy raw-argument QueueRepository.decide_ceo() now fails closed with SOURCE_RECEIPT_REQUIRED; do not restore it as a bypass.
+- The publisher continues to consult its existing CEO approval gate. It must not trust a Neon-only status transition or mirrored record as a replacement for that gate. `QueueRepository.mirror_ceo_decision()` now verifies the signed manifest and persists an immutable mirror transactionally; `decide_ceo()` raw-argument calls fail closed with SOURCE_RECEIPT_REQUIRED. The mirror method is not yet wired to the worker/orchestrator and requires migration 0002, which remains unapplied.
 - Any future move to Neon as approval authority requires a separate security review, explicit implementation plan, and approval.
 
 ## 6. Implementation phases
