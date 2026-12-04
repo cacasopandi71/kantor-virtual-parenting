@@ -10,7 +10,9 @@ on:
     paths:
       - "apps-script/drive-bridge/Code.gs"
       - "pipeline/drive.py"
+      - "pipeline/outbox_drive.py"
       - "tests/test_drive_bridge.py"
+      - "tests/test_outbox_drive.py"
       - "tools/reconcile_drive_upload.py"
       - "tests/test_drive_bridge_script.js"
       - ".github/workflows/test-drive-bridge.yml"
@@ -79,7 +81,7 @@ jobs:
 
           mkdir -p test-results
 
-          python -m unittest tests.test_drive_bridge -v \
+          python -m unittest tests.test_drive_bridge tests.test_outbox_drive -v \
             2>&1 | tee test-results/drive-bridge.log
 
       - name: Periksa sintaks CLI rekonsiliasi
