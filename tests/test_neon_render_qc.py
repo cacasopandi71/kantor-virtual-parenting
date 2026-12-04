@@ -25,6 +25,24 @@ class FakeRouter:
 
 
 class TestNeonRenderQC(unittest.TestCase):
+    def test_guarded_script_rejects_malformed_qa_container(self):
+        script = {
+            "id": "job-qa", "judul": "Judul", "hook": "Hook",
+            "pilar": "permainan_5_menit", "usia": "2-5 tahun",
+            "rujukan_profesional": "", "sumber": [],
+            "adegan": [{
+                "narasi": "Mari bermain bersama anak.",
+                "kata_kunci_visual": "anak bermain", "klaim": [],
+            }],
+        }
+        guarded = {
+            "skrip": script,
+            "script_sha256": __import__("pipeline.production", fromlist=["sha256_skrip"]).sha256_skrip(script),
+            "penulis": "writer", "penilai": "reviewer",
+            "qa": ["malformed"], "riwayat": [],
+        }
+        self.assertFalse(neon_render_qc._valid_guarded_script(guarded, "job-qa"))
+
     def test_render_qc_is_drive_free_and_lease_fenced(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
