@@ -22,6 +22,8 @@ class StagingRenderRuntimeConfigError(RuntimeError):
 
 _STAGING_NEON_DATABASE_HOST = "ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech"
 _STAGING_BUCKET = "kvp-staging-artifacts"
+_STAGING_S3_ENDPOINT = "https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech"
+_STAGING_S3_REGION = "ap-southeast-1"
 
 
 def _required(name: str) -> str:
@@ -48,6 +50,10 @@ def _validate_staging_target() -> None:
         )
     if _required("NEON_ARTIFACTS_BUCKET") != _STAGING_BUCKET:
         raise StagingRenderRuntimeConfigError("Bucket harus kvp-staging-artifacts")
+    if _required("AWS_ENDPOINT_URL_S3").rstrip("/") != _STAGING_S3_ENDPOINT:
+        raise StagingRenderRuntimeConfigError("Endpoint Object Storage bukan endpoint branch staging yang dipatok")
+    if _required("AWS_REGION") != _STAGING_S3_REGION:
+        raise StagingRenderRuntimeConfigError("Region Object Storage bukan region branch staging yang dipatok")
 
 
 def build_staging_render_worker(
