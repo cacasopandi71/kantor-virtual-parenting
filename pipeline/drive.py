@@ -299,17 +299,24 @@ class DriveAppsScript:
         idempotency_key = hashlib.sha256(
             f"{folder_id}\\n{nama}\\n{sha256}".encode("utf-8")
         ).hexdigest()
-        session = self._call(
-            "create_upload",
-            folder_id=folder_id,
-            name=nama,
-            description=deskripsi,
-            mime_type=mime,
-            size=size,
-            sha256=sha256,
-            md5=md5,
-            idempotency_key=idempotency_key,
-        )
+        try:
+            session = self._call(
+                "create_upload",
+                folder_id=folder_id,
+                name=nama,
+                description=deskripsi,
+                mime_type=mime,
+                size=size,
+                sha256=sha256,
+                md5=md5,
+                idempotency_key=idempotency_key,
+            )
+        except DriveBridgeError as exc:
+            if "masih pending" in str(exc).casefold():
+                # Re-running the normal upload entry point resumes the existing
+                # reservation; it must never ask Bridge to create a second session.
+                return self.resume_unggah(path, folder_id, nama, deskripsi)
+            raise
 
         existing = session.get("existing_file")
         if existing is not None:
