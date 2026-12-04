@@ -482,3 +482,6 @@ The Python Drive adapter now includes an explicit `resume_unggah()` path for an 
 Offline Python tests cover chunk boundaries, 308 offset acknowledgement, and timeout followed by a fresh server-side offset probe. The Apps Script Bridge active-only URL-release tests remain part of the same workflow.
 
 **Remaining validation:** observe GitHub Actions for the exact chunk-uploader test commit. This uploader has not been used against the live Drive Bridge. Apps Script deployment, live Drive probe/upload, Neon SQL, merge, and production deployment remain out of scope.
+
+
+**Retry-entry integration and bounded recovery:** the existing `unggah()` entry point now detects only the Bridge's explicit pending-reservation response and routes that retry into `resume_unggah()`. It does not retry a new session. Repeated ambiguous timeouts with no server-confirmed progress are bounded to five probes; a backward offset or repeated no-progress state stops with the reservation intact. Additional offline tests cover the standard retry entry point, lost-final-response byte verification, expired/unknown fail-closed behavior, and the no-progress bound.
