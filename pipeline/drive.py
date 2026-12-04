@@ -230,6 +230,13 @@ class DriveAppsScript:
     def health(self):
         return self._call("health")
 
+    def inspect_upload(self, idempotency_key):
+        """Read-only inspection of one pending upload; never clears its reservation."""
+        key = str(idempotency_key or "").lower()
+        if len(key) != 64 or any(ch not in "0123456789abcdef" for ch in key):
+            raise DriveBridgeError("Idempotency key harus berupa SHA-256 hex 64 karakter")
+        return self._call("inspect_upload", idempotency_key=key)
+
     def folder_info(self, folder_id):
         return self._call(
             "folder_info",
