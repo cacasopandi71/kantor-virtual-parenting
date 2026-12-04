@@ -1,4 +1,4 @@
-"""Fail-closed staging-only composition for Neon render/QC workers.
+""""Fail-closed staging-only composition for Neon render/QC workers.
 
 Importing this module is inert. No production endpoint can be selected through
 environment variables: the writable staging database hostname and artifact
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from urllib.parse import urlsplit
-from typing import Any
+from typing import Any, Callable
 
 from pipeline.artifacts import NeonArtifactStore
 from pipeline.neon_queue import QueueRepository
@@ -55,6 +55,7 @@ def build_staging_render_worker(
     repository: Any | None = None,
     artifact_store: Any | None = None,
     render_options: dict[str, Any] | None = None,
+    render_qc: Callable[[dict[str, Any], Any], dict[str, Any]] | None = None,
 ):
     """Build a staging render worker without claiming a job or performing I/O."""
     if _required("KVP_ENABLE_STAGING_RENDER_WORKER").lower() != "true":
@@ -71,7 +72,9 @@ def build_staging_render_worker(
 
     repo = repository if repository is not None else QueueRepository()
     store = artifact_store if artifact_store is not None else NeonArtifactStore.from_env(_STAGING_BUCKET)
-    return build_neon_render_worker(repo, store, config, render_options=render_options)
+    return build_neon_render_worker(
+        repo, store, config, render_options=render_options, render_qc=render_qc
+    )
 
 
 def run_staging_render_once(
@@ -80,11 +83,13 @@ def run_staging_render_once(
     repository: Any | None = None,
     artifact_store: Any | None = None,
     render_options: dict[str, Any] | None = None,
+    render_qc: Callable[[dict[str, Any], Any], dict[str, Any]] | None = None,
 ):
     """Claim and process at most one QC job from a staging batch."""
     worker = build_staging_render_worker(
         repository=repository,
         artifact_store=artifact_store,
         render_options=render_options,
+        render_qc=render_qc,
     )
     return worker(batch_id)
