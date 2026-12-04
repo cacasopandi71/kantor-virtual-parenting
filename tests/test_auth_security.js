@@ -332,3 +332,85 @@ test("CEO approval retries Publisher dispatch after Drive pair was already moved
   assert.equal(bridgeCalls,2);
   assert.equal(dispatchCalls,2);
 });
+
+
+test("CEO approval reloads the signed winner after manifest PUT conflict",async()=>{
+  const {default:approveHandler}=await import("../api/ceo-approve.mjs");
+  const secret="unit-test-approval-secret-at-least-32-bytes";
+  const bridgeSecret="unit-test-approval-bridge-secret-at-least-32-bytes";
+  Object.assign(process.env,{
+    GITHUB_ACTIONS_TOKEN:"unit-test-github-token",
+    CEO_APPROVAL_SIGNING_SECRET:secret,
+    DRIVE_BRIDGE_URL:"https://script.google.com/macros/s/test/exec",
+    DRIVE_BRIDGE_APPROVAL_SECRET:bridgeSecret
+  });
+  const id="paket-conflict";
+  const waiting={
+    id,stage:"ceo",status:"waiting",
+    video:{file_id:"drive-video",sha256:"c".repeat(64)},
+    manifest_drive:{file_id:"drive-json"}
+  };
+  const event={
+    content_id:id,decision:"approved",decided_at:"2026-12-05T00:00:00.000Z",
+    decided_by:"owner@example.com",file_id:"drive-video",manifest_file_id:"drive-json",
+    method:"dashboard",sha256:"c".repeat(64)
+  };
+  const canonical=value=>{
+    if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
+    if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";
+    return JSON.stringify(value);
+  };
+  const approved={
+    ...waiting,stage:"publisher",status:"approved",
+    approval:{...event,signature:crypto.createHmac("sha256",secret).update(canonical(event)).digest("hex")}
+  };
+  let reads=0, bridgeCalls=0, dispatchCalls=0;
+  const originalFetch=global.fetch;
+  global.fetch=async(url,options={})=>{
+    const target=String(url);
+    if(target.includes("/contents/state/manifests/paket-conflict.json?ref=main")) {
+      reads++;
+      const selected=reads===1?waiting:approved;
+      return {ok:true,status:200,json:async()=>({
+        sha:reads===1?"stale-sha":"winning-sha",
+        content:Buffer.from(JSON.stringify(selected)).toString("base64")
+      })};
+    }
+    if(target.includes("/contents/state/manifests/paket-conflict.json")) {
+      return {ok:false,status:409,json:async()=>({})};
+    }
+    if(target==="https://script.google.com/macros/s/test/exec") {
+      const envelope=JSON.parse(options.body);
+      const expected=crypto.createHmac("sha256",bridgeSecret)
+        .update(envelope.timestamp+"\\n"+envelope.nonce+"\\n"+envelope.payload).digest("hex");
+      assert.equal(envelope.signature,expected);
+      bridgeCalls++;
+      return {ok:true,status:200,json:async()=>({ok:true,result:{
+        content_id:id,video_file_id:"drive-video",manifest_file_id:"drive-json",
+        destination:"approved",video_moved:true,manifest_moved:true,already_moved:true
+      }})};
+    }
+    if(target.endsWith("/actions/workflows/publisher-youtube.yml/dispatches")) {
+      dispatchCalls++;
+      return {ok:true,status:204,json:async()=>null};
+    }
+    throw new Error("Unexpected fetch URL: "+target);
+  };
+  const token=auth.signed({role:"ceo",sub:"google-subject",email:"owner@example.com",exp:Math.floor(Date.now()/1000)+300});
+  const res=response();
+  try {
+    await approveHandler({
+      method:"POST",
+      headers:{
+        cookie:auth.SESSION_COOKIE+"="+encodeURIComponent(token),
+        origin:"https://dashboard.example",host:"dashboard.example",
+        "x-forwarded-proto":"https","sec-fetch-site":"same-origin"
+      },
+      body:{content_id:id}
+    },res);
+  } finally { global.fetch=originalFetch; }
+  assert.equal(res.statusCode,202);
+  assert.equal(reads,2);
+  assert.equal(bridgeCalls,1);
+  assert.equal(dispatchCalls,1);
+});
