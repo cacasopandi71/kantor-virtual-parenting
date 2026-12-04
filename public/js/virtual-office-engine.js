@@ -213,7 +213,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   sphere(hip,hairMat,.275,1.42,-.015,.075,.19,.11,20);
   sphere(hip,hairMat,0,1.27,-.12,.22,.11,.16,20);
   // Small swept fringe locks add a more natural hairline without a heavy mesh cost.
-  [-.16,-.055,.055,.16].forEach((x,i)=>{const lock=sphere(hip,i%2?hairHighlight:hairMat,x,1.685-(i%2)*.025,.205,.075,.105,.105,16);lock.rotation.z=(i-1.5)*-.12});\n  // Small swept fringe locks add a more natural hairline without a heavy mesh cost.\n  [-.16,-.055,.055,.16].forEach((x,i)=>{const lock=sphere(hip,i%2?hairHighlight:hairMat,x,1.685-(i%2)*.025,.205,.075,.105,.105,16);lock.rotation.z=(i-1.5)*-.12});
+  [-.16,-.055,.055,.16].forEach((x,i)=>{const lock=sphere(hip,i%2?hairHighlight:hairMat,x,1.685-(i%2)*.025,.205,.075,.105,.105,16);lock.rotation.z=(i-1.5)*-.12});
   // Pivoted upper/lower arms and hands. The existing activity animator drives these pivots.
   const arms=[-.405,.405].map((x,index)=>{
    const arm=new THREE.Group();arm.position.set(x,1.0,0);hip.add(arm);
