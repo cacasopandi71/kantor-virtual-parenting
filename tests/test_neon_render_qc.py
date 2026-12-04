@@ -38,13 +38,25 @@ class TestNeonRenderQC(unittest.TestCase):
             guard = Guard()
 
             brief = {
-                "topik": "Topik", "pilar": "Religius", "usia": "2-5 tahun",
+                "topik": "Topik", "pilar": "permainan_5_menit", "usia": "2-5 tahun",
                 "sudut_bahasan": "Sudut", "poin_berdasar_sumber": [],
                 "hal_yang_harus_dihindari": [], "penyedia": "fake-provider",
             }
             guarded = {
-                "skrip": {"id": "job-1", "judul": "Judul", "adegan": []},
-                "script_sha256": "a" * 64, "penulis": "fake-provider",
+                "skrip": {
+                    "id": "job-1", "judul": "Judul", "hook": "Hook",
+                    "pilar": "permainan_5_menit", "usia": "2-5 tahun",
+                    "rujukan_profesional": "", "sumber": [],
+                    "adegan": [{"narasi": "Mari bermain bersama anak.", "kata_kunci_visual": "anak bermain", "klaim": []}],
+                },
+                "script_sha256": __import__("pipeline.production", fromlist=["sha256_skrip"]).sha256_skrip({
+                    "id": "job-1", "judul": "Judul", "hook": "Hook",
+                    "pilar": "permainan_5_menit", "usia": "2-5 tahun",
+                    "rujukan_profesional": "", "sumber": [],
+                    "adegan": [{"narasi": "Mari bermain bersama anak.", "kata_kunci_visual": "anak bermain", "klaim": []}],
+                }),
+                "penulis": "fake-provider", "penilai": "fake-reviewer",
+                "riwayat": [{"putaran": 1, "masalah": []}],
                 "qa": {"kehangatan": 5, "akurasi": 5, "kesesuaian_usia": 5},
             }
 
@@ -66,7 +78,7 @@ class TestNeonRenderQC(unittest.TestCase):
                  patch.object(neon_render_qc, "produksi_video", side_effect=fake_production), \
                  patch.object(neon_render_qc, "periksa_video", return_value={"lolos": True}):
                 result = neon_render_qc.render_qc_job(
-                    {"job_id": "job-1", "topic": "Topik", "pillar": "Religius", "age": "2-5 tahun"},
+                    {"job_id": "job-1", "topic": "Topik", "pillar": "permainan_5_menit", "age": "2-5 tahun"},
                     guard, sumber_path=source, musik_path=licenses, work_root=work_root,
                 )
 
