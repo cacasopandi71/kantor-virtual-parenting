@@ -104,6 +104,10 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
                 ))
 
     def setUp(self) -> None:
+        # Outbox claim is intentionally global; isolate tests by clearing
+        # pending events left by prior cases in this disposable schema.
+        with self._raw() as conn:
+            conn.execute("DELETE FROM production_outbox")
         self.batch_id = "batch-" + uuid.uuid4().hex
         self.job_id = "job-" + uuid.uuid4().hex
         self.repository.create_batch(
