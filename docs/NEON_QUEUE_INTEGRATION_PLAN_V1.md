@@ -152,7 +152,7 @@ The branch now includes `pipeline/worker_artifacts.py`:
 
 The first repository implementation is now present on `feat/neon-queue-repository-v1`:
 
-- `QueueRepository.complete()` validates a durable `artifact_ref`, inserts the immutable artifact record, and inserts a deterministic `drive_review_handoff` outbox event in the same PostgreSQL transaction as `processing -> qc_passed`.
+- `QueueRepository.complete()` validates a durable `artifact_ref`, inserts the immutable artifact record, and inserts a deterministic `drive_review_handoff` outbox event containing the immutable artifact reference and the validated job manifest in the same PostgreSQL transaction as `processing -> qc_passed`.
 - Completion retries verify the same artifact and event identity; conflicting references or payloads fail with an idempotency error. Legacy results without `artifact_ref` remain supported and do not create a Drive handoff event.
 - The outbox adapter now exposes claim, heartbeat, failure/retry, stale-lease recovery, and fenced Drive-handoff completion methods.
 - A successful handoff atomically marks the outbox event delivered and transitions the job from `qc_passed` to `waiting_ceo`; it does not create a CEO decision or authorize publishing.
