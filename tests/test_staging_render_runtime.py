@@ -16,6 +16,8 @@ BASE_ENV = {
     "KVP_ENABLE_STAGING_RENDER_WORKER": "true",
     "NEON_DATABASE_URL": "postgresql://user:pass@ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech/neondb",
     "NEON_ARTIFACTS_BUCKET": "kvp-staging-artifacts",
+    "AWS_ENDPOINT_URL_S3": "https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech",
+    "AWS_REGION": "ap-southeast-1",
     "NEON_RENDER_WORKER_ID": "test-render-worker",
 }
 
@@ -69,6 +71,20 @@ class TestStagingRenderRuntime(unittest.TestCase):
                     repository=FakeRepository(),
                     artifact_store=FakeArtifactStore(),
                 )
+
+    def test_rejects_non_staging_object_storage_endpoint(self):
+        env = dict(BASE_ENV)
+        env["AWS_ENDPOINT_URL_S3"] = "https://production.storage.example"
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(StagingRenderRuntimeConfigError, "Endpoint Object Storage"):
+                build_staging_render_worker(repository=FakeRepository(), artifact_store=FakeArtifactStore())
+
+    def test_rejects_wrong_object_storage_region(self):
+        env = dict(BASE_ENV)
+        env["AWS_REGION"] = "us-east-1"
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(StagingRenderRuntimeConfigError, "Region Object Storage"):
+                build_staging_render_worker(repository=FakeRepository(), artifact_store=FakeArtifactStore())
 
     def test_rejects_non_staging_target(self):
         env = dict(BASE_ENV)
