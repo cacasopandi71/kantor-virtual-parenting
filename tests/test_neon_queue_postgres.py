@@ -529,7 +529,7 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
     def test_artifact_conflict_rolls_back_qc_completion(self):
         claimed = self._claim()
         bad_ref = {
-            "uri": f"s3://other-bucket/jobs/{self.batch_id}/{self.job_id}/video/" + "c" * 64,
+            "uri": f"s3://different-bucket/jobs/{self.batch_id}/{self.job_id}/video/" + "c" * 64,
             "bucket": "other-bucket",
             "key": f"jobs/{self.batch_id}/{self.job_id}/video/" + "c" * 64,
             "sha256": "c" * 64, "md5": "d" * 32, "size": 10,
