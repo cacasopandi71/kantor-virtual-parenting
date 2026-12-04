@@ -203,8 +203,15 @@ function inspectUpload_(p) {
  * 308 = active, 200/201 = completed, 404/410 = expired.
  * The session URL is never returned to the caller.
  */
+function isGoogleResumableSessionUrl_(sessionUrl) {
+  // Session URLs are bearer credentials. Never send the Apps Script OAuth token
+  // to an arbitrary HTTPS host, even if ScriptProperties were corrupted.
+  return typeof sessionUrl === 'string' &&
+    /^https:\/\/www\.googleapis\.com\/upload\/drive\/v[0-9]+\/files(?:\?[^#\\s]*)?$/i.test(sessionUrl);
+}
+
 function probeResumableSession_(sessionUrl, totalSize) {
-  if (typeof sessionUrl !== 'string' || !/^https:\/\//.test(sessionUrl) ||
+  if (!isGoogleResumableSessionUrl_(sessionUrl) ||
       !Number.isSafeInteger(totalSize) || totalSize <= 0) {
     return {state: 'unknown', next_offset: null, http_status: null};
   }
@@ -254,6 +261,7 @@ function resumeUpload_(p) {
     } catch (err) {
       throw new Error('Metadata reservasi/sesi tidak valid; pemulihan ditolak');
     }
+    if (!isGoogleResumableSessionUrl_(session.url)) throw new Error('URL sesi bukan endpoint Google Drive resumable yang diizinkan');
     const probe = probeResumableSession_(session.url, Number(pending.size));
     if (probe.state !== 'active' || !Number.isSafeInteger(probe.next_offset) ||
         probe.next_offset < 0 || probe.next_offset >= Number(pending.size)) {
