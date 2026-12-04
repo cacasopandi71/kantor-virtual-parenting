@@ -121,6 +121,25 @@ class TestWorkerArtifacts(unittest.TestCase):
         self.assertEqual(repository.completed, [])
         self.assertEqual(repository.failed, [])
 
+    def test_manifest_identity_is_validated_before_upload(self):
+        repository = FakeRepository()
+        store = FakeArtifactStore()
+        with tempfile.TemporaryDirectory() as tmp:
+            video = Path(tmp) / "video.mp4"
+            video.write_bytes(b"rendered-video")
+            processor = build_qc_artifact_processor(
+                store, "batch-1",
+                lambda job, guard: {
+                    "video_path": str(video), "qc_passed": True,
+                    "manifest": {"id": "different-job"},
+                },
+            )
+            with self.assertRaisesRegex(RuntimeError, "id yang sama dengan job"):
+                run_once(repository, "batch-1", worker_config(), processor)
+        self.assertEqual(store.calls, [])
+        self.assertEqual(repository.completed, [])
+        self.assertEqual(len(repository.failed), 1)
+
     def test_batch_and_content_type_are_validated_before_processing(self):
         store = FakeArtifactStore()
         with self.assertRaises(ValueError):
