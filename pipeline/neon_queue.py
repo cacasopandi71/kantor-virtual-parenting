@@ -487,7 +487,7 @@ class QueueRepository:
 
         CEO approval authority is the HMAC-signed GitHub manifest. This legacy
         raw-argument method cannot prove that source and must remain fail-closed
-        until a schema-backed mirror_ceo_decision(receipt) is implemented.
+        until mirror_ceo_decision_from_github() is called through the trusted backend entrypoint.
         """
         raise QueueError(
             "Keputusan CEO wajib berasal dari receipt GitHub manifest HMAC terverifikasi",
