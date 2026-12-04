@@ -714,7 +714,7 @@ class DriveNyata:
             cache_discovery=False,
         )
 
-    def unggah(self, path, folder_id, nama, deskripsi=""):
+    def unggah(self, path, folder_id, nama, deskripsi="", guard=None):
         from googleapiclient.http import MediaFileUpload
 
         path = Path(path)
@@ -732,6 +732,8 @@ class DriveNyata:
             resumable=True,
         )
 
+        if guard is not None:
+            guard.assert_active()
         result = self.s.files().create(
             body={
                 "name": nama,
