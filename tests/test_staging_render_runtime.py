@@ -25,7 +25,8 @@ class FakeRepository:
 
 
 class FakeArtifactStore:
-    pass
+    def put_file(self, *args, **kwargs):
+        raise AssertionError("artifact upload must not run while building runtime")
 
 
 class TestStagingRenderRuntime(unittest.TestCase):
