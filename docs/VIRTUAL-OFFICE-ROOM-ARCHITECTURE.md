@@ -21,7 +21,7 @@ Mengembangkan satu kantor 3D menjadi gedung kantor dengan ruang-ruang yang secar
 
 | Zona | Ruang | Karakter dan kebutuhan |
 |---|---|---|
-| Publik | Lobby / resepsionis | Meja resepsionis, sofa tunggu, identitas studio, tanaman, akses ke koridor |
+| Publik | Lobby / resepsionis | Vestibul kaca tersendiri setelah pintu utama, meja resepsionis, tanaman, signage, akses terkendali ke area kerja |
 | Eksekutif | Ruang CEO | Meja eksekutif, sofa tamu, layar ringkasan; akses khusus |
 | Departemen | Riset & pengembangan | Meja riset, rak referensi, papan ide, meja diskusi |
 | Departemen | Produksi konten | Workstation editing, area rekaman terisolasi akustik, kamera/audio |
@@ -37,6 +37,8 @@ Mengembangkan satu kantor 3D menjadi gedung kantor dengan ruang-ruang yang secar
 
 - Gunakan lobby sebagai titik masuk dan koridor utama sebagai tulang punggung sirkulasi.
 - Pisahkan tiga departemen inti (Riset, Produksi, Quality Control) dengan dinding/sekat kaca dan pintu yang terlihat, bukan hanya perbedaan label.
+- Lobby berada di sisi pintu masuk utama; partisi dan pintu internal memisahkannya dari area kerja QC. Kamera dan tur menyediakan fokus Lobi.
+- Karpet QC berhenti di batas partisi lobby; meja resepsionis ditempatkan di sisi kanan vestibul agar jalur masuk tetap terbuka.
 - Ruang produksi memiliki sub-zona rekaman dengan material akustik; ruang editing tetap memiliki workstation.
 - Ruang rapat ditempatkan dekat koridor agar tidak perlu melewati area kerja privat.
 - Pantry/lounge dan musholla berada pada zona fasilitas yang mudah dijangkau tetapi tidak menjadi jalur potong ruang kerja.
@@ -47,6 +49,7 @@ Mengembangkan satu kantor 3D menjadi gedung kantor dengan ruang-ruang yang secar
 
 ### Tahap 1 — Denah modular dan pemisahan ruang
 - Buat definisi zona terpusat: ID, nama, batas koordinat, kamera, tingkat akses, serta daftar furnitur.
+- Bentuk vestibul lobby dengan partisi, bukaan pintu, penanda lantai, dan titik fokus kamera.
 - Bangun lantai, dinding, sekat kaca, kusen, pintu, dan koridor modular.
 - Pindahkan workstation ke zona departemen yang tepat; hindari furnitur menembus dinding.
 - Pertahankan navigasi yang sudah ada melalui pemetaan ID ruang yang konsisten.
