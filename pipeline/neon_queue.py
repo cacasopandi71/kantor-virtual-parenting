@@ -527,13 +527,13 @@ class QueueRepository:
         if manifest.get("id") != job_id:
             raise QueueError("ID manifest GitHub tidak sama dengan job",
                              code="SOURCE_PACKAGE_MISMATCH")
-        return self.mirror_ceo_decision(
+        return self._mirror_verified_manifest(
             batch_id, job_id, manifest,
             signing_secret=signing_secret,
             expected_ceo_email=expected_ceo_email,
         )
 
-    def mirror_ceo_decision(self, batch_id: str, job_id: str, manifest: dict[str, Any], *,
+    def _mirror_verified_manifest(self, batch_id: str, job_id: str, manifest: dict[str, Any], *,
                             signing_secret: str | None = None,
                             expected_ceo_email: str | None = None) -> dict[str, Any]:
         """Verify the source GitHub manifest HMAC, then mirror it transactionally.
