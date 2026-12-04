@@ -237,6 +237,28 @@ class DriveAppsScript:
             raise DriveBridgeError("Idempotency key harus berupa SHA-256 hex 64 karakter")
         return self._call("inspect_upload", idempotency_key=key)
 
+    def resume_upload(self, idempotency_key):
+        """Return a live resumable session only after Bridge positively probes it."""
+        key = str(idempotency_key or "").lower()
+        if len(key) != 64 or any(ch not in "0123456789abcdef" for ch in key):
+            raise DriveBridgeError("Idempotency key harus berupa SHA-256 hex 64 karakter")
+        result = self._call("resume_upload", idempotency_key=key)
+        if result.get("status") != "active":
+            raise DriveBridgeError("Bridge tidak mengonfirmasi sesi upload aktif")
+        upload_url = result.get("upload_url")
+        if not isinstance(upload_url, str) or not upload_url.startswith("https://"):
+            raise DriveBridgeError("Bridge tidak mengembalikan upload session URL HTTPS yang valid")
+        try:
+            size = int(result.get("size"))
+            offset = int(result.get("next_offset"))
+        except (TypeError, ValueError) as exc:
+            raise DriveBridgeError("Ukuran atau offset sesi upload tidak valid") from exc
+        if size <= 0 or offset < 0 or offset >= size:
+            raise DriveBridgeError("Offset sesi upload berada di luar rentang yang diizinkan")
+        if result.get("idempotency_key") != key:
+            raise DriveBridgeError("Identitas sesi upload tidak cocok")
+        return result
+
     def folder_info(self, folder_id):
         return self._call(
             "folder_info",
