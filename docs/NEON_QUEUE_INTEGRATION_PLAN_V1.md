@@ -451,3 +451,18 @@ Pengujian retry mencakup pemanggilan ulang riset/skrip yang dilewati dan render 
 - Offline Apps Script VM tests now model an active session at offset zero, an active partially-uploaded session, and an expired session. They assert that the session URL is not exposed and that the reservation/session metadata are not deleted by inspection.
 - **Recovery boundary:** this phase detects session progress but does not yet resume or replace a session automatically. Active sessions remain eligible for a separately implemented offset-aware resume path; expired sessions require a guarded replacement flow only after the Bridge has positively confirmed 404/410 and rechecked that no completed file exists. Unknown/not-recorded states remain manual-review only.
 - No live Drive session was probed, no upload bytes were sent, no reservation was cleared, and no Apps Script deployment was performed.
+
+
+### Phase B.14 — guarded resumable-session release
+
+The Drive Bridge now exposes a narrowly scoped `resume_upload` action for a previously reserved idempotency key:
+
+- It requires both the durable pending reservation and the separately stored resumable session reference.
+- Under the Script Lock, it probes Google immediately before deciding whether to release the bearer session URL.
+- The URL is returned only when Google positively reports HTTP 308 (active) and the server-confirmed next offset is within the unfinished byte range.
+- Expired (404/410), completed (200/201), unknown, malformed, or unrecorded sessions fail closed and do not disclose the session URL. No replacement session is created and no reservation is cleared.
+- The Python `DriveAppsScript.resume_upload()` validates the key, HTTPS URL, session identity, size, and offset before returning the session details.
+
+Offline coverage now includes active-only URL release, expired/unknown rejection, HTTPS and offset validation, and retained reservations. This is a session-discovery primitive only: the chunked uploader, server-acknowledged offset loop, timeout re-probing, and final receipt flow are not yet implemented. A live bearer URL is returned to the trusted Python caller only after the active probe; protect process logs and memory accordingly.
+
+**Validation boundary:** the new changes are committed on the feature branch. GitHub Actions validation must be observed for the exact resulting commit before claiming tests passed. No Apps Script deployment, Drive upload/probe, Neon SQL, merge, or production deployment was performed.
