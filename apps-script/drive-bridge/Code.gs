@@ -207,7 +207,7 @@ function isGoogleResumableSessionUrl_(sessionUrl) {
   // Session URLs are bearer credentials. Never send the Apps Script OAuth token
   // to an arbitrary HTTPS host, even if ScriptProperties were corrupted.
   return typeof sessionUrl === 'string' &&
-    /^https:\/\/www\.googleapis\.com\/upload\/drive\/v[0-9]+\/files(?:\?[^#\\s]*)?$/i.test(sessionUrl);
+    /^https:\/\/www\.googleapis\.com\/upload\/drive\/v[0-9]+\/files(?:\?[^#\s]*)?$/i.test(sessionUrl);
 }
 
 function probeResumableSession_(sessionUrl, totalSize) {
