@@ -488,6 +488,17 @@ class NeonQueuePostgresAcceptanceTests(unittest.TestCase):
             fencing_token=event["fencing_token"], drive_receipt=receipt,
         )
         self.assertEqual(delivered["status"], "delivered")
+        replayed = self.repository.complete_drive_handoff(
+            event["outbox_id"], worker_id="any-worker",
+            fencing_token=event["fencing_token"], drive_receipt=receipt,
+        )
+        self.assertEqual(replayed["status"], "delivered")
+        with self.assertRaises(QueueError) as conflict:
+            self.repository.complete_drive_handoff(
+                event["outbox_id"], worker_id="any-worker",
+                fencing_token=event["fencing_token"], drive_receipt={"manifest_id": "different"},
+            )
+        self.assertEqual(conflict.exception.code, "IDEMPOTENCY_CONFLICT")
         self.assertEqual(self.repository.get_job(self.batch_id, self.job_id)["status"], "waiting_ceo")
         self.assertEqual(self._scalar(
             "SELECT count(*) FROM production_audit_events WHERE batch_id=%s "
