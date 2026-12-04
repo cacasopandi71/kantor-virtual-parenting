@@ -23,7 +23,21 @@ ALTER TABLE production_ceo_decisions
 
 ALTER TABLE production_ceo_decisions
     ADD CONSTRAINT ck_production_ceo_source_mirror_complete CHECK (
-        source_system IS NULL OR (
+        (
+            source_system IS NULL
+            AND source_decision_id IS NULL
+            AND idempotency_key IS NULL
+            AND source_event_sha256 IS NULL
+            AND source_signature_sha256 IS NULL
+            AND content_id IS NULL
+            AND authenticated_actor IS NULL
+            AND source_actor IS NULL
+            AND source_decided_at IS NULL
+            AND video_file_id IS NULL
+            AND manifest_file_id IS NULL
+            AND package_sha256 IS NULL
+            AND method IS NULL
+        ) OR (
             source_system = 'github_manifest_hmac'
             AND source_decision_id = decision_id
             AND source_decision_id ~ '^[0-9a-f]{64}$'
