@@ -141,10 +141,15 @@ def render_qc_job(
 
     workdir = base_work / job_id
     checkpoint_path = workdir / ".render-checkpoint.json"
-    if workdir.exists() and any(workdir.iterdir()) and not checkpoint_path.is_file():
-        raise NeonRenderQCError(
-            "Workdir berisi artefak tanpa checkpoint; pemulihan otomatis ditolak"
-        )
+    if workdir.exists():
+        uncheckpointed_entries = [
+            item for item in workdir.iterdir()
+            if item.name != ".preproduction-checkpoint.json"
+        ]
+        if uncheckpointed_entries and not checkpoint_path.is_file():
+            raise NeonRenderQCError(
+                "Workdir berisi artefak render tanpa checkpoint; pemulihan otomatis ditolak"
+            )
     workdir.mkdir(parents=True, exist_ok=True)
 
     # Persist research and approved script/QA outputs separately from render
