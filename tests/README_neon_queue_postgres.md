@@ -68,6 +68,7 @@ Do not use a Neon connection string or any shared/production database.
 - Atomic QC artifact registration plus deterministic Drive handoff outbox insertion.
 - Outbox claim, heartbeat, retry, stale-lease recovery, fencing, and atomic transition to `waiting_ceo`.
 - Handoff receipt idempotency/conflict checks; handoff never creates CEO approval.
+- Offline outbox worker lifecycle: heartbeat, retry, no-event behavior, and stale-lease fail-closed handling.
 
 The PostgreSQL acceptance suite is not a substitute for a migration runner,
 Neon provisioning, or production cutover approval.
