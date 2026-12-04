@@ -83,8 +83,19 @@ def build_neon_qc_processor(
         required = {"uri", "bucket", "key", "sha256", "md5", "size", "content_type"}
         if not required.issubset(artifact):
             raise NeonQCProcessorError("Referensi artefak Neon tidak lengkap")
-        if artifact["content_type"] != "video/mp4" or artifact["size"] <= 0:
-            raise NeonQCProcessorError("Metadata artefak video tidak valid")
+        text_fields = ("uri", "bucket", "key", "sha256", "md5", "content_type")
+        if any(not isinstance(artifact[key], str) or not artifact[key].strip()
+               for key in text_fields):
+            raise NeonQCProcessorError("Metadata teks artefak Neon tidak valid")
+        if (type(artifact["size"]) is not int or artifact["size"] <= 0
+                or artifact["content_type"] != "video/mp4"
+                or len(artifact["sha256"]) != 64
+                or any(char not in "0123456789abcdef" for char in artifact["sha256"])
+                or len(artifact["md5"]) != 32
+                or any(char not in "0123456789abcdef" for char in artifact["md5"])
+                or artifact["uri"] != f"s3://{artifact['bucket']}/{artifact['key']}"
+                or not artifact["key"].startswith(f"jobs/{batch_id}/{job_id}/video/")):
+            raise NeonQCProcessorError("Metadata/checksum/key artefak video tidak valid")
 
         # Do not include local paths or arbitrary callback output in the DB result.
         return {
