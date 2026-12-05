@@ -259,6 +259,49 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   [21.3,34.6].forEach(x=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.38,.3,.52,16),new THREE.MeshStandardMaterial({color:0x9b765d,roughness:.86}));pot.position.set(x,.4,0);scene.add(pot);const crown=new THREE.Mesh(new THREE.SphereGeometry(.8,16,12),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.96}));crown.position.set(x,1.5,0);crown.scale.set(.8,1.1,.8);crown.castShadow=true;scene.add(crown);});
   label("Gedung Pengembangan",null,28,4.15,-12.8,4.2);
 
+
+  // South wing: leadership suite, staff lounge and quiet/wellbeing room.
+  // This wing is joined to the first annex by a wide, covered glass corridor.
+  box(72,.3,72,0xa9cdd3,8,-.15,8);
+  box(8.8,.12,2.8,0xb9c8c5,28,.08,16.4);
+  box(8.8,.18,.12,annexFrame,28,2.8,15);box(8.8,.18,.12,annexFrame,28,2.8,17.8);
+  [23.8,26.5,29.5,32.2].forEach(x=>box(.12,2.8,2.8,annexFrame,x,1.4,16.4));
+  const southFloor=new THREE.Mesh(new THREE.BoxGeometry(16,.12,24),new THREE.MeshStandardMaterial({color:0xe7e5df,roughness:.96}));
+  southFloor.position.set(28,.04,30);southFloor.receiveShadow=true;scene.add(southFloor);
+  box(.22,3,24,annexWall,20,1.5,30);box(.22,3,24,annexWall,36,1.5,30);
+  box(16,3,.22,annexWall,28,1.5,18);box(16,3,.22,annexWall,28,1.5,42);
+  [-1,1].forEach(side=>{const z=30+side*11.85;const pane=new THREE.Mesh(new THREE.BoxGeometry(15.5,2.1,.045),annexGlass);pane.position.set(28,1.75,z);scene.add(pane);});
+  // Partitions leave broad openings into a central shared hallway.
+  box(7.8,2.7,.16,annexWall,24,1.35,30);box(7.8,2.7,.16,annexWall,32,1.35,30);
+  zone(24,24,7.6,10.8,0xe2ded5);zone(32,24,7.6,10.8,0xdce7df);zone(24,36,7.6,10.8,0xd9e5e9);zone(32,36,7.6,10.8,0xe6dfd7);
+  // Executive office: desk, guest chairs, wall display and low credenza.
+  box(2.8,.14,1.25,0x795b46,24, .88,22.8);box(.12,.8,.12,0x5b6467,22.8,.4,22.8);box(.12,.8,.12,0x5b6467,25.2,.4,22.8);
+  box(.9,.68,.06,0x263b45,24,1.35,22.25);box(.78,.48,.025,0x75aebb,24,1.35,22.21);
+  [-1.1,1.1].forEach(dx=>{box(.85,.48,.78,0x627a83,24+dx,.38,26.2);box(.9,.1,.8,0x435861,24+dx,.66,26.2);});
+  box(2.4,.78,.42,0x8c725d,24, .48,28.7);
+  label("Ruang Direksi",null,24,3.45,24,3.1);
+  // Staff lounge: modular sofas, coffee table, greenery and kitchenette counter.
+  [-1,1].forEach(side=>{box(2.7,.42,.92,0x66817d,32,.42,22.8+side*1.35);box(2.7,.72,.2,0x506c68,32,.78,22.8+side*1.8);});
+  box(1.6,.3,.9,0x98795b,32,.42,24.5);
+  box(2.8,.9,.48,0xf0eee8,32,.45,28.4);box(2.4,.06,.35,0xb4c2bd,32,.93,28.4);
+  [30.2,33.8].forEach(x=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.22,.18,.3,12),new THREE.MeshStandardMaterial({color:0x9b765d}));pot.position.set(x,.25,27.8);scene.add(pot);const leaf=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.96}));leaf.position.set(x,.78,27.8);leaf.scale.y=1.25;scene.add(leaf);});
+  label("Lounge Karyawan",null,32,3.45,24,3.2);
+  // Quiet room / focus pods: individual acoustic booths and soft seating.
+  for(let i=0;i<3;i++){const x=21.8+i*2.15;box(1.65,1.85,.12,0x71858a,x,1.02,41.5);box(1.35,1.2,.045,0xd5dedb,x,1.05,41.4);box(1.1,.42,.65,0x657b7c,x,.42,37.2);}
+  box(2.5,.12,1.15,0x98795b,32,.82,37.1);box(.12,.75,.12,0x6d6257,30.9,.4,37.1);box(.12,.75,.12,0x6d6257,33.1,.4,37.1);
+  label("Ruang Fokus & Tenang",null,32,3.45,36,3.3);
+  label("Sayap Direksi & Karyawan",null,28,4.15,42.8,4.2);
+  // Landscaped arrival court and a compact six-bay parking apron north of the main block.
+  box(26,.08,8,0x737f83,8,.02,-19);
+  for(let i=0;i<6;i++){const x=-3+i*4.4;box(3.5,.025,.055,0xf4f1df,x,.075,-22.6);box(.055,.025,4.4,0xf4f1df,x-1.72,.075,-20.4);box(.055,.025,4.4,0xf4f1df,x+1.72,.075,-20.4);}
+  const car=(x,z,body)=>{box(2.25,.62,4.05,body,x,.48,z);box(1.65,.62,2.05,0x9ebbc2,x,.99,z-.15);[-1,1].forEach(dx=>[-1,1].forEach(dz=>{const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,12),new THREE.MeshStandardMaterial({color:0x20282b,roughness:.94}));wheel.rotation.z=Math.PI/2;wheel.position.set(x+dx*1.12,.34,z+dz*1.25);scene.add(wheel);}));};
+  car(-1,-20.2,0x536b78);car(7.8,-20.2,0x8c9d9e);car(16.6,-20.2,0x9c765f);
+  // Covered drop-off canopy, bollards and planted edge.
+  box(8,.18,3.2,0xf0eee8,8,3.05,-13.8);[4.3,11.7].forEach(x=>box(.18,3,.18,annexFrame,x,1.5,-13.8));
+  box(8,.12,2.8,0xb7c9c7,8,.08,-13.8);
+  [-4,20].forEach(x=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.5,.38,.5,14),new THREE.MeshStandardMaterial({color:0x9b765d}));pot.position.set(x,.3,-16);scene.add(pot);const plant=new THREE.Mesh(new THREE.SphereGeometry(.72,14,12),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.96}));plant.position.set(x,1.15,-16);plant.scale.y=1.2;scene.add(plant);});
+  label("Area Parkir & Drop-off",null,8,4.2,-23.2,3.8);
+
   return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
