@@ -106,7 +106,7 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();stopTour("Tur dihentikan 
 function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph};$("toolbar").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.id===activeId)));$("activity").querySelectorAll("button[data-role]").forEach(b=>b.setAttribute("aria-pressed","false"))}
 function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
-$("home").onclick=()=>view([8,1,8],innerWidth<700?76:67,.5,1,"home");
+$("home").onclick=()=>view([8,1,8],innerWidth<700?92:84,.5,1,"home");
 $("research").onclick=()=>view([-7.2,1.25,0],12.5,.25,1.05,"research");
 $("production").onclick=()=>view([-.8,1.25,0],14,.8,1.05,"production");
 $("quality").onclick=()=>view([4.2,1.25,-2],9.8,.8,1.05,"quality");
