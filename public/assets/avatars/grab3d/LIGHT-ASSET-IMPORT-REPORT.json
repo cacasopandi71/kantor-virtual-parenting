@@ -1,0 +1,16 @@
+[
+  {
+    "slug": "business-woman",
+    "license": "CC0-1.0",
+    "file": "business-woman-light.glb",
+    "bytes": 6207536,
+    "variant": "light"
+  },
+  {
+    "slug": "man-in-t-shirt",
+    "license": "CC0-1.0",
+    "file": "man-in-t-shirt-light.glb",
+    "bytes": 5957032,
+    "variant": "light"
+  }
+]
