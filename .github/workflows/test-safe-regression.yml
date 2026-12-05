@@ -23,6 +23,7 @@ on:
       - synchronize
       - reopened
       - ready_for_review
+      - edited
     branches:
       - main
       - feat/photoreal-office-materials-v1
