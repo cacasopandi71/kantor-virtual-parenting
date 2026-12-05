@@ -281,7 +281,7 @@ test("campus annex uses open glazed facades, architectural identity and landscap
 test("campus guided tour exposes exactly eighteen unique destination IDs", () => {
   const match = html.match(/const tourStops=\\[(.*?)\\];let tourIndex/s);
   assert.ok(match, "guided tour stop list exists");
-  const ids = [...match[1].matchAll(/\\["([^"]+)",/g)].map(item => item[1]);
+  const ids = match[1].split('["').slice(1).map(item => item.split('"')[0]);
   assert.equal(ids.length, 18, "all campus destinations are included");
   assert.equal(new Set(ids).size, 18, "destination IDs are unique");
   for (const id of ["home", "parking", "training", "library", "podcast", "creative", "executive", "lounge", "focus"]) assert.ok(ids.includes(id), id + " is in the guided tour");
