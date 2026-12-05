@@ -43,5 +43,13 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn("THREE.GLTFLoader = GLTFLoader", loader)
         self.assertIn("THREE.SkeletonUtils = SkeletonUtils", skeleton)
 
+    def test_mobile_uses_publisher_light_variants(self):
+        html = (ROOT / "public/office.html").read_text(encoding="utf-8")
+        self.assertIn('business-woman-light.glb', html)
+        self.assertIn('man-in-t-shirt-light.glb', html)
+        self.assertIn('const urls=isMobile', html)
+        self.assertIn('business-woman.glb', html)
+        self.assertIn('man-in-t-shirt.glb', html)
+
 if __name__ == "__main__":
     unittest.main()
