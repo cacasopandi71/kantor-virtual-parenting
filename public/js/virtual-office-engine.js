@@ -1,3 +1,14 @@
+/** Accept only repository-hosted avatar assets; never load third-party URLs at runtime. */
+export function validateAvatarAssetUrl(url,origin=typeof globalThis.location!=="undefined"?globalThis.location.origin:"https://local.invalid"){
+ if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
+ let parsed,base;
+ try{base=new URL(origin);parsed=new URL(url,base);}catch{throw new TypeError("Avatar asset URL is invalid");}
+ if(!["http:","https:"].includes(parsed.protocol)||parsed.origin!==base.origin||parsed.username||parsed.password)
+  throw new Error("Avatar assets must be hosted on this application's origin");
+ if(!/\\.(glb|gltf)$/i.test(parsed.pathname))throw new Error("Avatar assets must use the .glb or .gltf format");
+ return parsed.href;
+}
+
 /** Shared 3D renderer, camera, lighting and avatar primitives. No private dashboard data. */
 export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0xdcebf0,fog=true,shadows=false}={}){
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
