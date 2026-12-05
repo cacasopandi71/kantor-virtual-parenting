@@ -51,5 +51,12 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn('business-woman.glb', html)
         self.assertIn('man-in-t-shirt.glb', html)
 
+    def test_light_asset_fetcher_requires_official_light_cc0_variants(self):
+        script = (ROOT / "scripts/fetch-grab3d-light-avatars.py").read_text(encoding="utf-8")
+        self.assertIn('variant", "")).lower() == "light"', script)
+        self.assertIn('model.get("license") != "CC0-1.0"', script)
+        self.assertIn('MAX_GLB_BYTES = 8 * 1024 * 1024', script)
+        self.assertIn('manifest.json', script)
+
 if __name__ == "__main__":
     unittest.main()
