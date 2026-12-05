@@ -18,3 +18,9 @@ Why the assets are not enabled automatically:
 - Mobile must retain the existing Light assets unless measured load time, memory and frame rate justify a change.
 
 After import, inspect both models in the browser, verify their clips and skeleton cloning, then add deliberate animation states only for suitable staff positions. Keep procedural fallback active.
+
+## Desktop walk-cycle proof of concept
+
+The office preview now attempts to load the CC0 Business Woman rigged asset on desktop only and uses its published Walk clip for one designated staff avatar. That avatar follows a short, reversible corridor path from the research suite toward the production suite. This is a staging proof of the rigged skeleton, animation mixer, and in-place locomotion; it is not yet a general employee navigation system.
+
+The proof is skipped when the browser requests reduced motion and is never loaded on mobile. Android continues using the lighter static GLB variants. If the rigged download or Walk clip fails, the already-loaded static avatars remain visible. The route and visual fit still require browser QA before expanding to other staff or rooms.
