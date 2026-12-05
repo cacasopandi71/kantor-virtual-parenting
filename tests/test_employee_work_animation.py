@@ -12,12 +12,17 @@ class EmployeeWorkAnimationTests(unittest.TestCase):
         self.assertIn('legs.name = "seated-work-legs"', source)
         self.assertIn("employee.arms.forEach", source)
         self.assertIn("employee.forearms.forEach", source)
-        self.assertIn("return { update, seatedCount:", source)
+        self.assertIn("setMode,", source)
+        self.assertIn("const typingMode = mode === \"typing\"", source)
+        self.assertIn("const discussingMode = mode === \"discussing\"", source)
 
     def test_all_twelve_employees_receive_seated_rigs(self):
         html = OFFICE.read_text(encoding="utf-8")
         self.assertIn('import { installEmployeeWorkAnimations } from "/js/employee-work-animation.js"', html)
         self.assertIn("const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars,reducedMotion:reduce})", html)
+        self.assertIn("workAnimations.setMode(employee,mode)", html)
+        self.assertIn('state==="waiting"?"reading"', html)
+        self.assertIn('state==="error"?"reviewing"', html)
         self.assertIn("workAnimations.update(dt,t,chars)", html)
         self.assertIn("if(!c.seatedRig){c.arms.forEach", html)
         self.assertIn("reducedMotion:reduce", html)
