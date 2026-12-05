@@ -273,6 +273,6 @@ test("campus annex uses open glazed facades, architectural identity and landscap
     "ALBIRUNI STUDIO", "Area Parkir & Drop-off", "Arrival paving",
     "Architectural planters", "Exterior stair-free ramp"
   ]) assert.ok(engine.includes(marker), "campus detailing includes " + marker);
-  assert.equal((engine.match(/box\\(\\.16,2\\.7,10\\.5,annexWall,28,1\\.35,-6\\.75\\)/g) || []).length, 1,
+  assert.equal(engine.split("box(.16,2.7,10.5,annexWall,28,1.35,-6.75)").length - 1, 1,
     "the north annex partition is not duplicated");
 });
