@@ -180,8 +180,6 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   label("Ruang Server",null,-4.75,4,9.05,2.6);
   // Architectural dressing: framed botanical artwork gives the public lobby a human,
   // welcoming focal point without introducing external textures or large draw-call costs.
-  const artFrame=new THREE.MeshStandardMaterial({color:0x6f6255,metalness:.18,roughness:.48});
-  const artCanvas=new THREE.MeshStandardMaterial({color:0xe9e2d5,roughness:.92});
   box(.055,1.25,.92,0x6f6255,3.25,1.75,5.95);
   box(.035,1.13,.8,0xe9e2d5,3.25,1.75,5.91);
   const artStemMat=new THREE.MeshStandardMaterial({color:0x477b55,roughness:.9});
@@ -193,7 +191,6 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   });
   // Conference chairs receive upholstered backs, seats and metal legs; all geometry is static.
   Object.values(RS).forEach(([x,,z])=>{
-   const seat=new THREE.MeshStandardMaterial({color:0x526a76,roughness:.88});
    box(.56,.12,.54,0x526a76,x,.48,z);
    box(.56,.62,.12,0x405761,x,.82,z-.22);
    [[-.21,-.19],[.21,-.19],[-.21,.19],[.21,.19]].forEach(([dx,dz])=>{
