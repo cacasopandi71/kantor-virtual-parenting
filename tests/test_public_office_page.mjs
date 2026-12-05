@@ -287,7 +287,6 @@ test("campus guided tour exposes exactly eighteen unique destination IDs", () =>
   assert.ok(start >= 0 && end > start, "guided tour stop list exists");
   const list = html.slice(start + "const tourStops=[".length, end);
   const ids = list.split('["').slice(1).map(item => item.split('"')[0]);
-  const ids = match[1].split('["').slice(1).map(item => item.split('"')[0]);
   assert.equal(ids.length, 18, "all campus destinations are included");
   assert.equal(new Set(ids).size, 18, "destination IDs are unique");
   for (const id of ["home", "parking", "training", "library", "podcast", "creative", "executive", "lounge", "focus"]) assert.ok(ids.includes(id), id + " is in the guided tour");
