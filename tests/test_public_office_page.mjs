@@ -13,6 +13,12 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
+  for (const marker of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "Lobi & Resepsionis", "addGlassDoor(-4.4,2.05,4.25)", "addGlassDoor(2.8,.25,1.95)", "glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]])", "addHorizontalGlassDoor(2.2,3.6,5.0)", "const lobbyFloor=", "const carpet=", "carpet(4.2,2.65,0xb9cbd2,-2,8.05)", "doorGlass", "const wayfinding=", "01", "02", "03"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
+  assert.ok(html.includes('view([-7.2,1.25,0],12.5'));
+  assert.ok(html.includes('view([-.8,1.25,0],14'));
+  assert.ok(html.includes('view([4.2,1.25,-2],9.8'));
+  assert.ok(html.includes('view([4.2,1.35,4.15],7.8'));
+  assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
 });
 
@@ -76,7 +82,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
 });
 
 test("public office provides accessible immersive room navigation", () => {
-  for (const id of ["home", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"]) {
+  for (const id of ["home", "lobby", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"]) {
     assert.ok(html.includes('id="' + id + '"'));
   }
   assert.ok(html.includes('aria-label="Navigasi ruang kantor"'));
@@ -171,8 +177,8 @@ test("resuming a paused camera tour keeps the current room before advancing", ()
   assert.ok(html.includes("scheduleTour()}"));
 });
 
-test("guided camera tour covers all nine published office navigation stops in order", () => {
-  const expected = ["home", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"];
+test("guided camera tour covers all ten published office navigation stops in order", () => {
+  const expected = ["home", "lobby", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"];
   const match = html.match(/const tourStops=\[(.*?)\];let tourIndex/s);
   assert.ok(match, "tour stop list exists");
   for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
