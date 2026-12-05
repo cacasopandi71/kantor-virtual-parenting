@@ -32,3 +32,13 @@ Static GLB characters receive restrained breathing/weight-shift motion at the mo
 Android continues to use the lighter static GLBs and procedural fallback, with low-amplitude idle motion rather than downloading the larger rigged files. Keep this mobile trade-off until device-level frame-time and memory measurements justify a richer rig.
 
 This remains a staging animation upgrade, not full AI-driven behavior or pathfinding. Verify both characters' scale, doorway clearance, foot contact, facing direction and frame rate in the Netlify preview before considering a merge.
+
+## Natural locomotion polish
+
+The desktop walk routes now use a small movement state machine rather than an immediate ping-pong reversal:
+- Characters ease into the route endpoints, pause briefly, and fade the Walk clip down.
+- They turn smoothly while paused, then fade the Walk clip back in before returning along the route.
+- During the pause, head and neck bones receive very small look-around motion when those bones exist.
+- Each character's pause timing is offset to avoid synchronized, robotic behavior.
+
+This is still corridor locomotion only. The available rigged assets provide Walk/Run clips, not authored sitting, keyboard typing, facial, or conversation clips. Avoid faking those activities with large bone rotations; obtain or author suitable animation clips for those states.
