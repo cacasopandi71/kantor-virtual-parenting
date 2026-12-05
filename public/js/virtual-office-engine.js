@@ -190,7 +190,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    leaf.position.set(x,y,5.865);leaf.scale.set(.09,.2,.025);leaf.rotation.z=i%2?.55:-.55;scene.add(leaf);
   });
   // Conference chairs receive upholstered backs, seats and metal legs; all geometry is static.
-  Object.values(RS).forEach(([x,,z])=>{
+  Object.values(RS).forEach(([x,z])=>{
    box(.56,.12,.54,0x526a76,x,.48,z);
    box(.56,.62,.12,0x405761,x,.82,z-.22);
    [[-.21,-.19],[.21,-.19],[-.21,.19],[.21,.19]].forEach(([dx,dz])=>{
