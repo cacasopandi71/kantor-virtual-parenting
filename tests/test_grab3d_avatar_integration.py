@@ -67,11 +67,17 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
     def test_desktop_rigged_walk_demo_is_staged_and_mobile_stays_light(self):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
         self.assertIn("business-woman-rigged.glb", html)
+        self.assertIn("man-in-t-shirt-rigged.glb", html)
         self.assertIn("clip=>/walk/i.test(clip.name)", html)
         self.assertIn("walker.walkAction=walker.mixer.clipAction(walkClip)", html)
-        self.assertIn("walker.walker={from:-7.4,to:-1.5,z:3.0,speed:1.0,direction:1}", html)
+        self.assertIn("Promise.allSettled", html)
+        self.assertIn("from:-7.4,to:-1.5,z:3.0,speed:.78,direction:1", html)
+        self.assertIn("from:-1.0,to:5.0,z:1.1,speed:.64,direction:-1", html)
+        self.assertIn("modelBaseScaleY", html)
+        self.assertIn("walker.motionBones", html)
+        self.assertIn("const breath=1+Math.sin", html)
         self.assertIn("if(!isMobile&&!reduce)", html)
-        self.assertIn("demo Walk aktif", html)
+        self.assertIn("staf berjalan", html)
 
 if __name__ == "__main__":
     unittest.main()
