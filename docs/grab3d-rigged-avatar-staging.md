@@ -19,8 +19,16 @@ Why the assets are not enabled automatically:
 
 After import, inspect both models in the browser, verify their clips and skeleton cloning, then add deliberate animation states only for suitable staff positions. Keep procedural fallback active.
 
-## Desktop walk-cycle proof of concept
+## Desktop multi-staff animation and idle motion
 
-The office preview now attempts to load the CC0 Business Woman rigged asset on desktop only and uses its published Walk clip for one designated staff avatar. That avatar follows a short, reversible corridor path from the research suite toward the production suite. This is a staging proof of the rigged skeleton, animation mixer, and in-place locomotion; it is not yet a general employee navigation system.
+The desktop preview now stages both CC0 rigged staff assets:
+- Business Woman follows the corridor between the research and production suites.
+- Man in T-Shirt follows a separate corridor path between production and quality control.
 
-The proof is skipped when the browser requests reduced motion and is never loaded on mobile. Android continues using the lighter static GLB variants. If the rigged download or Walk clip fails, the already-loaded static avatars remain visible. The route and visual fit still require browser QA before expanding to other staff or rooms.
+Each character uses its own published Walk clip, independent speed, direction and route. If one rigged file fails to load, the other character can still animate and the static GLB fallback remains. Both assets are loaded only on desktop and only when reduced motion is not requested.
+
+Static GLB characters receive restrained breathing/weight-shift motion at the model root. Where a rigged skeleton exposes named head, neck, spine or chest bones, small secondary motion is layered on top. This is deliberately subtle: the supplied static Light/Full assets do not contain authored facial expressions, blinking, lip-sync, typing or seated-work clips.
+
+Android continues to use the lighter static GLBs and procedural fallback, with low-amplitude idle motion rather than downloading the larger rigged files. Keep this mobile trade-off until device-level frame-time and memory measurements justify a richer rig.
+
+This remains a staging animation upgrade, not full AI-driven behavior or pathfinding. Verify both characters' scale, doorway clearance, foot contact, facing direction and frame rate in the Netlify preview before considering a merge.
