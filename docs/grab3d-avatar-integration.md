@@ -2,6 +2,8 @@
 
 ## Imported assets
 
+The renderer reuses the two downloaded GLB prototypes across all 12 staff positions using SkeletonUtils clones; geometry and materials remain shared where supported by the clone operation. Desktop uses the full-quality pair, while mobile uses the Light pair. The two rigged desktop walkers remain an additional staged behavior for their assigned positions. Profile frame time and memory on representative Android devices before increasing scene complexity further.
+
 The office renderer now loads two GLB assets from same-origin public paths:
 
 - `/assets/avatars/grab3d/business-woman.glb`
