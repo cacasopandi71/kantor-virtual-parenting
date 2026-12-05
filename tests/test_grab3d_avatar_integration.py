@@ -1,0 +1,47 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class Grab3DAvatarIntegrationTests(unittest.TestCase):
+    def test_avatar_models_are_present_and_within_import_limit(self):
+        assets = ROOT / "public/assets/avatars/grab3d"
+        expected = {
+            "business-woman.glb": 20 * 1024 * 1024,
+            "man-in-t-shirt.glb": 20 * 1024 * 1024,
+        }
+        for filename, limit in expected.items():
+            path = assets / filename
+            self.assertTrue(path.is_file(), f"Missing avatar asset: {filename}")
+            self.assertGreater(path.stat().st_size, 12, filename)
+            self.assertLessEqual(path.stat().st_size, limit, filename)
+            with path.open("rb") as stream:
+                self.assertEqual(stream.read(4), b"glTF", f"Invalid GLB header: {filename}")
+
+    def test_loader_scripts_precede_office_module(self):
+        html = (ROOT / "public/office.html").read_text(encoding="utf-8")
+        three = html.index('/vendor/three-r128.min.js')
+        loader = html.index('/vendor/GLTFLoader-r128.js')
+        skeleton = html.index('/vendor/SkeletonUtils-r128.js')
+        module = html.index('type="module"')
+        self.assertLess(three, loader)
+        self.assertLess(loader, skeleton)
+        self.assertLess(skeleton, module)
+
+    def test_real_avatar_loading_keeps_procedural_fallback(self):
+        html = (ROOT / "public/office.html").read_text(encoding="utf-8")
+        self.assertIn('"/assets/avatars/grab3d/business-woman.glb"', html)
+        self.assertIn('"/assets/avatars/grab3d/man-in-t-shirt.glb"', html)
+        self.assertIn("THREE.SkeletonUtils.clone(source.scene)", html)
+        self.assertIn("c.procedural.visible=false", html)
+        self.assertIn("procedural avatars remain as a safe fallback", html.lower())
+        self.assertIn("loadRealAvatars().catch", html)
+
+    def test_vendor_loader_exports_are_available(self):
+        loader = (ROOT / "public/vendor/GLTFLoader-r128.js").read_text(encoding="utf-8")
+        skeleton = (ROOT / "public/vendor/SkeletonUtils-r128.js").read_text(encoding="utf-8")
+        self.assertIn("THREE.GLTFLoader = GLTFLoader", loader)
+        self.assertIn("THREE.SkeletonUtils = SkeletonUtils", skeleton)
+
+if __name__ == "__main__":
+    unittest.main()
