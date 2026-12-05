@@ -178,6 +178,12 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 addEventListener("resize",resize);resize();place();
 let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+chars.forEach((employee,index)=>{
+ const state=activity[roles[index][0]];
+ const mode=state==="waiting"?"reading":state==="error"?"reviewing":state==="idle"?"resting":
+  (index===0&&Math.floor(t/18)%3===1?"discussing":"typing");
+ workAnimations.setMode(employee,mode);
+});
 workAnimations.update(dt,t,chars);
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;
