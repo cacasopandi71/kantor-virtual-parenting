@@ -253,6 +253,6 @@ test("avatar asset URLs are restricted to same-origin GLB/GLTF files", async () 
   assert.equal(validate("https://office.example/assets/avatars/employee.gltf", "https://office.example"), "https://office.example/assets/avatars/employee.gltf");
   assert.throws(() => validate("https://cdn.example/employee.glb", "https://office.example"), /same origin/i);
   assert.throws(() => validate("//cdn.example/employee.glb", "https://office.example"), /same origin/i);
-  assert.throws(() => validate("/assets/avatars/employee.obj", "https://office.example"), /\\.glb or \\.gltf/i);
+  assert.throws(() => validate("/assets/avatars/employee.obj", "https://office.example"), /\.glb or \.gltf/i);
   assert.throws(() => validate("javascript:alert(1)", "https://office.example"), /same origin/i);
 });
