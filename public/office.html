@@ -70,47 +70,14 @@ console.info("Seated employee rigs installed:",workAnimations.seatedCount,"of",c
 async function loadRealAvatars(){
  const status=$("avatarStatus");
  const setStatus=value=>{if(status)status.textContent=value};
- if(!THREE.GLTFLoader||!THREE.SkeletonUtils)throw new Error("GLTFLoader/SkeletonUtils lokal belum tersedia");
- setStatus("Memuat model manusia…");
- const loader=new THREE.GLTFLoader();
- // Android memakai varian resmi 1K/light; desktop mempertahankan tekstur full-quality 4K.
  const isMobile=matchMedia("(max-width:700px)").matches;
- const fullUrls=["/assets/avatars/grab3d/business-woman.glb","/assets/avatars/grab3d/man-in-t-shirt.glb"];
- const urls=isMobile
-  ?["/assets/avatars/grab3d/business-woman-light.glb","/assets/avatars/grab3d/man-in-t-shirt-light.glb"]
-  :fullUrls;
- const load=(url,fallback)=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,()=>{
-  if(fallback)loader.load(fallback,resolve,undefined,reject);else reject(new Error("Avatar asset unavailable: "+url));
- }));
- const [female,male]=await Promise.all(urls.map((url,i)=>load(url,isMobile?fullUrls[i]:null))),prototypes=[female,male];
- // Batasi jumlah mesh GLB pada perangkat kecil; staf lain tetap memakai avatar prosedural.
- const realAvatarIndices=chars.map((_,index)=>index);
- let loaded=0;
- chars.forEach((c,i)=>{
-  if(!realAvatarIndices.includes(i))return;
-  const source=prototypes[i%2],model=THREE.SkeletonUtils.clone(source.scene);
-  model.traverse(node=>{if(!node.isMesh)return;node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
-   const materials=Array.isArray(node.material)?node.material:[node.material];
-   materials.filter(Boolean).forEach(m=>{if(m.map)m.map.encoding=THREE.sRGBEncoding;if(m.emissiveMap)m.emissiveMap.encoding=THREE.sRGBEncoding});
-  });
-  const bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
-  bounds.getSize(size);bounds.getCenter(center);
-  if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model GLB tidak valid");
-  const scale=3.0/size.y;model.scale.setScalar(scale);
-  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  c.group.add(model);c.procedural.visible=true;c.model=model;c.model.visible=false;c.modelBaseScaleY=model.scale.y;c.motionBones=[];
-  model.traverse(node=>{if(node.isBone&&/head|neck|spine|chest/i.test(node.name||""))c.motionBones.push({bone:node,x:node.rotation.x,y:node.rotation.y,z:node.rotation.z,name:(node.name||"").toLowerCase()})});
-  loaded++;
-  if(source.animations?.length){
-   c.mixer=new THREE.AnimationMixer(model);
-   const idle=source.animations.find(clip=>/idle|stand|breath/i.test(clip.name));
-   const work=source.animations.find(clip=>/work|type|sit|write|talk/i.test(clip.name));
-   c.idleAction=idle?c.mixer.clipAction(idle):null;c.workAction=work?c.mixer.clipAction(work):null;
-   if(c.idleAction){c.idleAction.play();c.currentAction=c.idleAction}
-  }
- });
  let walkDemoEnabled=0;
+ // Seated staff use the articulated local rig; do not download static GLBs that cannot bend.
+ // Android therefore downloads no employee GLB assets for this seated-work scene.
  if(!isMobile&&!reduce){
+  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)throw new Error("GLTFLoader/SkeletonUtils lokal belum tersedia");
+  setStatus("Memuat dua model rigged untuk staf yang berjalan…");
+  const loader=new THREE.GLTFLoader();
   const installRiggedWalker=async(index,url,route)=>{
    const rigged=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
    const walker=chars[index],walkClip=rigged.animations?.find(clip=>/walk/i.test(clip.name));
@@ -141,10 +108,11 @@ async function loadRealAvatars(){
    installRiggedWalker(4,"/assets/avatars/grab3d/business-woman-rigged.glb",{from:-7.4,to:-1.5,z:3.0,speed:.78,direction:1}),
    installRiggedWalker(5,"/assets/avatars/grab3d/man-in-t-shirt-rigged.glb",{from:-1.0,to:5.0,z:1.1,speed:.64,direction:-1})
   ]);
-  results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Rigged staff "+index+" unavailable; static GLB avatar remains:",result.reason)});
+  results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Rigged staff "+index+" unavailable; seated procedural staff remain visible:",result.reason)});
  }
- setStatus("Model manusia tampil: "+loaded+" staf"+(walkDemoEnabled?" · "+walkDemoEnabled+" staf berjalan":""));
- console.info("Grab3D avatars loaded:",loaded,"of",chars.length);
+ const mode=isMobile?"Android · 12 rig duduk ringan":"Desktop · 12 rig duduk"+(walkDemoEnabled?" · "+walkDemoEnabled+" staf berjalan":"");
+ setStatus(mode);
+ console.info("Employee work rigs active:",workAnimations.seatedCount,"seated;",walkDemoEnabled,"walkers; mobile:",isMobile);
 }
 loadRealAvatars().catch(error=>{
  const status=$("avatarStatus");if(status)status.textContent="Model manusia gagal dimuat";
