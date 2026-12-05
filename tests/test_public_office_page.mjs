@@ -193,8 +193,8 @@ test("guided camera tour covers all eighteen published office navigation stops i
   assert.ok(start >= 0 && end > start, "guided tour stop list exists");
   const list = html.slice(start + "const tourStops=[".length, end);
   const ids = list.split('["').slice(1).map(item => item.split('"')[0]);
-  for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
-  assert.equal((match[1].match(/\["/g) || []).length, expected.length);
+  assert.deepEqual(ids, expected, "guided tour destinations follow the published navigation order");
+  assert.equal(new Set(ids).size, expected.length, "guided tour destination IDs are unique");
 });
 
 test("public office resets omitted roles to unknown on partial telemetry snapshots", () => {
