@@ -110,7 +110,8 @@ async function loadRealAvatars(){
   ]);
   results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Rigged staff "+index+" unavailable; seated procedural staff remain visible:",result.reason)});
  }
- const mode=isMobile?"Android · 12 rig duduk ringan":"Desktop · 12 rig duduk"+(walkDemoEnabled?" · "+walkDemoEnabled+" staf berjalan":"");
+ const seatedNow=workAnimations.seatedCount-walkDemoEnabled;
+ const mode=isMobile?"Android · "+workAnimations.seatedCount+" rig duduk ringan":"Desktop · "+seatedNow+" staf duduk"+(walkDemoEnabled?" · "+walkDemoEnabled+" staf berjalan":"");
  setStatus(mode);
  console.info("Employee work rigs active:",workAnimations.seatedCount,"seated;",walkDemoEnabled,"walkers; mobile:",isMobile);
 }
@@ -231,7 +232,7 @@ if(c.walker&&c.walkAction&&!reduce){
   });
  }
 }
-c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;if(!c.model)c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{if(!c.model)c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
+if(!c.seatedRig){c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3)};if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;if(!c.model)c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{if(!c.model)c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
 place();renderer.render(scene,camera)}
 let animationFrame=0;
 function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}
