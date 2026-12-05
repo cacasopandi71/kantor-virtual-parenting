@@ -244,3 +244,15 @@ test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", 
   assert.ok(engine.includes("new THREE.AnimationMixer(model)"));
   assert.ok(engine.includes("loadAvatarModel"));
 });
+
+
+test("avatar asset URLs are restricted to same-origin GLB/GLTF files", async () => {
+  const engineModule = await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"));
+  const validate = engineModule.validateAvatarAssetUrl;
+  assert.equal(validate("/assets/avatars/employee.glb", "https://office.example"), "https://office.example/assets/avatars/employee.glb");
+  assert.equal(validate("https://office.example/assets/avatars/employee.gltf", "https://office.example"), "https://office.example/assets/avatars/employee.gltf");
+  assert.throws(() => validate("https://cdn.example/employee.glb", "https://office.example"), /same origin/i);
+  assert.throws(() => validate("//cdn.example/employee.glb", "https://office.example"), /same origin/i);
+  assert.throws(() => validate("/assets/avatars/employee.obj", "https://office.example"), /\\.glb or \\.gltf/i);
+  assert.throws(() => validate("javascript:alert(1)", "https://office.example"), /same origin/i);
+});
