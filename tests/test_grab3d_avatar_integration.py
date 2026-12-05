@@ -58,5 +58,11 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn('MAX_GLB_BYTES = 8 * 1024 * 1024', script)
         self.assertIn('manifest.json', script)
 
+    def test_mobile_light_assets_fall_back_to_existing_full_models(self):
+        html = (ROOT / "public/office.html").read_text(encoding="utf-8")
+        self.assertIn("const fullUrls=", html)
+        self.assertIn("load(url,isMobile?fullUrls[i]:null)", html)
+        self.assertIn("Avatar asset unavailable", html)
+
 if __name__ == "__main__":
     unittest.main()
