@@ -11,6 +11,7 @@ export function installEmployeeWorkAnimations({ THREE, employees, reducedMotion 
   const shoe = new THREE.MeshStandardMaterial({ color: 0x202a30, roughness: 0.78 });
   const sole = new THREE.MeshStandardMaterial({ color: 0x11191e, roughness: 0.98 });
   const up = new THREE.Vector3(0, 1, 0);
+  const allowedModes = new Set(["typing", "reading", "reviewing", "resting", "discussing"]);
 
   function joint(parent, material, position, radius) {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 9), material);
@@ -80,8 +81,7 @@ export function installEmployeeWorkAnimations({ THREE, employees, reducedMotion 
 
   function setMode(employee, mode) {
     if (!employee || !employee.seatedRig) return false;
-    const allowed = new Set(["typing", "reading", "reviewing", "resting", "discussing"]);
-    employee.currentAction = allowed.has(mode) ? mode : "typing";
+    employee.currentAction = allowedModes.has(mode) ? mode : "typing";
     return true;
   }
 
