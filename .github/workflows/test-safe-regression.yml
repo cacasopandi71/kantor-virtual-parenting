@@ -25,6 +25,7 @@ on:
       - ready_for_review
     branches:
       - main
+      - feat/photoreal-office-materials-v1
     paths:
       - "pipeline/**"
       - "tools/**"
