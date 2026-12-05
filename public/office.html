@@ -58,7 +58,7 @@ const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w
 const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
 const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
 const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
-// Licensed GLB avatars load progressively; procedural avatars remain as a safe fallback.
+// Seated employees use articulated local rigs; rigged Grab3D GLBs are reserved for desktop walkers.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
 const {group:procedural,hip,arms,forearms}=avatar;const group=new THREE.Group();group.add(procedural);
 const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
