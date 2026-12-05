@@ -38,7 +38,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
   const MX=-14;
-  box(72,.3,30,0xa9cdd3,8,-.15,0);
+  box(72,.3,72,0xa9cdd3,8,-.15,8);
   function tree(x,z){
    box(.34,1.35,.34,0x765038,x,.675,z);
    const trunkCap=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0x8a6245,roughness:.96}));trunkCap.position.set(x,1.18,z);scene.add(trunkCap);
@@ -261,7 +261,6 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
 
   // South wing: leadership suite, staff lounge and quiet/wellbeing room.
   // This wing is joined to the first annex by a wide, covered glass corridor.
-  box(72,.3,72,0xa9cdd3,8,-.15,8);
   box(8.8,.12,2.8,0xb9c8c5,28,.08,16.4);
   box(8.8,.18,.12,annexFrame,28,2.8,15);box(8.8,.18,.12,annexFrame,28,2.8,17.8);
   [23.8,26.5,29.5,32.2].forEach(x=>box(.12,2.8,2.8,annexFrame,x,1.4,16.4));
