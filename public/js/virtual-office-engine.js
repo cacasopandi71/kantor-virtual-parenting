@@ -233,7 +233,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(15.5,.045,2.8,0xcbd5d2,28,.12,0);
   // Internal partitions have generous open doorways into the circulation spine.
   box(.16,2.7,8.7,annexWall,28,1.35,-7.65);box(.16,2.7,8.7,annexWall,28,1.35,7.65);
-  box(7.8,2.7,.16,annexWall,24,1.35,0);box(7.8,2.7,.16,annexWall,32,1.35,0);
+  box(.16,2.7,10.5,annexWall,28,1.35,-6.75);box(.16,2.7,10.5,annexWall,28,1.35,6.75);box(6.5,2.7,.16,annexWall,23.25,1.35,0);box(6.5,2.7,.16,annexWall,32.75,1.35,0);
   // Soft floor inlays distinguish learning, reading, recording and creative work zones.
   const zone=(x,z,w,d,color)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.13,z);m.receiveShadow=true;scene.add(m)};
   zone(24,-6,7.6,10.8,0xd9e5df);zone(32,-6,7.6,10.8,0xe6dfd1);zone(24,6,7.6,10.8,0xd7e2e8);zone(32,6,7.6,10.8,0xe4ded9);
@@ -272,7 +272,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(16,3,.22,annexWall,28,1.5,18);box(16,3,.22,annexWall,28,1.5,42);
   [-1,1].forEach(side=>{const z=30+side*11.85;const pane=new THREE.Mesh(new THREE.BoxGeometry(15.5,2.1,.045),annexGlass);pane.position.set(28,1.75,z);scene.add(pane);});
   // Partitions leave broad openings into a central shared hallway.
-  box(7.8,2.7,.16,annexWall,24,1.35,30);box(7.8,2.7,.16,annexWall,32,1.35,30);
+  box(.16,2.7,10.5,annexWall,28,1.35,23.25);box(.16,2.7,10.5,annexWall,28,1.35,36.75);box(6.5,2.7,.16,annexWall,23.25,1.35,30);box(6.5,2.7,.16,annexWall,32.75,1.35,30);
   zone(24,24,7.6,10.8,0xe2ded5);zone(32,24,7.6,10.8,0xdce7df);zone(24,36,7.6,10.8,0xd9e5e9);zone(32,36,7.6,10.8,0xe6dfd7);
   // Executive office: desk, guest chairs, wall display and low credenza.
   box(2.8,.14,1.25,0x795b46,24, .88,22.8);box(.12,.8,.12,0x5b6467,22.8,.4,22.8);box(.12,.8,.12,0x5b6467,25.2,.4,22.8);
