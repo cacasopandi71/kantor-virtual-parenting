@@ -106,7 +106,7 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();stopTour("Tur dihentikan 
 function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph};$("toolbar").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.id===activeId)));$("activity").querySelectorAll("button[data-role]").forEach(b=>b.setAttribute("aria-pressed","false"))}
 function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
-$("home").onclick=()=>view([8,1,8],innerWidth<700?92:84,.5,1,"home");
+$("home").onclick=()=>view([8,1,8],innerWidth<700?58:84,.5,1,"home");
 $("research").onclick=()=>view([-7.2,1.25,0],12.5,.25,1.05,"research");
 $("production").onclick=()=>view([-.8,1.25,0],14,.8,1.05,"production");
 $("quality").onclick=()=>view([4.2,1.25,-2],9.8,.8,1.05,"quality");
@@ -124,7 +124,7 @@ $("executive").onclick=()=>view([24,1.4,25],10,.4,1.05,"executive");
 $("lounge").onclick=()=>view([32,1.4,25],10,.55,1.05,"lounge");
 $("focus").onclick=()=>view([32,1.4,36],10,.5,1.05,"focus");
 $("parking").onclick=()=>view([8,1.5,-20],18,.45,1.12,"parking");
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,78)}
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,58)}
 addEventListener("resize",resize);resize();place();
 let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
