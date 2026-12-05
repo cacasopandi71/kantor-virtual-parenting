@@ -61,8 +61,8 @@ const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskCo
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
 const {group:procedural,hip,arms,forearms}=avatar;const group=new THREE.Group();group.add(procedural);
 const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
-const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
-return {group,hip,arms,forearms,indicator,procedural,model:null,mixer:null,idleAction:null,workAction:null,currentAction:null,phase:i*.9};}
+const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);const roleLabel=label(roles[i][1],p[0],3.05,p[1],2.3);
+return {group,hip,arms,forearms,indicator,procedural,model:null,mixer:null,idleAction:null,workAction:null,walkAction:null,walker:null,roleLabel,currentAction:null,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 async function loadRealAvatars(){
  const status=$("avatarStatus");
@@ -104,7 +104,34 @@ async function loadRealAvatars(){
    if(c.idleAction){c.idleAction.play();c.currentAction=c.idleAction}
   }
  });
- setStatus("Model manusia tampil: "+loaded+" staf");
+ let walkDemoEnabled=false;
+ if(!isMobile&&!reduce){
+  try{
+   const rigged=await new Promise((resolve,reject)=>loader.load("/assets/avatars/grab3d/business-woman-rigged.glb",resolve,undefined,reject));
+   const walker=chars[4],walkClip=rigged.animations?.find(clip=>/walk/i.test(clip.name));
+   if(!walkClip)throw new Error("Klip Walk tidak ditemukan pada model rigged");
+   const model=THREE.SkeletonUtils.clone(rigged.scene);
+   model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
+    const materials=Array.isArray(node.material)?node.material:[node.material];
+    materials.filter(Boolean).forEach(m=>{if(m.map)m.map.encoding=THREE.sRGBEncoding;if(m.emissiveMap)m.emissiveMap.encoding=THREE.sRGBEncoding});
+   }});
+   const bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
+   bounds.getSize(size);bounds.getCenter(center);
+   if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model rigged tidak valid");
+   const scale=3.0/size.y;model.scale.setScalar(scale);
+   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+   if(walker.model)walker.group.remove(walker.model);
+   walker.group.add(model);walker.model=model;
+   walker.mixer=new THREE.AnimationMixer(model);
+   walker.walkAction=walker.mixer.clipAction(walkClip);walker.walkAction.play();
+   walker.walker={from:-7.4,to:-1.5,z:3.0,speed:1.0,direction:1};
+   walker.group.position.set(walker.walker.from,0,walker.walker.z);
+   walker.group.rotation.y=Math.PI/2;
+   walker.roleLabel.position.set(walker.walker.from,3.05,walker.walker.z);
+   walkDemoEnabled=true;
+  }catch(error){console.warn('Rigged walk demo unavailable; static GLB avatars remain active:',error)}
+ }
+ setStatus("Model manusia tampil: "+loaded+" staf"+(walkDemoEnabled?" · demo Walk aktif":""));
  console.info("Grab3D avatars loaded:",loaded,"of",chars.length);
 }
 loadRealAvatars().catch(error=>{
@@ -174,6 +201,12 @@ if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;
 const desired=active?(c.workAction||c.idleAction):c.idleAction;
 if(c.mixer){if(desired&&desired!==c.currentAction){desired.reset().fadeIn(.35).play();if(c.currentAction)c.currentAction.fadeOut(.35);c.currentAction=desired}c.mixer.update(dt)}
+if(c.walker&&c.walkAction&&!reduce){
+ const route=c.walker;let next=c.group.position.x+route.direction*route.speed*dt;
+ if(next>=route.to){next=route.to;route.direction=-1;c.group.rotation.y=-Math.PI/2}
+ if(next<=route.from){next=route.from;route.direction=1;c.group.rotation.y=Math.PI/2}
+ c.group.position.x=next;c.roleLabel.position.x=next;
+}
 c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;if(!c.model)c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{if(!c.model)c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
 place();renderer.render(scene,camera)}
 let animationFrame=0;
