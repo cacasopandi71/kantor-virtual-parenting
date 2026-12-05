@@ -8,9 +8,9 @@ assets into public/assets/avatars/grab3d/.
 from __future__ import annotations
 
 import json
-import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -21,14 +21,18 @@ APPROVED = {
 }
 OUT = Path("public/assets/avatars/grab3d")
 MAX_GLB_BYTES = 20 * 1024 * 1024
-USER_AGENT = "KantorVirtualParenting-AvatarAssetFetcher/1.0"
+USER_AGENT = "KantorVirtualParenting-AvatarAssetFetcher/1.1"
 
 
 def get(url: str, limit: int = MAX_GLB_BYTES) -> bytes:
-    if not url.startswith(BASE + "/"):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname not in {"grab3d.com", "www.grab3d.com"}:
         raise ValueError(f"Refusing URL outside Grab3D: {url}")
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=60) as response:
+        final_url = urllib.parse.urlsplit(response.geturl())
+        if final_url.scheme != "https" or final_url.hostname not in {"grab3d.com", "www.grab3d.com"}:
+            raise ValueError(f"Grab3D redirected outside the approved host: {response.geturl()}")
         data = response.read(limit + 1)
     if len(data) > limit:
         raise ValueError(f"Response exceeds {limit} bytes: {url}")
@@ -38,22 +42,43 @@ def get(url: str, limit: int = MAX_GLB_BYTES) -> bytes:
 def find_glb(model: dict, slug: str) -> tuple[str, int]:
     rig = model.get("rigged")
     files = rig.get("files") if isinstance(rig, dict) else None
-    if isinstance(files, dict):
-        files = [dict(value, format=key) if isinstance(value, dict) else value
-                 for key, value in files.items()]
     if not isinstance(files, list):
         raise ValueError(f"{slug}: rigged.files missing or unsupported")
 
-    candidates = [item for item in files if isinstance(item, dict)
-                  and str(item.get("format", "")).lower() == "glb"]
+    candidates = [
+        item for item in files
+        if isinstance(item, dict)
+        and str(item.get("format", "")).lower() == "glb"
+    ]
     if not candidates:
         raise ValueError(f"{slug}: no rigged GLB listed by API")
+
     item = candidates[0]
-    url = item.get("url")
-    if not url and item.get("file"):
-        url = f"{BASE}/dl/{slug}/{item['file']}"
-    if not isinstance(url, str) or not url.startswith(f"{BASE}/dl/{slug}/"):
-        raise ValueError(f"{slug}: unexpected rigged GLB URL")
+    raw_url = item.get("url")
+    if not raw_url and item.get("file"):
+        raw_url = f"/dl/{slug}/{item['file']}"
+    if not isinstance(raw_url, str) or not raw_url.strip():
+        raise ValueError(f"{slug}: rigged GLB entry has no URL or file name")
+
+    # The API may return an absolute URL, a root-relative URL, or a relative
+    # path. Normalize it, then enforce the exact model download path.
+    url = urllib.parse.urljoin(BASE + "/", raw_url.strip())
+    parsed = urllib.parse.urlsplit(url)
+    expected_prefix = f"/dl/{slug}/"
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname not in {"grab3d.com", "www.grab3d.com"}
+        or not parsed.path.startswith(expected_prefix)
+        or parsed.path == expected_prefix
+    ):
+        raise ValueError(
+            f"{slug}: rigged GLB URL is not under the expected "
+            f"{BASE}{expected_prefix} path (API value: {raw_url!r})"
+        )
+
+    # Normalize www / query variants to the canonical host while retaining
+    # the server-provided path and query string.
+    url = urllib.parse.urlunsplit(("https", "grab3d.com", parsed.path, parsed.query, ""))
     size = int(item.get("bytes") or 0)
     return url, size
 
@@ -83,7 +108,7 @@ def main() -> int:
         manifest = json.loads(manifest_bytes)
         (OUT / f"{folder}.LICENSE.txt").write_bytes(license_text)
         (OUT / f"{folder}.manifest.json").write_bytes(
-            json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8") + b"\n"
+            json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8") + b"\\n"
         )
         summary.append({
             "slug": slug,
@@ -94,7 +119,7 @@ def main() -> int:
         })
 
     (OUT / "ASSET-IMPORT-REPORT.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\\n",
         encoding="utf-8",
     )
     print(json.dumps(summary, indent=2, ensure_ascii=False))
