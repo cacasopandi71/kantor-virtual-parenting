@@ -108,7 +108,7 @@ def main() -> int:
         manifest = json.loads(manifest_bytes)
         (OUT / f"{folder}.LICENSE.txt").write_bytes(license_text)
         (OUT / f"{folder}.manifest.json").write_bytes(
-            json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8") + b"\\n"
+            json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8") + b"\n"
         )
         summary.append({
             "slug": slug,
