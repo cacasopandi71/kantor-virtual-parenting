@@ -64,6 +64,14 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn("load(url,isMobile?fullUrls[i]:null)", html)
         self.assertIn("Avatar asset unavailable", html)
 
+    def test_all_twelve_staff_positions_use_realistic_glb_clones(self):
+        html = (ROOT / "public/office.html").read_text(encoding="utf-8")
+        self.assertIn("const realAvatarIndices=chars.map((_,index)=>index)", html)
+        self.assertIn("const source=prototypes[i%2],model=THREE.SkeletonUtils.clone(source.scene)", html)
+        self.assertIn("const urls=isMobile", html)
+        self.assertIn("business-woman-light.glb", html)
+        self.assertIn("man-in-t-shirt-light.glb", html)
+
     def test_desktop_rigged_walk_demo_is_staged_and_mobile_stays_light(self):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
         self.assertIn("business-woman-rigged.glb", html)
