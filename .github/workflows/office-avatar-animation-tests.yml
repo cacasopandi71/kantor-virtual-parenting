@@ -1,6 +1,14 @@
 name: Office Avatar Animation Tests
 
 on:
+  push:
+    branches:
+      - feat/integrate-grab3d-avatars-mainline
+    paths:
+      - "public/office.html"
+      - "public/js/employee-work-animation.js"
+      - "tests/test_employee_work_animation.py"
+      - ".github/workflows/office-avatar-animation-tests.yml"
   pull_request:
     branches: [main]
     paths:
@@ -13,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: office-avatar-tests-${{ github.event.pull_request.number }}
+  group: office-avatar-tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
