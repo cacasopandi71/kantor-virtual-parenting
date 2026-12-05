@@ -24,9 +24,10 @@ class EmployeeWorkAnimationTests(unittest.TestCase):
 
     def test_static_glb_is_not_mistaken_for_a_rigged_sitting_animation(self):
         html = OFFICE.read_text(encoding="utf-8")
-        self.assertIn("c.procedural.visible=true;c.model=model;c.model.visible=false", html)
+        self.assertIn("const workAnimations=installEmployeeWorkAnimations", html)
         self.assertIn("walker.model.visible=true;walker.procedural.visible=false", html)
         self.assertIn("walker.walkAction=walker.mixer.clipAction(walkClip)", html)
+        self.assertIn("Android therefore downloads no employee GLB assets", html)
 
 if __name__ == "__main__":
     unittest.main()
