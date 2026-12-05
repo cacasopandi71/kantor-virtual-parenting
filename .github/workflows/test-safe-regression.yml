@@ -8,6 +8,7 @@ on:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
       - fix/3d-office-local-threejs-and-webgl-guard
+      - feat/office-expansion-annex-v1
     paths:
       - "pipeline/**"
       - "tools/**"
@@ -117,6 +118,11 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/test_public_office.mjs tests/test_public_office_event.mjs
+
+      - name: Uji struktur halaman dan navigasi kantor 3D
+        run: |
+          set -euo pipefail
+          node --test tests/test_public_office_page.mjs
 
       - name: Uji render 3D kantor virtual di Chromium WebGL
         run: |

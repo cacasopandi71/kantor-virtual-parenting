@@ -186,12 +186,15 @@ test("resuming a paused camera tour keeps the current room before advancing", ()
   assert.ok(html.includes("scheduleTour()}"));
 });
 
-test("guided camera tour covers all ten published office navigation stops in order", () => {
-  const expected = ["home", "lobby", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe"];
-  const match = html.match(/const tourStops=\[(.*?)\];let tourIndex/s);
-  assert.ok(match, "tour stop list exists");
-  for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
-  assert.equal((match[1].match(/\["/g) || []).length, expected.length);
+test("guided camera tour covers all eighteen published office navigation stops in order", () => {
+  const expected = ["home", "parking", "lobby", "research", "production", "quality", "meeting", "prayer", "garden", "server", "cafe", "training", "library", "podcast", "creative", "executive", "lounge", "focus"];
+  const start = html.indexOf("const tourStops=[");
+  const end = html.indexOf("];let tourIndex", start);
+  assert.ok(start >= 0 && end > start, "guided tour stop list exists");
+  const list = html.slice(start + "const tourStops=[".length, end);
+  const ids = list.split('["').slice(1).map(item => item.split('"')[0]);
+  assert.deepEqual(ids, expected, "guided tour destinations follow the published navigation order");
+  assert.equal(new Set(ids).size, expected.length, "guided tour destination IDs are unique");
 });
 
 test("public office resets omitted roles to unknown on partial telemetry snapshots", () => {
@@ -255,4 +258,36 @@ test("avatar asset URLs are restricted to same-origin GLB/GLTF files", async () 
   assert.throws(() => validate("//cdn.example/employee.glb", "https://office.example"), /same origin/i);
   assert.throws(() => validate("/assets/avatars/employee.obj", "https://office.example"), /\.glb or \.gltf/i);
   assert.throws(() => validate("javascript:alert(1)", "https://office.example"), /same origin/i);
+});
+
+
+test("expanded campus navigation opens leadership, lounge, focus and parking views", () => {
+  for (const id of ["executive", "lounge", "focus", "parking"]) {
+    assert.ok(html.includes('id="' + id + '"'), id + " navigation control exists");
+    assert.ok(html.includes('$("' + id + '").onclick=()=>view('), id + " navigation opens a camera view");
+  }
+  for (const room of ["Ruang Direksi", "Lounge Karyawan", "Ruang Fokus & Tenang", "Area Parkir & Drop-off"]) assert.ok(engine.includes(room));
+});
+
+
+test("campus annex uses open glazed facades, architectural identity and landscaped arrival details", () => {
+  for (const marker of [
+    "const facadeMetal=", "Full-height glazing is inset", "Vertical sun-shading fins",
+    "ALBIRUNI STUDIO", "Area Parkir & Drop-off", "Arrival paving",
+    "Architectural planters", "Exterior stair-free ramp"
+  ]) assert.ok(engine.includes(marker), "campus detailing includes " + marker);
+  assert.equal(engine.split("box(.16,2.7,10.5,annexWall,28,1.35,-6.75)").length - 1, 1,
+    "the north annex partition is not duplicated");
+});
+
+
+test("campus guided tour exposes exactly eighteen unique destination IDs", () => {
+  const start = html.indexOf("const tourStops=[");
+  const end = html.indexOf("];let tourIndex", start);
+  assert.ok(start >= 0 && end > start, "guided tour stop list exists");
+  const list = html.slice(start + "const tourStops=[".length, end);
+  const ids = list.split('["').slice(1).map(item => item.split('"')[0]);
+  assert.equal(ids.length, 18, "all campus destinations are included");
+  assert.equal(new Set(ids).size, 18, "destination IDs are unique");
+  for (const id of ["home", "parking", "training", "library", "podcast", "creative", "executive", "lounge", "focus"]) assert.ok(ids.includes(id), id + " is in the guided tour");
 });

@@ -89,6 +89,13 @@ test("public office renders a real WebGL frame using the checked-in Three.js bun
       assert.ok(desktopOverlays.hint.bottom < desktopOverlays.tour.top, "desktop interaction hint must stay clear of guided-tour controls: " + JSON.stringify(desktopOverlays));
       assert.ok(desktopOverlays.activity.right < desktopOverlays.toolbar.left, "desktop activity and room navigation docks must not overlap: " + JSON.stringify(desktopOverlays));
       assert.ok(desktopOverlays.activity.top > desktopOverlays.tour.bottom && desktopOverlays.toolbar.top > desktopOverlays.tour.bottom, "desktop bottom docks must remain below the guided tour: " + JSON.stringify(desktopOverlays));
+      for (const id of ["executive", "lounge", "focus", "parking"]) {
+        const control = page.locator("#" + id);
+        await control.click();
+        assert.equal(await control.getAttribute("aria-pressed"), "true", id + " navigation must select its destination");
+      }
+      await page.locator("#home").click();
+      assert.equal(await page.locator("#home").getAttribute("aria-pressed"), "true", "home control must restore the campus overview");
       await page.screenshot({ path: "/tmp/albiruni-office-webgl.png", fullPage: true });
     } finally { await browser.close(); }
   });

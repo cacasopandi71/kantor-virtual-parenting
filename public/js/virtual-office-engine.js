@@ -22,7 +22,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  renderer.shadowMap.enabled=Boolean(shadows);
  if(shadows){renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
  const scene=new THREE.Scene();if(background!==null)scene.background=new THREE.Color(background);
- if(fog&&background!==null)scene.fog=new THREE.Fog(background,42,92);
+ if(fog&&background!==null)scene.fog=new THREE.Fog(background,mobileViewport?112:58,mobileViewport?250:150);
  const camera=new THREE.PerspectiveCamera(45,1,.1,180);
  scene.add(new THREE.HemisphereLight(0xf3f7ff,0x75695e,alpha ? 1.05 : 1.15));
  const sun=new THREE.DirectionalLight(0xfff1dc,alpha ? 1.15 : 1.65);
@@ -38,7 +38,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
   const MX=-14;
-  box(40,.3,24,0xa9cdd3,0,-.15,0);
+  box(72,.3,72,0xa9cdd3,8,-.15,8);
   function tree(x,z){
    box(.34,1.35,.34,0x765038,x,.675,z);
    const trunkCap=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0x8a6245,roughness:.96}));trunkCap.position.set(x,1.18,z);scene.add(trunkCap);
@@ -214,6 +214,123 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   tabletopPlant.position.set(8,.99,4.2);scene.add(tabletopPlant);
   const tabletopLeaves=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.92}));
   tabletopLeaves.position.set(8,1.16,4.2);tabletopLeaves.scale.set(.8,1.2,.8);scene.add(tabletopLeaves);
+
+  // East annex: four additional purpose-built rooms linked by a covered pedestrian corridor.
+  // All geometry is static and intentionally low-cost for mid-range Android devices.
+  const AX=28, AZ=0;
+  const annexFloor=new THREE.Mesh(new THREE.BoxGeometry(16,.12,24),new THREE.MeshStandardMaterial({color:0xe7e5df,roughness:.96}));
+  annexFloor.position.set(AX,.04,AZ);annexFloor.receiveShadow=true;scene.add(annexFloor);
+  const annexWall=0xf1f3ef, annexFrame=0x8da2a8, annexGlass=new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.22,depthWrite:false,roughness:.2});
+  // Perimeter walls, with a wide west-facing entrance and high clerestory glazing.
+  box(.22,3,24,annexWall,20,1.5,0);box(.22,3,24,annexWall,36,1.5,0);
+  box(16,3,.22,annexWall,28,1.5,-12);box(16,3,.22,annexWall,28,1.5,12);
+  // Glass panels on the east facade and a covered link to the original office.
+  [-8,-4,0,4].forEach(z=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(.045,2.25,3.4),annexGlass);pane.position.set(35.86,1.75,z);scene.add(pane);box(.07,2.5,.07,annexFrame,35.82,1.65,z-1.7);});
+  box(10.8,.12,2.5,0xb9c8c5,15.1,.08,8.5);
+  box(10.8,.18,.12,annexFrame,15.1,2.8,7.25);box(10.8,.18,.12,annexFrame,15.1,2.8,9.75);
+  [10.2,12.8,15.4,18].forEach(x=>{box(.12,2.8,2.5,annexFrame,x,1.4,8.5);});
+  // A central circulation spine connects the four rooms without narrowing doorways.
+  box(15.5,.045,2.8,0xcbd5d2,28,.12,0);
+  // Internal partitions have generous open doorways into the circulation spine.
+  box(.16,2.7,10.5,annexWall,28,1.35,-6.75);box(.16,2.7,10.5,annexWall,28,1.35,6.75);box(6.5,2.7,.16,annexWall,23.25,1.35,0);box(6.5,2.7,.16,annexWall,32.75,1.35,0);
+  // Soft floor inlays distinguish learning, reading, recording and creative work zones.
+  const zone=(x,z,w,d,color)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.13,z);m.receiveShadow=true;scene.add(m)};
+  zone(24,-6,7.6,10.8,0xd9e5df);zone(32,-6,7.6,10.8,0xe6dfd1);zone(24,6,7.6,10.8,0xd7e2e8);zone(32,6,7.6,10.8,0xe4ded9);
+  // Training classroom: compact desks, instructor wall display and a clear central aisle.
+  for(let r=0;r<2;r++)for(let c=0;c<3;c++){const x=21.8+c*2.1,z=-8.2+r*3.1;box(1.35,.12,.72,0x98795b,x,.82,z);box(1.3,.08,.08,0x6f8790,x,.43,z-.3);box(.55,.48,.045,0x263b45,x,.78,z-.32);}
+  box(2.4,1.35,.08,0x23343c,24,2.05,-11.65);box(2.1,1.05,.025,0x6aa9b5,24,2.05,-11.59);
+  label("Ruang Pelatihan",null,24,3.45,-5.6,3.2);
+  // Library and quiet reading room: low shelves, books and a reading table.
+  for(let row=0;row<2;row++){const z=-8.6+row*3.1;box(5.8,1.75,.42,0x8c6b50,32,1.02,z);for(let i=0;i<12;i++)box(.25,.72+(i%3)*.12,.28,[0x668b83,0xb98262,0x6c7f9b,0xc5a15b][i%4],29.5+i*.45,1.1+(i%3)*.05,z-.23);}
+  box(2.6,.12,1.2,0x98795b,32, .82,-3.4);box(.12,.75,.12,0x6d6257,30.9,.4,-3.4);box(.12,.75,.12,0x6d6257,33.1,.4,-3.4);
+  label("Perpustakaan",null,32,3.45,-5.6,3);
+  // Audio / podcast studio: acoustic wall panels and a small recording desk.
+  for(let i=0;i<5;i++){box(.65,1.35,.12,i%2?0x536b75:0x354a55,21.1+i*1.35,1.55,11.65);box(.65,1.35,.12,i%2?0x536b75:0x354a55,21.1+i*1.35,1.55,.55);}
+  box(3.2,.14,1.15,0x765b47,24, .88,5.1);box(.12,.8,.12,0x58656b,22.6,.4,5.1);box(.12,.8,.12,0x58656b,25.4,.4,5.1);
+  box(.42,.68,.42,0x303d45,24,1.3,4.45);box(.12,.55,.12,0x303d45,24,1.85,4.45);
+  const mic=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.42,12),new THREE.MeshStandardMaterial({color:0x687981,metalness:.55,roughness:.4}));mic.rotation.z=Math.PI/2;mic.position.set(24,2.1,4.45);scene.add(mic);
+  label("Studio Podcast & Audio",null,24,3.45,6.2,3.5);
+  // Creative lab / editing suite with shared bench, monitors and a small review wall.
+  for(let i=0;i<3;i++){const x=29.6+i*1.55;box(1.25,.12,.78,0x98795b,x,.82,5.3);box(.85,.56,.06,0x263b45,x,1.25,5.02);box(.72,.42,.025,0x72aab8,x,1.25,4.98);}
+  box(2.6,1.45,.08,0x25363f,32,2.05,11.65);box(2.3,1.12,.025,0x5b8995,32,2.05,11.59);
+  label("Laboratorium Kreatif",null,32,3.45,6.2,3.2);
+  // A planted pocket courtyard softens the annex connection and gives the campus a human scale.
+  [21.3,34.6].forEach(x=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.38,.3,.52,16),new THREE.MeshStandardMaterial({color:0x9b765d,roughness:.86}));pot.position.set(x,.4,0);scene.add(pot);const crown=new THREE.Mesh(new THREE.SphereGeometry(.8,16,12),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.96}));crown.position.set(x,1.5,0);crown.scale.set(.8,1.1,.8);crown.castShadow=true;scene.add(crown);});
+  label("Gedung Pengembangan",null,28,4.15,-12.8,4.2);
+
+
+  // South wing: leadership suite, staff lounge and quiet/wellbeing room.
+  // This wing is joined to the first annex by a wide, covered glass corridor.
+  box(8.8,.12,2.8,0xb9c8c5,28,.08,16.4);
+  box(8.8,.18,.12,annexFrame,28,2.8,15);box(8.8,.18,.12,annexFrame,28,2.8,17.8);
+  [23.8,26.5,29.5,32.2].forEach(x=>box(.12,2.8,2.8,annexFrame,x,1.4,16.4));
+  const southFloor=new THREE.Mesh(new THREE.BoxGeometry(16,.12,24),new THREE.MeshStandardMaterial({color:0xe7e5df,roughness:.96}));
+  southFloor.position.set(28,.04,30);southFloor.receiveShadow=true;scene.add(southFloor);
+  box(.22,3,24,annexWall,20,1.5,30);
+  // Full-height glazing is inset between opaque sill/head bands and slim facade piers.
+  box(.22,.48,24,annexWall,36,.24,30);box(.22,.38,24,annexWall,36,2.81,30);
+  [-10,-6,-2,2,6,10].forEach(z=>box(.22,2.15,.16,annexFrame,36,1.56,30+z));
+  [-1,1].forEach(side=>{
+   const z=30+side*11.85;
+   box(16,.48,.22,annexWall,28,.24,z);box(16,.38,.22,annexWall,28,2.81,z);
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(15.5,2.15,.045),annexGlass);pane.position.set(28,1.56,z);scene.add(pane);
+   [-7.5,-3.75,0,3.75,7.5].forEach(dx=>box(.07,2.15,.07,annexFrame,28+dx,1.56,z));
+  });
+  // Partitions leave broad openings into a central shared hallway.
+  box(.16,2.7,10.5,annexWall,28,1.35,23.25);box(.16,2.7,10.5,annexWall,28,1.35,36.75);box(6.5,2.7,.16,annexWall,23.25,1.35,30);box(6.5,2.7,.16,annexWall,32.75,1.35,30);
+  zone(24,24,7.6,10.8,0xe2ded5);zone(32,24,7.6,10.8,0xdce7df);zone(24,36,7.6,10.8,0xd9e5e9);zone(32,36,7.6,10.8,0xe6dfd7);
+  // Executive office: desk, guest chairs, wall display and low credenza.
+  box(2.8,.14,1.25,0x795b46,24, .88,22.8);box(.12,.8,.12,0x5b6467,22.8,.4,22.8);box(.12,.8,.12,0x5b6467,25.2,.4,22.8);
+  box(.9,.68,.06,0x263b45,24,1.35,22.25);box(.78,.48,.025,0x75aebb,24,1.35,22.21);
+  [-1.1,1.1].forEach(dx=>{box(.85,.48,.78,0x627a83,24+dx,.38,26.2);box(.9,.1,.8,0x435861,24+dx,.66,26.2);});
+  box(2.4,.78,.42,0x8c725d,24, .48,28.7);
+  label("Ruang Direksi",null,24,3.45,24,3.1);
+  // Staff lounge: modular sofas, coffee table, greenery and kitchenette counter.
+  [-1,1].forEach(side=>{box(2.7,.42,.92,0x66817d,32,.42,22.8+side*1.35);box(2.7,.72,.2,0x506c68,32,.78,22.8+side*1.8);});
+  box(1.6,.3,.9,0x98795b,32,.42,24.5);
+  box(2.8,.9,.48,0xf0eee8,32,.45,28.4);box(2.4,.06,.35,0xb4c2bd,32,.93,28.4);
+  [30.2,33.8].forEach(x=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.22,.18,.3,12),new THREE.MeshStandardMaterial({color:0x9b765d}));pot.position.set(x,.25,27.8);scene.add(pot);const leaf=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.96}));leaf.position.set(x,.78,27.8);leaf.scale.y=1.25;scene.add(leaf);});
+  label("Lounge Karyawan",null,32,3.45,24,3.2);
+  // Quiet room / focus pods: individual acoustic booths and soft seating.
+  for(let i=0;i<3;i++){const x=21.8+i*2.15;box(1.65,1.85,.12,0x71858a,x,1.02,41.5);box(1.35,1.2,.045,0xd5dedb,x,1.05,41.4);box(1.1,.42,.65,0x657b7c,x,.42,37.2);}
+  box(2.5,.12,1.15,0x98795b,32,.82,37.1);box(.12,.75,.12,0x6d6257,30.9,.4,37.1);box(.12,.75,.12,0x6d6257,33.1,.4,37.1);
+  label("Ruang Fokus & Tenang",null,32,3.45,36,3.3);
+  label("Sayap Direksi & Karyawan",null,28,4.15,42.8,4.2);
+  // Landscaped arrival court and a compact six-bay parking apron north of the main block.
+  box(26,.08,8,0x737f83,8,.02,-19);
+  for(let i=0;i<6;i++){const x=-3+i*4.4;box(3.5,.025,.055,0xf4f1df,x,.075,-22.6);box(.055,.025,4.4,0xf4f1df,x-1.72,.075,-20.4);box(.055,.025,4.4,0xf4f1df,x+1.72,.075,-20.4);}
+  const car=(x,z,body)=>{box(2.25,.62,4.05,body,x,.48,z);box(1.65,.62,2.05,0x9ebbc2,x,.99,z-.15);[-1,1].forEach(dx=>[-1,1].forEach(dz=>{const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,12),new THREE.MeshStandardMaterial({color:0x20282b,roughness:.94}));wheel.rotation.z=Math.PI/2;wheel.position.set(x+dx*1.12,.34,z+dz*1.25);scene.add(wheel);}));};
+  car(-1,-20.2,0x536b78);car(7.8,-20.2,0x8c9d9e);car(16.6,-20.2,0x9c765f);
+  // Covered drop-off canopy, bollards and planted edge.
+  box(8,.18,3.2,0xf0eee8,8,3.05,-13.8);[4.3,11.7].forEach(x=>box(.18,3,.18,annexFrame,x,1.5,-13.8));
+  box(8,.12,2.8,0xb7c9c7,8,.08,-13.8);
+  [-4,20].forEach(x=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.5,.38,.5,14),new THREE.MeshStandardMaterial({color:0x9b765d}));pot.position.set(x,.3,-16);scene.add(pot);const plant=new THREE.Mesh(new THREE.SphereGeometry(.72,14,12),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.96}));plant.position.set(x,1.15,-16);plant.scale.y=1.2;scene.add(plant);});
+  label("Area Parkir & Drop-off",null,8,4.2,-23.2,3.8);
+
+  // Facade detailing: recessed sill lines, slim mullions and a clear building identity.
+  const facadeMetal=new THREE.MeshStandardMaterial({color:0x71868d,metalness:.48,roughness:.38});
+  [-1,1].forEach(side=>{
+   const z=30+side*11.78;
+   box(15.4,.07,.32,0xb8c4c3,28,.55,z);
+   box(15.4,.07,.32,0xb8c4c3,28,2.63,z);
+  });
+  // Vertical sun-shading fins on the south-facing glass reduce the flat glass-box appearance.
+  for(let i=0;i<9;i++){const x=21.2+i*1.7;box(.055,2.15,.16,0x8da2a8,x,1.56,41.82);}
+  // Wall-mounted illuminated identity panel, kept as geometry and material only.
+  box(4.4,1.15,.16,0x253e48,28,2.15,42.15);
+  box(3.9,.72,.035,0xdce8e6,28,2.15,42.05);
+  box(2.4,.055,.04,0x1b7f8c,28,1.9,42.025);
+  label("ALBIRUNI STUDIO",null,28,2.55,42.32,3.4);
+  // Arrival paving, tactile edge markers and low landscape lighting.
+  box(12,.08,5,0xc7c9c2,8,.035,-16.5);
+  for(let i=0;i<5;i++){const x=4+i*2;box(.035,.012,4.2,0xe8e7df,x,.082,-16.5);}
+  for(let i=0;i<4;i++){const x=2+i*4;const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.72,10),facadeMetal);post.position.set(x,.36,-12.1);scene.add(post);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.06,10),new THREE.MeshStandardMaterial({color:0xe4d6a6,emissive:0x6a5730,emissiveIntensity:.18,roughness:.55}));cap.position.set(x,.75,-12.1);scene.add(cap);}
+  // Architectural planters and a compact linear green edge along the annex.
+  for(let i=0;i<5;i++){const x=21.5+i*3.2;box(1.45,.38,.72,0x9a795f,x,.22,13.15);const shrub=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),new THREE.MeshStandardMaterial({color:0x507e59,roughness:.96}));shrub.position.set(x,.72,13.15);shrub.scale.set(1.25,.72,.9);shrub.castShadow=true;scene.add(shrub);}
+  // Exterior stair-free ramp and handrails at the east annex entrance.
+  box(3.2,.12,2.4,0xb9c8c5,18.3,.04,0);
+  [17.2,19.35].forEach(x=>{box(.06,.82,2.3,facadeMetal,x,.48,0);box(.06,.06,2.3,facadeMetal,x,.86,0);});
+
   return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
