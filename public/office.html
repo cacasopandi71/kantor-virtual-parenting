@@ -102,10 +102,12 @@ async function loadRealAvatars(){
    // a small vertical root correction so the lowest foot stays on the floor.
    walker.groundFeet=[];
    model.traverse(node=>{
-    if(node.isBone&&/(left|right|l_|r_)?(foot|toe)(\\.|_|$)/i.test(node.name||"")){
+    const boneName=(node.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    if(node.isBone&&/(left|right|l|r)?(foot|toe)(base|end)?$/.test(boneName)){
      walker.groundFeet.push(node);
     }
    });
+   walker.groundProbe=new THREE.Vector3();
    walker.groundCorrection=0;
    walker.groundLockEnabled=walker.groundFeet.length>=2;
    walker.walker={...route,phase:index*1.37,mode:"walk",pauseUntil:0,turnFrom:route.direction>0?Math.PI/2:-Math.PI/2,turnTo:route.direction>0?Math.PI/2:-Math.PI/2,turnStarted:0,turnDuration:.7};
@@ -203,8 +205,8 @@ if(c.walker&&c.model&&c.walker.groundLockEnabled&&!reduce){
  c.model.updateMatrixWorld(true);
  let lowest=Infinity;
  c.walker.groundFeet.forEach(foot=>{
-  const world=foot.getWorldPosition(new THREE.Vector3());
-  lowest=Math.min(lowest,world.y);
+  foot.getWorldPosition(c.walker.groundProbe);
+  lowest=Math.min(lowest,c.walker.groundProbe.y);
  });
  if(Number.isFinite(lowest)){
   const targetOffset=THREE.MathUtils.clamp(-lowest+0.035,-.12,.12);
