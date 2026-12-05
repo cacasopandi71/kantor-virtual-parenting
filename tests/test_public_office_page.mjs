@@ -66,6 +66,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("bumpScale:.018"), "skin material includes subtle surface relief");
   assert.ok(engine.includes("warmBounce"), "office lighting includes warm indirect bounce");
   assert.ok(engine.includes("Conference chairs receive upholstered backs"), "meeting room includes detailed seating");
+  assert.ok(engine.includes("Object.values(RS).forEach(([x,z])=>"), "meeting chairs use the room position coordinates");
   assert.ok(engine.includes("Architectural dressing"), "lobby includes architectural decor");
   assert.ok(engine.includes("return {group,hip,arms,forearms}"), "avatar arms include articulated forearms");
   assert.ok(html.includes("c.forearms.forEach"), "public activity animates the forearms");
