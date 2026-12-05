@@ -356,5 +356,38 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   });
   return {group,hip,arms,forearms};
  }
- return {renderer,scene,camera,createAvatar,buildOfficeEnvironment,buildWorkstations};
+ async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
+  if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
+  if(!loader||typeof loader.load!=="function")throw new TypeError("A compatible GLTFLoader instance is required");
+  if(!Number.isFinite(height)||height<=0)throw new RangeError("Avatar height must be a positive number");
+  const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+  if(!gltf||!gltf.scene)throw new Error("The GLB/GLTF file does not contain a scene");
+  const model=gltf.scene;
+  model.traverse(node=>{
+   if(!node.isMesh)return;
+   node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
+   const materials=Array.isArray(node.material)?node.material:[node.material];
+   materials.filter(Boolean).forEach(material=>{
+    if(material.map)material.map.encoding=THREE.sRGBEncoding;
+    if(material.emissiveMap)material.emissiveMap.encoding=THREE.sRGBEncoding;
+   });
+  });
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=new THREE.Vector3(),center=new THREE.Vector3();
+  bounds.getSize(size);bounds.getCenter(center);
+  if(!Number.isFinite(size.y)||size.y<=0)throw new Error("The GLB/GLTF avatar has invalid dimensions");
+  const scale=height/size.y;
+  const group=new THREE.Group();
+  model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  group.add(model);
+  group.position.set(position[0]||0,position[1]||0,position[2]||0);
+  group.rotation.y=Number.isFinite(rotationY)?rotationY:0;
+  const mixer=gltf.animations?.length?new THREE.AnimationMixer(model):null;
+  const clips=(gltf.animations||[]).map(clip=>({name:clip.name,duration:clip.duration}));
+  const actions={};
+  if(mixer)gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
+  return {group,model,mixer,actions,clips,sourceUrl:url,normalizedHeight:height};
+ }
+ return {renderer,scene,camera,createAvatar,buildOfficeEnvironment,buildWorkstations,loadAvatarModel};
 }
