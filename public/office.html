@@ -106,7 +106,7 @@ async function loadRealAvatars(){
      walker.groundFeet.push(node);
     }
    });
-   walker.groundOffset=0;
+   walker.groundCorrection=0;
    walker.groundLockEnabled=walker.groundFeet.length>=2;
    walker.walker={...route,phase:index*1.37,mode:"walk",pauseUntil:0,turnFrom:route.direction>0?Math.PI/2:-Math.PI/2,turnTo:route.direction>0?Math.PI/2:-Math.PI/2,turnStarted:0,turnDuration:.7};
    walker.group.position.set(route.direction>0?route.from:route.to,0,route.z);
@@ -208,9 +208,9 @@ if(c.walker&&c.model&&c.walker.groundLockEnabled&&!reduce){
  });
  if(Number.isFinite(lowest)){
   const targetOffset=THREE.MathUtils.clamp(-lowest+0.035,-.12,.12);
-  c.walker.groundOffset+=(targetOffset-c.walker.groundOffset)*Math.min(1,dt*12);
-  c.model.position.y+=c.walker.groundOffset;
-  c.walker.groundOffset=0;
+  const previousCorrection=c.walker.groundCorrection;
+  c.walker.groundCorrection+=(targetOffset-previousCorrection)*Math.min(1,dt*12);
+  c.model.position.y+=c.walker.groundCorrection-previousCorrection;
   c.model.updateMatrixWorld(true);
  }
 }
