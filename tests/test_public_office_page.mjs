@@ -61,7 +61,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.equal(engine.includes("\\n"), false, "shared engine contains no escaped newline tokens");
   assert.ok(engine.includes("mobileViewport?1.35:1.65"), "mobile rendering is capped for balanced performance");
   assert.ok(engine.includes("const iris=material"), "procedural avatars include iris detail");
-  assert.ok(engine.includes("Curved strand highlights"), "procedural avatars include layered hair strand detail");
+  assert.ok(engine.includes("curved strand highlights"), "procedural avatars include layered hair strand detail");
   assert.ok(engine.includes("skin microtexture"), "procedural avatars share a lightweight skin microtexture");
   assert.ok(engine.includes("bumpScale:.012"), "skin material includes subtle surface relief");
   assert.ok(engine.includes("return {group,hip,arms,forearms}"), "avatar arms include articulated forearms");
