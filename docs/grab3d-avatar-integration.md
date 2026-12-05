@@ -17,7 +17,7 @@ The integration uses the repository's Three.js r128 runtime with the matching r1
 
 Procedural avatars remain visible until both source GLBs have loaded and each clone has been prepared. If loading fails, the procedural staff remain in place. The two source GLBs are fetched once per page load and cloned in memory; this avoids twelve independent downloads.
 
-The source GLBs are approximately 16–17 MiB each. This is acceptable for an initial integration test but is larger than the preferred mobile target. A later optimization pass should create a mobile-optimized derivative (ideally 1–3 MiB) and desktop derivative (ideally 3–8 MiB), preserving the rig and animation clips. Do not replace source files until the optimized versions pass visual and skeleton validation.
+The desktop renderer continues to use the original full-quality source GLBs (approximately 16–17 MiB each). Android/mobile now selects the publisher's official light variants (1K textures, approximately 5.9 MiB and 5.7 MiB) through separate local asset paths. This reduces the two-model mobile download from about 34.3 MiB to about 11.6 MiB (roughly 66%), before browser caching and transfer compression. The light variants are static, like the original uploaded files; they do not add skeletal animation. A branch-scoped GitHub Actions workflow fetches the exact light GLBs, LICENSE.txt, and manifest.json from the publisher API, verifies CC0-1.0, the official light variant, file size, and GLB magic bytes, then commits the package. Desktop full-quality files remain unchanged.
 
 ## Licensing record
 
