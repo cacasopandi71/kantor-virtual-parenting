@@ -65,7 +65,7 @@ const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.Mes
 const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);const roleLabel=label(roles[i][1],p[0],3.05,p[1],2.3);
 return {group,hip,arms,forearms,indicator,procedural,model:null,mixer:null,idleAction:null,workAction:null,walkAction:null,walker:null,roleLabel,currentAction:null,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
-const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars});
+const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars,reducedMotion:reduce});
 console.info("Seated employee rigs installed:",workAnimations.seatedCount,"of",chars.length);
 async function loadRealAvatars(){
  const status=$("avatarStatus");
