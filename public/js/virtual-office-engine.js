@@ -22,7 +22,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  renderer.shadowMap.enabled=Boolean(shadows);
  if(shadows){renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
  const scene=new THREE.Scene();if(background!==null)scene.background=new THREE.Color(background);
- if(fog&&background!==null)scene.fog=new THREE.Fog(background,42,92);
+ if(fog&&background!==null)scene.fog=new THREE.Fog(background,58,150);
  const camera=new THREE.PerspectiveCamera(45,1,.1,180);
  scene.add(new THREE.HemisphereLight(0xf3f7ff,0x75695e,alpha ? 1.05 : 1.15));
  const sun=new THREE.DirectionalLight(0xfff1dc,alpha ? 1.15 : 1.65);
