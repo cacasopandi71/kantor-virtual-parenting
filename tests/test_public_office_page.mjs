@@ -256,3 +256,12 @@ test("avatar asset URLs are restricted to same-origin GLB/GLTF files", async () 
   assert.throws(() => validate("/assets/avatars/employee.obj", "https://office.example"), /\.glb or \.gltf/i);
   assert.throws(() => validate("javascript:alert(1)", "https://office.example"), /same origin/i);
 });
+
+
+test("expanded campus navigation opens leadership, lounge, focus and parking views", () => {
+  for (const id of ["executive", "lounge", "focus", "parking"]) {
+    assert.ok(html.includes('id="' + id + '"'), id + " navigation control exists");
+    assert.ok(html.includes('$("' + id + '").onclick=()=>view('), id + " navigation opens a camera view");
+  }
+  for (const room of ["Ruang Direksi", "Lounge Karyawan", "Ruang Fokus & Tenang", "Area Parkir & Drop-off"]) assert.ok(engine.includes(room));
+});
