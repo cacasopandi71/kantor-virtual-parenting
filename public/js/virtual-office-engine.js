@@ -4,7 +4,7 @@ export function validateAvatarAssetUrl(url,origin=typeof globalThis.location!=="
  let parsed,base;
  try{base=new URL(origin);parsed=new URL(url,base);}catch{throw new TypeError("Avatar asset URL is invalid");}
  if(!["http:","https:"].includes(parsed.protocol)||parsed.origin!==base.origin||parsed.username||parsed.password)
-  throw new Error("Avatar assets must be hosted on this application's origin");
+  throw new Error("Avatar assets must be hosted on the same origin as this application");
  if(!/\.(glb|gltf)$/i.test(parsed.pathname))throw new Error("Avatar assets must use the .glb or .gltf format");
  return parsed.href;
 }
