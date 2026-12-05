@@ -19,11 +19,18 @@ Procedural avatars remain visible until both source GLBs have loaded and each cl
 
 The source GLBs are approximately 16–17 MiB each. This is acceptable for an initial integration test but is larger than the preferred mobile target. A later optimization pass should create a mobile-optimized derivative (ideally 1–3 MiB) and desktop derivative (ideally 3–8 MiB), preserving the rig and animation clips. Do not replace source files until the optimized versions pass visual and skeleton validation.
 
-## Licensing gate
+## Licensing record
 
-The binary files were manually uploaded by the repository owner. Their presence in the repository does not independently prove redistribution rights. The exact model-page license and permitted commercial/web redistribution terms must be confirmed and recorded before merging this integration into production.
+The official Grab3D model pages were checked on 2026-12-05:
 
-No fabricated `LICENSE.txt` or `manifest.json` is included. Once the source-page license is verified, add an asset attribution record with the source URL, model title, license identifier, verification date, and any required attribution. If the license is not CC0 or does not permit public web redistribution, do not publish the asset.
+- Business Woman: https://grab3d.com/models/characters/business-woman/
+- Man in T-Shirt and Jeans: https://grab3d.com/models/characters/man-in-t-shirt/
+
+Both pages explicitly state CC0 1.0 / public domain and permit personal and commercial use without attribution. Grab3D's developer documentation also describes its published model API and assets as CC0 content.
+
+The two files currently committed by the repository owner are approximately 17.5 MB and 16.7 MB, matching the pages' full-quality GLB sizes (17 MB and 16 MB), not the separately listed rigged GLBs (13 MB each). Treat the current files as static high-detail variants unless binary inspection proves otherwise. The official pages say the rigged variants are separate files and provide walk/run clips.
+
+No fabricated `LICENSE.txt` or `manifest.json` is included. The model-page links and license terms above are the source record. Do not describe the current uploaded variants as animated or rigged until verified.
 
 ## Validation
 
