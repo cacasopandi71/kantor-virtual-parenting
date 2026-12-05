@@ -18,7 +18,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  sun.position.set(9,18,11);sun.castShadow=Boolean(shadows);
  if(shadows){sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;}
  scene.add(sun);
- const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .42);fill.position.set(-12,9,-8);scene.add(fill);
+ // Soft multi-directional bounce light improves material depth without extra post-processing.
+ const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .5);fill.position.set(-12,9,-8);scene.add(fill);
+ const warmBounce=new THREE.DirectionalLight(0xffdfc2,alpha ? .12 : .24);warmBounce.position.set(2,5,14);scene.add(warmBounce);
+ const coolBounce=new THREE.DirectionalLight(0xc8e3f2,alpha ? .08 : .16);coolBounce.position.set(-8,4,-12);scene.add(coolBounce);
  const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.78,...options});
  let sharedSkinDetailTexture=null;
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
@@ -255,11 +258,12 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sharedSkinDetailTexture.wrapS=sharedSkinDetailTexture.wrapT=THREE.RepeatWrapping;
    sharedSkinDetailTexture.repeat.set(2,2);
   }
-  const skin=material(skinColor,{map:sharedSkinDetailTexture,bumpMap:sharedSkinDetailTexture,bumpScale:.012,roughness:.88});
-  const skinShade=material(new THREE.Color(skinColor).multiplyScalar(.82),{roughness:.92});
-  const skinHighlight=material(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.1),{roughness:.84});
-  const hairMat=material(hairColor,{roughness:.94});
-  const hairHighlight=material(new THREE.Color(hairColor).lerp(new THREE.Color(0xffffff),.13),{roughness:.9});
+  // Restrained micro-relief and satin response avoid the overly plastic skin appearance.
+ const skin=material(skinColor,{map:sharedSkinDetailTexture,bumpMap:sharedSkinDetailTexture,bumpScale:.018,roughness:.72,metalness:0});
+  const skinShade=material(new THREE.Color(skinColor).multiplyScalar(.82),{roughness:.8,metalness:0});
+  const skinHighlight=material(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.1),{roughness:.68,metalness:0});
+  const hairMat=material(hairColor,{roughness:.86,metalness:0});
+  const hairHighlight=material(new THREE.Color(hairColor).lerp(new THREE.Color(0xffffff),.13),{roughness:.78,metalness:0});
   const trouser=material(0x34434d,{roughness:.95});
   const shoe=material(0x202a30,{roughness:.76});
   const sole=material(0x11191e,{roughness:.98});
@@ -305,9 +309,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   sphere(hip,skinHighlight,0,1.405,.263,.035,.105,.045,20);
   sphere(hip,skin,0,1.355,.303,.052,.045,.052,18);
   [-.035,.035].forEach(x=>sphere(hip,skinShade,x,1.337,.329,.014,.009,.008,10));
-  const eyeWhite=material(0xf5f4ee,{roughness:.48});
-  const eyeDark=material(0x211c1a,{roughness:.4});
-  const iris=material(0x604b3d,{roughness:.42});
+  const eyeWhite=material(0xf5f4ee,{roughness:.34,metalness:0});
+  const eyeDark=material(0x211c1a,{roughness:.28,metalness:0});
+  const iris=material(0x604b3d,{roughness:.3,metalness:0});
   const eyelid=material(new THREE.Color(skinColor).multiplyScalar(.91),{roughness:.9});
   [-.112,.112].forEach(x=>{
    sphere(hip,skinShade,x,1.475,.224,.074,.061,.032,18);
