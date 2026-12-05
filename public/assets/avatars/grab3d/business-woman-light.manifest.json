@@ -1,0 +1,51 @@
+{
+  "slug": "business-woman",
+  "triangles": 361500,
+  "texture_px": 4096,
+  "triangles_light": 180749,
+  "texture_px_light": 1024,
+  "files": {
+    "glb": {
+      "name": "business-woman.glb",
+      "bytes": 17535348
+    },
+    "blend": {
+      "name": "business-woman.blend",
+      "bytes": 20211504
+    },
+    "fbx": {
+      "name": "business-woman.fbx",
+      "bytes": 28038876
+    },
+    "obj": {
+      "name": "business-woman-obj.zip",
+      "bytes": 14588118
+    },
+    "usdz": {
+      "name": "business-woman.usdz",
+      "bytes": 25060161
+    },
+    "glb_light": {
+      "name": "business-woman-light.glb",
+      "bytes": 6207536
+    },
+    "fbx_light": {
+      "name": "business-woman-light.fbx",
+      "bytes": 12166668
+    }
+  },
+  "extras": {
+    "license": "CC0-1.0",
+    "source": "grab3d.com",
+    "dimensions_m": "0.970 x 0.292 x 1.700",
+    "triangles": 361500,
+    "variant": "download",
+    "generator": "Created by grab3d",
+    "created": "2026-11-30"
+  },
+  "origin": {
+    "method": "ai-assisted",
+    "detail": "Base mesh and textures generated with an AI image-to-3D tool (Meshy), then cleaned up, scaled, textured and checked in Blender.",
+    "ai_content": true
+  }
+}
