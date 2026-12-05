@@ -104,12 +104,12 @@ async function loadRealAvatars(){
    if(c.idleAction){c.idleAction.play();c.currentAction=c.idleAction}
   }
  });
- let walkDemoEnabled=false;
+ let walkDemoEnabled=0;
  if(!isMobile&&!reduce){
-  try{
-   const rigged=await new Promise((resolve,reject)=>loader.load("/assets/avatars/grab3d/business-woman-rigged.glb",resolve,undefined,reject));
-   const walker=chars[4],walkClip=rigged.animations?.find(clip=>/walk/i.test(clip.name));
-   if(!walkClip)throw new Error("Klip Walk tidak ditemukan pada model rigged");
+  const installRiggedWalker=async(index,url,route)=>{
+   const rigged=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+   const walker=chars[index],walkClip=rigged.animations?.find(clip=>/walk/i.test(clip.name));
+   if(!walkClip)throw new Error("Klip Walk tidak ditemukan: "+url);
    const model=THREE.SkeletonUtils.clone(rigged.scene);
    model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
     const materials=Array.isArray(node.material)?node.material:[node.material];
@@ -117,21 +117,28 @@ async function loadRealAvatars(){
    }});
    const bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
    bounds.getSize(size);bounds.getCenter(center);
-   if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model rigged tidak valid");
+   if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model rigged tidak valid: "+url);
    const scale=3.0/size.y;model.scale.setScalar(scale);
    model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
    if(walker.model)walker.group.remove(walker.model);
-   walker.group.add(model);walker.model=model;
+   walker.group.add(model);walker.model=model;walker.modelBaseScaleY=model.scale.y;
+   walker.motionBones=[];
+   model.traverse(node=>{if(node.isBone&&/head|neck|spine|chest/i.test(node.name||""))walker.motionBones.push({bone:node,x:node.rotation.x,y:node.rotation.y,z:node.rotation.z,name:(node.name||"").toLowerCase()})});
    walker.mixer=new THREE.AnimationMixer(model);
    walker.walkAction=walker.mixer.clipAction(walkClip);walker.walkAction.play();
-   walker.walker={from:-7.4,to:-1.5,z:3.0,speed:1.0,direction:1};
-   walker.group.position.set(walker.walker.from,0,walker.walker.z);
-   walker.group.rotation.y=Math.PI/2;
-   walker.roleLabel.position.set(walker.walker.from,3.05,walker.walker.z);
-   walkDemoEnabled=true;
-  }catch(error){console.warn('Rigged walk demo unavailable; static GLB avatars remain active:',error)}
+   walker.walker={...route,phase:index*1.37};
+   walker.group.position.set(route.direction>0?route.from:route.to,0,route.z);
+   walker.group.rotation.y=route.direction>0?Math.PI/2:-Math.PI/2;
+   walker.roleLabel.position.set(walker.group.position.x,3.05,route.z);
+   walkDemoEnabled++;
+  };
+  const results=await Promise.allSettled([
+   installRiggedWalker(4,"/assets/avatars/grab3d/business-woman-rigged.glb",{from:-7.4,to:-1.5,z:3.0,speed:.78,direction:1}),
+   installRiggedWalker(5,"/assets/avatars/grab3d/man-in-t-shirt-rigged.glb",{from:-1.0,to:5.0,z:1.1,speed:.64,direction:-1})
+  ]);
+  results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Rigged staff "+index+" unavailable; static GLB avatar remains:",result.reason)});
  }
- setStatus("Model manusia tampil: "+loaded+" staf"+(walkDemoEnabled?" · demo Walk aktif":""));
+ setStatus("Model manusia tampil: "+loaded+" staf"+(walkDemoEnabled?" · "+walkDemoEnabled+" staf berjalan":""));
  console.info("Grab3D avatars loaded:",loaded,"of",chars.length);
 }
 loadRealAvatars().catch(error=>{
@@ -201,6 +208,19 @@ if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;
 const desired=active?(c.workAction||c.idleAction):c.idleAction;
 if(c.mixer){if(desired&&desired!==c.currentAction){desired.reset().fadeIn(.35).play();if(c.currentAction)c.currentAction.fadeOut(.35);c.currentAction=desired}c.mixer.update(dt)}
+if(c.model&&!c.walker&&!reduce){
+ const breath=1+Math.sin(t*1.65+c.phase)*.0022;
+ c.model.scale.y=(c.modelBaseScaleY||c.model.scale.y)*breath;
+ c.group.rotation.z=Math.sin(t*.72+c.phase)*.0035;
+}
+if(c.motionBones?.length&&!reduce){
+ c.motionBones.forEach(item=>{
+  const wave=Math.sin(t*(item.name.includes("head")?.58:1.35)+c.phase);
+  if(item.name.includes("head")){item.bone.rotation.y=item.y+wave*.018;item.bone.rotation.x=item.x+Math.sin(t*.43+c.phase)*.009}
+  else if(item.name.includes("neck")){item.bone.rotation.y=item.y+wave*.009}
+  else if(item.name.includes("spine")||item.name.includes("chest")){item.bone.rotation.z=item.z+wave*.006}
+ });
+}
 if(c.walker&&c.walkAction&&!reduce){
  const route=c.walker;let next=c.group.position.x+route.direction*route.speed*dt;
  if(next>=route.to){next=route.to;route.direction=-1;c.group.rotation.y=-Math.PI/2}
