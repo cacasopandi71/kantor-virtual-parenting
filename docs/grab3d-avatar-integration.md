@@ -2,24 +2,36 @@
 
 ## Imported assets
 
-The renderer reuses the two downloaded GLB prototypes across all 12 staff positions using SkeletonUtils clones; geometry and materials remain shared where supported by the clone operation. Desktop uses the full-quality pair, while mobile uses the Light pair. The two rigged desktop walkers remain an additional staged behavior for their assigned positions. Profile frame time and memory on representative Android devices before increasing scene complexity further.
-
-The office renderer now loads two GLB assets from same-origin public paths:
-
-- `/assets/avatars/grab3d/business-woman.glb`
-- `/assets/avatars/grab3d/man-in-t-shirt.glb`
+The repository retains the two original full-quality Grab3D GLB files and the publisher's two Light variants, along with their import metadata. They are source assets and are not automatically loaded for the seated-work scene.
 
 The current GitHub objects were checked on 2026-12-05:
-- `business-woman.glb`: 17,535,348 bytes
-- `man-in-t-shirt.glb`: 16,745,328 bytes
+- business-woman.glb: 17,535,348 bytes
+- man-in-t-shirt.glb: 16,745,328 bytes
+- business-woman-light.glb: 6,207,536 bytes
+- man-in-t-shirt-light.glb: 5,957,032 bytes
 
-The integration uses the repository's Three.js r128 runtime with the matching r128 GLTFLoader and SkeletonUtils examples modules. The renderer loads each source model once, clones the skinned scene for each staff position, normalizes each clone to a 3-unit height, enables mesh shadows, and uses named idle/work clips only when present.
+The office renderer uses Three.js r128. The two separate rigged Grab3D files remain available for desktop Walk demonstrations. Their clips are not used on Android.
 
-## Runtime fallback and performance
+## Runtime strategy for seated work
 
-Procedural avatars remain visible until both source GLBs have loaded and each clone has been prepared. If loading fails, the procedural staff remain in place. The two source GLBs are fetched once per page load and cloned in memory; this avoids twelve independent downloads.
+The static full-quality and Light GLBs do not provide a validated seated/typing rig. Loading them and then hiding them behind a procedural seated avatar would waste mobile bandwidth and GPU memory. The current implementation therefore:
 
-The desktop renderer continues to use the original full-quality source GLBs (approximately 16–17 MiB each). Android/mobile now loads the publisher's official light variants (1K textures): business-woman-light.glb is 6,207,536 bytes and man-in-t-shirt-light.glb is 5,957,032 bytes. Their combined size is 12,164,568 bytes (about 11.6 MiB), versus 34,280,676 bytes (about 32.7 MiB) for the original files: approximately 64.5% less model data. Both light GLBs, their publisher-supplied LICENSE.txt files, manifests, and an import report are committed. The branch-scoped GitHub Actions workflow validates CC0-1.0, the official light variant, file size, and GLB magic bytes before committing. The light variants are static like the original uploaded files; they do not add skeletal animation. Desktop full-quality files remain unchanged.
+- Uses the lightweight articulated procedural seated-work rig for all 12 staff positions.
+- Builds bent thighs, shins and feet aligned with the workstation chairs.
+- Animates shoulders and forearms with small phase offsets to suggest typing.
+- Skips all employee GLB downloads on Android for this scene.
+- Loads the two rigged Walk GLBs only on desktop and only when reduced-motion is not enabled; these two employees temporarily use their rigged models while walking.
+- Preserves reduced-motion behavior and keeps all work-animation geometry local to the existing Three.js scene.
+
+This prioritizes a visible seated pose and mobile loading performance over showing static standing GLBs that cannot bend their joints. The procedural model is an interim, more stylized representation; it is not equivalent to the original high-detail Grab3D appearance.
+
+## Performance and limitations
+
+No extra animation package is downloaded at runtime. The seated geometry is created once during initialization and updated in the existing animation loop. Android skips the two desktop rigged GLBs entirely.
+
+Typing is currently represented by shoulder/forearm movement. There is not yet exact finger articulation or verified key contact. There are also no authored facial expressions, eye blinks, lip-sync, or complete sit-to-stand transitions. Those require a compatible articulated rig or separately authored animation clips and visual retargeting.
+
+Measure frame time and memory on representative Android devices before production release. Review camera angles, chair alignment, foot contact and keyboard reach in both desktop and mobile previews.
 
 ## Licensing record
 
