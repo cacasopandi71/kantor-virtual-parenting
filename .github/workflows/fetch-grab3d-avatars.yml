@@ -1,6 +1,9 @@
 name: Fetch approved Grab3D avatars
 
 on:
+  push:
+    branches:
+      - feat/grab3d-avatar-fetch-pipeline
   workflow_dispatch:
 
 permissions:
@@ -12,7 +15,7 @@ concurrency:
 
 jobs:
   fetch-approved-assets:
-    if: github.ref == 'refs/heads/feat/grab3d-avatar-fetch-pipeline'
+    if: github.ref == 'refs/heads/feat/grab3d-avatar-fetch-pipeline' && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
