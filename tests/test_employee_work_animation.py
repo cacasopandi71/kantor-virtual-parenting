@@ -17,8 +17,9 @@ class EmployeeWorkAnimationTests(unittest.TestCase):
     def test_all_twelve_employees_receive_seated_rigs(self):
         html = OFFICE.read_text(encoding="utf-8")
         self.assertIn('import { installEmployeeWorkAnimations } from "/js/employee-work-animation.js"', html)
-        self.assertIn("const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars})", html)
+        self.assertIn("const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars,reducedMotion:reduce})", html)
         self.assertIn("workAnimations.update(dt,t,chars)", html)
+        self.assertIn("reducedMotion:reduce", html)
         self.assertIn("seatedCount", html)
 
     def test_static_glb_is_not_mistaken_for_a_rigged_sitting_animation(self):
