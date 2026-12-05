@@ -45,7 +45,7 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
         self.assertIn('const isMobile=matchMedia("(max-width:700px)").matches', html)
         self.assertIn("if(!isMobile&&!reduce)", html)
-        self.assertIn("Android · 12 rig duduk ringan", html)
+        self.assertIn('"Android · "+workAnimations.seatedCount+" rig duduk ringan"', html)
         self.assertNotIn("business-woman-light.glb", html)
         self.assertNotIn("man-in-t-shirt-light.glb", html)
 
