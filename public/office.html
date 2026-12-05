@@ -32,6 +32,8 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
 <script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
+<script src="/vendor/GLTFLoader-r128.js"></script>
+<script src="/vendor/SkeletonUtils-r128.js"></script>
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
 (()=>{
@@ -55,12 +57,42 @@ const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w
 const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
 const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
 const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
-// Character meshes: anonymous role avatars, no names or personal attributes.
+// Licensed GLB avatars load progressively; procedural avatars remain as a safe fallback.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
-const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
+const {group:procedural,hip,arms,forearms}=avatar;const group=new THREE.Group();group.add(procedural);
+const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
 const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
-return {group,hip,arms,forearms,indicator,phase:i*.9};}
+return {group,hip,arms,forearms,indicator,procedural,model:null,mixer:null,idleAction:null,workAction:null,currentAction:null,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
+async function loadRealAvatars(){
+ if(!THREE.GLTFLoader||!THREE.SkeletonUtils)throw new Error("GLTFLoader/SkeletonUtils lokal belum tersedia");
+ const loader=new THREE.GLTFLoader();
+ const urls=["/assets/avatars/grab3d/business-woman.glb","/assets/avatars/grab3d/man-in-t-shirt.glb"];
+ const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+ const [female,male]=await Promise.all(urls.map(load)),prototypes=[female,male];
+ chars.forEach((c,i)=>{
+  const source=prototypes[i%2],model=THREE.SkeletonUtils.clone(source.scene);
+  model.traverse(node=>{if(!node.isMesh)return;node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
+   const materials=Array.isArray(node.material)?node.material:[node.material];
+   materials.filter(Boolean).forEach(m=>{if(m.map)m.map.encoding=THREE.sRGBEncoding;if(m.emissiveMap)m.emissiveMap.encoding=THREE.sRGBEncoding});
+  });
+  const bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
+  bounds.getSize(size);bounds.getCenter(center);
+  if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model GLB tidak valid");
+  const scale=3.0/size.y;model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  c.group.add(model);c.procedural.visible=false;c.model=model;
+  if(source.animations?.length){
+   c.mixer=new THREE.AnimationMixer(model);
+   const idle=source.animations.find(clip=>/idle|stand|breath/i.test(clip.name));
+   const work=source.animations.find(clip=>/work|type|sit|write|talk/i.test(clip.name));
+   c.idleAction=idle?c.mixer.clipAction(idle):null;c.workAction=work?c.mixer.clipAction(work):null;
+   if(c.idleAction){c.idleAction.play();c.currentAction=c.idleAction}
+  }
+ });
+ console.info("Grab3D avatars loaded:",chars.length);
+}
+loadRealAvatars().catch(error=>console.warn("GLB avatars unavailable; procedural fallback remains active:",error));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
 renderActivityControls();
@@ -121,7 +153,10 @@ addEventListener("resize",resize);resize();place();
 let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
-chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;
+const desired=active?(c.workAction||c.idleAction):c.idleAction;
+if(c.mixer){if(desired&&desired!==c.currentAction){desired.reset().fadeIn(.35).play();if(c.currentAction)c.currentAction.fadeOut(.35);c.currentAction=desired}c.mixer.update(dt)}
+c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;if(!c.model)c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{if(!c.model)c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
 place();renderer.render(scene,camera)}
 let animationFrame=0;
 function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}
