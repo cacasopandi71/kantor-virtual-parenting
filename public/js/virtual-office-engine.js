@@ -178,6 +178,34 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);box(.9,2,1,0x5c6bc0,-8.3,1,10.9);
   glassWall(-9,11.8,-.5,11.8,[[3.5,4.7]]);glassWall(-9,6.3,-9,11.8);glassWall(-.5,6.3,-.5,11.8);
   label("Ruang Server",null,-4.75,4,9.05,2.6);
+  // Architectural dressing: framed botanical artwork gives the public lobby a human,
+  // welcoming focal point without introducing external textures or large draw-call costs.
+  const artFrame=new THREE.MeshStandardMaterial({color:0x6f6255,metalness:.18,roughness:.48});
+  const artCanvas=new THREE.MeshStandardMaterial({color:0xe9e2d5,roughness:.92});
+  box(.055,1.25,.92,0x6f6255,3.25,1.75,5.95);
+  box(.035,1.13,.8,0xe9e2d5,3.25,1.75,5.91);
+  const artStemMat=new THREE.MeshStandardMaterial({color:0x477b55,roughness:.9});
+  const artStem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.62,8),artStemMat);
+  artStem.position.set(3.25,1.76,5.875);artStem.rotation.z=-.18;scene.add(artStem);
+  [[3.08,1.82],[3.4,1.98],[3.12,2.12],[3.39,1.61]].forEach(([x,y],i)=>{
+   const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),artStemMat);
+   leaf.position.set(x,y,5.865);leaf.scale.set(.09,.2,.025);leaf.rotation.z=i%2?.55:-.55;scene.add(leaf);
+  });
+  // Conference chairs receive upholstered backs, seats and metal legs; all geometry is static.
+  Object.values(RS).forEach(([x,,z])=>{
+   const seat=new THREE.MeshStandardMaterial({color:0x526a76,roughness:.88});
+   box(.56,.12,.54,0x526a76,x,.48,z);
+   box(.56,.62,.12,0x405761,x,.82,z-.22);
+   [[-.21,-.19],[.21,-.19],[-.21,.19],[.21,.19]].forEach(([dx,dz])=>{
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.43,8),frameMetal);
+    leg.position.set(x+dx,.22,z+dz);scene.add(leg);
+   });
+  });
+  // Small tabletop accessories make the meeting area feel occupied without animated props.
+  const tabletopPlant=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.16,12),new THREE.MeshStandardMaterial({color:0xb77952,roughness:.82}));
+  tabletopPlant.position.set(8,.99,4.2);scene.add(tabletopPlant);
+  const tabletopLeaves=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.92}));
+  tabletopLeaves.position.set(8,1.16,4.2);tabletopLeaves.scale.set(.8,1.2,.8);scene.add(tabletopLeaves);
   return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
