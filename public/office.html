@@ -24,7 +24,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
 <canvas id="scene" aria-label="Kantor virtual tiga dimensi Albiruni Studio. Seret untuk memutar dan cubit atau gulir untuk memperbesar."></canvas>
-<header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span></header>
+<header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span><span id="avatarStatus" aria-live="polite" style="display:inline-block;margin-left:8px;font-size:.68rem;color:var(--muted)">Menyiapkan model manusia…</span></header>
 <section id="summary" aria-label="Ringkasan aktivitas publik"><div class="metric"><b id="active">—</b><span>Pekerjaan aktif</span></div><div class="metric"><b id="waiting">—</b><span>Menunggu review</span></div><div class="metric"><b id="published">—</b><span>Publikasi tercatat</span></div><div class="metric"><b id="attention">—</b><span>Perlu perhatian</span></div></section>
 <div id="activity" role="group" aria-live="polite" aria-label="Pilih peran untuk melihat area kerjanya"></div>
 <nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh kantor</button><button id="research" aria-pressed="false">Riset &amp; Pengembangan</button><button id="production" aria-pressed="false">Studio Produksi</button><button id="quality" aria-pressed="false">Quality Control</button><button id="lobby" aria-pressed="false">Lobi &amp; Resepsionis</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button></nav>
@@ -65,12 +65,21 @@ const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.
 return {group,hip,arms,forearms,indicator,procedural,model:null,mixer:null,idleAction:null,workAction:null,currentAction:null,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 async function loadRealAvatars(){
+ const status=$("avatarStatus");
+ const setStatus=value=>{if(status)status.textContent=value};
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)throw new Error("GLTFLoader/SkeletonUtils lokal belum tersedia");
+ setStatus("Memuat model manusia…");
  const loader=new THREE.GLTFLoader();
  const urls=["/assets/avatars/grab3d/business-woman.glb","/assets/avatars/grab3d/man-in-t-shirt.glb"];
  const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
  const [female,male]=await Promise.all(urls.map(load)),prototypes=[female,male];
+ // Batasi mesh GLB berat pada perangkat kecil agar kantor tetap responsif.
+ // Model perempuan dan laki-laki tetap ditampilkan; staf lain memakai avatar prosedural.
+ const isMobile=matchMedia("(max-width:700px)").matches;
+ const realAvatarIndices=isMobile?[0,1]:[0,1,4,5];
+ let loaded=0;
  chars.forEach((c,i)=>{
+  if(!realAvatarIndices.includes(i))return;
   const source=prototypes[i%2],model=THREE.SkeletonUtils.clone(source.scene);
   model.traverse(node=>{if(!node.isMesh)return;node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
    const materials=Array.isArray(node.material)?node.material:[node.material];
@@ -81,7 +90,7 @@ async function loadRealAvatars(){
   if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model GLB tidak valid");
   const scale=3.0/size.y;model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  c.group.add(model);c.procedural.visible=false;c.model=model;
+  c.group.add(model);c.procedural.visible=false;c.model=model;loaded++;
   if(source.animations?.length){
    c.mixer=new THREE.AnimationMixer(model);
    const idle=source.animations.find(clip=>/idle|stand|breath/i.test(clip.name));
@@ -90,9 +99,13 @@ async function loadRealAvatars(){
    if(c.idleAction){c.idleAction.play();c.currentAction=c.idleAction}
   }
  });
- console.info("Grab3D avatars loaded:",chars.length);
+ setStatus("Model manusia tampil: "+loaded+" staf");
+ console.info("Grab3D avatars loaded:",loaded,"of",chars.length);
 }
-loadRealAvatars().catch(error=>console.warn("GLB avatars unavailable; procedural fallback remains active:",error));
+loadRealAvatars().catch(error=>{
+ const status=$("avatarStatus");if(status)status.textContent="Model manusia gagal dimuat";
+ console.warn("GLB avatars unavailable; procedural fallback remains active:",error);
+});
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
 renderActivityControls();
