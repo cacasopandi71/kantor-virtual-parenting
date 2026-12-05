@@ -265,3 +265,14 @@ test("expanded campus navigation opens leadership, lounge, focus and parking vie
   }
   for (const room of ["Ruang Direksi", "Lounge Karyawan", "Ruang Fokus & Tenang", "Area Parkir & Drop-off"]) assert.ok(engine.includes(room));
 });
+
+
+test("campus annex uses open glazed facades, architectural identity and landscaped arrival details", () => {
+  for (const marker of [
+    "const facadeMetal=", "Full-height glazing is inset", "Vertical sun-shading fins",
+    "ALBIRUNI STUDIO", "Area Parkir & Drop-off", "Arrival paving",
+    "Architectural planters", "Exterior stair-free ramp"
+  ]) assert.ok(engine.includes(marker), "campus detailing includes " + marker);
+  assert.equal((engine.match(/box\\(\\.16,2\\.7,10\\.5,annexWall,28,1\\.35,-6\\.75\\)/g) || []).length, 1,
+    "the north annex partition is not duplicated");
+});
