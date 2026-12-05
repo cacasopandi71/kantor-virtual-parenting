@@ -81,7 +81,7 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn('mode:"walk",pauseUntil:0', html)
         self.assertIn('route.mode="pause"', html)
         self.assertIn('route.mode="walk"', html)
-        self.assertIn('route.turnDuration:.7', html)
+        self.assertIn('turnDuration:.7', html)
         self.assertIn('route.pauseUntil=t+(2.2+(route.phase%1)*1.1)', html)
         self.assertIn('turnProgress*turnProgress*(3-2*turnProgress)', html)
         self.assertIn('c.walkAction.fadeOut(.28)', html)
