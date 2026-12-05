@@ -72,11 +72,14 @@ async function loadRealAvatars(){
  const loader=new THREE.GLTFLoader();
  // Android memakai varian resmi 1K/light; desktop mempertahankan tekstur full-quality 4K.
  const isMobile=matchMedia("(max-width:700px)").matches;
+ const fullUrls=["/assets/avatars/grab3d/business-woman.glb","/assets/avatars/grab3d/man-in-t-shirt.glb"];
  const urls=isMobile
   ?["/assets/avatars/grab3d/business-woman-light.glb","/assets/avatars/grab3d/man-in-t-shirt-light.glb"]
-  :["/assets/avatars/grab3d/business-woman.glb","/assets/avatars/grab3d/man-in-t-shirt.glb"];
- const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
- const [female,male]=await Promise.all(urls.map(load)),prototypes=[female,male];
+  :fullUrls;
+ const load=(url,fallback)=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,()=>{
+  if(fallback)loader.load(fallback,resolve,undefined,reject);else reject(new Error("Avatar asset unavailable: "+url));
+ }));
+ const [female,male]=await Promise.all(urls.map((url,i)=>load(url,isMobile?fullUrls[i]:null))),prototypes=[female,male];
  // Batasi jumlah mesh GLB pada perangkat kecil; staf lain tetap memakai avatar prosedural.
  const realAvatarIndices=isMobile?[0,1]:[0,1,4,5];
  let loaded=0;
