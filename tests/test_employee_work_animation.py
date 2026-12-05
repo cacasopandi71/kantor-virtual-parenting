@@ -19,6 +19,7 @@ class EmployeeWorkAnimationTests(unittest.TestCase):
         self.assertIn('import { installEmployeeWorkAnimations } from "/js/employee-work-animation.js"', html)
         self.assertIn("const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars,reducedMotion:reduce})", html)
         self.assertIn("workAnimations.update(dt,t,chars)", html)
+        self.assertIn("if(!c.seatedRig){c.arms.forEach", html)
         self.assertIn("reducedMotion:reduce", html)
         self.assertIn("seatedCount", html)
 
