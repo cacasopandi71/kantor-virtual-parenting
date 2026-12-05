@@ -70,12 +70,14 @@ async function loadRealAvatars(){
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)throw new Error("GLTFLoader/SkeletonUtils lokal belum tersedia");
  setStatus("Memuat model manusia…");
  const loader=new THREE.GLTFLoader();
- const urls=["/assets/avatars/grab3d/business-woman.glb","/assets/avatars/grab3d/man-in-t-shirt.glb"];
+ // Android memakai varian resmi 1K/light; desktop mempertahankan tekstur full-quality 4K.
+ const isMobile=matchMedia("(max-width:700px)").matches;
+ const urls=isMobile
+  ?["/assets/avatars/grab3d/business-woman-light.glb","/assets/avatars/grab3d/man-in-t-shirt-light.glb"]
+  :["/assets/avatars/grab3d/business-woman.glb","/assets/avatars/grab3d/man-in-t-shirt.glb"];
  const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
  const [female,male]=await Promise.all(urls.map(load)),prototypes=[female,male];
- // Batasi mesh GLB berat pada perangkat kecil agar kantor tetap responsif.
- // Model perempuan dan laki-laki tetap ditampilkan; staf lain memakai avatar prosedural.
- const isMobile=matchMedia("(max-width:700px)").matches;
+ // Batasi jumlah mesh GLB pada perangkat kecil; staf lain tetap memakai avatar prosedural.
  const realAvatarIndices=isMobile?[0,1]:[0,1,4,5];
  let loaded=0;
  chars.forEach((c,i)=>{
