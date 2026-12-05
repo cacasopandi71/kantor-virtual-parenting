@@ -81,7 +81,7 @@ async function loadRealAvatars(){
  }));
  const [female,male]=await Promise.all(urls.map((url,i)=>load(url,isMobile?fullUrls[i]:null))),prototypes=[female,male];
  // Batasi jumlah mesh GLB pada perangkat kecil; staf lain tetap memakai avatar prosedural.
- const realAvatarIndices=isMobile?[0,1]:[0,1,4,5];
+ const realAvatarIndices=chars.map((_,index)=>index);
  let loaded=0;
  chars.forEach((c,i)=>{
   if(!realAvatarIndices.includes(i))return;
