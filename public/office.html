@@ -95,7 +95,9 @@ async function loadRealAvatars(){
   if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model GLB tidak valid");
   const scale=3.0/size.y;model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  c.group.add(model);c.procedural.visible=false;c.model=model;loaded++;
+  c.group.add(model);c.procedural.visible=false;c.model=model;c.modelBaseScaleY=model.scale.y;c.motionBones=[];
+  model.traverse(node=>{if(node.isBone&&/head|neck|spine|chest/i.test(node.name||""))c.motionBones.push({bone:node,x:node.rotation.x,y:node.rotation.y,z:node.rotation.z,name:(node.name||"").toLowerCase()})});
+  loaded++;
   if(source.animations?.length){
    c.mixer=new THREE.AnimationMixer(model);
    const idle=source.animations.find(clip=>/idle|stand|breath/i.test(clip.name));
