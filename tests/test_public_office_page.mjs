@@ -276,3 +276,13 @@ test("campus annex uses open glazed facades, architectural identity and landscap
   assert.equal(engine.split("box(.16,2.7,10.5,annexWall,28,1.35,-6.75)").length - 1, 1,
     "the north annex partition is not duplicated");
 });
+
+
+test("campus guided tour exposes exactly eighteen unique destination IDs", () => {
+  const match = html.match(/const tourStops=\\[(.*?)\\];let tourIndex/s);
+  assert.ok(match, "guided tour stop list exists");
+  const ids = [...match[1].matchAll(/\\["([^"]+)",/g)].map(item => item[1]);
+  assert.equal(ids.length, 18, "all campus destinations are included");
+  assert.equal(new Set(ids).size, 18, "destination IDs are unique");
+  for (const id of ["home", "parking", "training", "library", "podcast", "creative", "executive", "lounge", "focus"]) assert.ok(ids.includes(id), id + " is in the guided tour");
+});
