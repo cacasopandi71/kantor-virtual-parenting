@@ -126,7 +126,7 @@ test("public office allows manual orbit and zoom to interrupt camera transitions
 });
 
 test("public avatars use distinct restrained motion for actual activity states", () => {
-  assert.ok(html.includes("const {group,hip,arms,forearms}=avatar"));
+  assert.ok(html.includes("const {group:procedural,hip,arms,forearms}=avatar"));
   assert.ok(html.includes('state==="working"&&!reduce'));
   assert.ok(html.includes('state==="waiting"?.045'));
   assert.ok(html.includes('state==="error"?-.07'));
@@ -139,7 +139,7 @@ test("public avatars use distinct restrained motion for actual activity states",
 test("public avatar activity animation remains still for unknown state and reduced motion", () => {
   assert.ok(html.includes('known=state!=="unknown"'));
   assert.ok(html.includes('if(!reduce&&known)'));
-  assert.ok(html.includes('c.group.position.y=0;c.indicator.material.opacity=1'));
+  assert.ok(html.includes('if(!c.model)c.group.position.y=0;c.indicator.material.opacity=1'));
 });
 
 test("public workstations reflect only the received role activity state", () => {
