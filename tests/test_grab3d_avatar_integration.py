@@ -92,7 +92,10 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn('c.walkAction.reset().fadeIn(.42).play()', html)
         self.assertIn("walker.groundFeet=[]", html)
         self.assertIn("walker.groundLockEnabled=walker.groundFeet.length>=2", html)
-        self.assertIn("foot.getWorldPosition(new THREE.Vector3())", html)
+        self.assertIn('const boneName=(node.name||"").toLowerCase().replace(/[^a-z0-9]/g,"")', html)
+        self.assertIn('/(left|right|l|r)?(foot|toe)(base|end)?$/.test(boneName)', html)
+        self.assertIn("walker.groundProbe=new THREE.Vector3()", html)
+        self.assertIn("foot.getWorldPosition(c.walker.groundProbe)", html)
         self.assertIn("const previousCorrection=c.walker.groundCorrection", html)
         self.assertIn("c.model.position.y+=c.walker.groundCorrection-previousCorrection", html)
 
