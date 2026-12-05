@@ -20,6 +20,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  scene.add(sun);
  const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .42);fill.position.set(-12,9,-8);scene.add(fill);
  const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.78,...options});
+ let sharedSkinDetailTexture=null;
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
   const MX=-14;
@@ -239,8 +240,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const fabricShade=material(new THREE.Color(bodyColor).multiplyScalar(.76),{roughness:.96});
   const detail=material(0x26343c,{roughness:.82});
   // One reusable, subtle skin microtexture keeps the 12 office characters inexpensive to render.
-  let skinDetailTexture=null;
-  if(typeof document!=="undefined"){
+  if(!sharedSkinDetailTexture&&typeof document!=="undefined"){
    const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
    const ctx=canvas.getContext("2d"),pixels=ctx.createImageData(128,128);
    let seed=173;
@@ -250,12 +250,12 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
     pixels.data[i]=grain;pixels.data[i+1]=grain;pixels.data[i+2]=grain;pixels.data[i+3]=255;
    }
    ctx.putImageData(pixels,0,0);
-   skinDetailTexture=new THREE.CanvasTexture(canvas);
-   skinDetailTexture.encoding=THREE.sRGBEncoding;
-   skinDetailTexture.wrapS=skinDetailTexture.wrapT=THREE.RepeatWrapping;
-   skinDetailTexture.repeat.set(2,2);
+   sharedSkinDetailTexture=new THREE.CanvasTexture(canvas);
+   sharedSkinDetailTexture.encoding=THREE.sRGBEncoding;
+   sharedSkinDetailTexture.wrapS=sharedSkinDetailTexture.wrapT=THREE.RepeatWrapping;
+   sharedSkinDetailTexture.repeat.set(2,2);
   }
-  const skin=material(skinColor,{map:skinDetailTexture,bumpMap:skinDetailTexture,bumpScale:.012,roughness:.88});
+  const skin=material(skinColor,{map:sharedSkinDetailTexture,bumpMap:sharedSkinDetailTexture,bumpScale:.012,roughness:.88});
   const skinShade=material(new THREE.Color(skinColor).multiplyScalar(.82),{roughness:.92});
   const skinHighlight=material(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.1),{roughness:.84});
   const hairMat=material(hairColor,{roughness:.94});
