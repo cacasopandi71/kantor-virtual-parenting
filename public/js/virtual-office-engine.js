@@ -397,7 +397,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   return {group,hip,arms,forearms};
  }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
-  if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
+  url=validateAvatarAssetUrl(url);
   if(!loader||typeof loader.load!=="function")throw new TypeError("A compatible GLTFLoader instance is required");
   if(!Number.isFinite(height)||height<=0)throw new RangeError("Avatar height must be a positive number");
   const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
