@@ -80,12 +80,12 @@ def main() -> int:
         manifest = json.loads(manifest_bytes)
         (OUT / f"{stem}.LICENSE.txt").write_bytes(license_text)
         (OUT / f"{stem}.manifest.json").write_text(
-            json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
         report.append({"slug": slug, "license": model["license"], "file": f"{stem}.glb",
                        "bytes": len(glb), "variant": "light"})
     (OUT / "LIGHT-ASSET-IMPORT-REPORT.json").write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0
