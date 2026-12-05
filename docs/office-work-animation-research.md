@@ -47,3 +47,17 @@ Before runtime integration:
 ## Validation record
 
 Research recorded 2026-12-05. Publisher license and format claims are documented above; actual retarget compatibility with the repository's Grab3D assets remains unverified.
+
+
+## Implemented interim seated-work controller
+
+A code-authored lightweight seated pose controller now exists in `public/js/employee-work-animation.js` and is initialized for all 12 employee positions from `public/office.html`.
+
+- The procedural staff rig replaces its straight standing leg primitives with bent thigh/shin/foot geometry aligned to the workstation chair.
+- Shoulder and forearm pivots receive small asynchronous movement to suggest keyboard work; torso sway is subtle and phase-offset per employee.
+- The controller is updated from the existing render loop and adds no external animation downloads.
+- Static Grab3D GLBs are hidden for seated workers because a static mesh cannot bend at the hip, knee, elbow or wrist. The procedural articulated work rig is shown for those positions instead.
+- The two desktop corridor walkers retain their rigged Grab3D Walk clips and switch back to the GLB model while walking.
+- This is an interim procedural animation, not a true retargeted mocap clip. It does not yet provide articulated fingers, convincing hand-key contact, facial animation, or photoreal seated body deformation. Visual review and Android profiling remain required.
+
+Tests in `tests/test_employee_work_animation.py` cover controller installation, all-staff initialization, and the separation between seated procedural rigs and rigged GLB walkers.
