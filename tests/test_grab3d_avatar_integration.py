@@ -64,5 +64,14 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn("load(url,isMobile?fullUrls[i]:null)", html)
         self.assertIn("Avatar asset unavailable", html)
 
+    def test_desktop_rigged_walk_demo_is_staged_and_mobile_stays_light(self):
+        html = (ROOT / "public/office.html").read_text(encoding="utf-8")
+        self.assertIn("business-woman-rigged.glb", html)
+        self.assertIn("clip=>/walk/i.test(clip.name)", html)
+        self.assertIn("walker.walkAction=walker.mixer.clipAction(walkClip)", html)
+        self.assertIn("walker.walker={from:-7.4,to:-1.5,z:3.0,speed:1.0,direction:1}", html)
+        self.assertIn("if(!isMobile&&!reduce)", html)
+        self.assertIn("demo Walk aktif", html)
+
 if __name__ == "__main__":
     unittest.main()
