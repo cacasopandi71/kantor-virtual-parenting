@@ -59,7 +59,8 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("function buildOfficeEnvironment"));
   assert.ok(engine.includes("function buildWorkstations"));
   assert.equal(engine.includes("\\n"), false, "shared engine contains no escaped newline tokens");
-  assert.ok(engine.includes("mobileViewport?1.35:1.65"), "mobile rendering is capped for balanced performance");
+  assert.ok(engine.includes("mobileViewport?1.25:1.65"), "mobile rendering is capped for balanced performance");
+  assert.ok(engine.includes("mobileViewport?768:1536"), "mobile shadow resolution is reduced to preserve GPU performance");
   assert.ok(engine.includes("const iris=material"), "procedural avatars include iris detail");
   assert.ok(engine.includes("curved strand highlights"), "procedural avatars include layered hair strand detail");
   assert.ok(engine.includes("skin microtexture"), "procedural avatars share a lightweight skin microtexture");
