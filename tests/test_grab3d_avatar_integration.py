@@ -28,13 +28,11 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertLess(loader, skeleton)
         self.assertLess(skeleton, module)
 
-    def test_real_avatar_loading_keeps_procedural_fallback(self):
+    def test_seated_work_rigs_replace_static_models_and_keep_walkers(self):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
-        self.assertIn('"/assets/avatars/grab3d/business-woman.glb"', html)
-        self.assertIn('"/assets/avatars/grab3d/man-in-t-shirt.glb"', html)
-        self.assertIn("THREE.SkeletonUtils.clone(source.scene)", html)
-        self.assertIn("c.procedural.visible=true;c.model=model;c.model.visible=false", html)
-        self.assertIn("procedural avatars remain as a safe fallback", html.lower())
+        self.assertIn("installEmployeeWorkAnimations({THREE,employees:chars,reducedMotion:reduce})", html)
+        self.assertIn("walker.procedural.visible=false", html)
+        self.assertIn("walker.walkAction=walker.mixer.clipAction(walkClip)", html)
         self.assertIn("loadRealAvatars().catch", html)
 
     def test_vendor_loader_exports_are_available(self):
@@ -43,13 +41,13 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn("THREE.GLTFLoader = GLTFLoader", loader)
         self.assertIn("THREE.SkeletonUtils = SkeletonUtils", skeleton)
 
-    def test_mobile_uses_publisher_light_variants(self):
+    def test_mobile_uses_local_seated_rigs_without_avatar_downloads(self):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
-        self.assertIn('business-woman-light.glb', html)
-        self.assertIn('man-in-t-shirt-light.glb', html)
-        self.assertIn('const urls=isMobile', html)
-        self.assertIn('business-woman.glb', html)
-        self.assertIn('man-in-t-shirt.glb', html)
+        self.assertIn('const isMobile=matchMedia("(max-width:700px)").matches', html)
+        self.assertIn("if(!isMobile&&!reduce)", html)
+        self.assertIn("Android · 12 rig duduk ringan", html)
+        self.assertNotIn("business-woman-light.glb", html)
+        self.assertNotIn("man-in-t-shirt-light.glb", html)
 
     def test_light_asset_fetcher_requires_official_light_cc0_variants(self):
         script = (ROOT / "scripts/fetch-grab3d-light-avatars.py").read_text(encoding="utf-8")
@@ -58,19 +56,17 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn('MAX_GLB_BYTES = 8 * 1024 * 1024', script)
         self.assertIn('manifest.json', script)
 
-    def test_mobile_light_assets_fall_back_to_existing_full_models(self):
+    def test_android_skips_desktop_walk_animation_assets(self):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
-        self.assertIn("const fullUrls=", html)
-        self.assertIn("load(url,isMobile?fullUrls[i]:null)", html)
-        self.assertIn("Avatar asset unavailable", html)
+        self.assertIn("if(!isMobile&&!reduce)", html)
+        self.assertIn("business-woman-rigged.glb", html)
+        self.assertIn("man-in-t-shirt-rigged.glb", html)
 
-    def test_all_twelve_staff_positions_use_realistic_glb_clones(self):
+    def test_all_twelve_staff_positions_use_seated_animation_rigs(self):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
-        self.assertIn("const realAvatarIndices=chars.map((_,index)=>index)", html)
-        self.assertIn("const source=prototypes[i%2],model=THREE.SkeletonUtils.clone(source.scene)", html)
-        self.assertIn("const urls=isMobile", html)
-        self.assertIn("business-woman-light.glb", html)
-        self.assertIn("man-in-t-shirt-light.glb", html)
+        self.assertIn("const chars=roles.map((_,i)=>character(i))", html)
+        self.assertIn("workAnimations.seatedCount", html)
+        self.assertIn("workAnimations.update(dt,t,chars)", html)
 
     def test_desktop_rigged_walk_demo_is_staged_and_mobile_stays_light(self):
         html = (ROOT / "public/office.html").read_text(encoding="utf-8")
