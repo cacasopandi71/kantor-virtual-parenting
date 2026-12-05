@@ -230,3 +230,13 @@ test("public activity uses a short Vercel edge cache without enabling browser ca
   assert.ok(publicOfficeApi.includes('res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=5, stale-while-revalidate=5")'));
   assert.ok(publicOfficeApi.indexOf('res.setHeader("Vercel-CDN-Cache-Control"') > publicOfficeApi.indexOf("const payload = project(snapshot)"));
 });
+
+test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", () => {
+  assert.ok(engine.includes("async function loadAvatarModel"));
+  assert.ok(engine.includes("loader.load(url,resolve,undefined,reject)"));
+  assert.ok(engine.includes("new THREE.Box3().setFromObject(model)"));
+  assert.ok(engine.includes("const scale=height/size.y"));
+  assert.ok(engine.includes("node.castShadow=true;node.receiveShadow=true"));
+  assert.ok(engine.includes("new THREE.AnimationMixer(model)"));
+  assert.ok(engine.includes("loadAvatarModel"));
+});
