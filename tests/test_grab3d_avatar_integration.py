@@ -33,7 +33,7 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn('"/assets/avatars/grab3d/business-woman.glb"', html)
         self.assertIn('"/assets/avatars/grab3d/man-in-t-shirt.glb"', html)
         self.assertIn("THREE.SkeletonUtils.clone(source.scene)", html)
-        self.assertIn("c.procedural.visible=false", html)
+        self.assertIn("c.procedural.visible=true;c.model=model;c.model.visible=false", html)
         self.assertIn("procedural avatars remain as a safe fallback", html.lower())
         self.assertIn("loadRealAvatars().catch", html)
 
