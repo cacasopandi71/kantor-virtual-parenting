@@ -90,6 +90,11 @@ class Grab3DAvatarIntegrationTests(unittest.TestCase):
         self.assertIn('turnProgress*turnProgress*(3-2*turnProgress)', html)
         self.assertIn('c.walkAction.fadeOut(.28)', html)
         self.assertIn('c.walkAction.reset().fadeIn(.42).play()', html)
+        self.assertIn("walker.groundFeet=[]", html)
+        self.assertIn("walker.groundLockEnabled=walker.groundFeet.length>=2", html)
+        self.assertIn("foot.getWorldPosition(new THREE.Vector3())", html)
+        self.assertIn("const previousCorrection=c.walker.groundCorrection", html)
+        self.assertIn("c.model.position.y+=c.walker.groundCorrection-previousCorrection", html)
 
 if __name__ == "__main__":
     unittest.main()
