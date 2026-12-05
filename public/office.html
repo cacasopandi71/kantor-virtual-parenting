@@ -36,6 +36,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <script src="/vendor/SkeletonUtils-r128.js"></script>
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
+import { installEmployeeWorkAnimations } from "/js/employee-work-animation.js";
 (()=>{
 "use strict";
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
@@ -64,6 +65,8 @@ const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.Mes
 const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);const roleLabel=label(roles[i][1],p[0],3.05,p[1],2.3);
 return {group,hip,arms,forearms,indicator,procedural,model:null,mixer:null,idleAction:null,workAction:null,walkAction:null,walker:null,roleLabel,currentAction:null,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
+const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars});
+console.info("Seated employee rigs installed:",workAnimations.seatedCount,"of",chars.length);
 async function loadRealAvatars(){
  const status=$("avatarStatus");
  const setStatus=value=>{if(status)status.textContent=value};
@@ -95,7 +98,7 @@ async function loadRealAvatars(){
   if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model GLB tidak valid");
   const scale=3.0/size.y;model.scale.setScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
-  c.group.add(model);c.procedural.visible=false;c.model=model;c.modelBaseScaleY=model.scale.y;c.motionBones=[];
+  c.group.add(model);c.procedural.visible=true;c.model=model;c.model.visible=false;c.modelBaseScaleY=model.scale.y;c.motionBones=[];
   model.traverse(node=>{if(node.isBone&&/head|neck|spine|chest/i.test(node.name||""))c.motionBones.push({bone:node,x:node.rotation.x,y:node.rotation.y,z:node.rotation.z,name:(node.name||"").toLowerCase()})});
   loaded++;
   if(source.animations?.length){
@@ -123,7 +126,7 @@ async function loadRealAvatars(){
    const scale=3.0/size.y;model.scale.setScalar(scale);
    model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
    if(walker.model)walker.group.remove(walker.model);
-   walker.group.add(model);walker.model=model;walker.modelBaseScaleY=model.scale.y;
+   walker.group.add(model);walker.model=model;walker.model.visible=true;walker.procedural.visible=false;walker.modelBaseScaleY=model.scale.y;
    walker.motionBones=[];
    model.traverse(node=>{if(node.isBone&&/head|neck|spine|chest/i.test(node.name||""))walker.motionBones.push({bone:node,x:node.rotation.x,y:node.rotation.y,z:node.rotation.z,name:(node.name||"").toLowerCase()})});
    walker.mixer=new THREE.AnimationMixer(model);
@@ -206,6 +209,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 addEventListener("resize",resize);resize();place();
 let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+workAnimations.update(dt,t,chars);
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;
 const desired=active?(c.workAction||c.idleAction):c.idleAction;
