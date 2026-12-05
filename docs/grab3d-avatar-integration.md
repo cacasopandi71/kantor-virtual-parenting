@@ -17,7 +17,7 @@ The integration uses the repository's Three.js r128 runtime with the matching r1
 
 Procedural avatars remain visible until both source GLBs have loaded and each clone has been prepared. If loading fails, the procedural staff remain in place. The two source GLBs are fetched once per page load and cloned in memory; this avoids twelve independent downloads.
 
-The desktop renderer continues to use the original full-quality source GLBs (approximately 16–17 MiB each). Android/mobile now prefers the publisher's official light variants (1K textures, approximately 5.9 MiB and 5.7 MiB) through separate local asset paths. Once those files are committed, the two-model mobile download should fall from about 34.3 MiB to about 11.6 MiB (roughly 66%), before browser caching and transfer compression. Until the files arrive, the loader falls back to the existing full-quality models so the two real staff avatars remain visible. The light variants are static, like the original uploaded files; they do not add skeletal animation. A branch-scoped GitHub Actions workflow fetches the exact light GLBs, LICENSE.txt, and manifest.json from the publisher API, verifies CC0-1.0, the official light variant, file size, and GLB magic bytes, then commits the package. Desktop full-quality files remain unchanged.
+The desktop renderer continues to use the original full-quality source GLBs (approximately 16–17 MiB each). Android/mobile now loads the publisher's official light variants (1K textures): business-woman-light.glb is 6,207,536 bytes and man-in-t-shirt-light.glb is 5,957,032 bytes. Their combined size is 12,164,568 bytes (about 11.6 MiB), versus 34,280,676 bytes (about 32.7 MiB) for the original files: approximately 64.5% less model data. Both light GLBs, their publisher-supplied LICENSE.txt files, manifests, and an import report are committed. The branch-scoped GitHub Actions workflow validates CC0-1.0, the official light variant, file size, and GLB magic bytes before committing. The light variants are static like the original uploaded files; they do not add skeletal animation. Desktop full-quality files remain unchanged.
 
 ## Licensing record
 
@@ -30,7 +30,7 @@ Both pages explicitly state CC0 1.0 / public domain and permit personal and comm
 
 The two files currently committed by the repository owner are approximately 17.5 MB and 16.7 MB, matching the pages' full-quality GLB sizes (17 MB and 16 MB), not the separately listed rigged GLBs (13 MB each). Treat the current files as static high-detail variants unless binary inspection proves otherwise. The official pages say the rigged variants are separate files and provide walk/run clips.
 
-No fabricated `LICENSE.txt` or `manifest.json` is included. The model-page links and license terms above are the source record. Do not describe the current uploaded variants as animated or rigged until verified.
+The publisher-supplied license and manifest files are included for the two Light variants. The original manually uploaded full-quality files do not yet have separate package license/manifest files in the repository; their CC0 status is documented from the official model pages above. Do not describe either set as animated or rigged until verified.
 
 ## Validation
 
