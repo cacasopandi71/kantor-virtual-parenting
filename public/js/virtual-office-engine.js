@@ -310,7 +310,6 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
 
   // Facade detailing: recessed sill lines, slim mullions and a clear building identity.
   const facadeMetal=new THREE.MeshStandardMaterial({color:0x71868d,metalness:.48,roughness:.38});
-  const facadeStone=new THREE.MeshStandardMaterial({color:0xd8d9d3,roughness:.9});
   [-1,1].forEach(side=>{
    const z=30+side*11.78;
    box(15.4,.07,.32,0xb8c4c3,28,.55,z);
