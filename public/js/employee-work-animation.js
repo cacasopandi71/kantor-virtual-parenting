@@ -4,7 +4,7 @@
  * this articulated low-poly rig while the two desktop walkers keep their
  * publisher-rigged GLB clips. No external animation package is required.
  */
-export function installEmployeeWorkAnimations({ THREE, employees }) {
+export function installEmployeeWorkAnimations({ THREE, employees, reducedMotion = false }) {
   if (!THREE || !Array.isArray(employees)) throw new TypeError("THREE and employees are required");
 
   const trouser = new THREE.MeshStandardMaterial({ color: 0x34434d, roughness: 0.95 });
@@ -73,6 +73,7 @@ export function installEmployeeWorkAnimations({ THREE, employees }) {
   });
 
   function update(deltaSeconds, elapsedSeconds, employeesNow = employees) {
+    if (reducedMotion) return;
     const dt = Math.min(0.05, Math.max(0, deltaSeconds));
     employeesNow.forEach((employee, index) => {
       if (!employee.seatedRig || employee.walker) return;
