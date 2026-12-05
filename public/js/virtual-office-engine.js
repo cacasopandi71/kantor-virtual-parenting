@@ -2,7 +2,8 @@
 export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0xdcebf0,fog=true,shadows=false}={}){
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,1.75));
+ const mobileViewport=typeof globalThis.matchMedia==="function"&&globalThis.matchMedia("(max-width: 700px)").matches;
+ renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,mobileViewport?1.35:1.65));
  renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.12;
@@ -114,12 +115,28 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  function buildWorkstations({THREE,scene,box,colors}={}){
   if(!THREE||!scene||!box||!Array.isArray(colors))throw new TypeError("Workstation scene and colors are required");
   const SC=[],POS=[],WK=[];
+  // One shared, subtle wood-grain texture keeps the desks tactile without multiplying texture memory.
+  const woodCanvas=document.createElement("canvas");woodCanvas.width=256;woodCanvas.height=256;
+  const woodCtx=woodCanvas.getContext("2d");
+  const woodGradient=woodCtx.createLinearGradient(0,0,0,256);woodGradient.addColorStop(0,"#b18b68");woodGradient.addColorStop(.5,"#98714f");woodGradient.addColorStop(1,"#a98260");
+  woodCtx.fillStyle=woodGradient;woodCtx.fillRect(0,0,256,256);
+  for(let i=0;i<58;i++){const y=(i*47)%256;woodCtx.strokeStyle=i%3===0?"rgba(54,34,22,.16)":"rgba(244,218,184,.12)";woodCtx.lineWidth=i%7===0?2:1;woodCtx.beginPath();woodCtx.moveTo(0,y);woodCtx.bezierCurveTo(70,y-5,170,y+5,256,y+(i%5)-2);woodCtx.stroke();}
+  const woodTexture=new THREE.CanvasTexture(woodCanvas);woodTexture.wrapS=THREE.RepeatWrapping;woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(2,1);woodTexture.encoding=THREE.sRGBEncoding;
+  const woodMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:woodTexture,roughness:.7,metalness:.025});
   function desk(x,z,rot,color,big=false){
    const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);
-   box(big?2.6:2,.12,1.1,big?0x8d6e63:0xf3ead9,0,.85,1.2,group);
+   const desktop=new THREE.Mesh(new THREE.BoxGeometry(big?2.6:2,.12,1.1),woodMaterial);desktop.position.set(0,.85,1.2);desktop.castShadow=true;desktop.receiveShadow=true;group.add(desktop);
    [[-.9,.75],[.9,.75],[-.9,1.65],[.9,1.65]].forEach(p=>box(.1,.85,.1,0x7a8c93,p[0],.42,p[1],group));
    // Monitor with a slim bezel, stand and a soft emissive display.
    box(1,.65,.06,0x17232b,0,1.45,1.5,group);
+   // Tiny webcam and restrained UI panels make the display read as an active workstation.
+   box(.075,.035,.025,0x46545b,0,1.79,1.52,group);
+   box(.018,.018,.012,0x63c7d8,.012,1.79,1.538,group);
+   box(.76,.025,.008,0x4c6875,0,1.7,1.48,group);
+   box(.095,.34,.008,0x344c58,-.36,1.43,1.48,group);
+   box(.27,.065,.008,0x8fb7bd,.13,1.55,1.48,group);
+   box(.27,.065,.008,0x789ca8,.13,1.42,1.48,group);
+   box(.46,.035,.008,0x5f8790,.08,1.29,1.48,group);
    box(.12,.28,.1,0x64747c,0,1.08,1.48,group);
    box(.42,.035,.24,0x45545b,0,.94,1.48,group);
    // Ergonomic chair: upholstered seat/back, pedestal and five-point base.
@@ -129,7 +146,16 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const chairStem=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.3,12),new THREE.MeshStandardMaterial({color:0x78868c,metalness:.72,roughness:.32}));chairStem.position.set(0,.22,0);group.add(chairStem);
    const chairBase=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.055,20),new THREE.MeshStandardMaterial({color:0x596970,metalness:.68,roughness:.38}));chairBase.position.set(0,.07,0);group.add(chairBase);
    // Keyboard, mouse and monitor details.
-   box(.62,.035,.2,0x303a40,0,.94,1.05,group);
+   box(.72,.045,.25,0x303a40,0,.94,1.05,group);
+   box(.61,.012,.035,0x829097,0,.969,.98,group);
+   box(.61,.012,.035,0x829097,0,.969,1.05,group);
+   box(.61,.012,.035,0x829097,0,.969,1.12,group);
+   // Desktop tower, shallow drawer, mouse pad and mouse add practical workstation detail.
+   box(.32,.58,.42,0x52636b,-.78,.39,1.45,group);
+   box(.34,.035,.44,0x8b9aa0,-.78,.72,1.45,group);
+   box(.68,.08,.58,0x9b8068,.48,.66,.68,group);
+   box(.25,.025,.32,0x59666c,.52,.94,.96,group);
+   const mouse=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x9aa7ad,roughness:.48}));mouse.position.set(.52,.98,.96);mouse.scale.set(.065,.035,.095);group.add(mouse);
    box(.12,.025,.17,0x59666c,.48,.94,1.02,group);
    const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.12,roughness:.35,metalness:.08}));
    screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
@@ -147,8 +173,11 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const hip=new THREE.Group();hip.position.y=.52;group.add(hip);
   const fabric=material(bodyColor,{roughness:.92});
   const fabricShade=material(new THREE.Color(bodyColor).multiplyScalar(.76),{roughness:.96});
-  const skin=material(skinColor,{roughness:.88});
-  const hairMat=material(hairColor,{roughness:.94});
+  const skin=material(skinColor,{roughness:.82});
+  const skinShade=material(new THREE.Color(skinColor).multiplyScalar(.82),{roughness:.9});
+  const skinHighlight=material(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.12),{roughness:.78});
+  const hairMat=material(hairColor,{roughness:.9});
+  const hairHighlight=material(new THREE.Color(hairColor).lerp(new THREE.Color(0xffffff),.1),{roughness:.88});
   const trouser=material(0x34434d,{roughness:.94});
   const shoe=material(0x202a30,{roughness:.72});
   const detail=material(0x26343c,{roughness:.82});
@@ -182,14 +211,17 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   sphere(hip,fabricShade,.22,.77,.226,.085,.105,.018,16);
   // Natural head shape, ears, nose, eyes, brows and mouth.
   sphere(hip,skin,0,1.43,0,.295,.365,.275,32);
-  [-.305,.305].forEach(x=>sphere(hip,skin,x,1.43,0,.065,.105,.075,18));
+  [-.305,.305].forEach(x=>{sphere(hip,skin,x,1.43,0,.065,.105,.075,18);sphere(hip,skinShade,x,1.43,.057,.027,.064,.018,12)});
   sphere(hip,skin,0,1.355,.274,.052,.09,.07,18);
   const eyeWhite=material(0xf5f4ee,{roughness:.42});
   const eyeDark=material(0x24201e,{roughness:.36});
+  const iris=material(0x604b3d,{roughness:.38});
   [-.112,.112].forEach(x=>{
    sphere(hip,eyeWhite,x,1.475,.238,.055,.047,.025,18);
-   sphere(hip,eyeDark,x,1.475,.26,.025,.034,.014,16);
-   sphere(hip,material(0xffffff,{roughness:.2}),x-.008,1.49,.272,.009,.011,.006,10);
+   sphere(hip,iris,x,1.475,.263,.027,.034,.014,16);
+   sphere(hip,eyeDark,x,1.475,.275,.014,.025,.009,14);
+   sphere(hip,material(0xffffff,{roughness:.2}),x-.008,1.49,.284,.008,.01,.005,10);
+   sphere(hip,skinHighlight,x,1.515,.246,.058,.012,.018,14);
    const brow=cylinder(hip,hairMat,.018,.018,.105,x,1.555,.235,8);brow.rotation.z=Math.PI/2;
   });
   sphere(hip,skin,0,1.405,.315,.035,.055,.045,16);
@@ -199,6 +231,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   sphere(hip,hairMat,-.275,1.42,-.015,.075,.19,.11,20);
   sphere(hip,hairMat,.275,1.42,-.015,.075,.19,.11,20);
   sphere(hip,hairMat,0,1.27,-.12,.22,.11,.16,20);
+  // Small swept fringe locks add a more natural hairline without a heavy mesh cost.
+  [-.16,-.055,.055,.16].forEach((x,i)=>{const lock=sphere(hip,i%2?hairHighlight:hairMat,x,1.685-(i%2)*.025,.205,.075,.105,.105,16);lock.rotation.z=(i-1.5)*-.12});
   // Pivoted upper/lower arms and hands. The existing activity animator drives these pivots.
   const arms=[-.405,.405].map((x,index)=>{
    const arm=new THREE.Group();arm.position.set(x,1.0,0);hip.add(arm);
@@ -207,6 +241,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sphere(arm,skin,0,-.48,0,.095,.095,.095,18);
    cylinder(arm,fabric,.088,.073,.34,0,-.66,.015,18);
    sphere(arm,skin,0,-.86,.045,.085,.105,.075,18);
+   sphere(arm,skinShade,0,-.91,.087,.052,.035,.018,12);
    // Four subtle fingers and a thumb keep hands readable at office-camera distance.
    [-.052,-.018,.018,.052].forEach((fx,j)=>cylinder(arm,skin,.012,.011,.085,fx,-.94,.075,7));
    sphere(arm,skin,index===0?.09:-.09,-.86,.02,.045,.065,.05,12);

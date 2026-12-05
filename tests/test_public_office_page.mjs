@@ -52,6 +52,13 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("function createAvatar"));
   assert.ok(engine.includes("function buildOfficeEnvironment"));
   assert.ok(engine.includes("function buildWorkstations"));
+  assert.equal(engine.includes("\\n"), false, "shared engine contains no escaped newline tokens");
+  assert.ok(engine.includes("mobileViewport?1.35:1.65"), "mobile rendering is capped for balanced performance");
+  assert.ok(engine.includes("const iris=material"), "procedural avatars include iris detail");
+  assert.ok(engine.includes("swept fringe locks"), "procedural avatars include layered hair detail");
+  assert.ok(engine.includes("Desktop tower, shallow drawer, mouse pad and mouse"), "workstations include additional equipment detail");
+  assert.ok(engine.includes("new THREE.CanvasTexture(woodCanvas)"), "workstation desks use a shared lightweight wood-grain texture");
+  assert.ok(engine.includes("Tiny webcam and restrained UI panels"), "workstation monitors include subtle hardware and display details");
   assert.ok(ceo.includes("engine.buildOfficeEnvironment"));
   assert.ok(ceo.includes("engine.buildWorkstations"));
   assert.ok(html.includes("engine.buildOfficeEnvironment"));
