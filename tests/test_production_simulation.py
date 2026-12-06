@@ -229,7 +229,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         self.assertEqual(recovered["publikasi"]["status"], "selesai")
         self.assertEqual(self.youtube.upload_calls, 1)
         self.assertEqual(len(self.youtube.videos), 1)
-        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "public")
+        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "private")
 
 
 if __name__ == "__main__":
