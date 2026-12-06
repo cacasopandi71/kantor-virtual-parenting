@@ -94,7 +94,9 @@ test("public inline renderer script parses after its module import is removed", 
   const end = html.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "inline module script exists");
   const source = html.slice(start + '<script type="module">'.length, end);
-  const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
+  const executable = source.split("
+").filter(line => !line.trimStart().startsWith("import ")).join("
+");
   assert.doesNotThrow(() => new vm.Script(executable));
 });
 
@@ -108,7 +110,8 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("function createAvatar"));
   assert.ok(engine.includes("function buildOfficeEnvironment"));
   assert.ok(engine.includes("function buildWorkstations"));
-  assert.equal(engine.includes("\\n"), false, "shared engine contains no escaped newline tokens");
+  assert.equal(engine.includes("\
+"), false, "shared engine contains no escaped newline tokens");
   assert.ok(engine.includes("mobileViewport?1.35:1.65"), "mobile rendering is capped for balanced performance");
   assert.ok(engine.includes("const iris=material"), "procedural avatars include iris detail");
   assert.ok(engine.includes("curved strand highlights"), "procedural avatars include layered hair strand detail");
@@ -134,7 +137,9 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
     const end = page.indexOf("</script>", start);
     assert.ok(start >= 0 && end > start, "module script exists");
     const source = page.slice(start + '<script type="module">'.length, end);
-    const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
+    const executable = source.split("
+").filter(line => !line.trimStart().startsWith("import ")).join("
+");
     assert.doesNotThrow(() => new vm.Script(executable));
   }
 });
@@ -204,7 +209,10 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes('AREA WUDHU",x:-7.3,z:-9,w:4.5,d:8,doorSide:"west",doorWidth:1.5'), "wudhu door is directly beside musholla door");
   assert.equal(engine.includes("[-18,-10]"), false, "tree is removed from the center of the musholla");
   assert.ok(engine.includes('RUANG KOORDINASI MANAJEMEN",x:-15.5,z:-14.5,w:8,d:8,y:12'), "management staff have a separate room outside CEO office");
-  assert.ok(engine.includes("[-17.3,-15.4,0,12]"), "management workstation is moved into the separate coordination room");\n  assert.ok(engine.includes("[-4.2,-14.5,0,12]"), "CEO workstation is inside the relocated CEO suite");\n  assert.ok(engine.includes('{name:"Kantor CEO",x:-2.5,z:-14.5'), "CEO office occupies the dedicated executive position");\n  assert.ok(engine.includes('{name:"Quality & Lisensi",x:12.5,z:-14.5'), "Quality suite is shifted away from the lift shaft");
+  assert.ok(engine.includes("[-17.3,-15.4,0,12]"), "management workstation is moved into the separate coordination room");
+  assert.ok(engine.includes("[-4.2,-14.5,0,12]"), "CEO workstation is inside the relocated CEO suite");
+  assert.ok(engine.includes('{name:"Kantor CEO",x:-2.5,z:-14.5'), "CEO office occupies the dedicated executive position");
+  assert.ok(engine.includes('{name:"Quality & Lisensi",x:12.5,z:-14.5'), "Quality suite is shifted away from the lift shaft");
   for (const id of ["boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "executive rooms have camera navigation");
   assert.equal(html.includes('id="collab"'), false, "obsolete collaboration hub navigation is removed");
   assert.equal(html.includes('id="printHub"'), false, "obsolete print hub navigation is removed");
@@ -266,7 +274,7 @@ test("public workstation status mapping follows the same anonymous role-to-desk 
 });
 
 test("workstations are regrouped into six suites with two employees per department", () => {
-  assert.ok(engine.includes("const roomSeatPositions=[[-4.2,-14.5,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]]"));
+  assert.ok(engine.includes("const roomSeatPositions=[[-4.2,-14.5,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[12.3,-15.4,0,6],[-17.3,2.6,0,6],[15.3,-15.4,0,6],[-13.7,2.6,0,6],[12.3,-6.4,0,6],[15.3,-6.4,0,6],[-17.3,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]]"));
   assert.ok(html.includes("const seat=[0,1,2,3,4,5,6,7,8,9,10,11]"));
   assert.ok(engine.includes("Dua workstation per ruang"));
   assert.ok(engine.includes("koordinasi/CEO, riset/editorial, studio visual/audio"));
@@ -312,7 +320,8 @@ test("guided camera tour covers all published office navigation stops in order",
 });
 
 test("public office resets omitted roles to unknown on partial telemetry snapshots", () => {
-  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));\nconst freshness='));
+  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
+const freshness='));
   assert.ok(html.includes("renderActivityControls();"));
 });
 
