@@ -43,7 +43,7 @@ jobs:
           echo "ID konten valid; persetujuan kriptografis diverifikasi oleh Publisher."
 
   unggah:
-    name: Publisher YouTube PUBLIC — approval CEO dashboard
+    name: Publisher YouTube PRIVATE — publikasi manual CEO
     needs: validasi
     permissions:
       contents: write
@@ -111,7 +111,7 @@ jobs:
           python -m unittest tests.test_review -v
           python -m unittest tests.test_publisher -v
 
-      - name: Unggah hanya paket yang disetujui
+      - name: Unggah PRIVATE hanya paket yang disetujui CEO
         env:
           CONTENT_ID: ${{ inputs.content_id }}
           DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
@@ -143,7 +143,7 @@ jobs:
 
             if [ "$publication_status" = "selesai" ]; then
               selesai=true
-              echo "Pemrosesan YouTube berhasil diverifikasi."
+              echo "Video PRIVATE selesai diproses; siap dipublikasikan manual oleh CEO melalui YouTube Studio."
               break
             fi
 
@@ -162,7 +162,7 @@ jobs:
             echo "::warning::YouTube masih memproses video setelah batas polling. youtube_id sudah tersimpan; jalankan ulang workflow untuk melanjutkan tanpa upload ulang."
           fi
 
-      - name: Sinkronkan status pemrosesan YouTube
+      - name: Sinkronkan status video PRIVATE / publikasi manual CEO
         env:
           CONTENT_ID: ${{ inputs.content_id }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
