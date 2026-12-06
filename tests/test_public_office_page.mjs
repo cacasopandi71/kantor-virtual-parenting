@@ -199,7 +199,7 @@ test("resuming a paused camera tour keeps the current room before advancing", ()
 });
 
 test("guided camera tour covers all published office navigation stops in order", () => {
-  const expected = ["home", "floor1", "floor2", "floor3", "director", "editorial", "visual", "qc", "archive", "publisherRoom", "lobby", "meeting", "prayer", "garden", "server", "cafe"];
+  const expected = ["home", "floor1", "floor2", "floor3", "floor4", "director", "editorial", "visual", "qc", "archive", "publisherRoom", "lobby", "meeting", "prayer", "garden", "server", "cafe"];
   const match = html.match(/const tourStops=\[(.*?)\];let tourIndex/s);
   assert.ok(match, "tour stop list exists");
   for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
@@ -276,4 +276,20 @@ test("main meeting room has 13 seats and a large presentation display", () => {
   assert.ok(engine.includes('label("13 tempat duduk"'));
   assert.ok(engine.includes('box(5.4,2.6,.12,0x17232b,10.8,2.05,10.05)'));
   assert.ok(html.includes('view([10.8,2.2,6.2],18'));
+});
+
+
+test("public office includes an open-air rooftop with pool, lush flower beds and floor access", () => {
+  assert.ok(html.includes('id="floor4"'));
+  assert.ok(html.includes('["floor4","Lantai 4 · Rooftop terbuka"]'));
+  assert.ok(html.includes('view([0,19.4,0],66'));
+  assert.ok(engine.includes('const roofY=18'));
+  assert.ok(engine.includes('Kolam Renang Rooftop'));
+  assert.ok(engine.includes('Taman Bunga & Lounge'));
+  assert.ok(engine.includes('const flowerColors='));
+  assert.ok(engine.includes('Railing kaca perimeter'));
+  assert.ok(engine.includes('roofY+1.15'));
+  assert.ok(engine.includes('for(let n=0;n<18;n++){const y=12+n*.34'));
+  assert.ok(engine.includes('[1.2,7.2,13.2,19.2]'));
+  assert.equal(engine.includes('box(52,.42,44,0xd7d8d0,0,23.72,0)'), false, "rooftop has no ceiling slab");
 });
