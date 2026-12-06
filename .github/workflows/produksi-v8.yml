@@ -17,6 +17,17 @@ on:
         required: false
         default: "2-5 tahun"
         type: string
+      jumlah_video:
+        description: "Jumlah video untuk produksi manual (1-5)"
+        required: true
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
       konfirmasi_produksi:
         description: "Centang hanya jika siap membuat video dan mengirimkannya ke Drive"
         required: true
@@ -339,19 +350,39 @@ jobs:
           INPUT_TOPIC: ${{ inputs.topik }}
           INPUT_PILLAR: ${{ inputs.pilar }}
           INPUT_AGE: ${{ inputs.usia }}
+          INPUT_VIDEO_COUNT: ${{ inputs.jumlah_video || '1' }}
 
         run: |
           set -euo pipefail
 
           echo "Memulai produksi Kantor Virtual Parenting v8.1"
-          echo "Batas produksi: maksimal 5 video dalam satu eksekusi."
+
+          # Validasi HMAC dan konektivitas Drive sebelum biaya render dikeluarkan.
+          python - <<'PY'
+          from pipeline.drive import DriveAppsScript
+          result = DriveAppsScript().health()
+          if result.get("status") not in ("ok", "healthy", None):
+              raise SystemExit("Drive Bridge health check tidak memberikan status sehat.")
+          print("Drive Bridge preflight: autentikasi dan koneksi berhasil.")
+          PY
+
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then
+            target_videos=5
+          else
+            target_videos="${INPUT_VIDEO_COUNT:-1}"
+          fi
+          case "$target_videos" in
+            1|2|3|4|5) ;;
+            *) echo "::error::Jumlah video harus 1 sampai 5."; exit 1 ;;
+          esac
+          echo "Target produksi: $target_videos video."
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           produced=0
-          for video_number in 1 2 3 4 5; do
-            echo "::group::Produksi video ${video_number}/5"
+          for video_number in $(seq 1 "$target_videos"); do
+            echo "::group::Produksi video ${video_number}/${target_videos}"
 
             # Topik/pilar khusus hanya dipakai pada video pertama.
             # Video berikutnya dipilih otomatis agar variasi topik terjaga.
@@ -379,7 +410,7 @@ jobs:
             echo "::endgroup::"
           done
 
-          echo "Produksi selesai: $produced dari maksimal 5 video."
+          echo "Produksi selesai: $produced dari target $target_videos video."
 
       # --------------------------------------------------
       # 8. BANGUN STATUS DASBOR
