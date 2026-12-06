@@ -32,7 +32,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes("Seret untuk memutar"));
 });
 
-test("modern-natural finish adds department lighting, threshold accents, planters and lounge seating", () => {
+test("modern-natural finish adds department lighting, architectural ceiling coves, threshold accents, planters and lounge seating", () => {
   assert.ok(naturalFinish.includes("const departments="));
   assert.equal((naturalFinish.match(/accent:0x/g)||[]).length, 6, "all six suites receive distinct restrained accent colors");
   assert.ok(naturalFinish.includes("new THREE.BoxGeometry(1.7,.075,.48)"), "department ceiling light panels are present");
@@ -44,6 +44,9 @@ test("modern-natural finish adds department lighting, threshold accents, planter
   assert.ok(naturalFinish.includes("room.z-4.0"), "department threshold accents reinforce wayfinding");
   assert.ok(naturalFinish.includes("const px=room.x+(index%2===0?3.55:-3.55)"), "planters stay in suite corners away from desks");
   assert.ok(naturalFinish.includes("Low lounge table and paired soft seats"), "garden-side break area receives lounge furniture");
+  assert.ok(naturalFinish.includes("const coveGlow="), "department suites receive restrained indirect ceiling lighting");
+  assert.ok(naturalFinish.includes("new THREE.BoxGeometry(4.65,.028,.045)"), "linear ceiling coves use lightweight emissive surfaces");
+  assert.ok(naturalFinish.includes("const revealMetal="), "suite ceilings receive subtle architectural metal reveals");
 });
 
 test("rooftop flowers use instanced batches to limit draw calls", () => {
@@ -58,6 +61,14 @@ test("rooftop flowers use instanced batches to limit draw calls", () => {
   assert.ok(engine.includes("petalTransforms.push"));
   assert.ok(engine.includes("batch.instanceMatrix.needsUpdate=true"));
   assert.equal(engine.includes("function flower(x,z,color,index)"), false, "individual flower meshes are not created");
+});
+
+test("public office exposes adaptive graphics quality controls without changing live activity data", () => {
+  for (const marker of ['id="quality"', 'const graphicsProfiles=', 'name:"Otomatis"', 'name:"Tinggi"', 'name:"Seimbang"', 'name:"Hemat"', 'renderer.setPixelRatio', 'renderer.shadowMap.enabled=profile.shadows', 'renderer.shadowMap.needsUpdate=true']) {
+    assert.ok(html.includes(marker), "missing graphics quality control: " + marker);
+  }
+  assert.ok(html.includes('addEventListener("resize",applyGraphicsProfile)'), "graphics profile adapts when viewport changes");
+  assert.ok(html.includes('fetch("/api/public-office",{cache:"no-store"})'), "live operational data source remains unchanged");
 });
 
 test("public office maps sanitized live activity to role-level 3D avatars", () => {
