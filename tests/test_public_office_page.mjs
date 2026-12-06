@@ -12,7 +12,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
+  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Direksi & Koordinasi"]) assert.ok(engine.includes(room));
   for (const marker of ["Direksi & Koordinasi", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "doorGlass"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
   assert.ok(html.includes('view([-14,1.3,-17],12'));
@@ -71,6 +71,9 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("Desktop tower, shallow drawer, mouse pad and mouse"), "workstations include additional equipment detail");
   assert.ok(engine.includes("new THREE.CanvasTexture(woodCanvas)"), "workstation desks use a shared lightweight wood-grain texture");
   assert.ok(engine.includes("Tiny webcam and restrained UI panels"), "workstation monitors include subtle hardware and display details");
+  assert.ok(engine.includes("new THREE.CanvasTexture(display)"), "monitors render individual work interfaces");
+  assert.ok(engine.includes("seated=false"), "avatar engine supports a seated desk posture");
+  assert.ok(engine.includes("const thigh=cylinder"), "seated avatars bend their legs at the desk");
   assert.ok(ceo.includes("engine.buildOfficeEnvironment"));
   assert.ok(ceo.includes("engine.buildWorkstations"));
   assert.ok(html.includes("engine.buildOfficeEnvironment"));
@@ -128,7 +131,9 @@ test("public office allows manual orbit and zoom to interrupt camera transitions
 
 test("public avatars use distinct restrained motion for actual activity states", () => {
   assert.ok(html.includes("const {group,hip,arms,forearms}=avatar"));
-  assert.ok(html.includes('state==="working"&&!reduce'));
+   assert.ok(html.includes("seated:true"), "public office employees use seated workstation posture");
+   assert.ok(html.includes("a.rotation.z+=(tap-a.rotation.z)"), "upper arms show visible typing motion");
+  assert.ok(html.includes('active=(state==="working"||state==="unknown")&&!reduce'));
   assert.ok(html.includes('state==="waiting"?.045'));
   assert.ok(html.includes('state==="error"?-.07'));
   assert.ok(html.includes('state==="idle"?Math.sin(t*.8+c.phase)*.012'));
@@ -183,7 +188,7 @@ test("resuming a paused camera tour keeps the current room before advancing", ()
   assert.ok(html.includes("scheduleTour()}"));
 });
 
-test("guided camera tour covers all ten published office navigation stops in order", () => {
+test("guided camera tour covers all published office navigation stops in order", () => {
   const expected = ["home", "director", "editorial", "visual", "qc", "archive", "publisherRoom", "lobby", "meeting", "prayer", "garden", "server", "cafe"];
   const match = html.match(/const tourStops=\[(.*?)\];let tourIndex/s);
   assert.ok(match, "tour stop list exists");
