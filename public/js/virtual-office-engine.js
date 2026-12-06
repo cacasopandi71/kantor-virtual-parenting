@@ -54,15 +54,19 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    box(.18,.16,roomDepth,0xf4f2e9,r.x-5.3,y+.08,r.z);box(.18,.16,roomDepth,0xf4f2e9,r.x+5.3,y+.08,r.z);
    const glassMat=new THREE.MeshStandardMaterial({color:0xc5dfe2,transparent:true,opacity:.27,depthWrite:false,roughness:.2,metalness:.08});
    [[r.x-3.25,r.z-4.22,4.3,.06],[r.x+3.25,r.z-4.22,4.3,.06]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,y+1.48,z);scene.add(pane)});
+   // Bukaan fasad depan ditutup partisi kaca; akses utama diarahkan ke atrium.
+   box(2.2,.16,.18,0xf4f2e9,r.x,y+.08,r.z-4.3);
+   const frontPane=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.65,.06),glassMat);frontPane.position.set(r.x,y+1.48,r.z-4.22);scene.add(frontPane);
    // Pintu suite menghadap atrium, bukan celah sempit antarruang.
-   const innerSide=r.x<0?1:-1,doorX=r.x+innerSide*5.22,doorZ=r.z;
+   const innerSide=r.x<0?1:-1,doorX=r.x+innerSide*5.22,doorZ=r.z,outerX=r.x-innerSide*5.22;
+   const outerPane=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,8.4),glassMat);outerPane.position.set(outerX,y+1.48,r.z);scene.add(outerPane);
    [[r.z-2.75,3.3],[r.z+2.75,3.3]].forEach(([z,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,d),glassMat);pane.position.set(doorX,y+1.48,z);scene.add(pane)});
    box(.12,.16,2.2,0x82969e,doorX,y+2.77,doorZ);
    [-1,1].forEach(side=>box(.12,2.65,.12,0x82969e,doorX,y+1.48,doorZ+side*1.1));
    const suiteDoor=new THREE.Mesh(new THREE.BoxGeometry(.065,2.28,2.02),glassMat);suiteDoor.position.set(doorX-innerSide*.12,y+1.14,doorZ);scene.add(suiteDoor);
    box(.045,.25,.06,0x82969e,doorX-innerSide*.18,y+1.12,doorZ+.72);
    box(roomWidth,.12,.16,0xf4f2e9,r.x,y+2.85,r.z-4.3);box(.16,.12,roomDepth,0xf4f2e9,r.x-5.3,y+2.85,r.z);box(.16,.12,roomDepth,0xf4f2e9,r.x+5.3,y+2.85,r.z);
-   box(2.2,.035,.28,0x82969e,r.x,y+.07,r.z-4.3);
+   box(.28,.035,2.2,0x82969e,doorX-innerSide*.1,y+.07,doorZ);
    label(r.code+" · "+r.name,null,r.x,y+3.65,r.z-3.45,3.25);
    if(r.code==="CEO"){
     // Area CEO terpisah dari ruang penerimaan tamu/rekan bisnis.
