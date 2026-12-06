@@ -149,17 +149,25 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    [-1,1].forEach(side=>{
     const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,Math.hypot(7.14,5.78)),new THREE.MeshStandardMaterial({color:0x82969e,metalness:.42,roughness:.36}));
     rail.position.set(flight.x+side*(stairWidth/2-.06),flight.base+3.18,(flight.start+flight.landingZ)/2);
-    rail.rotation.x=flight.dir<0?-.68:.68;scene.add(rail);
+    rail.rotation.x=flight.dir<0?.68:-.68;scene.add(rail);
    });
   });
   // Intermediate landings align exactly with finished floor elevations.
   [[6,stairZ1],[12,stairZ0],[18,stairZ1]].forEach(([y,z])=>box(3.4,.2,1.4,0x87999d,20,y-.1,z));
-  // Transparent guardrails protect the perimeter of the open stairwell.
+  // Guardrails repeat at every upper floor; each level keeps its landing entrance open.
   const stairRail=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.42,depthWrite:false,roughness:.2,metalness:.12});
-  [[18.2,12,.08,8.8],[21.8,12,.08,8.8],[20,7.45,3.6,.08],[20,16.55,3.6,.08]].forEach(([x,z,w,d])=>{
-   const panel=new THREE.Mesh(new THREE.BoxGeometry(w,1.05,d),stairRail);panel.position.set(x,6.72,z);scene.add(panel);
-   const cap=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),new THREE.MeshStandardMaterial({color:0x82969e,metalness:.35,roughness:.4}));cap.position.set(x,7.27,z);scene.add(cap);
+  const stairRailCap=new THREE.MeshStandardMaterial({color:0x82969e,metalness:.35,roughness:.4});
+  function stairGuard(w,h,d,x,y,z){
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stairRail);panel.position.set(x,y,z);scene.add(panel);
+   const cap=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),stairRailCap);cap.position.set(x,y+h/2+.03,z);scene.add(cap);
+  }
+  [6,12,18].forEach(y=>{
+   stairGuard(.08,1.05,8.8,18.2,y+.72,12);
+   stairGuard(.08,1.05,8.8,21.8,y+.72,12);
   });
+  stairGuard(3.6,1.05,.08,20,6.72,16.55);
+  stairGuard(3.6,1.05,.08,20,12.72,7.45);
+  stairGuard(3.6,1.05,.08,20,18.72,16.55);
   // Rooftop lantai 4: area terbuka tanpa atap, kolam renang dan taman bunga.
   const roofY=18;
   // Rooftop deck follows the same atrium void so the garden remains open to the sky.
