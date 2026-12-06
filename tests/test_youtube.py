@@ -67,6 +67,19 @@ class TestYouTubeChannelIdentity(unittest.TestCase):
         client._verifikasi_kanal()
         self.channel_list.execute.assert_called_once()
 
+    def test_upload_always_requests_private_visibility(self):
+        client = self.make_client()
+        request = MagicMock()
+        request.next_chunk.return_value = (None, {"id": "video-private"})
+        self.service.videos.return_value.insert.return_value = request
+
+        with patch("googleapiclient.http.MediaFileUpload"):
+            video_id = client.unggah("synthetic.mp4", "Synthetic", "Synthetic test")
+
+        self.assertEqual(video_id, "video-private")
+        body = self.service.videos.return_value.insert.call_args.kwargs["body"]
+        self.assertEqual(body["status"]["privacyStatus"], "private")
+
 
 if __name__ == "__main__":
     unittest.main()
