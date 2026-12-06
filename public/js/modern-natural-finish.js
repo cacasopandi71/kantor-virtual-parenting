@@ -89,6 +89,17 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
   add(new THREE.BoxGeometry(1.25,.42,.72),woodLight,x,.34,4.7);
   add(new THREE.BoxGeometry(1.25,.5,.14),woodLight,x,.72,4.42);
  }
+  // Fine linear coves and restrained metal reveals give each suite a finished architectural ceiling.
+  // These are emissive surfaces rather than extra point lights, keeping the scene inexpensive.
+  const coveGlow=new THREE.MeshStandardMaterial({color:0xfff3dc,emissive:0xffdba8,emissiveIntensity:.24,roughness:.72});
+  const revealMetal=new THREE.MeshStandardMaterial({color:0x87958e,metalness:.42,roughness:.48});
+  departments.forEach(room=>{
+   const y=room.floorY+3.08;
+   add(new THREE.BoxGeometry(4.65,.028,.045),coveGlow,room.x,y,room.z-4.18);
+   add(new THREE.BoxGeometry(4.65,.028,.045),coveGlow,room.x,y,room.z+4.18);
+   add(new THREE.BoxGeometry(.045,.028,7.95),revealMetal,room.x-5.18,y,room.z);
+   add(new THREE.BoxGeometry(.045,.028,7.95),revealMetal,room.x+5.18,y,room.z);
+  });
  // Studio Visual & Audio: compact production equipment placed inside its suite.
  // Geometry is intentionally lightweight and uses shared materials.
  const studioFloor=6,studioY=studioFloor;
