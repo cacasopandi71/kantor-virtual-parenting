@@ -3,9 +3,16 @@ import hashlib
 import json
 import os
 import re
+import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+
+# Running `python scripts/<file>.py` puts scripts/ (not the repository root)
+# on sys.path. Add the project root so the pipeline package is importable in CI.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from pipeline.drive import DriveAppsScript, DriveBridgeError
 
