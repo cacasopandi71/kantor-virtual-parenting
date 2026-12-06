@@ -6,7 +6,7 @@
 
 ## 1. Struktur kawasan
 
-Kantor dipertahankan sebagai kampus kerja dengan enam suite departemen mengelilingi area inti. Ruang pendukung tetap berada di area inti agar tidak mengganggu alur produksi.
+Gedung terdiri dari tiga lantai dalam ruang dan satu rooftop terbuka. Sirkulasi antarruang dibuat ringkas, dengan koridor secukupnya untuk dua arah berjalan tanpa membentuk aula kosong. Kolam renang dan taman bunga ditempatkan di lantai paling atas tanpa atap.
 
 | Zona | Fungsi | Elemen wajib |
 |---|---|---|
@@ -65,7 +65,7 @@ Jalur utama harus tetap bebas dari meja, kursi, tanaman besar, dan dekorasi yang
 ## 7. Tahapan penerapan
 
 1. Tata ruang, sirkulasi, signage, dan pencahayaan departemen.
-2. Furnitur fasilitas pendukung: lounge, pantry/kafe, lobi, rapat, musholla, taman.
+2. Fasilitas pendukung: lounge, pantry/kafe, lobi, ruang rapat besar, musholla, rooftop pool dan taman bunga.
 3. Perangkat khas studio dan departemen.
 4. Animasi berjalan dan interaksi objek dengan pemeriksaan tabrakan.
 5. Optimasi render desktop/mobile dan inspeksi visual pemilik.
@@ -78,3 +78,14 @@ Jalur utama harus tetap bebas dari meja, kursi, tanaman besar, dan dekorasi yang
 - Tidak ada regresi status aktivitas, autentikasi CEO, atau Publisher.
 - Render WebGL dan layout mobile lulus pengujian.
 - Perubahan belum masuk production sampai mendapat persetujuan pemilik.
+
+
+## 9. Revisi gedung bertingkat dan rooftop terbuka
+- Lantai 1: lobby, resepsionis, fasilitas publik dan ruang rapat besar.
+- Lantai 2: lima departemen operasional.
+- Lantai 3: ruang kerja CEO privat dan lounge tamu/rekan bisnis.
+- Lantai 4: rooftop tanpa atap, kolam renang, deck berjemur, lounge, planter, pohon peneduh, dan taman bunga dengan beberapa variasi warna.
+- Pagar kaca rooftop menjadi pengaman perimeter; tidak ada pelat plafon atau atap di atas rooftop.
+- Lift dan tangga visual diperpanjang hingga lantai 4.
+- Koridor antarruang dibuat ringkas dan tidak menghabiskan area sebagai lorong lebar.
+- Kamera dan tur menyediakan navigasi langsung ke lantai 4 dan taman rooftop.
