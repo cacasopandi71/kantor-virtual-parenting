@@ -1,0 +1,199 @@
+{
+  "id": "20261206-57fed971",
+  "title": "Kenapa Anak 2-5 Tahun Sering Menolak Makanan Baru?",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-06T11:01:28+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, fernando_Batista35\nVideo: Pixabay, iddea_photo\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "170134",
+        "url": "https://pixabay.com/videos/id-170134/",
+        "pembuat": "fernando_Batista35",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253998",
+        "url": "https://pixabay.com/videos/id-253998/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253997",
+        "url": "https://pixabay.com/videos/id-253997/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "237643",
+        "url": "https://pixabay.com/videos/id-237643/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/pentingnya-pemantauan-tumbuh-kembang-1000-hari-pertama-kehidupan-anak"
+      },
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      }
+    ],
+    "script_sha256": "c1b54cc1c2d85ab0452fd68d7e9168a7112afdd63531e38752cdb7aef7de47e5",
+    "llm_provider": "gemini",
+    "research_provider": "groq",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 4,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 49.5,
+      "ukuran_byte": 29737841,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Menjelaskan faktor-faktor perkembangan yang menyebabkan anak usia dini menolak makanan baru, peran stimulasi sensorik, rasa aman, dan interaksi responsif dalam membentuk kebiasaan makan.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Stimulasi, latihan, dan bermain yang melibatkan indera (rasa, bau, tekstur) membantu anak mengembangkan preferensi makanan secara alami.",
+          "sumber_id": "idai-bermain-dan-stimulasi"
+        },
+        {
+          "teks": "Pengasuhan yang memberikan rasa aman dan responsif, serta kesempatan belajar melalui interaksi positif, meningkatkan keberanian anak mencoba makanan baru.",
+          "sumber_id": "who-nurturing-care"
+        },
+        {
+          "teks": "Pada rentang usia 2‑5 tahun, anak berada pada tahap eksplorasi sensorik oral; kemampuan mengidentifikasi rasa dan tekstur masih berkembang, sehingga penolakan makanan baru merupakan hal wajar.",
+          "sumber_id": "cdc-developmental-milestones"
+        },
+        {
+          "teks": "Pemantauan tumbuh kembang 1000 hari pertama penting untuk mendeteksi pola makan dan memberikan asuhan, asih, asah, serta stimulasi yang tepat.",
+          "sumber_id": "idai-pemantauan-tumbuh-kembang"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menyatakan penolakan makanan sebagai tanda gangguan medis tanpa evaluasi profesional.",
+        "Memberi saran diet khusus atau suplemen tanpa rekomendasi dokter atau ahli gizi.",
+        "Menggunakan istilah medis yang kompleks atau diagnosis spesifik.",
+        "Mendorong paksaan makan yang dapat menimbulkan trauma atau stres pada anak."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Kenapa Anak 2-5 Tahun Sering Menolak Makanan Baru?",
+    "hook": "Si kecil langsung tutup mulut saat lihat menu baru? Tenang, Ayah Bunda tidak sendirian!",
+    "usia": "2-5 tahun",
+    "rujukan_profesional": "Jika anak terus menolak makan dalam waktu lama, berat badan sulit naik, atau muncul kekhawatiran terkait perilaku makan dan tumbuh kembangnya, segera konsultasikan dengan dokter anak atau psikolog anak.",
+    "adegan": [
+      {
+        "narasi": "Di usia dua sampai lima tahun, anak sedang belajar mengenal dunia, termasuk rasa dan tekstur baru. Orang tua dapat memakai daftar tonggak perkembangan sebagai bahan diskusi, bukan patokan kaku.",
+        "kata_kunci_visual": "toddler refusing new food",
+        "klaim": [
+          {
+            "teks": "Daftar tonggak perkembangan membantu keluarga dan tenaga profesional membicarakan perkembangan anak dengan menggambarkan kemampuan sebagian besar anak (setidaknya 75 persen) pada usia tertentu, bukan standar perkembangan atau pengganti alat skrining tervalidasi.",
+            "sumber_id": "cdc-developmental-milestones"
+          }
+        ]
+      },
+      {
+        "narasi": "Daripada memaksa yang bisa memicu stres, ajak si kecil bermain dan bereksplorasi mengenal bahan makanan. Bermain dan stimulasi adalah bagian dari kebutuhan dasar yang mendukung tumbuh kembangnya.",
+        "kata_kunci_visual": "toddler playing with food",
+        "klaim": [
+          {
+            "teks": "Kebutuhan stimulasi, latihan, dan bermain merupakan bagian dari kebutuhan dasar yang mendukung tumbuh kembang anak.",
+            "sumber_id": "idai-bermain-dan-stimulasi"
+          }
+        ]
+      },
+      {
+        "narasi": "Hadirkan suasana makan yang hangat dan tanpa tekanan. Pengasuhan yang mendukung nutrisi, rasa aman, serta interaksi responsif membantu memberi kesempatan belajar yang nyaman bagi si kecil.",
+        "kata_kunci_visual": "happy parent feeding toddler",
+        "klaim": [
+          {
+            "teks": "Anak membutuhkan pengasuhan yang mendukung kesehatan, nutrisi, rasa aman, kesempatan belajar, dan interaksi responsif.",
+            "sumber_id": "who-nurturing-care"
+          }
+        ]
+      },
+      {
+        "narasi": "Dampingi terus proses belajarnya dengan memenuhi kebutuhan asuh, asih, asah, dan pantau tumbuh kembangnya sesuai tahap usia. Bila ada kekhawatiran, jangan ragu berdiskusi dengan dokter, ya.",
+        "kata_kunci_visual": "parent comforting happy child",
+        "klaim": [
+          {
+            "teks": "Pemantauan tumbuh kembang anak serta pemenuhan kebutuhan asuh, asih, asah, stimulasi, dan bermain sesuai tahap perkembangan sangat penting dilakukan.",
+            "sumber_id": "idai-pemantauan-tumbuh-kembang"
+          }
+        ]
+      }
+    ],
+    "id": "20261206-57fed971",
+    "pilar": "kenapa_anak_begitu",
+    "sumber": [
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "id": "idai-pemantauan-tumbuh-kembang",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/pentingnya-pemantauan-tumbuh-kembang-1000-hari-pertama-kehidupan-anak"
+      },
+      {
+        "id": "who-nurturing-care",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "id": "idai-bermain-dan-stimulasi",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1C3aS6hIOLInFIYHY_sbBqtJmJCXoYXjC/view",
+  "video": {
+    "file_id": "1C3aS6hIOLInFIYHY_sbBqtJmJCXoYXjC",
+    "sha256": "45740b71498b1ae8be524140eb8e2fe2aaad21d44f9c2d9da817f2d18f8004fa",
+    "md5": "b66b7d5caf90b41f31a1eb40cd2a1b67"
+  },
+  "manifest_drive": {
+    "file_id": "1xyJ7B69p0RUNPTtq3ZFzlRlxCsAW__hR",
+    "url": "https://drive.google.com/file/d/1xyJ7B69p0RUNPTtq3ZFzlRlxCsAW__hR/view"
+  }
+}
