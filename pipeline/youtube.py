@@ -4,7 +4,7 @@
 Fitur:
 - OAuth menggunakan akun pemilik kanal.
 - Unggah resumable.
-- Privasi unggahan PUBLIC setelah persetujuan CEO terverifikasi.
+- Privasi unggahan selalu PRIVATE; publikasi umum dilakukan manual oleh CEO di YouTube Studio.
 - Retry terbatas untuk gangguan sementara.
 - Pencarian ref menggunakan seluruh pagination.
 - Deteksi lebih dari satu video dengan ref yang sama.
@@ -127,12 +127,12 @@ class YouTubeNyata:
         kategori="26",
         untuk_anak=False,
     ):
-        """Unggah video secara resumable dengan privasi PUBLIC setelah approval sah."""
+        """Unggah video secara resumable dengan privasi PRIVATE."""
 
         if publish_at:
             raise ValueError(
                 "Penjadwalan publikasi otomatis dinonaktifkan. "
-                "Unggah PUBLIC hanya dapat dijalankan melalui persetujuan CEO dashboard."
+                "Publikasi umum dilakukan manual oleh CEO melalui YouTube Studio."
             )
 
         self._verifikasi_kanal()
@@ -140,12 +140,12 @@ class YouTubeNyata:
         from googleapiclient.http import MediaFileUpload
 
         status = {
-            "privacyStatus": "public",
+            "privacyStatus": "private",
             "selfDeclaredMadeForKids": bool(untuk_anak),
         }
 
-        # Visibilitas PUBLIC ditetapkan pada saat insert, setelah
-        # endpoint CEO menyimpan approval yang ditandatangani.
+        # Semua unggahan otomatis dikunci PRIVATE. Persetujuan CEO di dashboard
+        # hanya mengizinkan transfer ke kanal; publikasi umum tetap manual.
 
         body = {
             "snippet": {
