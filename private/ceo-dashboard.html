@@ -262,7 +262,7 @@ const b=document.getElementById("rvb");if(b){b.textContent="Pilih Video Review (
 renderReviewQueue()}
 function renderReviewQueue(){
 const list=document.getElementById("rqList");if(!list)return;list.innerHTML="";
-const q=VIDS.filter(isReview).sort((a,b)=>(isNaN(a.t)?1:0)-(isNaN(b.t)?1:0)||b.t-a.t);
+const q=(everLive?VIDS.filter(isReview):[]).sort((a,b)=>(isNaN(a.t)?1:0)-(isNaN(b.t)?1:0)||b.t-a.t);
 if(!q.length){const p=document.createElement("p");p.className="rq-empty";p.textContent=everLive?"Tidak ada video yang sedang menunggu review CEO.":"Antrean belum tersedia. Tunggu sampai data dashboard berhasil dimuat.";list.appendChild(p);return}
 q.forEach(v=>{
 const item=document.createElement("div");item.className="rq-item";
