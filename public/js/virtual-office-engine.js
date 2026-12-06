@@ -389,7 +389,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   // Workstation CEO terpisah; karyawan lain ditempatkan pada suite operasional/koordinasi masing-masing.
   // quality/lisensi, editing/arsip, serta publikasi/analitik.
   // Urutan ini dipasangkan dengan seat[] pada halaman agar avatar duduk tepat di kursinya.
-  const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-4.2,-14.5,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]];
+  const roomSeatPositions=[[-4.2,-14.5,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[12.3,-15.4,0,6],[-17.3,2.6,0,6],[15.3,-15.4,0,6],[-13.7,2.6,0,6],[12.3,-6.4,0,6],[15.3,-6.4,0,6],[-17.3,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]];
   roomSeatPositions.forEach(([x,z,rot,y])=>WK.push([x,z,rot,y]));
   // Hanya satu workstation eksekutif berada di ruang CEO; manajer dipindahkan ke ruang koordinasi terpisah.
   // Meja Publikasi & Analitik tetap berukuran standar seperti workstation operasional lainnya.
