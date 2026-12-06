@@ -209,6 +209,8 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes('const rearPane=new THREE.Mesh'), "rear suite walls are enclosed with glass partitions");
   assert.ok(engine.includes('const outerPane=new THREE.Mesh'), "outer suite walls remain enclosed");
   assert.ok(engine.includes('x:-15.5'), "suite geometry is grouped into compact wings");
+  assert.ok(engine.includes('{name:"Publikasi & Analitik",x:10.5,z:3.5,color:0xd8cbb7,code:"06",floorY:6}'), "Publikasi suite is shifted west to create a clear stair approach");
+  assert.ok(engine.includes('roomShell({name:"SEKRETARIAT DIREKSI",x:6,z:15,w:12,d:8,y:12'), "executive secretariat is moved away from the stairwell void");
   assert.ok(engine.includes('[[r.z-2.75,3.3],[r.z+2.75,3.3]]'), "atrium-facing doors are centered in their partition walls");
   assert.equal(engine.includes("HUB KOLABORASI & HUDDLE"), false, "obsolete collaboration room geometry is removed");
   assert.equal(engine.includes("PUSAT CETAK & DOKUMEN"), false, "obsolete print room geometry is removed");
@@ -373,6 +375,8 @@ test("public office exposes three floor navigation controls and the CEO private 
   assert.ok(engine.includes("stairGuard(3.6,1.05,.08,20,18.72,16.9)"), "rooftop stairwell opening has protective guardrails");
   assert.ok(engine.includes("stairGuard(.08,1.05,8.8,18.2,y+.72,12)"), "stairwell edges are protected on every upper floor");
   assert.ok(engine.includes("[20,6.8,3.6,2.6],[20,19.45,3.6,5.1]"), "rooftop deck leaves the stairwell open to the sky");
+  assert.ok(engine.includes("[[-21,5],[-1,17],[13,-16]]"), "rooftop tree is relocated outside the stairwell void");
+  assert.equal(engine.includes("[[-21,5],[-1,17],[20,13]]"), false, "no tree remains inside the stairwell void");
   assert.ok(engine.includes('Tamu & Rekan Bisnis'));
   assert.ok(engine.includes('Ruang Kerja CEO'));
 });
