@@ -192,9 +192,11 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(html.includes("createWalker(0,[[-22.4,18],[-22.4,-18],[-18,-19.7],[18,-19.7],[22.4,-18]])"));
   assert.ok(html.includes("createWalker(1,[[22.4,-18],[22.4,18],[18,19.7],[-18,19.7],[-22.4,18]])"));
   assert.ok(html.includes("Koridor perimeter menghindari ruang privat, musholla, dan ruang server"));
-  assert.ok(html.includes("[-22.4,18],[-22.4,-18]"), "west walker follows the outer circulation loop");
-  assert.ok(html.includes("[22.4,-18],[22.4,18]"), "east walker follows the outer circulation loop");
+  assert.ok(html.includes("[[-22.4,20.5],[-22.4,-20.5],[22.4,-20.5],[22.4,20.5]]"), "west walker follows the outer circulation loop");
+  assert.ok(html.includes("[[22.4,20.5],[22.4,-20.5],[-22.4,-20.5],[-22.4,20.5]]"), "east walker follows the outer circulation loop");
   assert.ok(engine.includes("const pathMat="), "ground floor includes a continuous perimeter circulation loop");
+  assert.ok(engine.includes("Main entrance: a clear double-glass door and weather canopy"), "main entry connects the exterior to reception");
+  assert.ok(engine.includes("box(42,.025,2.2,pathMat,0,.085,20.5)"), "south circulation route remains clear of the reception interior");
   assert.ok(engine.includes("RUANG RAPAT DIREKSI"), "executive floor includes a dedicated boardroom");
   assert.ok(engine.includes('MUSHOLLA",x:-15,z:-9,w:10.8,d:12'), "musholla stays clear of the west perimeter walkway");
   for (const id of ["collab", "printHub", "boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "new shared rooms have camera navigation");
