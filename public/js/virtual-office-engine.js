@@ -74,6 +74,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
     box(.65,.55,.65,0x8d6e63,r.x+1.3,y+.3,r.z-1.9);
     box(.65,.55,.65,0x8d6e63,r.x+3.3,y+.3,r.z-1.9);
     label("Tamu & Rekan Bisnis",null,r.x+2.3,y+2.8,r.z-1.1,2.5);
+    // Partisi kaca memisahkan ruang kerja CEO dari lounge penerimaan tamu.
+    const innerGlass=new THREE.Mesh(new THREE.BoxGeometry(.07,2.35,5.8),glassMat);innerGlass.position.set(r.x+0.9,y+1.35,r.z-.4);scene.add(innerGlass);
+    box(.12,2.45,.12,0x82969e,r.x+.9,y+1.22,r.z-3.3);box(.12,2.45,.12,0x82969e,r.x+.9,y+1.22,r.z+2.5);
+    box(.12,.12,1.15,0x82969e,r.x+.9,y+2.44,r.z-.4);
    }else{
     box(1.25,.08,.75,0x987653,r.x,y+.78,r.z+2.35);
     box(.12,.72,.12,0x6e5945,r.x-.48,y+.38,r.z+2.35);box(.12,.72,.12,0x6e5945,r.x+.48,y+.38,r.z+2.35);
