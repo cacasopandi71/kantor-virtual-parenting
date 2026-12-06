@@ -24,7 +24,7 @@ s=await open({...example,schema_version:1});ok('versi 1 ditolak dan data demo di
 s=await open('{rusak');ok('JSON rusak ditandai',s.badge.includes('JSON rusak')&&s.vids===0);
 s=await open({...example,updated_at:'2026-11-29T08:15:00+07:00'});ok('waktu masa depan ditolak',s.badge.includes('masa depan'));
 s=await open({...example,updated_at:undefined});ok('tanpa updated_at ditolak',s.badge.startsWith('TIDAK VALID'));
-s=await open(example);ok('contoh = LANGSUNG',s.badge.startsWith('LANGSUNG')&&s.vids===3&&s.rv==='Review (1)'&&s.use===null);
+s=await open(example);ok('contoh = LANGSUNG',s.badge.startsWith('LANGSUNG')&&s.vids===3&&s.rv==='Pilih Video Review (1)'&&s.use===null);
 const partial={...example,updated_at:'2026-11-29T07:35:00+07:00',services:{groq:{state:'error',used:.5}},videos:[],links:{},summary:{waiting_total:0}};
 s=await poll(partial);ok('potret lengkap: tak ada nilai lama, error = unknown',s.gemini==='unknown'&&s.groq==='unknown'&&s.vids===0&&s.links===0);
 s=await poll(example);ok('file lebih lama ditolak',s.badge.includes('lebih lama')&&s.vids===0);
@@ -32,7 +32,7 @@ s=await poll(null);ok('404 sesudah valid tetap bukan DEMO',!s.badge.startsWith('
 const many=Array.from({length:30},(_,i)=>({id:'o'+i,title:'o',stage:'penulis',status:'ok',updated_at:'2026-11-29T07:00:00+07:00'}));
 s=await poll({...example,updated_at:'2026-11-29T07:40:00+07:00',videos:[...many,{...example.videos[0],id:'w'},{id:'z',title:'z',stage:'ceo',status:'aneh'}]});
 ok('video menunggu tidak terpotong',s.vids===24&&await pg.evaluate(()=>VIDS[0].id==='w'));
-s=await open(example);await pg.evaluate(()=>goReview());ok('tombol Review membuka video',await pg.evaluate(()=>document.getElementById('cn').textContent.includes('Main sensori')));
+s=await open(example);await pg.locator('#rvb').click();ok('tombol review membuka antrean pilihan judul',await pg.locator('#reviewQueue').isVisible()&&await pg.locator('#rqList').textContent().then(t=>t.includes('Main sensori untuk balita di rumah')));await pg.getByRole('button',{name:'Pilih dan tinjau: Main sensori untuk balita di rumah'}).click();ok('pilihan judul membuka video yang tepat',await pg.locator('#cn').textContent().then(t=>t.includes('Main sensori'))&&!await pg.locator('#reviewQueue').isVisible());
 await pg.screenshot({path:process.argv[2]||'/tmp/ui.png'});
 await pg.clock.setSystemTime(new Date('2026-11-30T09:00:00+07:00'));s=await poll(example);ok('masih dalam toleransi',s.badge.startsWith('LANGSUNG'));
 await pg.clock.setSystemTime(new Date('2026-11-30T09:30:00+07:00'));s=await poll(example);ok('jadwal terlewat = KEDALUWARSA',s.badge.startsWith('KEDALUWARSA'));
