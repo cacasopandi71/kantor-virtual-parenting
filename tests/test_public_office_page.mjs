@@ -227,6 +227,8 @@ test("workstations are regrouped into six suites with two employees per departme
   assert.ok(engine.includes("Dua workstation per ruang"));
   assert.ok(engine.includes("koordinasi/CEO, riset/editorial, studio visual/audio"));
   assert.ok(engine.includes("quality/lisensi, editing/arsip, serta publikasi/analitik"));
+  assert.ok(engine.includes("for(let i=0;i<12;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,i===0||i===9,WK[i][3])"), "only both CEO suite desks receive the larger executive size");
+  assert.ok(!engine.includes("desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true"), "the analytics workstation must not inherit the oversized executive desk");
 });
 
 test("public office offers an accessible visitor-controlled camera tour", () => {
