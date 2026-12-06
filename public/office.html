@@ -71,7 +71,7 @@ function createWalker(index,route){
  const {group,legPivots,kneePivots}=avatar;
  group.position.set(route[0][0],0,route[0][1]);scene.add(group);
  label(index?"Koordinator Operasional":"Staf Operasional",route[0][0],3.05,route[0][1],2.5);
- return {group,legPivots,kneePivots,route,segment:0,progress:0,speed:index?.82:.94,phase:index*1.7};
+ return {group,legPivots,kneePivots,route,segment:0,progress:0,speed:index ? 0.82 : 0.94,phase:index*1.7};
 }
 const walkingChars=[
  createWalker(0,[[-7,-4],[-7,4],[-5,4],[-5,-4]]),
