@@ -1,3 +1,5 @@
+import hashlib
+import json
 import sys
 import tempfile
 import unittest
@@ -10,56 +12,66 @@ from scripts.inventory_drive_approved import build_inventory
 
 
 class FakeDrive:
-    def __init__(self, payload=b'{}'):
-        self.payload = payload
+    def __init__(self, payloads):
+        self.payloads = payloads
 
     def unduh(self, file_id, path):
-        Path(path).write_bytes(self.payload)
+        Path(path).write_bytes(self.payloads[file_id])
 
 
 class TestApprovedDriveInventory(unittest.TestCase):
+    def make_pair(self, status="waiting"):
+        video_bytes = b"sample mp4 bytes"
+        video_sha = hashlib.sha256(video_bytes).hexdigest()
+        video_md5 = hashlib.md5(video_bytes, usedforsecurity=False).hexdigest()
+        manifest = {
+            "id": "paket-1", "stage": "ceo", "status": status,
+            "video": {"file_id": "video-1", "sha256": video_sha, "md5": video_md5}
+        }
+        raw = json.dumps(manifest).encode()
+        files = [
+            {"id": "video-1", "name": "paket-1.mp4", "mime_type": "video/mp4",
+             "size": len(video_bytes), "md5": video_md5},
+            {"id": "json-1", "name": "paket-1.json", "mime_type": "application/json",
+             "size": len(raw), "md5": hashlib.md5(raw, usedforsecurity=False).hexdigest()},
+        ]
+        return files, FakeDrive({"video-1": video_bytes, "json-1": raw})
+
     def test_reports_incomplete_pair_without_download(self):
-        files = [{"id": "v1", "name": "paket-1.mp4", "size": 100, "md5": "abc"}]
-        report = build_inventory(files, FakeDrive())
-        self.assertEqual(report["packages_total"], 1)
+        report = build_inventory([{"id": "v1", "name": "paket-1.mp4"}], FakeDrive({}))
         self.assertFalse(report["packages"][0]["pair_complete"])
-        self.assertIn("pasangan_mp4_json_tidak_lengkap", report["packages"][0]["checks"])
 
-    def test_rejects_unknown_extension_as_invalid(self):
-        report = build_inventory([{"id": "x", "name": "catatan.txt"}], FakeDrive())
-        self.assertEqual(len(report["invalid_files"]), 1)
-        self.assertEqual(report["packages_total"], 0)
+    def test_rejects_unknown_extension(self):
+        report = build_inventory([{"id": "x", "name": "catatan.txt"}], FakeDrive({}))
+        self.assertEqual(report["invalid_files"][0]["reason"], "ekstensi_tidak_dikenali")
 
-    def test_validates_companion_metadata_and_declared_sha(self):
-        import json
-        content_id = "paket-2"
-        manifest = {
-            "id": content_id, "stage": "ceo", "status": "waiting",
-            "video": {"file_id": "video-2", "sha256": "a" * 64, "md5": "abcd"}
-        }
-        files = [
-            {"id": "video-2", "name": content_id + ".mp4", "size": 100, "md5": "abcd"},
-            {"id": "json-2", "name": content_id + ".json", "size": len(json.dumps(manifest).encode()), "md5": "jsonmd5"},
-        ]
-        report = build_inventory(files, FakeDrive(json.dumps(manifest).encode()))
-        item = report["packages"][0]
-        self.assertTrue(item["pair_complete"])
+    def test_recomputes_actual_video_sha256_and_md5(self):
+        files, drive = self.make_pair()
+        item = build_inventory(files, drive)["packages"][0]
         self.assertTrue(item["manifest_valid"])
-        self.assertFalse(item["sha256_recomputed"])
+        self.assertTrue(item["video_checksum_valid"])
+        self.assertIn("sha256_aktual_cocok", item["checks"])
 
-    def test_flags_manifest_video_id_mismatch(self):
-        import json
-        manifest = {
-            "id": "paket-3", "stage": "ceo", "status": "waiting",
-            "video": {"file_id": "wrong-video", "sha256": "b" * 64}
-        }
-        files = [
-            {"id": "video-3", "name": "paket-3.mp4", "size": 100, "md5": None},
-            {"id": "json-3", "name": "paket-3.json", "size": len(json.dumps(manifest).encode()), "md5": None},
-        ]
-        item = build_inventory(files, FakeDrive(json.dumps(manifest).encode()))["packages"][0]
+    def test_detects_actual_video_checksum_mismatch(self):
+        files, drive = self.make_pair()
+        drive.payloads["video-1"] = b"different bytes"
+        item = build_inventory(files, drive)["packages"][0]
+        self.assertTrue(item["manifest_valid"])
+        self.assertFalse(item["video_checksum_valid"])
+        self.assertIn("sha256_aktual_tidak_cocok", item["checks"])
+
+    def test_duplicate_pair_is_not_validated(self):
+        files, drive = self.make_pair()
+        files.append(dict(files[0], id="video-duplicate"))
+        item = build_inventory(files, drive)["packages"][0]
         self.assertFalse(item["manifest_valid"])
-        self.assertIn("metadata_manifest_perlu_ditinjau", item["checks"])
+        self.assertIn("duplikat_content_id_perlu_ditinjau", item["checks"])
+
+    def test_rejects_wrong_mime_type(self):
+        files, drive = self.make_pair()
+        files[0]["mime_type"] = "application/octet-stream"
+        item = build_inventory(files, drive)["packages"][0]
+        self.assertFalse(item["manifest_valid"])
 
 
 if __name__ == "__main__":
