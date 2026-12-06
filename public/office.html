@@ -57,8 +57,10 @@ const naturalFinish=applyModernNaturalFinish({THREE,scene,renderer});
 const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
 const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
 const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
-// Character meshes: anonymous role avatars, no names or personal attributes.
-function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
+// Character meshes: varied natural appearance while retaining role-only labels.
+const skinTones=[0xdba577,0xc98f68,0xe5b98d,0xb97855,0xd29a75,0xe0ad83,0xa96f50,0xd7a17a,0xc88b64,0xe2b48e,0xb98261,0xd59b72];
+const hairTones=[0x2b2521,0x3b3029,0x1f2528,0x4a382b,0x29221f,0x3a2b25,0x24282a,0x45352c,0x302820,0x272322,0x3d3027,0x292624];
+function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:skinTones[i%skinTones.length],hairColor:hairTones[i%hairTones.length]});
 const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
 const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
 return {group,hip,arms,forearms,indicator,phase:i*.9};}
