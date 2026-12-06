@@ -450,7 +450,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,segments),mat);
    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
   };
-  // A seated desk posture: thighs extend toward the desk, knees bend and shins drop to the floor.
+  // Seated legs remain static; walking legs use independent hip and knee pivots.
+  const legPivots=[],kneePivots=[];
   [-.175,.175].forEach(x=>{
    if(seated){
     const thigh=cylinder(group,trouser,.125,.14,.58,x,.43,.27,20);thigh.rotation.x=Math.PI/2;
@@ -459,11 +460,14 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
     sphere(group,shoe,x,.075,.76,.145,.085,.24);
     sphere(group,sole,x,.035,.77,.145,.035,.235);
    }else{
-    cylinder(group,trouser,.115,.13,.58,x,.34,0,20);
-    sphere(group,trouser,x,.12,0,.12,.14,.13);
-    sphere(group,shoe,x,.075,.105,.145,.085,.25);
-    sphere(group,sole,x,.035,.11,.145,.035,.245);
-    sphere(group,trouser,x,.51,0,.135,.19,.14,20);
+    const upper=new THREE.Group();upper.position.set(x,.51,0);group.add(upper);
+    cylinder(upper,trouser,.115,.13,.46,0,-.22,0,20);
+    sphere(upper,trouser,0,-.46,0,.12,.14,.13,20);
+    const lower=new THREE.Group();lower.position.set(0,-.46,0);upper.add(lower);
+    cylinder(lower,trouser,.105,.12,.39,0,-.19,0,20);
+    sphere(lower,shoe,0,-.405,.105,.145,.085,.25);
+    sphere(lower,sole,0,-.445,.11,.145,.035,.245);
+    legPivots.push(upper);kneePivots.push(lower);
    }
   });
   // Tailored torso with shoulder volume, collar, placket and pocket stitching.
@@ -541,7 +545,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sphere(forearm,skin,index===0?.09:-.09,-.43,.02,.045,.065,.05,14);
    arms.push(arm);forearms.push(forearm);
   });
-  return {group,hip,arms,forearms};
+  return {group,hip,arms,forearms,legPivots,kneePivots,seated};
  }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
   if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
