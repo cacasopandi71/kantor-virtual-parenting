@@ -508,7 +508,7 @@ class T(unittest.TestCase):
 
         self.assertEqual(
             self.yt.v["yt1"]["privasi"],
-            "public",
+            "private",
         )
         self.assertEqual(self.yt.status_calls, ["yt1"])
 
