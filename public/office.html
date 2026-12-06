@@ -65,6 +65,18 @@ const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.
 const p=wk[seat[i]];group.position.set(p[0],p[3]||0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],(p[3]||0)+3.05,p[1],2.3);
 return {group,hip,arms,forearms,indicator,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
+// Dua staf tambahan berjalan pada jalur sirkulasi lantai dasar yang tidak memotong area meja.
+function createWalker(index,route){
+ const avatar=engine.createAvatar({bodyColor:index?0x587b68:0x536b82,skinColor:index?0xc98f68:0xe0ad83,hairColor:index?0x29221f:0x3b3029,seated:false});
+ const {group,legPivots,kneePivots}=avatar;
+ group.position.set(route[0][0],0,route[0][1]);scene.add(group);
+ label(index?"Koordinator Operasional":"Staf Operasional",route[0][0],3.05,route[0][1],2.5);
+ return {group,legPivots,kneePivots,route,segment:0,progress:0,speed:index?.82:.94,phase:index*1.7};
+}
+const walkingChars=[
+ createWalker(0,[[-7,-4],[-7,4],[-5,4],[-5,-4]]),
+ createWalker(1,[[7,4],[7,-4],[5,-4],[5,4]])
+];
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
 renderActivityControls();
@@ -136,6 +148,25 @@ let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
 chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=(state==="working"||state==="unknown")&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.82+Math.sin(t*10+c.phase+j)*.16:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5);const tap=active?Math.sin(t*10+c.phase+j)*.055:0;a.rotation.z+=(tap-a.rotation.z)*Math.min(1,dt*7)});c.forearms.forEach((a,j)=>{const goal=active?-.38+Math.sin(t*10+c.phase+j)*.095:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5);const wrist=active?Math.sin(t*10+c.phase+j+1)*.065:0;a.rotation.z+=(wrist-a.rotation.z)*Math.min(1,dt*7)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);const breathing=reduce?0:Math.sin(t*1.15+c.phase)*.008;c.hip.rotation.x+=(breathing-c.hip.rotation.x)*Math.min(1,dt*2.2);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
+if(!reduce)walkingChars.forEach(c=>{
+ let remaining=c.speed*dt;
+ while(remaining>0){
+  const from=c.route[c.segment],to=c.route[(c.segment+1)%c.route.length];
+  const length=Math.hypot(to[0]-from[0],to[1]-from[1]);
+  const available=(1-c.progress)*length;
+  const step=Math.min(remaining,available);
+  c.progress+=step/length;remaining-=step;
+  if(c.progress>=.9999){c.segment=(c.segment+1)%c.route.length;c.progress=0}
+ }
+ const from=c.route[c.segment],to=c.route[(c.segment+1)%c.route.length];
+ const x=from[0]+(to[0]-from[0])*c.progress,z=from[1]+(to[1]-from[1])*c.progress;
+ c.group.position.set(x,Math.abs(Math.sin(t*7+c.phase))*.035,z);
+ c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1]);
+ const stride=Math.sin(t*7+c.phase);
+ c.legPivots[0].rotation.x=stride*.42;c.legPivots[1].rotation.x=-stride*.42;
+ c.kneePivots[0].rotation.x=Math.max(0,-stride)*.72;
+ c.kneePivots[1].rotation.x=Math.max(0,stride)*.72;
+});
 place();renderer.render(scene,camera)}
 let animationFrame=0;
 function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}
