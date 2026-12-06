@@ -21,13 +21,13 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["Musholla", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI", "GUDANG & HOUSEKEEPING", "HUB KOLABORASI & HUDDLE", "PUSAT CETAK & DOKUMEN", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
-  for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "doorGlass"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
+  for (const room of ["MUSHOLLA", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI", "GUDANG & HOUSEKEEPING", "HUB KOLABORASI & HUDDLE", "PUSAT CETAK & DOKUMEN", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
+  for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "glassPartition"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
   assert.ok(html.includes('view([-14,13.3,-17],13'));
   assert.ok(html.includes('view([0,7.3,-17],12'));
   assert.ok(html.includes('view([14,7.3,17],12'));
-  assert.ok(html.includes('view([4.2,1.35,4.15],7.8'));
+  assert.ok(html.includes('view([0,1.35,15.7],11'));
   assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
 });
@@ -189,8 +189,8 @@ test("walking avatars have articulated upper-leg and knee pivots while seated av
 
 test("public office animates two staff along separate ground-floor routes with alternating planted steps", () => {
   assert.ok(html.includes("const walkingChars=["));
-  assert.ok(html.includes("createWalker(0,[[-19,-8],[-9.5,-8],[-9.5,14],[-19,14]])"));
-  assert.ok(html.includes("createWalker(1,[[18,-10],[18,7],[17.8,7],[17.8,-10]])"));
+  assert.ok(html.includes("createWalker(0,[[-22.4,18],[-22.4,-18],[-18,-19.7],[18,-19.7],[22.4,-18]])"));
+  assert.ok(html.includes("createWalker(1,[[22.4,-18],[22.4,18],[18,19.7],[-18,19.7],[-22.4,18]])"));
   assert.ok(html.includes("Koridor perimeter menghindari ruang privat, musholla, dan ruang server"));
   assert.ok(html.includes("[-22.4,18],[-22.4,-18]"), "west walker follows the outer circulation loop");
   assert.ok(html.includes("[22.4,-18],[22.4,18]"), "east walker follows the outer circulation loop");
@@ -198,7 +198,7 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes("RUANG RAPAT DIREKSI"), "executive floor includes a dedicated boardroom");
   assert.ok(engine.includes('MUSHOLLA",x:-15,z:-9,w:10.8,d:12'), "musholla stays clear of the west perimeter walkway");
   for (const id of ["collab", "printHub", "boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "new shared rooms have camera navigation");
-  assert.ok(html.includes("Koridor timur berada di luar ruang rapat dan sebelum tangga/lift"));
+  assert.ok(html.includes("Koridor timur mengikuti sirkulasi perimeter tanpa memotong ruang rapat"));
   assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
   assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
   assert.ok(html.includes("c.legPivots[1].rotation.x=-stride*.42"));
@@ -255,7 +255,7 @@ test("public office offers an accessible visitor-controlled camera tour", () => 
   for (const id of ["tour", "tourPrev", "tourToggle", "tourNext", "tourStatus"]) assert.ok(html.includes('id="' + id + '"'));
   assert.ok(html.includes('aria-label="Tur kamera kantor"'));
   assert.ok(html.includes('aria-live="polite"'));
-  assert.ok(html.includes('const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & rapat"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Direksi"]'));
+  assert.ok(html.includes('const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & fasilitas"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Eksekutif & rapat direksi"]'));
   assert.ok(html.includes("function startTour()"));
   assert.ok(html.includes("function stopTour(message="));
   assert.ok(html.includes("function scheduleTour()"));
@@ -355,11 +355,11 @@ test("public office exposes three floor navigation controls and the CEO private 
 });
 
 test("main meeting room has 13 seats and a large presentation display", () => {
-  assert.ok(engine.includes('for(let i=0;i<6;i++){meetingSeats.push'));
-  assert.ok(engine.includes('meetingSeats.push([10.8,2.95,0])'));
-  assert.ok(engine.includes('label("13 tempat duduk"'));
-  assert.ok(engine.includes('box(5.4,2.6,.12,0x17232b,10.8,2.05,10.05)'));
-  assert.ok(html.includes('view([10.8,2.2,6.2],18'));
+  assert.ok(engine.includes('for(let i=0;i<6;i++){addChair'));
+  assert.ok(engine.includes('addChair(13,1.05,0,Math.PI/2'));
+  assert.ok(engine.includes('RUANG RAPAT UTAMA · 13 KURSI'));
+  assert.ok(engine.includes('box(6.4,2.35,.14,0x1a2930,13,2.05,-1.82)'));
+  assert.ok(html.includes('view([13,2.2,3],18'));
 });
 
 
