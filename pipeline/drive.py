@@ -591,6 +591,37 @@ class DriveAppsScript:
             page_token = next_token
         return files
 
+    def list_waiting_folder(self, folder_id, page_size=1000):
+        """Read-only, paginated metadata inventory for Menunggu-Review."""
+        if not isinstance(folder_id, str) or not folder_id.strip():
+            raise DriveBridgeError("ID folder wajib diisi")
+        if not isinstance(page_size, int) or page_size < 1 or page_size > 1000:
+            raise DriveBridgeError("page_size harus antara 1 dan 1000")
+        files = []
+        page_token = ""
+        seen_tokens = set()
+        while True:
+            params = {"folder_id": folder_id, "page_size": page_size}
+            if page_token:
+                params["page_token"] = page_token
+            result = self._call("list_waiting_folder", **params)
+            if result.get("folder") != "Menunggu-Review" or not isinstance(result.get("files"), list):
+                raise DriveBridgeError("Respons inventaris folder sumber tidak valid")
+            for item in result["files"]:
+                if not isinstance(item, dict) or not item.get("id") or not item.get("name"):
+                    raise DriveBridgeError("Metadata file Drive tidak lengkap")
+                if item.get("in_waiting_folder") is not True or item.get("trashed") is True:
+                    raise DriveBridgeError("Bridge mengembalikan file di luar folder Menunggu-Review")
+                files.append(item)
+            next_token = result.get("next_page_token")
+            if not next_token:
+                break
+            if next_token in seen_tokens:
+                raise DriveBridgeError("Token pagination Drive berulang")
+            seen_tokens.add(next_token)
+            page_token = next_token
+        return files
+
     def info(self, file_id):
         return self._call(
             "file_info",
