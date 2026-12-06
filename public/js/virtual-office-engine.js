@@ -105,7 +105,12 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const facade=new THREE.MeshStandardMaterial({color:0xb8d4da,transparent:true,opacity:.16,depthWrite:false,roughness:.22,metalness:.12});
   [-25.5,25.5].forEach(x=>[-21.5,21.5].forEach(z=>box(.48,15.5,.48,0x87999d,x,7.75,z)));
   [-25.5,25.5].forEach(x=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(.12,15.1,42),facade);wall.position.set(x,7.75,0);scene.add(wall)});
-  [-21.5,21.5].forEach(z=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(51,15.1,.12),facade);wall.position.set(0,7.75,z);scene.add(wall)});
+  const rearFacade=new THREE.Mesh(new THREE.BoxGeometry(51,15.1,.12),facade);rearFacade.position.set(0,7.75,-21.5);scene.add(rearFacade);
+  [[-25.5,-1.8],[1.8,25.5]].forEach(([a,b])=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(b-a,15.1,.12),facade);wall.position.set((a+b)/2,7.75,21.5);scene.add(wall)});
+  // Main entrance: a clear double-glass door and weather canopy, aligned to reception.
+  [-1.72,1.72].forEach(x=>box(.12,2.55,.16,0x87999d,x,1.275,21.5));box(3.56,.14,.16,0x87999d,0,2.62,21.5);
+  [-.82,.82].forEach(x=>{const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.58,2.28,.07),new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.48,roughness:.18,metalness:.1}));leaf.position.set(x,1.14,21.5);scene.add(leaf);box(.045,.3,.06,0x87999d,x+(x<0?.55:-.55),1.15,21.43)});
+  box(6,.22,2.1,0x8a9b98,0,3.15,22.3);box(5.7,.08,1.9,0xd7d0c2,0,3.29,22.3);label("ENTRANCE · LOBI UTAMA",null,0,4.05,22.6,3.0);
   [5.95,11.95].forEach(y=>{box(51,.12,.18,0x8ea4a8,0,y,-21.3);box(51,.12,.18,0x8ea4a8,0,y,21.3)});
   // Lift shaft and visible door openings at every floor.
   box(3.2,15.3,3.2,0x8b9da1,22,7.65,-17.5);
@@ -240,7 +245,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    roomShell({name:"TOILET & SANITASI",x:0,z:-14,w:9,d:6,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<3;i++){box(1.1,1.85,.12,0xc4c9c5,-2.6+i*2.6,.93,-14.7);box(.7,.42,.72,0xf1f0e9,-2.6+i*2.6,.22,-12.5);}
    roomShell({name:"GUDANG & HOUSEKEEPING",x:8,z:-15,w:6,d:5,doorSide:"south",doorWidth:1.4,privacy:true});for(let i=0;i<3;i++)box(1.45,2.05,.42,0x8a765f,6.1+i*1.85,1.05,-16.5);
    box(5.2,.08,4.8,0xc8d2cf,20.2,.08,-17.2);label("LOBI LIFT",null,20.2,3.1,-17.2,1.8);box(5.2,.08,4.8,0xc8d2cf,20.2,.08,8.2);label("TANGGA UTAMA",null,20.2,3.1,8.2,1.8);
-   const pathMat=0xc9c5ba;box(2.4,.025,30,pathMat,-22.4,.085,0);box(2.4,.025,30,pathMat,22.4,.085,0);box(42,.025,2.2,pathMat,0,.085,19.7);box(42,.025,2.2,pathMat,0,.085,-19.7);[[-22.4,14],[-22.4,-14],[22.4,14],[22.4,-14]].forEach(([x,z])=>addPlant(x,z,0,.82));label("SIRKULASI UTAMA",null,0,2.9,8.9,2);label("LANTAI 1 · PUBLIK & FASILITAS BERSAMA",null,0,4.1,20.4,3.7);
+   const pathMat=0xc9c5ba;box(2.4,.025,30,pathMat,-22.4,.085,0);box(2.4,.025,30,pathMat,22.4,.085,0);box(42,.025,2.2,pathMat,0,.085,20.5);box(42,.025,2.2,pathMat,0,.085,-20.5);label("SIRKULASI UTAMA",null,0,2.9,8.9,2);label("LANTAI 1 · PUBLIK & FASILITAS BERSAMA",null,0,4.1,20.4,3.7);
    // FLOOR 2 — six department suites and shared operational support.
    roomShell({name:"HUB KOLABORASI & HUDDLE",x:-14,z:0,w:9,d:8,y:6,doorSide:"south",doorWidth:1.8,wood:true});addTable(-14,0,3.4,1.5,6);for(let i=0;i<3;i++){addChair(-16.5,0+i*1.15,6,Math.PI);addChair(-11.5,0+i*1.15,6,0);}box(2.6,1.45,.12,0x24343a,-14,7.75,-3.25);label("DISKUSI TIM",null,-14,9.05,-3.55,1.7);
    roomShell({name:"PUSAT CETAK & DOKUMEN",x:14,z:0,w:9,d:8,y:6,doorSide:"south",doorWidth:1.8,privacy:true});for(let i=0;i<3;i++){box(1.15,1.65,.8,0x7c898a,11.2+i*2.7,6.85,-1.7);box(.92,.08,.62,0xd9dedb,11.2+i*2.7,7.72,-1.7);}box(5.8,1.8,.45,0x8b765f,14,6.9,2.45);label("PENYIMPANAN DOKUMEN",null,14,9,2,1.8);label("LANTAI 2 · OPERASIONAL",null,0,10.1,-22.2,3.5);
