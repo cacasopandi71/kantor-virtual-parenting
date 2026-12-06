@@ -24,9 +24,9 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   for (const room of ["MUSHOLLA", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI", "GUDANG & HOUSEKEEPING", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
   for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "glassPartition"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
-  assert.ok(html.includes('view([-14,13.3,-17],13'));
-  assert.ok(html.includes('view([0,7.3,-17],12'));
-  assert.ok(html.includes('view([14,7.3,17],12'));
+  assert.ok(html.includes('view([-15.5,13.3,-14.5],13'));
+  assert.ok(html.includes('view([-15.5,7.3,-5.5],12'));
+  assert.ok(html.includes('view([15.5,7.3,3.5],12'));
   assert.ok(html.includes('view([0,1.35,15.7],11'));
   assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
