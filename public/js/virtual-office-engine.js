@@ -45,26 +45,53 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   PR.forEach((p,i)=>{p[0]=MX-1.2+(i<6?1.2:2.6)});
   const IMAM=[MX-2.4,0];PR.concat([IMAM]).forEach((p,i)=>box(1.5,.03,.6,i%2?0xc9d6a3:0xe3c27a,p[0]-.1,.14,p[1]));
   // Six spacious department suites arranged as a campus around the shared core.
+  // Gedung tiga lantai: lantai dasar untuk publik, lantai dua untuk operasional,
+  // dan lantai tiga untuk CEO serta penerimaan tamu bisnis.
   const suites=[
-   {name:"Direksi & Koordinasi",x:-14,z:-17,color:0xb8c9c1,code:"01"},
-   {name:"Riset & Editorial",x:0,z:-17,color:0xc8c0b2,code:"02"},
-   {name:"Studio Visual & Audio",x:14,z:-17,color:0xd8c4b4,code:"03"},
-   {name:"Quality & Lisensi",x:-14,z:17,color:0xb9cbd2,code:"04"},
-   {name:"Editing & Arsip",x:0,z:17,color:0xc9cbb8,code:"05"},
-   {name:"Publikasi & Analitik",x:14,z:17,color:0xd8cbb7,code:"06"}
+   {name:"Riset & Editorial",x:0,z:-17,color:0xc8c0b2,code:"02",floorY:6},
+   {name:"Studio Visual & Audio",x:14,z:-17,color:0xd8c4b4,code:"03",floorY:6},
+   {name:"Quality & Lisensi",x:-14,z:17,color:0xb9cbd2,code:"04",floorY:6},
+   {name:"Editing & Arsip",x:0,z:17,color:0xc9cbb8,code:"05",floorY:6},
+   {name:"Publikasi & Analitik",x:14,z:17,color:0xd8cbb7,code:"06",floorY:6},
+   {name:"Kantor CEO",x:-14,z:-17,color:0xb8c9c1,code:"CEO",floorY:12}
   ];
   suites.forEach(r=>{
-   box(9.2,.045,8.4,r.color,r.x,.035,r.z);
-   box(3.35,.16,.18,0xf4f2e9,r.x-2.85,.08,r.z-4.1);box(3.35,.16,.18,0xf4f2e9,r.x+2.85,.08,r.z-4.1);box(9.2,.16,.18,0xf4f2e9,r.x,.08,r.z+4.1);
-   box(.18,.16,8.4,0xf4f2e9,r.x-4.5,.08,r.z);box(.18,.16,8.4,0xf4f2e9,r.x+4.5,.08,r.z);
+   const y=r.floorY;
+   box(9.2,.045,8.4,r.color,r.x,y+.035,r.z);
+   box(3.35,.16,.18,0xf4f2e9,r.x-2.85,y+.08,r.z-4.1);box(3.35,.16,.18,0xf4f2e9,r.x+2.85,y+.08,r.z-4.1);box(9.2,.16,.18,0xf4f2e9,r.x,y+.08,r.z+4.1);
+   box(.18,.16,8.4,0xf4f2e9,r.x-4.5,y+.08,r.z);box(.18,.16,8.4,0xf4f2e9,r.x+4.5,y+.08,r.z);
    const glassMat=new THREE.MeshStandardMaterial({color:0xc5dfe2,transparent:true,opacity:.27,depthWrite:false,roughness:.2,metalness:.08});
-   [[r.x-2.85,r.z-4.02,3.35,.06],[r.x+2.85,r.z-4.02,3.35,.06],[r.x-4.42,r.z,.06,8],[r.x+4.42,r.z,.06,8]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,1.48,z);scene.add(pane)});
-   box(9.2,.12,.16,0xf4f2e9,r.x,2.85,r.z-4.1);box(.16,.12,8.4,0xf4f2e9,r.x-4.5,2.85,r.z);box(.16,.12,8.4,0xf4f2e9,r.x+4.5,2.85,r.z);
-   box(2.2,.035,.28,0x82969e,r.x,.07,r.z-4.1);
-   label(r.code+" · "+r.name,null,r.x,3.65,r.z-3.45,3.25);
-   box(1.25,.08,.75,0x987653,r.x,.78,r.z+2.35);
-   box(.12,.72,.12,0x6e5945,r.x-.48,.38,r.z+2.35);box(.12,.72,.12,0x6e5945,r.x+.48,.38,r.z+2.35);
+   [[r.x-2.85,r.z-4.02,3.35,.06],[r.x+2.85,r.z-4.02,3.35,.06],[r.x-4.42,r.z,.06,8],[r.x+4.42,r.z,.06,8]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,y+1.48,z);scene.add(pane)});
+   box(9.2,.12,.16,0xf4f2e9,r.x,y+2.85,r.z-4.1);box(.16,.12,8.4,0xf4f2e9,r.x-4.5,y+2.85,r.z);box(.16,.12,8.4,0xf4f2e9,r.x+4.5,y+2.85,r.z);
+   box(2.2,.035,.28,0x82969e,r.x,y+.07,r.z-4.1);
+   label(r.code+" · "+r.name,null,r.x,y+3.65,r.z-3.45,3.25);
+   if(r.code==="CEO"){
+    // Area CEO terpisah dari ruang penerimaan tamu/rekan bisnis.
+    box(2.7,.12,1.15,0x8d6e63,r.x,y+.9,r.z+1.9);
+    box(2.3,.08,.85,0xd7ccc8,r.x,y+1.55,r.z+1.9);
+    label("Ruang Kerja CEO",null,r.x,y+3.1,r.z+2.9,2.3);
+    box(2.6,.1,1.1,0x6d4c41,r.x+2.3,y+.55,r.z-1.9);
+    box(.65,.55,.65,0x8d6e63,r.x+1.3,y+.3,r.z-1.9);
+    box(.65,.55,.65,0x8d6e63,r.x+3.3,y+.3,r.z-1.9);
+    label("Tamu & Rekan Bisnis",null,r.x+2.3,y+2.8,r.z-1.1,2.5);
+   }else{
+    box(1.25,.08,.75,0x987653,r.x,y+.78,r.z+2.35);
+    box(.12,.72,.12,0x6e5945,r.x-.48,y+.38,r.z+2.35);box(.12,.72,.12,0x6e5945,r.x+.48,y+.38,r.z+2.35);
+   }
   });
+  // Struktur gedung: pelat lantai, fasad kaca, kolom, lift dan tangga.
+  const facade=new THREE.MeshStandardMaterial({color:0xb8d4da,transparent:true,opacity:.16,depthWrite:false,roughness:.22,metalness:.12});
+  box(52,.42,44,0xd7d8d0,0,5.72,0);box(52,.42,44,0xd7d8d0,0,11.72,0);
+  [-25.5,25.5].forEach(x=>[-21.5,21.5].forEach(z=>box(.48,15.5,.48,0x87999d,x,7.75,z)));
+  [-25.5,25.5].forEach(x=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(.12,15.1,42),facade);wall.position.set(x,7.75,0);scene.add(wall)});
+  [-21.5,21.5].forEach(z=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(51,.12,42),facade);wall.position.set(0,7.75,z);scene.add(wall)});
+  [5.95,11.95].forEach(y=>{box(51,.12,.18,0x8ea4a8,0,y,-21.3);box(51,.12,.18,0x8ea4a8,0,y,21.3)});
+  // Lift shaft and visible door openings at every floor.
+  box(3.2,15.3,3.2,0x8b9da1,22,7.65,-17.5);
+  [1.2,7.2,13.2].forEach(y=>{box(.12,2.35,1.35,0x536b70,20.35,y,-17.5);box(.08,2.1,.08,0xc5d4d5,20.28,y,-17.5)});
+  // Tangga bertingkat di sisi gedung, dengan bordes pada setiap lantai.
+  for(let n=0;n<18;n++){const y=n*.34,z=15.5-n*.42;box(3.2,.18,.52,0xb9c2bf,20,y+.09,z)}
+  box(3.4,.2,1.4,0x87999d,20,6,8.3);box(3.4,.2,1.4,0x87999d,20,12,8.3);
   // Pool, garden and cafe
   const PX=14.5,PZ=-5;const water=new THREE.Mesh(new THREE.BoxGeometry(7,.4,5),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8,roughness:.25}));water.position.set(PX,.2,PZ);scene.add(water);
   [[7.4,.3,PZ-2.6],[7.4,.3,PZ+2.6]].forEach(p=>box(7.4,.5,.3,0xffffff,PX,.25,p[2]));[-3.6,3.6].forEach(dx=>box(.3,.5,5.5,0xffffff,PX+dx,.25,PZ));label("Kolam Renang",null,PX,3.2,PZ,2.8);
@@ -156,11 +183,23 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(.48,.48,.035,0x1c2b33,5.05,1.38,4.18);label("Lobi & Resepsionis",null,4.2,2.65,4.12,2.45);
   box(1.05,.34,.48,0x8d6e63,5.0,.32,3.15);box(1.05,.42,.12,0x6d4c41,5.0,.66,2.93);
   box(.42,.38,.42,0xd6c7b6,3.15,.19,3.12);plant(3.15,3.8);plant(5.2,5.45);
-  glassWall(5.8,2.2,5.8,6.2);glassWall(5.8,2.2,10.2,2.2,[[.2,1.2]]);label("Ruang Rapat",null,8,3.7,4.2,2.2);
-  box(2.8,.1,1.2,0x8d6e63,8,.85,4.2);box(.15,.8,.9,0x6d4c41,6.9,.4,4.2);box(.15,.8,.9,0x6d4c41,9.1,.4,4.2);
-  box(2.2,1.1,.06,0x111c24,8,2,6.1);box(2,.9,.02,0x4cc9f0,8,2,6.06);
-  const RS={0:[9.7,4.2,-Math.PI/2],11:[6.3,4.2,Math.PI/2],1:[7,3.05,0],2:[8,3.05,0],3:[9,3.05,0],4:[7,5.35,Math.PI],10:[8,5.35,Math.PI],7:[9,5.35,Math.PI]};
-  Object.values(RS).forEach(p=>box(.6,.08,.6,0x37474f,p[0],.36,p[1]));
+  // Ruang rapat utama lantai dasar diperluas untuk seluruh tim dan CEO.
+  glassWall(5.8,2.2,5.8,6.2);glassWall(5.8,2.2,17.2,2.2,[[.2,1.2]]);
+  box(12.8,.06,11.4,0xb9c9c0,10.8,.06,6.2);
+  [[4.4,2.5,12.8,.08],[17.2,2.5,.08,7.5],[4.4,10.2,12.8,.08]].forEach(([x,z,w,d])=>box(w,2.7,d,0xc2dfe4,x,1.45,z));
+  label("Ruang Rapat Utama · Seluruh Tim",null,10.8,3.65,3.1,4.6);
+  // Meja rapat modular memanjang dengan 12 kursi karyawan dan 1 kursi CEO.
+  box(7.8,.16,2.15,0x8d6e63,10.8,.92,6.2);
+  box(7.5,.08,1.9,0xd7ccc8,10.8,1.04,6.2);
+  const RS={};
+  const meetingSeats=[];
+  for(let i=0;i<6;i++){meetingSeats.push([7.2+i*1.42,4.25,0]);meetingSeats.push([7.2+i*1.42,8.15,Math.PI]);}
+  meetingSeats.push([10.8,2.95,0]);
+  meetingSeats.forEach((p,i)=>{box(.72,.1,.72,i===12?0x547a65:0x37474f,p[0],.38,p[1]);box(.68,.62,.14,0x40535e,p[0],.72,p[1]-.27)});
+  // Layar presentasi besar, kamera konferensi, dan meja pimpinan rapat.
+  box(5.4,2.6,.12,0x17232b,10.8,2.05,10.05);box(5.05,2.25,.025,0x4cc9f0,10.8,2.05,9.98);
+  box(1.8,.92,.75,0x8d6e63,10.8,.48,1.9);label("CEO · Pimpinan Rapat",null,10.8,2.9,1.8,2.8);
+  label("13 tempat duduk",null,10.8,3.05,8.9,2.1);
   // Recessed-style ceiling luminaires add a believable warm office-light layer.
   const lampBody=new THREE.MeshStandardMaterial({color:0xe7edf0,roughness:.55,metalness:.18});
   const lampGlow=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffdca0,emissiveIntensity:1.15,roughness:.38});
@@ -185,8 +224,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   for(let i=0;i<58;i++){const y=(i*47)%256;woodCtx.strokeStyle=i%3===0?"rgba(54,34,22,.16)":"rgba(244,218,184,.12)";woodCtx.lineWidth=i%7===0?2:1;woodCtx.beginPath();woodCtx.moveTo(0,y);woodCtx.bezierCurveTo(70,y-5,170,y+5,256,y+(i%5)-2);woodCtx.stroke();}
   const woodTexture=new THREE.CanvasTexture(woodCanvas);woodTexture.wrapS=THREE.RepeatWrapping;woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(2,1);woodTexture.encoding=THREE.sRGBEncoding;
   const woodMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:woodTexture,roughness:.7,metalness:.025});
-  function desk(x,z,rot,color,big=false){
-   const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);
+  function desk(x,z,rot,color,big=false,y=0){
+   const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=rot;scene.add(group);
    const desktop=new THREE.Mesh(new THREE.BoxGeometry(big?2.6:2,.12,1.1),woodMaterial);desktop.position.set(0,.85,1.2);desktop.castShadow=true;desktop.receiveShadow=true;group.add(desktop);
    [[-.9,.75],[.9,.75],[-.9,1.65],[.9,1.65]].forEach(p=>box(.1,.85,.1,0x7a8c93,p[0],.42,p[1],group));
    // Monitor with a slim bezel, stand and a soft emissive display.
@@ -251,10 +290,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
   // Seat indices preserve the role mapping while physically grouping colleagues by department.
-  const roomSeatPositions=[[-15.8,-18.1,0],[-1.8,-18.1,0],[1.8,-18.1,0],[-15.8,15.9,0],[12.2,-18.1,0],[15.8,-18.1,0],[-1.8,15.9,0],[-12.2,15.9,0],[1.8,15.9,0],[12.2,15.9,0],[15.8,15.9,0],[-12.2,-18.1,0]];
-  roomSeatPositions.forEach(([x,z,rot])=>WK.push([x,z,rot]));
-  for(let i=0;i<11;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,false);
-  desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true);
+  const roomSeatPositions=[[-1.8,-18.1,0,6],[1.8,-18.1,0,6],[12.2,-18.1,0,6],[15.8,-18.1,0,6],[-15.8,15.9,0,6],[-1.8,15.9,0,6],[1.8,15.9,0,6],[12.2,15.9,0,6],[15.8,15.9,0,6],[-12.2,15.9,0,6],[-15.8,-18.1,0,6],[-14,-18.1,0,12]];
+  roomSeatPositions.forEach(([x,z,rot,y])=>WK.push([x,z,rot,y]));
+  for(let i=0;i<11;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,false,WK[i][3]);
+  desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true,WK[11][3]);
   return {WK,POS,SC};
  }
 
