@@ -84,7 +84,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(52,.42,44,0xd7d8d0,0,5.72,0);box(52,.42,44,0xd7d8d0,0,11.72,0);
   [-25.5,25.5].forEach(x=>[-21.5,21.5].forEach(z=>box(.48,15.5,.48,0x87999d,x,7.75,z)));
   [-25.5,25.5].forEach(x=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(.12,15.1,42),facade);wall.position.set(x,7.75,0);scene.add(wall)});
-  [-21.5,21.5].forEach(z=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(51,.12,42),facade);wall.position.set(0,7.75,z);scene.add(wall)});
+  [-21.5,21.5].forEach(z=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(51,15.1,.12),facade);wall.position.set(0,7.75,z);scene.add(wall)});
   [5.95,11.95].forEach(y=>{box(51,.12,.18,0x8ea4a8,0,y,-21.3);box(51,.12,.18,0x8ea4a8,0,y,21.3)});
   // Lift shaft and visible door openings at every floor.
   box(3.2,15.3,3.2,0x8b9da1,22,7.65,-17.5);
@@ -184,8 +184,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(1.05,.34,.48,0x8d6e63,5.0,.32,3.15);box(1.05,.42,.12,0x6d4c41,5.0,.66,2.93);
   box(.42,.38,.42,0xd6c7b6,3.15,.19,3.12);plant(3.15,3.8);plant(5.2,5.45);
   // Ruang rapat utama lantai dasar diperluas untuk seluruh tim dan CEO.
-  glassWall(5.8,2.2,5.8,6.2);glassWall(5.8,2.2,17.2,2.2,[[.2,1.2]]);
+  glassWall(4.4,2.5,17.2,2.5,[[.8,2.2]]);glassWall(4.4,2.5,4.4,10.2);glassWall(17.2,2.5,17.2,10.2);glassWall(4.4,10.2,17.2,10.2);
   box(12.8,.06,11.4,0xb9c9c0,10.8,.06,6.2);
+  label("LANTAI 1 · AREA PUBLIK",null,0,4.2,-10.2,4.1);label("LANTAI 2 · OPERASIONAL",null,0,10.2,-22.5,4.1);label("LANTAI 3 · DIREKSI",null,-14,16.2,-22.5,3.5);
   [[4.4,2.5,12.8,.08],[17.2,2.5,.08,7.5],[4.4,10.2,12.8,.08]].forEach(([x,z,w,d])=>box(w,2.7,d,0xc2dfe4,x,1.45,z));
   label("Ruang Rapat Utama · Seluruh Tim",null,10.8,3.65,3.1,4.6);
   // Meja rapat modular memanjang dengan 12 kursi karyawan dan 1 kursi CEO.
