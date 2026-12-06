@@ -18,6 +18,7 @@ function doPost(e) {
     switch (p.action) {
       case 'health': result = health_(); break;
       case 'folder_info': result = folderInfo_(String(p.folder_id || '')); break;
+      case 'list_folder': result = listFolder_(p); break;
       case 'create_upload': result = createUpload_(p); break;
       case 'inspect_upload': result = inspectUpload_(p); break;
       case 'resume_upload': result = resumeUpload_(p); break;
@@ -127,6 +128,37 @@ function folderInfo_(id) {
     mimeType: f.mimeType,
     canAddChildren: Boolean(f.capabilities && f.capabilities.canAddChildren)
   };
+}
+/**
+ * Read-only listing for one configured review folder.
+ * Only the approved folder is exposed to this inventory operation.
+ * Returns metadata only; it never changes Drive state or downloads file content.
+ */
+function listFolder_(p) {
+  const folder = String(p.folder_id || '');
+  if (folder !== required_('FOLDER_DISETUJUI')) {
+    throw new Error('Inventaris hanya diizinkan untuk folder Disetujui');
+  }
+  const pageSize = Math.max(1, Math.min(1000, Number(p.page_size || 1000)));
+  const pageToken = String(p.page_token || '');
+  const q = "trashed = false and '" + folder + "' in parents";
+  let url = API + '?q=' + encodeURIComponent(q) +
+    '&pageSize=' + pageSize +
+    '&spaces=drive' +
+    '&orderBy=name' +
+    '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType,size,md5Checksum,modifiedTime,parents,trashed)');
+  if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
+  const result = JSON.parse(driveFetch_(url).getContentText());
+  const files = (result.files || []).map(function(f) {
+    return {
+      id: f.id, name: f.name, mime_type: f.mimeType,
+      size: Number(f.size || 0), md5: f.md5Checksum || null,
+      modified_time: f.modifiedTime || null,
+      in_approved_folder: (f.parents || []).indexOf(folder) >= 0,
+      trashed: Boolean(f.trashed)
+    };
+  });
+  return {folder: 'Disetujui', files: files, next_page_token: result.nextPageToken || null};
 }
 function findUploadByKey_(folder, key) {
   const q = "trashed = false and '" + folder +
