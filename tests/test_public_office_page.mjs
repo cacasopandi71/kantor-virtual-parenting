@@ -218,6 +218,14 @@ test("public workstation status mapping follows the same anonymous role-to-desk 
   assert.ok(html.includes('screen.material.emissiveIntensity=state==="working"?1.05'));
 });
 
+test("workstations are regrouped into six suites with two employees per department", () => {
+  assert.ok(engine.includes("const roomSeatPositions=[[-15.8,-18.1,0,12],[-1.8,-18.1,0,6],[1.8,-18.1,0,6],[-15.8,15.9,0,6],[12.2,-18.1,0,6],[-12.2,15.9,0,6],[15.8,-18.1,0,6],[-1.8,15.9,0,6],[1.8,15.9,0,6],[-12.2,-18.1,0,12],[12.2,15.9,0,6],[15.8,15.9,0,6]]"));
+  assert.ok(html.includes("const seat=[0,1,2,3,4,7,5,6,8,11,9,10]"));
+  assert.ok(engine.includes("Dua workstation per ruang"));
+  assert.ok(engine.includes("Koordinasi/CEO, riset/editorial, studio visual/audio"));
+  assert.ok(engine.includes("quality/lisensi, editing/arsip, serta publikasi/analitik"));
+});
+
 test("public office offers an accessible visitor-controlled camera tour", () => {
   for (const id of ["tour", "tourPrev", "tourToggle", "tourNext", "tourStatus"]) assert.ok(html.includes('id="' + id + '"'));
   assert.ok(html.includes('aria-label="Tur kamera kantor"'));
