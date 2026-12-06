@@ -196,6 +196,8 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(html.includes("[22.4,-18],[22.4,18]"), "east walker follows the outer circulation loop");
   assert.ok(engine.includes("const pathMat="), "ground floor includes a continuous perimeter circulation loop");
   assert.ok(engine.includes("RUANG RAPAT DIREKSI"), "executive floor includes a dedicated boardroom");
+  assert.ok(engine.includes('MUSHOLLA",x:-15,z:-9,w:10.8,d:12'), "musholla stays clear of the west perimeter walkway");
+  for (const id of ["collab", "printHub", "boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "new shared rooms have camera navigation");
   assert.ok(html.includes("Koridor timur berada di luar ruang rapat dan sebelum tangga/lift"));
   assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
   assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
