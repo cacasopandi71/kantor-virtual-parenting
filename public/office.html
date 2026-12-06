@@ -75,10 +75,10 @@ function createWalker(index,route){
  return {group,legPivots,kneePivots,route,segment:0,progress:0,speed:index ? 0.82 : 0.94,phase:index*1.7};
 }
 const walkingChars=[
- // Koridor barat menghindari musholla dan ruang server.
- createWalker(0,[[-19,-8],[-9.5,-8],[-9.5,14],[-19,14]]),
+ // Koridor perimeter menghindari ruang privat, musholla, dan ruang server.
+ createWalker(0,[[-22.4,18],[-22.4,-18],[-18,-19.7],[18,-19.7],[22.4,-18]]),
  // Koridor timur berada di luar ruang rapat dan sebelum tangga/lift.
- createWalker(1,[[18,-10],[18,7],[17.8,7],[17.8,-10]])
+ createWalker(1,[[22.4,-18],[22.4,18],[18,19.7],[-18,19.7],[-22.4,18]])
 ];
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
@@ -106,7 +106,7 @@ async function refresh(){try{const res=await fetch("/api/public-office",{cache:"
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
 let theta=.5,phi=1,dist=52,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
-const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & rapat"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Direksi"],["floor4","Lantai 4 · Rooftop terbuka"],["director","Kantor CEO & tamu bisnis"],["editorial","Riset & Editorial"],["visual","Studio Visual & Audio"],["qc","Quality & Lisensi"],["archive","Editing & Arsip"],["publisherRoom","Publikasi & Analitik"],["lobby","Lobi"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
+const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & fasilitas"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Eksekutif & rapat direksi"],["floor4","Lantai 4 · Rooftop terbuka"],["director","Kantor CEO & tamu bisnis"],["editorial","Riset & Editorial"],["visual","Studio Visual & Audio"],["qc","Quality & Lisensi"],["archive","Editing & Arsip"],["publisherRoom","Publikasi & Analitik"],["lobby","Lobi"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
 function stopTour(message="Tur dijeda"){if(tourTimer)clearTimeout(tourTimer);tourTimer=0;tourActive=false;$("tourToggle").textContent="Lanjutkan tur";$("tourToggle").setAttribute("aria-pressed","false");$("tourStatus").textContent=message}
 function showTourStop(index){tourIndex=Math.max(0,Math.min(tourStops.length-1,index));const [id,name]=tourStops[tourIndex];tourDriving=true;$(id).click();tourDriving=false;$("tourStatus").textContent=(tourIndex+1)+"/"+tourStops.length+" · "+name}
 function scheduleTour(){if(!tourActive)return;tourTimer=setTimeout(()=>{if(!tourActive)return;if(tourIndex>=tourStops.length-1){stopTour("Tur selesai");return}showTourStop(tourIndex+1);scheduleTour()},6000)}
@@ -133,12 +133,12 @@ $("floor4").onclick=()=>view([0,19.4,0],66,.5,1.02,"floor4");
 
 
 
-$("lobby").onclick=()=>view([4.2,1.35,4.15],7.8,.35,1.12,"lobby");
-$("meeting").onclick=()=>view([10.8,2.2,6.2],18,.55,1.12,"meeting");
-$("prayer").onclick=()=>view([-14,1.6,0],15,.45,1.1,"prayer");
+$("lobby").onclick=()=>view([0,1.35,15.7],11,.35,1.12,"lobby");
+$("meeting").onclick=()=>view([13,2.2,3],18,.55,1.12,"meeting");
+$("prayer").onclick=()=>view([-16,1.6,-9],15,.45,1.1,"prayer");
 $("garden").onclick=()=>view([8,19.2,8],24,.5,1.05,"garden");
-$("server").onclick=()=>view([-4.75,1.7,9.05],12,.45,1.1,"server");
-$("cafe").onclick=()=>view([3.1,1.2,8.9],10,.5,1.1,"cafe");
+$("server").onclick=()=>view([15,1.7,-9],12,.45,1.1,"server");
+$("cafe").onclick=()=>view([-14,1.2,3],13,.5,1.1,"cafe");
 $("director").onclick=()=>view([-14,13.3,-17],13,.5,1.05,"director");
 $("editorial").onclick=()=>view([0,7.3,-17],12,.5,1.05,"editorial");
 $("visual").onclick=()=>view([14,7.3,-17],12,.5,1.05,"visual");
