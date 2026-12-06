@@ -32,7 +32,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes("Seret untuk memutar"));
 });
 
-test("modern-natural finish adds department lighting, architectural ceiling coves, threshold accents, planters and lounge seating", () => {
+test("modern-natural finish aligns department lighting, ceiling coves and studio equipment to the new room layout", () => {
   assert.ok(naturalFinish.includes("const departments="));
   assert.equal((naturalFinish.match(/accent:0x/g)||[]).length, 6, "all six suites receive distinct restrained accent colors");
   assert.ok(naturalFinish.includes("new THREE.BoxGeometry(1.7,.075,.48)"), "department ceiling light panels are present");
@@ -41,9 +41,9 @@ test("modern-natural finish adds department lighting, architectural ceiling cove
   assert.ok(naturalFinish.includes("const floorY=room.floorY,ceilingLightY=floorY+2.72"), "ceiling lights follow each suite's storey height");
   assert.ok(naturalFinish.includes("floorY+.095"), "threshold accents sit on the matching floor slab");
   assert.ok(naturalFinish.includes("floorY+.58"), "corner planters are raised to the matching floor");
-  assert.ok(naturalFinish.includes("room.z-4.0"), "department threshold accents reinforce wayfinding");
-  assert.ok(naturalFinish.includes("const px=room.x+(index%2===0?3.55:-3.55)"), "planters stay in suite corners away from desks");
-  assert.ok(naturalFinish.includes("Low lounge table and paired soft seats"), "garden-side break area receives lounge furniture");
+  assert.ok(naturalFinish.includes("room.x+innerSide*5.1"), "department threshold accents align with atrium-facing doors");
+  assert.ok(naturalFinish.includes("const px=room.x+(room.x<0?-3.7:3.7)"), "planters stay in suite corners away from atrium-facing doors");
+  assert.ok(naturalFinish.includes("Executive lounge furniture is already placed"), "duplicate legacy lounge furniture is not recreated");
   assert.ok(naturalFinish.includes("const coveGlow="), "department suites receive restrained indirect ceiling lighting");
   assert.ok(naturalFinish.includes("new THREE.BoxGeometry(4.65,.028,.045)"), "linear ceiling coves use lightweight emissive surfaces");
   assert.ok(naturalFinish.includes("const revealMetal="), "suite ceilings receive subtle architectural metal reveals");
