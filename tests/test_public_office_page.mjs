@@ -205,7 +205,9 @@ test("public avatars use distinct restrained motion for actual activity states",
 test("public avatar activity animation remains still for unknown state and reduced motion", () => {
   assert.ok(html.includes('known=state!=="unknown"'));
   assert.ok(html.includes('if(!reduce&&known)'));
-  assert.ok(html.includes('c.group.position.y=0;c.indicator.material.opacity=1'));
+  assert.ok(html.includes('c.group.position.y=c.baseY;c.indicator.material.opacity=1'), "unknown or reduced-motion states preserve each employee floor height");
+  assert.ok(html.includes("baseY:p[3]||0"), "each seated employee stores the workstation floor elevation");
+  assert.ok(html.includes("c.group.position.y=c.baseY+bob"), "activity bobbing is added to the employee floor elevation");
 });
 
 test("public workstations reflect only the received role activity state", () => {
