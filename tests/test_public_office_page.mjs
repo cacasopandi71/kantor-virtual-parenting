@@ -291,8 +291,11 @@ test("public office exposes three floor navigation controls and the CEO private 
   assert.ok(html.includes('group.position.set(p[0],p[3]||0,p[1])'));
   assert.ok(engine.includes('floorY:6'));
   assert.ok(engine.includes('floorY:12'));
-  assert.ok(engine.includes('box(52,.42,44,0xd7d8d0,0,5.72,0)'));
-  assert.ok(engine.includes('box(52,.42,44,0xd7d8d0,0,11.72,0)'));
+  assert.ok(engine.includes('atriumFloor(5.72);atriumFloor(11.72)'), "upper floors preserve the central atrium void");
+  assert.ok(engine.includes('function atriumFloor(y)'), "floor slabs are segmented around the atrium");
+  assert.ok(engine.includes('atriumBalustrade(5.72);atriumBalustrade(11.72)'), "upper-floor atrium edges have glass guardrails");
+  assert.equal(engine.includes('box(52,.42,44,0xd7d8d0,0,5.72,0)'), false, "second floor is not sealed across the atrium");
+  assert.equal(engine.includes('box(52,.42,44,0xd7d8d0,0,11.72,0)'), false, "third floor is not sealed across the atrium");
   assert.ok(engine.includes('Tamu & Rekan Bisnis'));
   assert.ok(engine.includes('Ruang Kerja CEO'));
 });
