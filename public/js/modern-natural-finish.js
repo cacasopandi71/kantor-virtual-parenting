@@ -136,6 +136,49 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
  add(new THREE.BoxGeometry(.82,.95,.12),softFabric,lightX,studioY+2.12,lightZ+.04);
  add(new THREE.BoxGeometry(.92,.045,.16),darkMetal,lightX,studioY+2.62,lightZ+.04);
  add(new THREE.BoxGeometry(.92,.045,.16),darkMetal,lightX,studioY+1.62,lightZ+.04);
+
+ // Executive floor receives a quieter, more premium material palette without adding clutter.
+ const executiveRug=new THREE.MeshStandardMaterial({color:0xc9c4b5,roughness:1});
+ const rugBorder=new THREE.MeshStandardMaterial({color:0x9a866d,roughness:.92});
+ const artCanvas=new THREE.MeshStandardMaterial({color:0xe5dfd1,roughness:.9});
+ const brass=new THREE.MeshStandardMaterial({color:0x9b8057,metalness:.62,roughness:.38});
+ // CEO private office: warm timber feature wall, restrained framed artwork and soft perimeter lighting.
+ for(let i=0;i<13;i++){
+  const x=-5.8+i*.27;
+  add(new THREE.BoxGeometry(.075,2.18,.11),i%3===0?woodLight:wood,x,13.12,-18.58);
+ }
+ add(new THREE.BoxGeometry(3.55,.055,.12),brass,-4.2,12.08,-18.58);
+ add(new THREE.BoxGeometry(3.55,.055,.12),brass,-4.2,14.16,-18.58);
+ add(new THREE.BoxGeometry(2.2,.035,2.55),executiveRug,.45,12.105,-15.25);
+ add(new THREE.BoxGeometry(2.08,.018,2.43),rugBorder,.45,12.13,-15.25);
+ add(new THREE.BoxGeometry(1.18,.055,.075),brass,.45,13.58,-18.42);
+ add(new THREE.BoxGeometry(1.02,.72,.045),artCanvas,.45,13.16,-18.42);
+ add(new THREE.BoxGeometry(1.45,.08,.32),woodLight,.45,12.42,-12.2);
+ // A slim indirect light line defines the CEO ceiling zone while preserving visual calm.
+ add(new THREE.BoxGeometry(4.8,.025,.045),coveGlow,-4.2,15.02,-18.05);
+ add(new THREE.BoxGeometry(4.8,.025,.045),coveGlow,-4.2,15.02,-10.95);
+ // Management coordination room: its own identity, with a practical low storage wall and framed planning board.
+ for(let i=0;i<9;i++){
+  const x=-18.45+i*.31;
+  add(new THREE.BoxGeometry(.085,1.95,.1),i%3===0?woodLight:wood,x,13.02,-18.42);
+ }
+ add(new THREE.BoxGeometry(2.65,.72,.48),wood,-14.65,12.38,-18.02);
+ add(new THREE.BoxGeometry(2.48,.055,.42),woodLight,-14.65,12.77,-18.02);
+ add(new THREE.BoxGeometry(1.75,.045,.06),brass,-14.65,14.18,-18.3);
+ add(new THREE.BoxGeometry(1.58,.88,.045),artCanvas,-14.65,13.68,-18.3);
+ add(new THREE.BoxGeometry(3.9,.025,.045),coveGlow,-15.5,15.02,-18.0);
+ // Shared operational suites: matching desk-zone rugs soften the oak/stone transition.
+ const suiteRug=new THREE.MeshStandardMaterial({color:0xd2cec3,roughness:1});
+ departments.filter(room=>room.floorY===6).forEach(room=>{
+  add(new THREE.BoxGeometry(3.6,.018,2.15),suiteRug,room.x,6.105,room.z+1.05);
+  add(new THREE.BoxGeometry(3.42,.012,1.97),rugBorder,room.x,6.12,room.z+1.05);
+ });
+ // Small architectural accents make circulation feel intentional, not like leftover floor area.
+ const wayfindingMat=new THREE.MeshStandardMaterial({color:0x64796c,roughness:.82});
+ [-8.8,8.8].forEach(x=>{
+  add(new THREE.BoxGeometry(.055,.035,5.4),brass,x,.12,0);
+  add(new THREE.BoxGeometry(.11,.08,.11),wayfindingMat,x,.16,0);
+ });
  // Keep the visual treatment warm and restrained on high-density mobile screens.
  renderer.toneMappingExposure=Math.min(renderer.toneMappingExposure||1.12,1.08);
  scene.background=new THREE.Color(0xe8e5d9);
