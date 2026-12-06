@@ -21,7 +21,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["Musholla", "Ruang Rapat Utama", "Ruang Server", "Kafe", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
+  for (const room of ["Musholla", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI", "GUDANG & HOUSEKEEPING", "HUB KOLABORASI & HUDDLE", "PUSAT CETAK & DOKUMEN", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
   for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "doorGlass"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
   assert.ok(html.includes('view([-14,13.3,-17],13'));
@@ -191,7 +191,11 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(html.includes("const walkingChars=["));
   assert.ok(html.includes("createWalker(0,[[-19,-8],[-9.5,-8],[-9.5,14],[-19,14]])"));
   assert.ok(html.includes("createWalker(1,[[18,-10],[18,7],[17.8,7],[17.8,-10]])"));
-  assert.ok(html.includes("Koridor barat menghindari musholla dan ruang server"));
+  assert.ok(html.includes("Koridor perimeter menghindari ruang privat, musholla, dan ruang server"));
+  assert.ok(html.includes("[-22.4,18],[-22.4,-18]"), "west walker follows the outer circulation loop");
+  assert.ok(html.includes("[22.4,-18],[22.4,18]"), "east walker follows the outer circulation loop");
+  assert.ok(engine.includes("const pathMat="), "ground floor includes a continuous perimeter circulation loop");
+  assert.ok(engine.includes("RUANG RAPAT DIREKSI"), "executive floor includes a dedicated boardroom");
   assert.ok(html.includes("Koridor timur berada di luar ruang rapat dan sebelum tangga/lift"));
   assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
   assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
