@@ -177,8 +177,10 @@ test("walking avatars have articulated upper-leg and knee pivots while seated av
 
 test("public office animates two staff along separate ground-floor routes with alternating planted steps", () => {
   assert.ok(html.includes("const walkingChars=["));
-  assert.ok(html.includes("createWalker(0,[[-7,-4],[-7,4],[-5,4],[-5,-4]])"));
-  assert.ok(html.includes("createWalker(1,[[7,4],[7,-4],[5,-4],[5,4]])"));
+  assert.ok(html.includes("createWalker(0,[[-19,-8],[-9.5,-8],[-9.5,14],[-19,14]])"));
+  assert.ok(html.includes("createWalker(1,[[18,-10],[18,7],[17.8,7],[17.8,-10]])"));
+  assert.ok(html.includes("Koridor barat menghindari musholla dan ruang server"));
+  assert.ok(html.includes("Koridor timur berada di luar ruang rapat dan sebelum tangga/lift"));
   assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
   assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
   assert.ok(html.includes("c.legPivots[1].rotation.x=-stride*.42"));
