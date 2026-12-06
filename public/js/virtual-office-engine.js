@@ -23,7 +23,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  let sharedSkinDetailTexture=null;
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
-  const MX=-14;
+  const MX=-14,PR=[],IMAM=[],RS={};
   box(62,.3,52,0xa9cdd3,0,-.15,0);
   function tree(x,z){
    box(.34,1.35,.34,0x765038,x,.675,z);
@@ -34,17 +34,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    });
   }
   [[-18,10],[18.5,10],[-18,-10],[9,-10],[-10.5,11.5]].forEach(p=>tree(p[0],p[1]));
-  // Musholla and prayer rows
-  box(7.4,.12,9.4,0x2f7d5b,MX,.06,0);
-  [[-3.6,-4.6],[-3.6,4.6],[3.6,-4.6],[3.6,4.6]].forEach(p=>box(.3,3.6,.3,0xf2efe6,MX+p[0],1.8,p[1]));
-  box(8,.3,10,0xf2efe6,MX,3.75,0);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1.9,24,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xd4a73a,metalness:.3,roughness:.75}));dome.position.set(MX,3.9,0);scene.add(dome);
-  box(.25,3.6,9.4,0xf2efe6,MX-3.7,1.8,0);box(.35,2.4,1.6,0x1e5a42,MX-3.5,1.2,0);box(.4,.4,1.6,0xd4a73a,MX-3.45,2.55,0);
-  box(7.4,1.2,.2,0xf2efe6,MX,.6,-4.7);box(7.4,1.2,.2,0xf2efe6,MX,.6,4.7);label("Musholla",null,MX,5.9,0,2.4);
-  const PR=[];for(let i=0;i<avatarCount;i++){const row=i<6?0:1,col=row?i-6:i;PR.push([MX+(row?1.4:.2),row?-2.4+col*1.2:-3+col*1.2])}
-  PR.forEach((p,i)=>{p[0]=MX-1.2+(i<6?1.2:2.6)});
-  const IMAM=[MX-2.4,0];PR.concat([IMAM]).forEach((p,i)=>box(1.5,.03,.6,i%2?0xc9d6a3:0xe3c27a,p[0]-.1,.14,p[1]));
-  // Six spacious department suites arranged as a campus around the shared core.
+// Six spacious department suites arranged as a campus around the shared core.
   // Gedung tiga lantai: lantai dasar untuk publik, lantai dua untuk operasional,
   // dan lantai tiga untuk CEO serta penerimaan tamu bisnis.
   const suites=[
