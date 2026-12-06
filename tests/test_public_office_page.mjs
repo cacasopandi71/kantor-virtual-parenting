@@ -203,8 +203,8 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes('MUSHOLLA",x:-15,z:-9,w:10.8,d:12,doorSide:"east",doorWidth:1.5'), "musholla door faces the wudhu room");
   assert.ok(engine.includes('AREA WUDHU",x:-7.3,z:-9,w:4.5,d:8,doorSide:"west",doorWidth:1.5'), "wudhu door is directly beside musholla door");
   assert.equal(engine.includes("[-18,-10]"), false, "tree is removed from the center of the musholla");
-  assert.ok(engine.includes('RUANG KOORDINASI MANAJEMEN",x:-2.5,z:-14.5,w:8,d:8,y:12'), "management staff have a separate room outside CEO office");
-  assert.ok(engine.includes("[-4.2,-14.5,0,12]"), "management workstation is moved out of CEO office");
+  assert.ok(engine.includes('RUANG KOORDINASI MANAJEMEN",x:-15.5,z:-14.5,w:8,d:8,y:12'), "management staff have a separate room outside CEO office");
+  assert.ok(engine.includes("[-17.3,-15.4,0,12]"), "management workstation is moved into the separate coordination room");\n  assert.ok(engine.includes("[-4.2,-14.5,0,12]"), "CEO workstation is inside the relocated CEO suite");\n  assert.ok(engine.includes('{name:"Kantor CEO",x:-2.5,z:-14.5'), "CEO office occupies the dedicated executive position");\n  assert.ok(engine.includes('{name:"Quality & Lisensi",x:12.5,z:-14.5'), "Quality suite is shifted away from the lift shaft");
   for (const id of ["boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "executive rooms have camera navigation");
   assert.equal(html.includes('id="collab"'), false, "obsolete collaboration hub navigation is removed");
   assert.equal(html.includes('id="printHub"'), false, "obsolete print hub navigation is removed");
@@ -266,12 +266,12 @@ test("public workstation status mapping follows the same anonymous role-to-desk 
 });
 
 test("workstations are regrouped into six suites with two employees per department", () => {
-  assert.ok(engine.includes("const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]]"));
+  assert.ok(engine.includes("const roomSeatPositions=[[-4.2,-14.5,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]]"));
   assert.ok(html.includes("const seat=[0,1,2,3,4,5,6,7,8,9,10,11]"));
   assert.ok(engine.includes("Dua workstation per ruang"));
   assert.ok(engine.includes("koordinasi/CEO, riset/editorial, studio visual/audio"));
   assert.ok(engine.includes("quality/lisensi, editing/arsip, serta publikasi/analitik"));
-  assert.ok(engine.includes("for(let i=0;i<12;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,i===0||i===9,WK[i][3])"), "only both CEO suite desks receive the larger executive size");
+  assert.ok(engine.includes("for(let i=0;i<12;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,i===0,WK[i][3])"), "only the CEO workstation receives the larger executive desk");
   assert.ok(!engine.includes("desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true"), "the analytics workstation must not inherit the oversized executive desk");
 });
 
