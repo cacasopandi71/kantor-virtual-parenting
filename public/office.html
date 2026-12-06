@@ -155,8 +155,11 @@ const graphicsProfiles=[
 let graphicsMode=0;
 function applyGraphicsProfile(){
  const profile=graphicsProfiles[graphicsMode];
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,profile.pixelRatio));
- renderer.shadowMap.enabled=profile.shadows;
+ const mobile=innerWidth<700;
+ const pixelRatio=graphicsMode===0?(mobile?1.25:1.65):graphicsMode===2?(mobile?1.1:1.35):profile.pixelRatio;
+ const shadows=(graphicsMode===0||graphicsMode===2)?!mobile:profile.shadows;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,pixelRatio));
+ renderer.shadowMap.enabled=shadows;
  renderer.shadowMap.needsUpdate=true;
  renderer.toneMappingExposure=profile.exposure;
  $("quality").textContent="Grafis: "+profile.name;
