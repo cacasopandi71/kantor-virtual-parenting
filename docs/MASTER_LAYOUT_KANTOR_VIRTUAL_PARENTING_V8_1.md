@@ -89,3 +89,12 @@ Jalur utama harus tetap bebas dari meja, kursi, tanaman besar, dan dekorasi yang
 - Lift dan tangga visual diperpanjang hingga lantai 4.
 - Koridor antarruang dibuat ringkas dan tidak menghabiskan area sebagai lorong lebar.
 - Kamera dan tur menyediakan navigasi langsung ke lantai 4 dan taman rooftop.
+
+## 10. Penyempurnaan realisme dan performa visual
+- Detail lampu plafon, planter sudut, dan inlay ambang pintu mengikuti elevasi lantai masing-masing; tidak boleh muncul di lantai dasar untuk ruang yang berada di lantai 2 atau 3.
+- Bunga rooftop menggunakan `THREE.InstancedMesh` per kelompok material agar jumlah draw call tetap rendah meskipun taman tampak rimbun.
+- Geometri berulang memakai material dan bentuk bersama bila memungkinkan.
+- Pencahayaan hangat tetap menjadi aksen; cahaya siang dan warna material tidak boleh berubah menjadi kuning berlebihan.
+- Pemeriksaan visual wajib memastikan tanaman, furnitur, lampu, dan signage tidak melayang, menembus lantai, atau menghalangi pintu.
+- Bayangan real-time penuh tidak diaktifkan secara global sebelum uji performa Android; kualitas kontak bayangan harus ditingkatkan tanpa mengorbankan frame rate.
+- Model GLB tetap tahap validasi terpisah: periksa skala, orientasi, rig, animasi, material, fallback prosedural, dan beban unduh sebelum integrasi.
