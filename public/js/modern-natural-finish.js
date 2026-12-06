@@ -60,7 +60,7 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
   {x:-15.5,z:3.5,floorY:6,accent:0x9b8db5},
   {x:15.5,z:-14.5,floorY:6,accent:0x7f9eae},
   {x:15.5,z:-5.5,floorY:6,accent:0xb28b72},
-  {x:15.5,z:3.5,floorY:6,accent:0x8da58a}
+  {x:10.5,z:3.5,floorY:6,accent:0x8da58a}
  ];
  const warmGlow=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffd99a,emissiveIntensity:.48,roughness:.42});
  departments.forEach((room,index)=>{
