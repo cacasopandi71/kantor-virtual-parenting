@@ -24,7 +24,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
   const MX=-14;
-  box(40,.3,24,0xa9cdd3,0,-.15,0);
+  box(62,.3,52,0xa9cdd3,0,-.15,0);
   function tree(x,z){
    box(.34,1.35,.34,0x765038,x,.675,z);
    const trunkCap=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0x8a6245,roughness:.96}));trunkCap.position.set(x,1.18,z);scene.add(trunkCap);
@@ -44,6 +44,27 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const PR=[];for(let i=0;i<avatarCount;i++){const row=i<6?0:1,col=row?i-6:i;PR.push([MX+(row?1.4:.2),row?-2.4+col*1.2:-3+col*1.2])}
   PR.forEach((p,i)=>{p[0]=MX-1.2+(i<6?1.2:2.6)});
   const IMAM=[MX-2.4,0];PR.concat([IMAM]).forEach((p,i)=>box(1.5,.03,.6,i%2?0xc9d6a3:0xe3c27a,p[0]-.1,.14,p[1]));
+  // Six spacious department suites arranged as a campus around the shared core.
+  const suites=[
+   {name:"Direksi & Koordinasi",x:-14,z:-17,color:0xb8c9c1,code:"01"},
+   {name:"Riset & Editorial",x:0,z:-17,color:0xc8c0b2,code:"02"},
+   {name:"Studio Visual & Audio",x:14,z:-17,color:0xd8c4b4,code:"03"},
+   {name:"Quality & Lisensi",x:-14,z:17,color:0xb9cbd2,code:"04"},
+   {name:"Editing & Arsip",x:0,z:17,color:0xc9cbb8,code:"05"},
+   {name:"Publikasi & Analitik",x:14,z:17,color:0xd8cbb7,code:"06"}
+  ];
+  suites.forEach(r=>{
+   box(9.2,.045,8.4,r.color,r.x,.035,r.z);
+   box(9.2,.16,.18,0xf4f2e9,r.x,.08,r.z-4.1);box(9.2,.16,.18,0xf4f2e9,r.x,.08,r.z+4.1);
+   box(.18,.16,8.4,0xf4f2e9,r.x-4.5,.08,r.z);box(.18,.16,8.4,0xf4f2e9,r.x+4.5,.08,r.z);
+   const glassMat=new THREE.MeshStandardMaterial({color:0xc5dfe2,transparent:true,opacity:.27,depthWrite:false,roughness:.2,metalness:.08});
+   [[r.x,r.z-4.02,9,.06],[r.x-4.42,r.z,.06,8],[r.x+4.42,r.z,.06,8]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,1.48,z);scene.add(pane)});
+   box(9.2,.12,.16,0xf4f2e9,r.x,2.85,r.z-4.1);box(.16,.12,8.4,0xf4f2e9,r.x-4.5,2.85,r.z);box(.16,.12,8.4,0xf4f2e9,r.x+4.5,2.85,r.z);
+   box(2.2,.035,.28,0x82969e,r.x,.07,r.z-4.1);
+   label(r.code+" · "+r.name,null,r.x,3.65,r.z-3.45,3.25);
+   box(1.25,.08,.75,0x987653,r.x,.78,r.z+2.35);
+   box(.12,.72,.12,0x6e5945,r.x-.48,.38,r.z+2.35);box(.12,.72,.12,0x6e5945,r.x+.48,.38,r.z+2.35);
+  });
   // Pool, garden and cafe
   const PX=14.5,PZ=-5;const water=new THREE.Mesh(new THREE.BoxGeometry(7,.4,5),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8,roughness:.25}));water.position.set(PX,.2,PZ);scene.add(water);
   [[7.4,.3,PZ-2.6],[7.4,.3,PZ+2.6]].forEach(p=>box(7.4,.5,.3,0xffffff,PX,.25,p[2]));[-3.6,3.6].forEach(dx=>box(.3,.5,5.5,0xffffff,PX+dx,.25,PZ));label("Kolam Renang",null,PX,3.2,PZ,2.8);
@@ -226,8 +247,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
-  for(let i=0;i<11;i++){const row=i<6?0:1,col=row?11-i:i,x=-2+(col-2.5)*2.4,z=row?.2:-3.2;WK.push([x,z,row?Math.PI:0]);}
-  WK.push([7.8,-3.8,-Math.PI/2]);
+  // Seat indices preserve the role mapping while physically grouping colleagues by department.
+  const roomSeatPositions=[[-15.8,-18.1,0],[-1.8,-18.1,0],[1.8,-18.1,0],[-15.8,15.9,0],[12.2,-18.1,0],[15.8,-18.1,0],[-1.8,15.9,0],[-12.2,15.9,0],[1.8,15.9,0],[12.2,15.9,0],[15.8,15.9,0],[-12.2,-18.1,0]];
+  roomSeatPositions.forEach(([x,z,rot])=>WK.push([x,z,rot]));
   for(let i=0;i<11;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,false);
   desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true);
   return {WK,POS,SC};
