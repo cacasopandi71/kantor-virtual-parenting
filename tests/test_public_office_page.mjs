@@ -47,6 +47,12 @@ test("modern-natural finish adds department lighting, threshold accents, planter
 });
 
 test("rooftop flowers use instanced batches to limit draw calls", () => {
+  assert.ok(engine.includes("function atriumFloor(y)"), "floor plates form a continuous central atrium void");
+  assert.ok(engine.includes("atriumBalustrade(5.72);atriumBalustrade(11.72)"), "upper-floor atrium edges are protected");
+  assert.ok(engine.includes("atriumBalustrade(roofY-.28)"), "open rooftop atrium has a protective balustrade");
+  assert.ok(engine.includes("const roomWidth=10.8,roomDepth=8.8"), "department rooms have expanded, consistent proportions");
+  assert.ok(engine.includes("atriumCanopy.position.set(0,3.35,0)"), "ground-floor atrium has a natural focal point");
+  assert.ok(engine.includes("roofDeckMaterial"), "rooftop paving follows the open atrium footprint");
   assert.ok(engine.includes("new THREE.InstancedMesh(geometry,material,positions.length)"));
   assert.ok(engine.includes("flowerPositions=flowerColors.map(()=>[])"));
   assert.ok(engine.includes("petalTransforms.push"));
