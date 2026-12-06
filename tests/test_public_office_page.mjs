@@ -8,6 +8,13 @@ const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", 
 const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", import.meta.url), "utf8");
 const naturalFinish = fs.readFileSync(new URL("../public/js/modern-natural-finish.js", import.meta.url), "utf8");
 
+test("studio suite contains lightweight camera, podcast microphone, softbox and acoustic treatment", () => {
+  for (const feature of ["Studio Visual & Audio: compact production equipment", "Acoustic treatment", "Camera tripod", "Podcast microphone", "Softbox on a narrow stand"]) {
+    assert.ok(naturalFinish.includes(feature), "missing studio feature: " + feature);
+  }
+  assert.ok(naturalFinish.includes("studioFloor=6"));
+});
+
 test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes('/vendor/three-r128.min.js'));
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
