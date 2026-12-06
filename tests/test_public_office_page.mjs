@@ -26,7 +26,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
   assert.ok(html.includes('view([-15.5,13.3,-14.5],13'));
   assert.ok(html.includes('view([-15.5,7.3,-5.5],12'));
-  assert.ok(html.includes('view([15.5,7.3,3.5],12'));
+  assert.ok(html.includes('view([10.5,7.3,3.5],12'));
   assert.ok(html.includes('view([0,1.35,15.7],11'));
   assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
@@ -259,7 +259,7 @@ test("public workstation status mapping follows the same anonymous role-to-desk 
 });
 
 test("workstations are regrouped into six suites with two employees per department", () => {
-  assert.ok(engine.includes("const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[13.7,2.6,0,6],[17.3,2.6,0,6]]"));
+  assert.ok(engine.includes("const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]]"));
   assert.ok(html.includes("const seat=[0,1,2,3,4,5,6,7,8,9,10,11]"));
   assert.ok(engine.includes("Dua workstation per ruang"));
   assert.ok(engine.includes("koordinasi/CEO, riset/editorial, studio visual/audio"));
