@@ -33,7 +33,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
     const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),foliage);leaf.position.set(x+dx,y,z+dz);leaf.scale.set(sx,sy,sz);leaf.castShadow=true;scene.add(leaf);
    });
   }
-  [[-18,10],[18.5,10],[-18,-10],[9,-10],[-10.5,11.5]].forEach(p=>tree(p[0],p[1]));
+  [[-18,10],[18.5,10],[9,-10],[-10.5,11.5]].forEach(p=>tree(p[0],p[1]));
 // Six compact department suites form two adjacent wings along the central atrium.
   // Gedung tiga lantai: lantai dasar untuk publik, lantai dua untuk operasional,
   // dan lantai tiga untuk CEO serta penerimaan tamu bisnis.
@@ -267,8 +267,15 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
      (hasDoor?[[left,a],[b,right]]:[[left,right]]).forEach(([lo,hi])=>{if(hi<=lo)return;const cx=(lo+hi)/2,len=hi-lo;solid(len,baseH,t,cx,y+baseH/2,zw);if(privacy)solid(len,upperH,t,cx,y+baseH+upperH/2,zw);else glazed(len,upperH,t,cx,y+baseH+upperH/2,zw);});
      if(hasDoor){const cx=x+doorOffset;solid(doorWidth-.08,.16,t,cx,y+h-.08,zw);[-1,1].forEach(s=>box(.09,h,.12,doorFrame,cx+s*doorWidth/2,y+h/2,zw));const leaf=new THREE.Mesh(new THREE.BoxGeometry(doorWidth-.16,2.22,.065),glassPartition);leaf.position.set(cx,y+1.11,zw+(doorSide==="south"?-.22:.22));leaf.rotation.y=doorSide==="south"?-.12:.12;scene.add(leaf);box(.035,.22,.06,doorFrame,cx+doorWidth*.34,y+1.08,zw+(doorSide==="south"?-.17:.17));}
     }
-    function verticalWall(xw){solid(t,baseH,d,xw,y+baseH/2,z);if(privacy)solid(t,upperH,d,xw,y+baseH+upperH/2,z);else glazed(t,upperH,d,xw,y+baseH+upperH/2,z);}
-    horizontalWall(z-d/2,doorSide==="north");horizontalWall(z+d/2,doorSide==="south");verticalWall(x-w/2);verticalWall(x+w/2);
+    function verticalWall(xw,hasDoor){
+      if(!hasDoor){solid(t,baseH,d,xw,y+baseH/2,z);if(privacy)solid(t,upperH,d,xw,y+baseH+upperH/2,z);else glazed(t,upperH,d,xw,y+baseH+upperH/2,z);return;}
+      const back=z-d/2,front=z+d/2,a=z+doorOffset-doorWidth/2,b=z+doorOffset+doorWidth/2;
+      [[back,a],[b,front]].forEach(([lo,hi])=>{if(hi<=lo)return;const cz=(lo+hi)/2,len=hi-lo;solid(t,baseH,len,xw,y+baseH/2,cz);if(privacy)solid(t,upperH,len,xw,y+baseH+upperH/2,cz);else glazed(t,upperH,len,xw,y+baseH+upperH/2,cz);});
+      const cz=z+doorOffset;solid(t,.16,doorWidth-.08,xw,y+h-.08,cz);[-1,1].forEach(side=>box(.12,h,.09,doorFrame,xw,y+h/2,cz+side*doorWidth/2));
+      const leaf=new THREE.Mesh(new THREE.BoxGeometry(.065,2.22,doorWidth-.16),glassPartition);leaf.position.set(xw+(doorSide==="east"?-.22:.22),y+1.11,cz);leaf.rotation.y=doorSide==="east"?Math.PI/2:-Math.PI/2;scene.add(leaf);
+      box(.06,.22,.035,doorFrame,xw+(doorSide==="east"?-.17:.17),y+1.08,cz+doorWidth*.34);
+     }
+    horizontalWall(z-d/2,doorSide==="north");horizontalWall(z+d/2,doorSide==="south");verticalWall(x-w/2,doorSide==="west");verticalWall(x+w/2,doorSide==="east");
     label(name,null,x,y+3.05,z-d/2+.55,2.5);
    }
    function addPlant(x,z,y=0,scale=1){
@@ -286,20 +293,21 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    addTable(13,2.5,8.2,2.25);for(let i=0;i<6;i++){addChair(9.1+i*1.56,-.2);addChair(9.1+i*1.56,5.15,0,Math.PI);}addChair(13,1.05,0,Math.PI/2,0x49645b);box(6.4,2.35,.14,0x1a2930,13,2.05,-1.82);box(6.1,2.08,.025,0x527c86,13,2.05,-1.91);label("LAYAR PRESENTASI & VIDEO KONFERENSI",null,13,3.05,-2.5,2.1);
    roomShell({name:"KAFE & PANTRY KARYAWAN",x:-14,z:3,w:12,d:10,doorSide:"south",doorWidth:1.8,wood:true});
    box(5.5,1,.85,0x76553d,-14,.5,-.35);box(5.55,.1,.9,0xd8c9b5,-14,1.05,-.35);for(let i=0;i<4;i++)addChair(-16.1+i*1.4,1.1,0,Math.PI,0x687d70);addTable(-14,3.6,2.2,.95);addChair(-15.7,3.6,0,Math.PI);addChair(-12.3,3.6);addTable(-14,5.8,2.2,.95);addChair(-15.7,5.8,0,Math.PI);addChair(-12.3,5.8);label("AREA MAKAN & ISTIRAHAT",null,-14,3,7.2,2.1);
-   roomShell({name:"MUSHOLLA",x:-15,z:-9,w:10.8,d:12,doorSide:"south",doorWidth:1.8,privacy:true});box(7,.12,.18,0xd9d3c6,-16,.08,-14.55);for(let row=0;row<2;row++)for(let col=0;col<5;col++)box(1.05,.035,.62,(row+col)%2?0xc9d7b8:0xe4d7b9,-18.5+col*1.25,.16,-11.5+row*1.65);box(.16,2.1,.12,0x8c765d,-16,1.2,-14.78);label("ARAH KIBLAT",null,-16,2.25,-14.4,1.2);
-   roomShell({name:"AREA WUDHU",x:-7.3,z:-9,w:4.5,d:8,doorSide:"north",doorWidth:1.35,privacy:true});for(let i=0;i<3;i++){box(.72,.16,.55,0xc8d1cf,-8.55+i*1.25,-.02,-7.3);box(.62,.12,.42,0x9fc4c9,-8.55+i*1.25,.12,-7.3);}
+   roomShell({name:"MUSHOLLA",x:-15,z:-9,w:10.8,d:12,doorSide:"east",doorWidth:1.5,privacy:true});box(7,.12,.18,0xd9d3c6,-16,.08,-14.55);for(let row=0;row<2;row++)for(let col=0;col<5;col++)box(1.05,.035,.62,(row+col)%2?0xc9d7b8:0xe4d7b9,-18.5+col*1.25,.16,-11.5+row*1.65);box(.16,2.1,.12,0x8c765d,-16,1.2,-14.78);label("ARAH KIBLAT",null,-16,2.25,-14.4,1.2);
+   roomShell({name:"AREA WUDHU",x:-7.3,z:-9,w:4.5,d:8,doorSide:"west",doorWidth:1.5,privacy:true});for(let i=0;i<3;i++){box(.72,.16,.55,0xc8d1cf,-8.55+i*1.25,-.02,-7.3);box(.62,.12,.42,0x9fc4c9,-8.55+i*1.25,.12,-7.3);}
    roomShell({name:"RUANG SERVER · AKSES TERBATAS",x:17,z:-8,w:8,d:8,doorSide:"south",doorWidth:1.4,privacy:true});for(let i=0;i<4;i++){box(.82,2.25,.95,0x34444e,13.8+i*2.05,1.16,-9.2);box(.7,.035,.035,0x59b6c8,13.8+i*2.05,1.6,-8.7);box(.7,.035,.035,0x59b6c8,13.8+i*2.05,1.35,-8.7);}box(1.1,1.7,.62,0xe5e8e4,20.2,.85,-5.4);label("PENDINGIN PRESISI",null,20.2,2.8,-5.4,1.3);
-   roomShell({name:"TOILET & SANITASI",x:0,z:-17,w:8,d:5,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<3;i++){box(1.1,1.85,.12,0xc4c9c5,-2.6+i*2.6,.93,-17.7);box(.7,.42,.72,0xf1f0e9,-2.6+i*2.6,.22,-16.2);}
+   roomShell({name:"TOILET & SANITASI · LANTAI 1",x:0,z:-17,w:8,d:5,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<3;i++){box(1.1,1.85,.12,0xc4c9c5,-2.6+i*2.6,.93,-17.7);box(.7,.42,.72,0xf1f0e9,-2.6+i*2.6,.22,-16.2);}
    roomShell({name:"GUDANG & HOUSEKEEPING",x:8,z:-17,w:6,d:5,doorSide:"south",doorWidth:1.4,privacy:true});for(let i=0;i<3;i++)box(1.45,2.05,.42,0x8a765f,6.1+i*1.85,1.05,-17);
    box(5.2,.08,4.8,0xc8d2cf,20.2,.08,-17.2);label("LOBI LIFT",null,20.2,3.1,-17.2,1.8);box(5.2,.08,4.8,0xc8d2cf,20.2,.08,8.2);label("TANGGA UTAMA",null,20.2,3.1,8.2,1.8);
    const pathMat=0xc9c5ba;box(2.4,.025,41,pathMat,-22.4,.085,0);box(2.4,.025,41,pathMat,22.4,.085,0);box(46,.025,2.2,pathMat,0,.085,20.5);box(46,.025,2.2,pathMat,0,.085,-20.5);label("SIRKULASI UTAMA",null,0,2.9,8.9,2);label("LANTAI 1 · PUBLIK & FASILITAS BERSAMA",null,0,4.1,20.4,3.7);
    // FLOOR 2 — departemen disusun berdampingan pada dua sayap atrium.
    // Hub lama dihapus agar tidak memotong susunan suite atau menciptakan lorong lebar.
-   label("LANTAI 2 · OPERASIONAL",null,0,10.1,-22.2,3.5);
+   roomShell({name:"TOILET & SANITASI · LANTAI 2",x:-14,z:15,w:8,d:5,y:6,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<2;i++){box(1.1,1.85,.12,0xc4c9c5,-16.3+i*2.6,6.93,14.3);box(.7,.42,.72,0xf1f0e9,-16.3+i*2.6,6.22,15.8);}label("LANTAI 2 · OPERASIONAL",null,0,10.1,-22.2,3.5);
    // FLOOR 3 — executive suite, dedicated boardroom, guest lounge and secretariat.
    roomShell({name:"RUANG RAPAT DIREKSI · 10 KURSI",x:13,z:0,w:16,d:10,y:12,doorSide:"south",doorWidth:2,wood:true});addTable(13,0,7.2,2,12);for(let i=0;i<5;i++){addChair(10.3+i*1.35,-2,12,0);addChair(10.3+i*1.35,2,12,Math.PI);}box(5.5,2.15,.14,0x1a2930,13,14.1,-4.55);box(5.2,1.9,.025,0x527c86,13,14.1,-4.64);label("BOARDROOM & PRESENTASI",null,13,15.15,-4.8,2);
    roomShell({name:"LOUNGE EKSEKUTIF & TAMU",x:-14,z:0,w:12,d:9,y:12,doorSide:"south",doorWidth:1.8,wood:true});[-17,-14,-11].forEach(x=>{addChair(x,0,12,0,0x718276);addChair(x,2.1,12,Math.PI,0x718276);});box(2.2,.42,1,0x9b7c5c,-14,12.42,1.05);addPlant(-18.6,-2.8,12,.8);
-   roomShell({name:"SEKRETARIAT DIREKSI",x:6,z:15,w:12,d:8,y:12,doorSide:"south",doorWidth:1.6,privacy:true});addTable(6,14.3,3.2,1.25,12);addChair(6,16.2,12,Math.PI);box(4.6,1.65,.5,0x8b765f,9.1,12.85,17.3);label("LANTAI 3 · EKSEKUTIF",null,0,16.1,-22.2,3.5);
+   roomShell({name:"SEKRETARIAT DIREKSI",x:6,z:15,w:12,d:8,y:12,doorSide:"south",doorWidth:1.6,privacy:true});addTable(6,14.3,3.2,1.25,12);addChair(6,16.2,12,Math.PI);box(4.6,1.65,.5,0x8b765f,9.1,12.85,17.3);roomShell({name:"TOILET & SANITASI · LANTAI 3",x:-14,z:15,w:8,d:5,y:12,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<2;i++){box(1.1,1.85,.12,0xc4c9c5,-16.3+i*2.6,12.93,14.3);box(.7,.42,.72,0xf1f0e9,-16.3+i*2.6,12.22,15.8);}label("LANTAI 3 · EKSEKUTIF",null,0,16.1,-22.2,3.5);
+   roomShell({name:"RUANG KOORDINASI MANAJEMEN",x:-2.5,z:-14.5,w:8,d:8,y:12,doorSide:"south",doorWidth:1.5,privacy:true});addTable(-2.5,-14.5,2.4,1.1,12);addChair(-2.5,-12.4,12,Math.PI);label("AREA MANAJEMEN",null,-2.5,15.1,-17.4,1.8);
    return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
@@ -378,14 +386,14 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
-  // Dua workstation per ruang: koordinasi/CEO, riset/editorial, studio visual/audio,
+  // Workstation CEO terpisah; karyawan lain ditempatkan pada suite operasional/koordinasi masing-masing.
   // quality/lisensi, editing/arsip, serta publikasi/analitik.
   // Urutan ini dipasangkan dengan seat[] pada halaman agar avatar duduk tepat di kursinya.
-  const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]];
+  const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-4.2,-14.5,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]];
   roomSeatPositions.forEach(([x,z,rot,y])=>WK.push([x,z,rot,y]));
-  // Meja pimpinan berukuran lebih luas hanya berada di dua posisi suite CEO (indeks 0 dan 9).
+  // Hanya satu workstation eksekutif berada di ruang CEO; manajer dipindahkan ke ruang koordinasi terpisah.
   // Meja Publikasi & Analitik tetap berukuran standar seperti workstation operasional lainnya.
-  for(let i=0;i<12;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,i===0||i===9,WK[i][3]);
+  for(let i=0;i<12;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,i===0,WK[i][3]);
   return {WK,POS,SC};
  }
 
