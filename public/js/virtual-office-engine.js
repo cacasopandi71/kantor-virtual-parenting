@@ -409,8 +409,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   // Urutan ini dipasangkan dengan seat[] pada halaman agar avatar duduk tepat di kursinya.
   const roomSeatPositions=[[-15.8,-18.1,0,12],[-1.8,-18.1,0,6],[1.8,-18.1,0,6],[-15.8,15.9,0,6],[12.2,-18.1,0,6],[-12.2,15.9,0,6],[15.8,-18.1,0,6],[-1.8,15.9,0,6],[1.8,15.9,0,6],[-12.2,-18.1,0,12],[12.2,15.9,0,6],[15.8,15.9,0,6]];
   roomSeatPositions.forEach(([x,z,rot,y])=>WK.push([x,z,rot,y]));
-  for(let i=0;i<11;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,false,WK[i][3]);
-  desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true,WK[11][3]);
+  // Meja pimpinan berukuran lebih luas hanya berada di dua posisi suite CEO (indeks 0 dan 9).
+  // Meja Publikasi & Analitik tetap berukuran standar seperti workstation operasional lainnya.
+  for(let i=0;i<12;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,i===0||i===9,WK[i][3]);
   return {WK,POS,SC};
  }
 
