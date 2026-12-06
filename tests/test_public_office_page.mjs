@@ -206,6 +206,7 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes('const innerSide=r.x<0?1:-1'), "department suite doors face the atrium");
   assert.ok(engine.includes('const suiteDoor=new THREE.Mesh'), "department suites have visible glass access doors");
   assert.ok(engine.includes('const frontPane=new THREE.Mesh'), "obsolete front openings are closed with glass partitions");
+  assert.ok(engine.includes('const rearPane=new THREE.Mesh'), "rear suite walls are enclosed with glass partitions");
   assert.ok(engine.includes('const outerPane=new THREE.Mesh'), "outer suite walls remain enclosed");
   assert.ok(engine.includes('x:-15.5'), "suite geometry is grouped into compact wings");
   assert.ok(engine.includes('[[r.z-2.75,3.3],[r.z+2.75,3.3]]'), "atrium-facing doors are centered in their partition walls");
