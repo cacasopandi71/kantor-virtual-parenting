@@ -121,14 +121,56 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const beds=[[-17,8,10,6],[-4,13,11,5],[12,11,10,6],[19,-2,5,11],[-19,-17,8,3]];
   beds.forEach(([x,z,w,d])=>{box(w,.34,d,0x6f8b5e,x,roofY+.18,z);box(w-.25,.08,d-.25,0x405f3d,x,roofY+.39,z)});
   const flowerColors=[0xe76f8a,0xf4c95d,0xb58bd4,0xfff2e0,0xe76f51,0x7ac7a2,0xf08ab2];
-  function flower(x,z,color,index){
-   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.62,6),new THREE.MeshStandardMaterial({color:0x39734a,roughness:.9}));stem.position.set(x,roofY+.78,z);scene.add(stem);
-   const center=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),new THREE.MeshStandardMaterial({color:0xe8b84c,roughness:.7}));center.position.set(x,roofY+1.12,z);scene.add(center);
-   for(let k=0;k<5;k++){const a=k*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshStandardMaterial({color,roughness:.82}));petal.position.set(x+Math.cos(a)*.18,roofY+1.12,z+Math.sin(a)*.18);petal.scale.set(1,.72,1);scene.add(petal)}
-   if(index%2===0){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshStandardMaterial({color:0x4f8a52,roughness:.9}));leaf.position.set(x+.16,roofY+.78,z);leaf.scale.set(1,.35,.5);scene.add(leaf)}
-  }
+  // Instanced flower geometry keeps the rooftop lush while reducing hundreds
+  // of individual draw calls to a small, fixed set of batches.
+  const flowerPositions=flowerColors.map(()=>[]);
+  const stemPositions=[],centerPositions=[],leafPositions=[];
   let flowerIndex=0;
-  beds.forEach(([x,z,w,d])=>{for(let i=0;i<22;i++){const fx=x-w*.42+(i%6)*(w*.16),fz=z-d*.38+Math.floor(i/6)*(d*.23);flower(fx,fz,flowerColors[flowerIndex%flowerColors.length],flowerIndex++)}});
+  beds.forEach(([x,z,w,d])=>{
+   for(let i=0;i<22;i++){
+    const fx=x-w*.42+(i%6)*(w*.16),fz=z-d*.38+Math.floor(i/6)*(d*.23);
+    const colorIndex=flowerIndex%flowerColors.length;
+    flowerPositions[colorIndex].push([fx,fz]);
+    stemPositions.push([fx,fz]);
+    centerPositions.push([fx,fz]);
+    if(flowerIndex%2===0)leafPositions.push([fx,fz]);
+    flowerIndex++;
+   }
+  });
+  const flowerDummy=new THREE.Object3D();
+  function addInstances(geometry,material,positions,transform){
+   if(!positions.length)return;
+   const batch=new THREE.InstancedMesh(geometry,material,positions.length);
+   positions.forEach((position,index)=>{
+    const values=transform(position,index);
+    flowerDummy.position.set(values.x,values.y,values.z);
+    flowerDummy.rotation.set(values.rx||0,values.ry||0,values.rz||0);
+    flowerDummy.scale.set(values.sx||1,values.sy||1,values.sz||1);
+    flowerDummy.updateMatrix();batch.setMatrixAt(index,flowerDummy.matrix);
+   });
+   batch.instanceMatrix.needsUpdate=true;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);
+  }
+  const stemGeometry=new THREE.CylinderGeometry(.035,.05,.62,6);
+  const stemMaterial=new THREE.MeshStandardMaterial({color:0x39734a,roughness:.9});
+  addInstances(stemGeometry,stemMaterial,stemPositions,([x,z])=>({x,y:roofY+.78,z}));
+  const centerGeometry=new THREE.SphereGeometry(.105,8,6);
+  const centerMaterial=new THREE.MeshStandardMaterial({color:0xe8b84c,roughness:.7});
+  addInstances(centerGeometry,centerMaterial,centerPositions,([x,z])=>({x,y:roofY+1.12,z}));
+  const petalGeometry=new THREE.SphereGeometry(.16,8,6);
+  flowerPositions.forEach((positions,colorIndex)=>{
+   const petalMaterial=new THREE.MeshStandardMaterial({color:flowerColors[colorIndex],roughness:.82});
+   const petalTransforms=[];
+   positions.forEach(([x,z])=>{
+    for(let k=0;k<5;k++){
+     const a=k*Math.PI*2/5;
+     petalTransforms.push({x:x+Math.cos(a)*.18,y:roofY+1.12,z:z+Math.sin(a)*.18,sy:.72});
+    }
+   });
+   addInstances(petalGeometry,petalMaterial,petalTransforms,position=>position);
+  });
+  const leafGeometry=new THREE.SphereGeometry(.14,8,6);
+  const leafMaterial=new THREE.MeshStandardMaterial({color:0x4f8a52,roughness:.9});
+  addInstances(leafGeometry,leafMaterial,leafPositions,([x,z])=>({x:x+.16,y:roofY+.78,z,sx:1,sy:.35,sz:.5}));
   // Pohon peneduh dalam planter rendah, pergola kecil hanya sebagai aksen (bukan atap gedung).
   [[-21,5],[-1,17],[20,13]].forEach(([x,z])=>{box(2.1,.5,2.1,0x92765b,x,roofY+.25,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.3,8),new THREE.MeshStandardMaterial({color:0x765038}));trunk.position.set(x,roofY+1.55,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,10),new THREE.MeshStandardMaterial({color:0x4c8754,roughness:.95}));crown.position.set(x,roofY+3,z);crown.scale.set(1.1,1,.95);scene.add(crown)});
   // Area duduk santai dan jalur pedestrian sempit yang menghubungkan kolam dan taman.
