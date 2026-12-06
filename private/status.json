@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-06T11:01:51+07:00",
-  "next_run_at": "2026-12-07T11:01:51+07:00",
+  "updated_at": "2026-12-07T05:38:00+07:00",
+  "next_run_at": "2026-12-07T05:45:00+07:00",
   "summary": {
-    "waiting_total": 2
+    "waiting_total": 0
   },
   "links": {
     "review_folder": "https://drive.google.com/drive/folders/1pwiixNMoqrJhWFJYyyulbzVQwVHDzMIY"
@@ -96,29 +96,29 @@
       "note": "Produksi online v8.1 selesai"
     },
     "arsip": {
-      "note": "2 video menunggu review"
+      "note": "0 video menunggu review"
     },
     "ceo": {
-      "note": "2 video menunggu review"
+      "note": "0 video menunggu review"
     }
   },
   "videos": [
     {
       "id": "20261206-57fed971",
       "title": "Kenapa Anak 2-5 Tahun Sering Menolak Makanan Baru?",
-      "stage": "ceo",
-      "status": "waiting",
-      "note": "Menunggu persetujuan CEO",
-      "updated_at": "2026-12-06T11:01:28+07:00",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
+      "updated_at": "2026-12-06T13:09:02+07:00",
       "url": "https://drive.google.com/file/d/1C3aS6hIOLInFIYHY_sbBqtJmJCXoYXjC/view"
     },
     {
       "id": "20261204-109360e7",
       "title": "Dukung Bahasa Anak Usia 2-5 Tahun",
-      "stage": "ceo",
-      "status": "waiting",
-      "note": "Menunggu persetujuan CEO",
-      "updated_at": "2026-12-04T08:08:41+07:00",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
+      "updated_at": "2026-12-06T11:21:50+07:00",
       "url": "https://drive.google.com/file/d/1OLhEugBtqXEZiPzGTy2WtcAClMeNeHGC/view"
     },
     {
