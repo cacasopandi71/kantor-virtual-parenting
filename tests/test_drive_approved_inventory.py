@@ -1,7 +1,6 @@
 import hashlib
 import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -54,7 +53,7 @@ class TestApprovedDriveInventory(unittest.TestCase):
 
     def test_detects_actual_video_checksum_mismatch(self):
         files, drive = self.make_pair()
-        drive.payloads["video-1"] = b"different bytes"
+        drive.payloads["video-1"] = b"X" * files[0]["size"]
         item = build_inventory(files, drive)["packages"][0]
         self.assertTrue(item["manifest_valid"])
         self.assertFalse(item["video_checksum_valid"])
