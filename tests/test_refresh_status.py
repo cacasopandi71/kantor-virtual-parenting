@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -11,6 +13,18 @@ NOW = datetime(2026, 12, 1, 10, 0, tzinfo=WIB)
 
 
 class RefreshStatusTests(unittest.TestCase):
+    def test_refresh_module_entrypoint_is_importable(self):
+        root = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [sys.executable, "-m", "tools.refresh_status", "--help"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Bangun ulang status dashboard", result.stdout)
+
     def test_refresh_builds_dashboard_from_current_manifests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
