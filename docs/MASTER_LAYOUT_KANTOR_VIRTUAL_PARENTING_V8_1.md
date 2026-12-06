@@ -88,6 +88,9 @@ Jalur utama harus tetap bebas dari meja, kursi, tanaman besar, dan dekorasi yang
 - Pagar kaca rooftop menjadi pengaman perimeter; tidak ada pelat plafon atau atap di atas rooftop.
 - Lift dan tangga visual diperpanjang hingga lantai 4.
 - Koridor antarruang dibuat ringkas dan tidak menghabiskan area sebagai lorong lebar.
+- Lima suite operasional diperluas menjadi sekitar 10,8 × 8,8 m agar meja, kursi, dan ruang gerak lebih proporsional.
+- Atrium tengah berukuran sekitar 9 × 11 m menembus pelat lantai dua, tiga, dan rooftop; lantai dasar diberi focal point tanaman, railing kaca di setiap tepi void, serta bukaan atas untuk cahaya alami.
+- Pelat lantai dan paving rooftop disegmentasi mengelilingi void atrium; jangan menutupnya dengan plafon atau atap.
 - Kamera dan tur menyediakan navigasi langsung ke lantai 4 dan taman rooftop.
 
 ## 10. Penyempurnaan realisme dan performa visual
