@@ -344,13 +344,42 @@ jobs:
           set -euo pipefail
 
           echo "Memulai produksi Kantor Virtual Parenting v8.1"
+          echo "Batas produksi: maksimal 5 video dalam satu eksekusi."
 
-          python -m pipeline.orchestrator \
-            --topik "${INPUT_TOPIC:-}" \
-            --pilar "${INPUT_PILLAR:-}" \
-            --usia "${INPUT_AGE:-2-5 tahun}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          echo "Proses orkestrator selesai."
+          produced=0
+          for video_number in 1 2 3 4 5; do
+            echo "::group::Produksi video ${video_number}/5"
+
+            # Topik/pilar khusus hanya dipakai pada video pertama.
+            # Video berikutnya dipilih otomatis agar variasi topik terjaga.
+            topic="${INPUT_TOPIC:-}"
+            pillar="${INPUT_PILLAR:-}"
+            if [ "$video_number" -gt 1 ]; then
+              topic=""
+              pillar=""
+            fi
+
+            python -m pipeline.orchestrator \
+              --topik "$topic" \
+              --pilar "$pillar" \
+              --usia "${INPUT_AGE:-2-5 tahun}"
+
+            # Simpan setiap manifest segera setelah handoff berhasil.
+            # Jika produksi berikutnya gagal, hasil sebelumnya tetap tercatat.
+            git add state/manifests
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: simpan manifest produksi video $video_number"
+              git push origin HEAD:main
+            fi
+
+            produced=$video_number
+            echo "::endgroup::"
+          done
+
+          echo "Produksi selesai: $produced dari maksimal 5 video."
 
       # --------------------------------------------------
       # 8. BANGUN STATUS DASBOR
