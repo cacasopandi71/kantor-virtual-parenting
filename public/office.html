@@ -44,7 +44,7 @@ const $=id=>document.getElementById(id), reduce=matchMedia("(prefers-reduced-mot
 const roles=[
 ["manajer","Koordinasi"],["peneliti","Riset"],["penulis","Penulis"],["penjaga","Quality & Fakta"],
 ["sutradara","Visual"],["lisensi","Lisensi"],["pengisi_suara","Audio"],["editor","Editor"],
-["arsip","Arsip & Review"],["ceo","Editorial"],["publisher","Publikasi"],["analis","Analitik"]
+["arsip","Arsip & Review"],["ceo","CEO"],["publisher","Publikasi"],["analis","Analitik"]
 ];
 const colors=[0x3d5a80,0xe76f51,0x2a9d8f,0x264653,0xf4a261,0x588157,0xb5838d,0x6d6875,0x8ab17d,0x1d3557,0xe9c46a,0x9d4edd];
 const engine=createVirtualOfficeEngine({THREE,canvas:$("scene"),alpha:false,background:0xdcebf0,fog:true,shadows:true});
@@ -54,7 +54,8 @@ function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeo
 function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width=512;c.height=100;const g=c.getContext("2d");g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,92,22);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 38px sans-serif";g.fillText(txt,256,63);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(w,w*.195,1);sp.position.set(x,y,z);scene.add(sp);return sp}
 const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
 const naturalFinish=applyModernNaturalFinish({THREE,scene,renderer});
-const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
+// Urutan role sama dengan urutan workstation: dua orang per suite, tanpa pertukaran lintas ruang.
+ const seat=[0,1,2,3,4,5,6,7,8,9,10,11];
 const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
 const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
 // Character meshes: varied natural appearance while retaining role-only labels.
