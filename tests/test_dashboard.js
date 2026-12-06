@@ -24,7 +24,7 @@ s=await open({...example,schema_version:1});ok('versi 1 ditolak dan data demo di
 s=await open('{rusak');ok('JSON rusak ditandai',s.badge.includes('JSON rusak')&&s.vids===0);
 s=await open({...example,updated_at:'2026-11-29T08:15:00+07:00'});ok('waktu masa depan ditolak',s.badge.includes('masa depan'));
 s=await open({...example,updated_at:undefined});ok('tanpa updated_at ditolak',s.badge.startsWith('TIDAK VALID'));
-s=await open(example);ok('contoh = LANGSUNG',s.badge.startsWith('LANGSUNG')&&s.vids===3&&s.rv==='Pilih Video Review (1)'&&s.use===null);
+s=await open(example);ok('contoh = LANGSUNG',s.badge.startsWith('LANGSUNG')&&s.vids===3&&s.rv==='Pilih & Tinjau (1)'&&s.use===null);
 const partial={...example,updated_at:'2026-11-29T07:35:00+07:00',services:{groq:{state:'error',used:.5}},videos:[],links:{},summary:{waiting_total:0}};
 s=await poll(partial);ok('potret lengkap: tak ada nilai lama, error = unknown',s.gemini==='unknown'&&s.groq==='unknown'&&s.vids===0&&s.links===0);
 s=await poll(example);ok('file lebih lama ditolak',s.badge.includes('lebih lama')&&s.vids===0);
