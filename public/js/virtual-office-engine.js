@@ -89,10 +89,15 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   });
   // Struktur gedung: pelat lantai tersegmentasi membentuk atrium tengah terbuka.
   // Void 9 x 11 m menjaga pandangan antarlantai dan menghadirkan cahaya alami.
+  // Floor plates preserve two continuous vertical voids: central atrium and stairwell.
+  // The stairwell is cut through the north-east slab from ground to rooftop.
   function atriumFloor(y){
    const floorColor=0xd7d8d0;
    box(52,.42,16.5,floorColor,0,y,-13.75);
-   box(52,.42,16.5,floorColor,0,y,13.75);
+   box(44.2,.42,16.5,floorColor,-3.9,y,13.75);
+   box(4.2,.42,16.5,floorColor,23.9,y,13.75);
+   box(3.6,.42,2,floorColor,20,y,6.5);
+   box(3.6,.42,5.7,floorColor,20,y,19.15);
    box(21.5,.42,11,floorColor,-15.25,y,0);
    box(21.5,.42,11,floorColor,15.25,y,0);
   }
@@ -127,16 +132,40 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   // Lift shaft and visible door openings at every floor.
   box(3.2,15.3,3.2,0x8b9da1,22,7.65,-17.5);
   [1.2,7.2,13.2,19.2].forEach(y=>{box(.12,2.35,1.35,0x536b70,20.35,y,-17.5);box(.08,2.1,.08,0xc5d4d5,20.28,y,-17.5)});
-  // Tangga bertingkat di sisi gedung, dengan bordes pada setiap lantai.
-  for(let n=0;n<18;n++){const y=n*.34,z=15.5-n*.42;box(3.2,.18,.52,0xb9c2bf,20,y+.09,z)}
-  box(3.4,.2,1.4,0x87999d,20,6,8.3);box(3.4,.2,1.4,0x87999d,20,12,8.3);box(3.4,.2,1.4,0x87999d,20,18,8.3);
-  for(let n=0;n<18;n++){const y=12+n*.34,z=15.5-n*.42;box(3.2,.18,.52,0xb9c2bf,20,y+.09,z)}
+  // Tangga U tiga tingkat: setiap lantai terhubung dengan bordes dan dua flight berlawanan arah.
+  // Void 3.6 x 8.8 m menerus di atas tangga; tidak ada pelat lantai yang menutup ruang kepala.
+  const stairX=[19.1,20.9],stairWidth=1.3,stairZ0=15.5,stairZ1=8.36,stairRise=.34,stairRun=.42;
+  const stairFlights=[
+   {base:0,x:stairX[0],start:stairZ0,dir:-1,landingZ:stairZ1},
+   {base:6,x:stairX[1],start:stairZ1,dir:1,landingZ:stairZ0},
+   {base:12,x:stairX[0],start:stairZ0,dir:-1,landingZ:stairZ1}
+  ];
+  stairFlights.forEach(flight=>{
+   for(let n=0;n<18;n++){
+    const y=flight.base+n*stairRise,z=flight.start+n*stairRun*flight.dir;
+    box(stairWidth,.18,.52,0xb9c2bf,flight.x,y+.09,z);
+    if(n%3===0)[-1,1].forEach(side=>box(.07,.78,.07,0x82969e,flight.x+side*(stairWidth/2-.06),y+.58,z));
+   }
+   [-1,1].forEach(side=>{
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,Math.hypot(7.14,5.78)),new THREE.MeshStandardMaterial({color:0x82969e,metalness:.42,roughness:.36}));
+    rail.position.set(flight.x+side*(stairWidth/2-.06),flight.base+3.18,(flight.start+flight.landingZ)/2);
+    rail.rotation.x=flight.dir<0?-.68:.68;scene.add(rail);
+   });
+  });
+  // Intermediate landings align exactly with finished floor elevations.
+  [[6,stairZ1],[12,stairZ0],[18,stairZ1]].forEach(([y,z])=>box(3.4,.2,1.4,0x87999d,20,y-.1,z));
+  // Transparent guardrails protect the perimeter of the open stairwell.
+  const stairRail=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.42,depthWrite:false,roughness:.2,metalness:.12});
+  [[18.2,12,.08,8.8],[21.8,12,.08,8.8],[20,7.45,3.6,.08],[20,16.55,3.6,.08]].forEach(([x,z,w,d])=>{
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(w,1.05,d),stairRail);panel.position.set(x,6.72,z);scene.add(panel);
+   const cap=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),new THREE.MeshStandardMaterial({color:0x82969e,metalness:.35,roughness:.4}));cap.position.set(x,7.27,z);scene.add(cap);
+  });
   // Rooftop lantai 4: area terbuka tanpa atap, kolam renang dan taman bunga.
   const roofY=18;
   // Rooftop deck follows the same atrium void so the garden remains open to the sky.
   atriumFloor(roofY-.28);
   const roofDeckMaterial=new THREE.MeshStandardMaterial({color:0xd6d0c4,roughness:.92});
-  [[0,-13.25,50,15.5],[0,13.25,50,15.5],[-14.75,0,20.5,11],[14.75,0,20.5,11]].forEach(([x,z,w,d])=>{
+  [[0,-13.25,50,15.5],[-3.9,13.25,44.2,15.5],[23.9,13.25,4.2,15.5],[20,6.5,3.6,2],[20,19.15,3.6,5.7],[-14.75,0,20.5,11],[14.75,0,20.5,11]].forEach(([x,z,w,d])=>{
    const deck=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),roofDeckMaterial);deck.position.set(x,roofY-.035,z);scene.add(deck);
   });
   atriumBalustrade(roofY-.28);
