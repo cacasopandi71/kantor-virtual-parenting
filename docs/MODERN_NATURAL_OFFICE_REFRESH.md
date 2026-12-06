@@ -44,3 +44,12 @@ Dua file GLB yang tersedia akan diuji pada browser dengan GLTFLoader yang kompat
 - Struktur gedung mencakup pelat lantai, fasad kaca, kolom, shaft lift, dan tangga visual antarlantai.
 - Navigasi kamera dan tur menyediakan akses lantai 1, 2, dan 3.
 - Posisi avatar dan workstation mengikuti elevasi lantai; mapping status operasional dan endpoint publik tidak berubah.
+
+
+## Revisi tata ruang dan pembersihan geometri
+- Lima departemen operasional disusun rapat dalam dua sayap di sisi kiri dan kanan atrium lantai 2. Antarruang dipisahkan partisi kaca/dinding dengan jarak sambungan sekitar 20 cm, bukan lorong lebar.
+- Pintu suite diarahkan ke atrium. Bukaan lama yang tidak berfungsi ditutup dengan partisi kaca; ambang dan navigasi kamera diselaraskan dengan pintu baru.
+- Suite CEO berada di lantai 3 dan tetap memiliki akses menghadap atrium.
+- Hub kolaborasi dan pusat cetak lama dihapus dari denah lantai 2. Kafe dan elemen dekorasi kafe hanya tampil pada lokasi kafe yang aktif.
+- Server, toilet dan gudang dipisahkan tanpa geometri tumpang tindih. Workstation, avatar, aksen lampu, planter, kamera studio, mikrofon dan softbox dipindahkan mengikuti koordinat ruang terbaru.
+- Furniture lounge tambahan yang sebelumnya bertumpuk dengan ruang rapat dihapus; lounge eksekutif menggunakan furniture dari denah lantai 3.
