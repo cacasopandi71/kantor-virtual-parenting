@@ -365,6 +365,13 @@ test("public office exposes three floor navigation controls and the CEO private 
   assert.ok(engine.includes('atriumBalustrade(5.72);atriumBalustrade(11.72)'), "upper-floor atrium edges have glass guardrails");
   assert.equal(engine.includes('box(52,.42,44,0xd7d8d0,0,5.72,0)'), false, "second floor is not sealed across the atrium");
   assert.equal(engine.includes('box(52,.42,44,0xd7d8d0,0,11.72,0)'), false, "third floor is not sealed across the atrium");
+  assert.ok(engine.includes("box(44.2,.42,16.5,floorColor,-3.9,y,13.75)"), "north floor slab is cut back for the stairwell");
+  assert.ok(engine.includes("const stairFlights=["), "stairs include all three floor-to-floor flights");
+  assert.ok(engine.includes("{base:0,x:stairX[0]") && engine.includes("{base:6,x:stairX[1]") && engine.includes("{base:12,x:stairX[0]"), "stairs connect ground, second, third and rooftop levels");
+  assert.ok(engine.includes("[[6,stairZ1],[12,stairZ0],[18,stairZ1]]"), "each storey has a correctly aligned landing");
+  assert.ok(engine.includes("stairGuard(3.6,1.05,.08,20,18.72,16.55)"), "rooftop stairwell opening has protective guardrails");
+  assert.ok(engine.includes("stairGuard(.08,1.05,8.8,18.2,y+.72,12)"), "stairwell edges are protected on every upper floor");
+  assert.ok(engine.includes("[20,6.5,3.6,2],[20,19.15,3.6,5.7]"), "rooftop deck leaves the stairwell open to the sky");
   assert.ok(engine.includes('Tamu & Rekan Bisnis'));
   assert.ok(engine.includes('Ruang Kerja CEO'));
 });
