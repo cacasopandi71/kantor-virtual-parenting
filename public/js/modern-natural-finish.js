@@ -20,19 +20,19 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
   new THREE.MeshStandardMaterial({color:0x78966c,roughness:.92}),
   new THREE.MeshStandardMaterial({color:0x3f684d,roughness:.96})
  ];
- // Warm timber slat feature behind the existing cafe counter.
+ // Warm timber slat feature is aligned behind the cafe counter at its new location.
  for(let i=0;i<17;i++){
-  const x=.72+i*.285;
-  add(new THREE.BoxGeometry(.105,2.35,.12),i%3===0?woodLight:wood,x,1.25,9.48);
+  const x=-16.35+i*.285;
+  add(new THREE.BoxGeometry(.105,2.35,.12),i%3===0?woodLight:wood,x,1.25,-1.82);
  }
- add(new THREE.BoxGeometry(5.05,.12,.2),darkMetal,3.0,.12,9.48);
- add(new THREE.BoxGeometry(5.05,.12,.2),darkMetal,3.0,2.42,9.48);
- // Three restrained pendant fixtures over the cafe zone.
- for(const x of [1.75,3.05,4.35]){
-  add(new THREE.CylinderGeometry(.012,.012,.52,8),darkMetal,x,2.95,8.05);
-  add(new THREE.CylinderGeometry(.13,.24,.18,20),woodLight,x,2.62,8.05);
+ add(new THREE.BoxGeometry(5.05,.12,.2),darkMetal,-14,.12,-1.82);
+ add(new THREE.BoxGeometry(5.05,.12,.2),darkMetal,-14,2.42,-1.82);
+ // Three restrained pendant fixtures are centered over the cafe seating.
+ for(const x of [-16,-14,-12]){
+  add(new THREE.CylinderGeometry(.012,.012,.52,8),darkMetal,x,2.95,3.1);
+  add(new THREE.CylinderGeometry(.13,.24,.18,20),woodLight,x,2.62,3.1);
   const glow=new THREE.MeshStandardMaterial({color:0xffedc5,emissive:0xffd99a,emissiveIntensity:.72,roughness:.5});
-  add(new THREE.SphereGeometry(.075,12,8),glow,x,2.5,8.05);
+  add(new THREE.SphereGeometry(.075,12,8),glow,x,2.5,3.1);
  }
  // Low ceramic planters and broad-leaf plants add a natural transition
  // between the main work area and the circulation space.
@@ -49,18 +49,18 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
   }
   add(new THREE.SphereGeometry(.16*scale,14,10),leafMat[1],x,1.12*scale,z);
  };
- planter(1.05,7.55,.9);
- planter(5.35,7.55,.9);
- planter(-1.15,4.7,.82);
+ planter(-18.5,6.6,.9);
+ planter(-9.5,6.6,.9);
+ planter(-18.5,-.4,.82);
  // Department suites receive a consistent architectural lighting language.
  // Warm ceiling panels make each room readable without adding expensive point lights.
  const departments=[
-  {x:-14,z:-17,floorY:12,accent:0x8eaa98},
-  {x:0,z:-17,floorY:6,accent:0xc29b70},
-  {x:14,z:-17,floorY:6,accent:0x9b8db5},
-  {x:-14,z:17,floorY:6,accent:0x7f9eae},
-  {x:0,z:17,floorY:6,accent:0xb28b72},
-  {x:14,z:17,floorY:6,accent:0x8da58a}
+  {x:-15.5,z:-14.5,floorY:12,accent:0x8eaa98},
+  {x:-15.5,z:-5.5,floorY:6,accent:0xc29b70},
+  {x:-15.5,z:3.5,floorY:6,accent:0x9b8db5},
+  {x:15.5,z:-14.5,floorY:6,accent:0x7f9eae},
+  {x:15.5,z:-5.5,floorY:6,accent:0xb28b72},
+  {x:15.5,z:3.5,floorY:6,accent:0x8da58a}
  ];
  const warmGlow=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffd99a,emissiveIntensity:.48,roughness:.42});
  departments.forEach((room,index)=>{
@@ -69,9 +69,10 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
   add(new THREE.BoxGeometry(1.7,.075,.48),darkMetal,room.x,ceilingLightY,room.z);
   add(new THREE.BoxGeometry(1.48,.025,.32),warmGlow,room.x,ceilingLightY-.055,room.z);
   // Threshold inlay sits on the actual floor level of this suite.
-  add(new THREE.BoxGeometry(1.9,.035,.12),new THREE.MeshStandardMaterial({color:room.accent,roughness:.82}),room.x,floorY+.095,room.z-4.0);
-  // Corner planting is raised to the correct storey and kept clear of desk footprints.
-  const px=room.x+(index%2===0?3.55:-3.55),pz=room.z+2.95;
+  const innerSide=room.x<0?1:-1;
+  add(new THREE.BoxGeometry(.12,.035,1.9),new THREE.MeshStandardMaterial({color:room.accent,roughness:.82}),room.x+innerSide*5.1,floorY+.095,room.z);
+  // Corner planting is raised to the correct storey and kept clear of the door.
+  const px=room.x+(room.x<0?-3.7:3.7),pz=room.z+2.95;
   add(new THREE.CylinderGeometry(.2,.16,.32,16),ceramic,px,floorY+.16,pz);
   add(new THREE.CylinderGeometry(.17,.17,.02,16),new THREE.MeshStandardMaterial({color:0x44372b,roughness:1}),px,floorY+.33,pz);
   for(let leaf=0;leaf<5;leaf++){
@@ -81,14 +82,8 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
    sprig.scale.set(.075,.24,.065);sprig.rotation.z=-Math.cos(a)*.4;
   }
  });
- // Low lounge table and paired soft seats complete the existing garden-side break area.
- const loungeWood=new THREE.MeshStandardMaterial({color:0xa98260,roughness:.76});
- add(new THREE.CylinderGeometry(.48,.48,.09,24),loungeWood,14.5,.48,4.7);
- add(new THREE.CylinderGeometry(.07,.07,.42,16),darkMetal,14.5,.24,4.7);
- for(const x of [12.6,16.4]){
-  add(new THREE.BoxGeometry(1.25,.42,.72),woodLight,x,.34,4.7);
-  add(new THREE.BoxGeometry(1.25,.5,.14),woodLight,x,.72,4.42);
- }
+ // Executive lounge furniture is already placed by the floor-plan builder;
+ // avoid a second legacy lounge set overlapping the main meeting room.
   // Fine linear coves and restrained metal reveals give each suite a finished architectural ceiling.
   // These are emissive surfaces rather than extra point lights, keeping the scene inexpensive.
   const coveGlow=new THREE.MeshStandardMaterial({color:0xfff3dc,emissive:0xffdba8,emissiveIntensity:.24,roughness:.72});
@@ -109,14 +104,14 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
  const softFabric=new THREE.MeshStandardMaterial({color:0xe6dfd1,emissive:0xffd9a0,emissiveIntensity:.42,roughness:.88});
  // Acoustic treatment: three slim vertical absorbers along the rear side.
  for(let i=0;i<3;i++){
-  const px=11.1+i*2.8;
-  add(new THREE.BoxGeometry(1.35,1.75,.12),acoustic,px,studioY+1.18,-12.92);
+  const px=-18.4+i*2.8;
+  add(new THREE.BoxGeometry(1.35,1.75,.12),acoustic,px,studioY+1.18,7.58);
   for(let rib=0;rib<5;rib++){
    add(new THREE.BoxGeometry(.035,1.48,.035),darkMetal,px-.48+rib*.24,studioY+1.18,-12.83);
   }
  }
  // Camera tripod and camera body, angled toward the room's recording position.
- const tripodX=10.8,tripodZ=-16.8,tripodTop=studioY+1.45;
+ const tripodX=-18.7,tripodZ=3.7,tripodTop=studioY+1.45;
  add(new THREE.CylinderGeometry(.055,.07,.72,10),studioBlack,tripodX,studioY+.72,tripodZ);
  for(let leg=0;leg<3;leg++){
   const a=leg*Math.PI*2/3;
@@ -128,14 +123,14 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
  add(new THREE.CylinderGeometry(.14,.14,.16,20),studioLens,tripodX,tripodTop,tripodZ+.23,Math.PI/2);
  add(new THREE.CylinderGeometry(.095,.095,.025,20),darkMetal,tripodX,tripodTop,tripodZ+.32,Math.PI/2);
  // Podcast microphone, boom arm and compact shock mount.
- const micX=17.15,micZ=-16.25;
+ const micX=-12.35,micZ=4.25;
  add(new THREE.CylinderGeometry(.035,.045,.9,10),studioBlack,micX,studioY+.48,micZ);
  add(new THREE.CylinderGeometry(.025,.025,.62,10),studioBlack,micX-.22,studioY+1.08,micZ);
  add(new THREE.SphereGeometry(.09,12,10),darkMetal,micX-.5,studioY+1.08,micZ);
  add(new THREE.CylinderGeometry(.09,.09,.32,16),studioBlack,micX-.5,studioY+1.27,micZ,Math.PI/2);
  add(new THREE.SphereGeometry(.105,12,10),softFabric,micX-.5,studioY+1.27,micZ);
  // Softbox on a narrow stand; the diffuser faces the recording position.
- const lightX=17.45,lightZ=-19.35;
+ const lightX=-12.05,lightZ=1.15;
  add(new THREE.CylinderGeometry(.035,.045,1.75,8),studioBlack,lightX,studioY+.88,lightZ);
  add(new THREE.BoxGeometry(.12,.12,.12),darkMetal,lightX,studioY+1.82,lightZ);
  add(new THREE.BoxGeometry(.82,.95,.12),softFabric,lightX,studioY+2.12,lightZ+.04);
