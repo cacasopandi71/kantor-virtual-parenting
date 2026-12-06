@@ -28,6 +28,11 @@ test("modern-natural finish adds department lighting, threshold accents, planter
   assert.ok(naturalFinish.includes("const departments="));
   assert.equal((naturalFinish.match(/accent:0x/g)||[]).length, 6, "all six suites receive distinct restrained accent colors");
   assert.ok(naturalFinish.includes("new THREE.BoxGeometry(1.7,.075,.48)"), "department ceiling light panels are present");
+  assert.ok(naturalFinish.includes("floorY:12"), "CEO suite details are assigned to the third floor");
+  assert.ok(naturalFinish.includes("floorY:6"), "operational suite details are assigned to the second floor");
+  assert.ok(naturalFinish.includes("const floorY=room.floorY,ceilingLightY=floorY+2.72"), "ceiling lights follow each suite's storey height");
+  assert.ok(naturalFinish.includes("floorY+.095"), "threshold accents sit on the matching floor slab");
+  assert.ok(naturalFinish.includes("floorY+.58"), "corner planters are raised to the matching floor");
   assert.ok(naturalFinish.includes("room.z-4.0"), "department threshold accents reinforce wayfinding");
   assert.ok(naturalFinish.includes("const px=room.x+(index%2===0?3.55:-3.55)"), "planters stay in suite corners away from desks");
   assert.ok(naturalFinish.includes("Low lounge table and paired soft seats"), "garden-side break area receives lounge furniture");
