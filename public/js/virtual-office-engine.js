@@ -40,10 +40,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const suites=[
    {name:"Riset & Editorial",x:-15.5,z:-5.5,color:0xc8c0b2,code:"02",floorY:6},
    {name:"Studio Visual & Audio",x:-15.5,z:3.5,color:0xd8c4b4,code:"03",floorY:6},
-   {name:"Quality & Lisensi",x:15.5,z:-14.5,color:0xb9cbd2,code:"04",floorY:6},
+   {name:"Quality & Lisensi",x:12.5,z:-14.5,color:0xb9cbd2,code:"04",floorY:6},
    {name:"Editing & Arsip",x:15.5,z:-5.5,color:0xc9cbb8,code:"05",floorY:6},
    {name:"Publikasi & Analitik",x:10.5,z:3.5,color:0xd8cbb7,code:"06",floorY:6},
-   {name:"Kantor CEO",x:-15.5,z:-14.5,color:0xb8c9c1,code:"CEO",floorY:12}
+   {name:"Kantor CEO",x:-2.5,z:-14.5,color:0xb8c9c1,code:"CEO",floorY:12}
   ];
   suites.forEach(r=>{
    const y=r.floorY;
@@ -307,7 +307,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    roomShell({name:"RUANG RAPAT DIREKSI · 10 KURSI",x:13,z:0,w:16,d:10,y:12,doorSide:"south",doorWidth:2,wood:true});addTable(13,0,7.2,2,12);for(let i=0;i<5;i++){addChair(10.3+i*1.35,-2,12,0);addChair(10.3+i*1.35,2,12,Math.PI);}box(5.5,2.15,.14,0x1a2930,13,14.1,-4.55);box(5.2,1.9,.025,0x527c86,13,14.1,-4.64);label("BOARDROOM & PRESENTASI",null,13,15.15,-4.8,2);
    roomShell({name:"LOUNGE EKSEKUTIF & TAMU",x:-14,z:0,w:12,d:9,y:12,doorSide:"south",doorWidth:1.8,wood:true});[-17,-14,-11].forEach(x=>{addChair(x,0,12,0,0x718276);addChair(x,2.1,12,Math.PI,0x718276);});box(2.2,.42,1,0x9b7c5c,-14,12.42,1.05);addPlant(-18.6,-2.8,12,.8);
    roomShell({name:"SEKRETARIAT DIREKSI",x:6,z:15,w:12,d:8,y:12,doorSide:"south",doorWidth:1.6,privacy:true});addTable(6,14.3,3.2,1.25,12);addChair(6,16.2,12,Math.PI);box(4.6,1.65,.5,0x8b765f,9.1,12.85,17.3);roomShell({name:"TOILET & SANITASI · LANTAI 3",x:-14,z:15,w:8,d:5,y:12,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<2;i++){box(1.1,1.85,.12,0xc4c9c5,-16.3+i*2.6,12.93,14.3);box(.7,.42,.72,0xf1f0e9,-16.3+i*2.6,12.22,15.8);}label("LANTAI 3 · EKSEKUTIF",null,0,16.1,-22.2,3.5);
-   roomShell({name:"RUANG KOORDINASI MANAJEMEN",x:-2.5,z:-14.5,w:8,d:8,y:12,doorSide:"south",doorWidth:1.5,privacy:true});label("AREA MANAJEMEN",null,-2.5,15.1,-17.4,1.8);
+   roomShell({name:"RUANG KOORDINASI MANAJEMEN",x:-15.5,z:-14.5,w:8,d:8,y:12,doorSide:"south",doorWidth:1.5,privacy:true});label("AREA KOORDINASI",null,-15.5,15.1,-17.4,1.8);
    return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
