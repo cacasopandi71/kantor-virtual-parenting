@@ -404,8 +404,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
-  // Seat indices preserve the role mapping while physically grouping colleagues by department.
-  const roomSeatPositions=[[-1.8,-18.1,0,6],[1.8,-18.1,0,6],[12.2,-18.1,0,6],[15.8,-18.1,0,6],[-15.8,15.9,0,6],[-1.8,15.9,0,6],[1.8,15.9,0,6],[12.2,15.9,0,6],[15.8,15.9,0,6],[-12.2,15.9,0,6],[-15.8,-18.1,0,6],[-14,-18.1,0,12]];
+  // Dua workstation per ruang: koordinasi/CEO, riset/editorial, studio visual/audio,
+  // quality/lisensi, editing/arsip, serta publikasi/analitik.
+  // Urutan ini dipasangkan dengan seat[] pada halaman agar avatar duduk tepat di kursinya.
+  const roomSeatPositions=[[-15.8,-18.1,0,12],[-1.8,-18.1,0,6],[1.8,-18.1,0,6],[-15.8,15.9,0,6],[12.2,-18.1,0,6],[-12.2,15.9,0,6],[15.8,-18.1,0,6],[-1.8,15.9,0,6],[1.8,15.9,0,6],[-12.2,-18.1,0,12],[12.2,15.9,0,6],[15.8,15.9,0,6]];
   roomSeatPositions.forEach(([x,z,rot,y])=>WK.push([x,z,rot,y]));
   for(let i=0;i<11;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,false,WK[i][3]);
   desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true,WK[11][3]);
