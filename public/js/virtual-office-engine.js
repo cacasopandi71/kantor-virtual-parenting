@@ -96,11 +96,46 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   // Tangga bertingkat di sisi gedung, dengan bordes pada setiap lantai.
   for(let n=0;n<18;n++){const y=n*.34,z=15.5-n*.42;box(3.2,.18,.52,0xb9c2bf,20,y+.09,z)}
   box(3.4,.2,1.4,0x87999d,20,6,8.3);box(3.4,.2,1.4,0x87999d,20,12,8.3);
-  // Pool, garden and cafe
-  const PX=14.5,PZ=-5;const water=new THREE.Mesh(new THREE.BoxGeometry(7,.4,5),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8,roughness:.25}));water.position.set(PX,.2,PZ);scene.add(water);
-  [[7.4,.3,PZ-2.6],[7.4,.3,PZ+2.6]].forEach(p=>box(7.4,.5,.3,0xffffff,PX,.25,p[2]));[-3.6,3.6].forEach(dx=>box(.3,.5,5.5,0xffffff,PX+dx,.25,PZ));label("Kolam Renang",null,PX,3.2,PZ,2.8);
-  [12.5,14.5,16.5].forEach(x=>{box(1.1,.3,1.9,0xffd6a5,x,.2,-1.1);box(1.1,.5,.3,0xffd6a5,x,.5,-.2);box(1.7,.45,.9,0xe07a5f,x,.25,6.5);box(1.7,.6,.25,0xc8553d,x,.65,7.1)});
-  box(2,.35,1,0xf2efe6,14.5,.2,4.7);label("Taman Santai",null,14.5,3,6.5,2.8);
+  // Rooftop lantai 4: area terbuka tanpa atap, kolam renang dan taman bunga.
+  const roofY=18;
+  box(52,.42,44,0xd7d8d0,0,roofY-.28,0);
+  const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(50,.06,42),new THREE.MeshStandardMaterial({color:0xd6d0c4,roughness:.92}));roofDeck.position.set(0,roofY-.035,0);scene.add(roofDeck);
+  // Railing kaca perimeter sebagai pengaman; tidak ada geometri plafon atau atap.
+  const railMat=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.34,depthWrite:false,roughness:.18,metalness:.12});
+  [[0,-21,50,.08],[0,21,50,.08],[-25,0,.08,42],[25,0,.08,42]].forEach(([x,z,w,d])=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,1.15,d),railMat);g.position.set(x,roofY+.58,z);scene.add(g)});
+  [[0,-21,50,.08],[0,21,50,.08],[-25,0,.08,42],[25,0,.08,42]].forEach(([x,z,w,d])=>box(w,.08,d,0x82969e,x,roofY+1.18,z));
+  label("LANTAI 4 · ROOFTOP TERBUKA",null,0,roofY+3.2,-18,4.2);
+  // Kolam renang dengan coping batu, air jernih dan tangga masuk.
+  const poolX=-12,poolZ=-7;
+  box(15.5,.42,9.5,0x8d9b9c,poolX,roofY+.12,poolZ);
+  const poolWater=new THREE.Mesh(new THREE.BoxGeometry(14.6,.22,8.6),new THREE.MeshPhysicalMaterial({color:0x39bde0,transparent:true,opacity:.78,roughness:.12,metalness:.08,clearcoat:.8,clearcoatRoughness:.08}));poolWater.position.set(poolX,roofY+.38,poolZ);scene.add(poolWater);
+  for(let n=0;n<4;n++)box(.75,.12,.32,0xe8ece8,poolX-5.6+n*.78,roofY+.15,poolZ+5.0);
+  label("Kolam Renang Rooftop",null,poolX,roofY+2.8,poolZ-5.4,3.1);
+  // Deck kayu, sun loungers, payung dan shower outdoor.
+  box(9,.12,5.2,0x987653,7,roofY+.08,-8.2);
+  for(let i=0;i<3;i++){const x=4.2+i*2.6;box(1.8,.18,.78,0xe8e1d3,x,roofY+.28,-8.6);box(1.8,.12,.16,0xc8bba7,x,roofY+.56,-8.9)}
+  const umbrella=new THREE.Mesh(new THREE.ConeGeometry(1.7,.55,12),new THREE.MeshStandardMaterial({color:0xf1e5cf,roughness:.82}));umbrella.position.set(7,roofY+2.35,-5.7);scene.add(umbrella);
+  box(.16,2.1,.16,0x765038,7,roofY+1.1,-5.7);
+  // Taman hijau berlapis dengan bed tanaman dan bunga beragam warna.
+  const beds=[[-17,8,10,6],[-4,13,11,5],[12,11,10,6],[19,-2,5,11],[-19,-17,8,3]];
+  beds.forEach(([x,z,w,d])=>{box(w,.34,d,0x6f8b5e,x,roofY+.18,z);box(w-.25,.08,d-.25,0x405f3d,x,roofY+.39,z)});
+  const flowerColors=[0xe76f8a,0xf4c95d,0xb58bd4,0xfff2e0,0xe76f51,0x7ac7a2,0xf08ab2];
+  function flower(x,z,color,index){
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.62,6),new THREE.MeshStandardMaterial({color:0x39734a,roughness:.9}));stem.position.set(x,roofY+.78,z);scene.add(stem);
+   const center=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),new THREE.MeshStandardMaterial({color:0xe8b84c,roughness:.7}));center.position.set(x,roofY+1.12,z);scene.add(center);
+   for(let k=0;k<5;k++){const a=k*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshStandardMaterial({color,roughness:.82}));petal.position.set(x+Math.cos(a)*.18,roofY+1.12,z+Math.sin(a)*.18);petal.scale.set(1,.72,1);scene.add(petal)}
+   if(index%2===0){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshStandardMaterial({color:0x4f8a52,roughness:.9}));leaf.position.set(x+.16,roofY+.78,z);leaf.scale.set(1,.35,.5);scene.add(leaf)}
+  }
+  let flowerIndex=0;
+  beds.forEach(([x,z,w,d])=>{for(let i=0;i<22;i++){const fx=x-w*.42+(i%6)*(w*.16),fz=z-d*.38+Math.floor(i/6)*(d*.23);flower(fx,fz,flowerColors[flowerIndex%flowerColors.length],flowerIndex++)}});
+  // Pohon peneduh dalam planter rendah, pergola kecil hanya sebagai aksen (bukan atap gedung).
+  [[-21,5],[-1,17],[20,13]].forEach(([x,z])=>{box(2.1,.5,2.1,0x92765b,x,roofY+.25,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.3,8),new THREE.MeshStandardMaterial({color:0x765038}));trunk.position.set(x,roofY+1.55,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,10),new THREE.MeshStandardMaterial({color:0x4c8754,roughness:.95}));crown.position.set(x,roofY+3,z);crown.scale.set(1.1,1,.95);scene.add(crown)});
+  // Area duduk santai dan jalur pedestrian sempit yang menghubungkan kolam dan taman.
+  box(7,.12,1.5,0x8d6e63,7,roofY+.2,7);box(7,.08,1.6,0xd7ccc8,7,roofY+.3,7);
+  for(let i=0;i<4;i++){box(.68,.12,.68,0x617b68,4.2+i*1.85,roofY+.28,5.7)}
+  box(1.6,.1,8.5,0xc8bda9,0,roofY+.08,5.2);
+  label("Taman Bunga & Lounge",null,10,roofY+3.2,14,3.2);
+  // Cafe remains on the ground floor; pool and botanical garden move to the open rooftop.
   box(4.4,1,.9,0x8d6e63,3.1,.5,8.9);box(4.6,.1,1.1,0xd7ccc8,3.1,1.05,8.9);label("Kafe",null,3.1,3,8.9,1.6);
   box(1.4,.45,.8,0x8d6e63,8.5,.22,8.3);label("Kursi Taman",null,8.5,2.4,8.3,2.2);
   // Main office shell, glass partitions and rooms
