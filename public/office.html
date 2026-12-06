@@ -27,7 +27,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span></header>
 <section id="summary" aria-label="Ringkasan aktivitas publik"><div class="metric"><b id="active">—</b><span>Pekerjaan aktif</span></div><div class="metric"><b id="waiting">—</b><span>Menunggu review</span></div><div class="metric"><b id="published">—</b><span>Publikasi tercatat</span></div><div class="metric"><b id="attention">—</b><span>Perlu perhatian</span></div></section>
 <div id="activity" role="group" aria-live="polite" aria-label="Pilih peran untuk melihat area kerjanya"></div>
-<nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh kantor</button><button id="lobby" aria-pressed="false">Lobi &amp; Resepsionis</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button><button id="director" aria-pressed="false">Direksi</button><button id="editorial" aria-pressed="false">Riset &amp; Editorial</button><button id="visual" aria-pressed="false">Visual &amp; Audio</button><button id="qc" aria-pressed="false">Quality &amp; Lisensi</button><button id="archive" aria-pressed="false">Editing &amp; Arsip</button><button id="publisherRoom" aria-pressed="false">Publikasi &amp; Analitik</button></nav>
+<nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh gedung</button><button id="floor1" aria-pressed="false">Lantai 1</button><button id="floor2" aria-pressed="false">Lantai 2</button><button id="floor3" aria-pressed="false">Lantai 3</button><button id="lobby" aria-pressed="false">Lobi &amp; Resepsionis</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button><button id="director" aria-pressed="false">Direksi</button><button id="editorial" aria-pressed="false">Riset &amp; Editorial</button><button id="visual" aria-pressed="false">Visual &amp; Audio</button><button id="qc" aria-pressed="false">Quality &amp; Lisensi</button><button id="archive" aria-pressed="false">Editing &amp; Arsip</button><button id="publisherRoom" aria-pressed="false">Publikasi &amp; Analitik</button></nav>
 <section id="tour" role="group" aria-label="Tur kamera kantor"><button id="tourPrev" type="button" aria-label="Ruang sebelumnya">‹</button><button id="tourToggle" type="button" aria-pressed="false">Mulai tur</button><button id="tourNext" type="button" aria-label="Ruang berikutnya">›</button><span id="tourStatus" role="status" aria-live="polite">Tur kamera siap</span></section>
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
@@ -62,7 +62,7 @@ const skinTones=[0xdba577,0xc98f68,0xe5b98d,0xb97855,0xd29a75,0xe0ad83,0xa96f50,
 const hairTones=[0x2b2521,0x3b3029,0x1f2528,0x4a382b,0x29221f,0x3a2b25,0x24282a,0x45352c,0x302820,0x272322,0x3d3027,0x292624];
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:skinTones[i%skinTones.length],hairColor:hairTones[i%hairTones.length],seated:true});
 const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
-const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
+const p=wk[seat[i]];group.position.set(p[0],p[3]||0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],(p[3]||0)+3.05,p[1],2.3);
 return {group,hip,arms,forearms,indicator,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
@@ -91,7 +91,7 @@ async function refresh(){try{const res=await fetch("/api/public-office",{cache:"
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
 let theta=.5,phi=1,dist=52,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
-const tourStops=[["home","Seluruh kantor"],["director","Direksi & Koordinasi"],["editorial","Riset & Editorial"],["visual","Studio Visual & Audio"],["qc","Quality & Lisensi"],["archive","Editing & Arsip"],["publisherRoom","Publikasi & Analitik"],["lobby","Lobi"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
+const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & rapat"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Direksi"],["director","Kantor CEO & tamu bisnis"],["editorial","Riset & Editorial"],["visual","Studio Visual & Audio"],["qc","Quality & Lisensi"],["archive","Editing & Arsip"],["publisherRoom","Publikasi & Analitik"],["lobby","Lobi"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
 function stopTour(message="Tur dijeda"){if(tourTimer)clearTimeout(tourTimer);tourTimer=0;tourActive=false;$("tourToggle").textContent="Lanjutkan tur";$("tourToggle").setAttribute("aria-pressed","false");$("tourStatus").textContent=message}
 function showTourStop(index){tourIndex=Math.max(0,Math.min(tourStops.length-1,index));const [id,name]=tourStops[tourIndex];tourDriving=true;$(id).click();tourDriving=false;$("tourStatus").textContent=(tourIndex+1)+"/"+tourStops.length+" · "+name}
 function scheduleTour(){if(!tourActive)return;tourTimer=setTimeout(()=>{if(!tourActive)return;if(tourIndex>=tourStops.length-1){stopTour("Tur selesai");return}showTourStop(tourIndex+1);scheduleTour()},6000)}
@@ -110,22 +110,25 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();stopTour("Tur dihentikan 
 function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph};$("toolbar").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.id===activeId)));$("activity").querySelectorAll("button[data-role]").forEach(b=>b.setAttribute("aria-pressed","false"))}
 function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
-$("home").onclick=()=>view([0,1,0],innerWidth<700?66:52,.5,1,"home");
+$("home").onclick=()=>view([0,6.5,0],innerWidth<700?78:64,.5,1,"home");
+$("floor1").onclick=()=>view([0,2.2,3.5],48,.5,1.02,"floor1");
+$("floor2").onclick=()=>view([0,8.2,0],48,.5,1.02,"floor2");
+$("floor3").onclick=()=>view([-14,14,-17],28,.5,1.02,"floor3");
 
 
 
 $("lobby").onclick=()=>view([4.2,1.35,4.15],7.8,.35,1.12,"lobby");
-$("meeting").onclick=()=>view([8,1.8,4.2],11,.55,1.12,"meeting");
+$("meeting").onclick=()=>view([10.8,2.2,6.2],18,.55,1.12,"meeting");
 $("prayer").onclick=()=>view([-14,1.6,0],15,.45,1.1,"prayer");
 $("garden").onclick=()=>view([14.5,1.2,6.2],13,.5,1.05,"garden");
 $("server").onclick=()=>view([-4.75,1.7,9.05],12,.45,1.1,"server");
 $("cafe").onclick=()=>view([3.1,1.2,8.9],10,.5,1.1,"cafe");
-$("director").onclick=()=>view([-14,1.3,-17],12,.5,1.05,"director");
-$("editorial").onclick=()=>view([0,1.3,-17],12,.5,1.05,"editorial");
-$("visual").onclick=()=>view([14,1.3,-17],12,.5,1.05,"visual");
-$("qc").onclick=()=>view([-14,1.3,17],12,.5,1.05,"qc");
-$("archive").onclick=()=>view([0,1.3,17],12,.5,1.05,"archive");
-$("publisherRoom").onclick=()=>view([14,1.3,17],12,.5,1.05,"publisherRoom");
+$("director").onclick=()=>view([-14,13.3,-17],13,.5,1.05,"director");
+$("editorial").onclick=()=>view([0,7.3,-17],12,.5,1.05,"editorial");
+$("visual").onclick=()=>view([14,7.3,-17],12,.5,1.05,"visual");
+$("qc").onclick=()=>view([-14,7.3,17],12,.5,1.05,"qc");
+$("archive").onclick=()=>view([0,7.3,17],12,.5,1.05,"archive");
+$("publisherRoom").onclick=()=>view([14,7.3,17],12,.5,1.05,"publisherRoom");
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,62)}
 addEventListener("resize",resize);resize();place();
 let last=0;
