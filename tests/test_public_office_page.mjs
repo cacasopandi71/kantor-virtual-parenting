@@ -6,6 +6,7 @@ import vm from "node:vm";
 const html = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
 const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
 const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", import.meta.url), "utf8");
+const naturalFinish = fs.readFileSync(new URL("../public/js/modern-natural-finish.js", import.meta.url), "utf8");
 
 test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes('/vendor/three-r128.min.js'));
@@ -21,6 +22,15 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes('view([4.2,1.35,4.15],7.8'));
   assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
+});
+
+test("modern-natural finish adds department lighting, threshold accents, planters and lounge seating", () => {
+  assert.ok(naturalFinish.includes("const departments="));
+  assert.equal((naturalFinish.match(/accent:0x/g)||[]).length, 6, "all six suites receive distinct restrained accent colors");
+  assert.ok(naturalFinish.includes("new THREE.BoxGeometry(1.7,.075,.48)"), "department ceiling light panels are present");
+  assert.ok(naturalFinish.includes("room.z-4.0"), "department threshold accents reinforce wayfinding");
+  assert.ok(naturalFinish.includes("const px=room.x+(index%2===0?3.55:-3.55)"), "planters stay in suite corners away from desks");
+  assert.ok(naturalFinish.includes("Low lounge table and paired soft seats"), "garden-side break area receives lounge furniture");
 });
 
 test("public office maps sanitized live activity to role-level 3D avatars", () => {
