@@ -55,10 +55,10 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
  // Department suites receive a consistent architectural lighting language.
  // Warm ceiling panels make each room readable without adding expensive point lights.
  const departments=[
-  {x:-15.5,z:-14.5,floorY:12,accent:0x8eaa98},
+  {x:-2.5,z:-14.5,floorY:12,accent:0x8eaa98},
   {x:-15.5,z:-5.5,floorY:6,accent:0xc29b70},
   {x:-15.5,z:3.5,floorY:6,accent:0x9b8db5},
-  {x:15.5,z:-14.5,floorY:6,accent:0x7f9eae},
+  {x:12.5,z:-14.5,floorY:6,accent:0x7f9eae},
   {x:15.5,z:-5.5,floorY:6,accent:0xb28b72},
   {x:10.5,z:3.5,floorY:6,accent:0x8da58a}
  ];
