@@ -21,7 +21,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["MUSHOLLA", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI", "GUDANG & HOUSEKEEPING", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
+  for (const room of ["MUSHOLLA", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI · LANTAI 1", "TOILET & SANITASI · LANTAI 2", "TOILET & SANITASI · LANTAI 3", "GUDANG & HOUSEKEEPING", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
   for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "glassPartition"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
   assert.ok(html.includes('view([-15.5,13.3,-14.5],13'));
@@ -200,6 +200,11 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes("box(2.4,.025,41,pathMat,-22.4,.085,0)"), "side corridors connect both ends of the perimeter loop");
   assert.ok(engine.includes("RUANG RAPAT DIREKSI"), "executive floor includes a dedicated boardroom");
   assert.ok(engine.includes('MUSHOLLA",x:-15,z:-9,w:10.8,d:12'), "musholla stays clear of the west perimeter walkway");
+  assert.ok(engine.includes('MUSHOLLA",x:-15,z:-9,w:10.8,d:12,doorSide:"east",doorWidth:1.5'), "musholla door faces the wudhu room");
+  assert.ok(engine.includes('AREA WUDHU",x:-7.3,z:-9,w:4.5,d:8,doorSide:"west",doorWidth:1.5'), "wudhu door is directly beside musholla door");
+  assert.equal(engine.includes("[-18,-10]"), false, "tree is removed from the center of the musholla");
+  assert.ok(engine.includes('RUANG KOORDINASI MANAJEMEN",x:-2.5,z:-14.5,w:8,d:8,y:12'), "management staff have a separate room outside CEO office");
+  assert.ok(engine.includes("[-4.2,-14.5,0,12]"), "management workstation is moved out of CEO office");
   for (const id of ["boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "executive rooms have camera navigation");
   assert.equal(html.includes('id="collab"'), false, "obsolete collaboration hub navigation is removed");
   assert.equal(html.includes('id="printHub"'), false, "obsolete print hub navigation is removed");
@@ -211,6 +216,8 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes('x:-15.5'), "suite geometry is grouped into compact wings");
   assert.ok(engine.includes('{name:"Publikasi & Analitik",x:10.5,z:3.5,color:0xd8cbb7,code:"06",floorY:6}'), "Publikasi suite is shifted west to create a clear stair approach");
   assert.ok(engine.includes('roomShell({name:"SEKRETARIAT DIREKSI",x:6,z:15,w:12,d:8,y:12'), "executive secretariat is moved away from the stairwell void");
+  assert.ok(engine.includes('TOILET & SANITASI · LANTAI 2",x:-14,z:15,w:8,d:5,y:6'), "floor two has dedicated toilet facilities");
+  assert.ok(engine.includes('TOILET & SANITASI · LANTAI 3",x:-14,z:15,w:8,d:5,y:12'), "floor three has dedicated toilet facilities");
   assert.ok(engine.includes('[[r.z-2.75,3.3],[r.z+2.75,3.3]]'), "atrium-facing doors are centered in their partition walls");
   assert.equal(engine.includes("HUB KOLABORASI & HUDDLE"), false, "obsolete collaboration room geometry is removed");
   assert.equal(engine.includes("PUSAT CETAK & DOKUMEN"), false, "obsolete print room geometry is removed");
