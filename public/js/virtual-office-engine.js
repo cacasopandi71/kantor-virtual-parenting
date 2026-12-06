@@ -128,34 +128,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const lobbyFloor=new THREE.Mesh(new THREE.BoxGeometry(2.65,.035,3.85),new THREE.MeshStandardMaterial({color:0xd9c9b5,roughness:.96}));
   lobbyFloor.position.set(4.2,.057,4.18);lobbyFloor.receiveShadow=true;scene.add(lobbyFloor);
   // Subtle wayfinding plates and flush floor inlays make each entrance legible from the corridor.
-  const wayfinding=(x,z,color,code,name)=>{
-   box(.07,.42,1.42,0xe9eef0,x,2.55,z);
-   box(.025,.055,1.08,color,x-.045,2.69,z);
-   label(code+" · "+name,null,x-.08,2.38,z,1.35);
-   box(.9,.018,.12,color,x<0?-4.4:2.8,.078,3.15);
-  };
-  wayfinding(-4.53,4.95,0x7b9b8b,"01","RISET");
-  wayfinding(-4.27,1.35,0xb58a62,"02","PRODUKSI");
-  wayfinding(2.67,1.1,0x7195a5,"03","QUALITY");
-  // Softly differentiated floor finishes visually define each department without heavy geometry.
-  const carpet=(x,width,color,zCenter=0,depth=12.05)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(width-.12,.035,depth),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.055,zCenter);m.receiveShadow=true;scene.add(m)};
-  carpet(-7.2,5.45,0xb8c9c1); // Riset: calm sage.
-  carpet(-.8,7.05,0xc8c0b2); // Produksi: warm neutral.
-  carpet(4.2,2.65,0xb9cbd2,-2,8.05); // Quality Control ends at the lobby partition.
-  label("Riset & Pengembangan",null,-7.2,3.75,-1.8,3.4);
-  label("Studio Produksi",null,-.8,3.75,-1.8,3.0);
-  label("Quality Control",null,4.2,3.75,-1.8,2.7);
-  // Department-specific fixtures: research planning board, production acoustic treatment,
-  // and a QC review display. These are fixed lightweight meshes, not per-frame effects.
-  box(2.25,1.45,.08,0xf2eee4,-7.35,2.05,-6.02);
-  [-8.1,-7.55,-7.0,-6.45].forEach((x,i)=>box(.32,.52,.035,[0x7b9b8b,0xd9a441,0x7195a5,0xc47d68][i],x,2.08,-5.95));
-  [-2.7,-1.9,-1.1,-.3,.5,1.3].forEach((x,i)=>box(.48,.82,.09,i%2?0x667c86:0x82969e,x,2.35,-6.0));
-  box(1.9,1.15,.07,0x172b35,4.2,2.05,-6.02);
-  box(1.72,.92,.025,0x75aeb9,4.2,2.05,-5.97);
   glassWall(5.6,-6.2,5.6,-2.2);glassWall(5.6,-2.2,10.2,-2.2,[[1.6,3.2]]);
-  label("Ruang CEO",null,8,3.6,-4.2,2.2);
-  label("Ruang Kerja",null,-2,4,-6.2,2.4);
-  box(5,1.6,.08,0xffffff,-3,2.2,-6.05);label("Papan Alur Kerja","Tren, Skrip, Cek, Video, Tayang",-3,2.2,-5.9,3.8);
+
+
+
   const clock=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.06,24),new THREE.MeshStandardMaterial({color:0xffffff}));clock.rotation.x=Math.PI/2;clock.position.set(3.2,2.5,-6.05);scene.add(clock);
   box(.04,.28,.03,0x222222,3.2,2.56,-6);box(.2,.04,.03,0x222222,3.28,2.5,-6);
   box(2.4,2.2,.5,0x8d6e63,-8.6,1.1,-5.8);[0xe76f51,0x2a9d8f,0xe9c46a,0x3d5a80,0xb5838d,0x588157].forEach((c,i)=>box(.3,.5,.3,c,-9.5+i*.35,1.55,-5.5));
@@ -243,7 +219,34 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    box(.25,.025,.32,0x59666c,.52,.94,.96,group);
    const mouse=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x9aa7ad,roughness:.48}));mouse.position.set(.52,.98,.96);mouse.scale.set(.065,.035,.095);group.add(mouse);
    box(.12,.025,.17,0x59666c,.48,.94,1.02,group);
-   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.12,roughness:.35,metalness:.08}));
+   // A small canvas-generated work interface makes every monitor visibly active without external assets.
+   const display=document.createElement("canvas");display.width=512;display.height=320;
+   const ctx=display.getContext("2d"),screenIndex=SC.length;
+   const palettes=["#6f9d8a","#d29a62","#6b9bb2","#8e87ad","#c17d69"];
+   const accent=palettes[screenIndex%palettes.length];
+   ctx.fillStyle="#101d29";ctx.fillRect(0,0,512,320);
+   ctx.fillStyle="#1d3040";ctx.fillRect(0,0,512,34);
+   ctx.fillStyle="#dce8ec";ctx.font="bold 15px sans-serif";
+   const screenTitles=["DASHBOARD DIREKSI","RISET & REFERENSI","EDITOR NASKAH","QUALITY CHECKLIST","STUDIO VISUAL","AUDIO WORKSTATION","LISENSI & ASET","TIMELINE EDITING","ARSIP KONTEN","EDITORIAL REVIEW","PUBLISHER YOUTUBE","ANALITIK KONTEN"];
+   ctx.fillText(screenTitles[screenIndex]||"WORKSPACE",16,22);
+   ctx.fillStyle="#263b4b";ctx.fillRect(12,48,90,260);
+   for(let n=0;n<7;n++){ctx.fillStyle=n===screenIndex%7?accent:"#476070";ctx.fillRect(22,64+n*31,68,7);}
+   ctx.fillStyle="#e4edf0";ctx.font="bold 12px sans-serif";ctx.fillText(screenIndex%3===0?"Ringkasan pekerjaan":"Dokumen aktif",120,67);
+   ctx.fillStyle="#294455";ctx.fillRect(116,82,378,210);
+   if(screenIndex%4===0){
+    for(let n=0;n<4;n++){ctx.fillStyle="#3c5869";ctx.fillRect(130+n*88,100,76,54);ctx.fillStyle=accent;ctx.fillRect(130+n*88,100,76,5);}
+    ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();for(let n=0;n<7;n++){const x=140+n*52,y=245-Math.sin(n*.9+screenIndex)*54-n*3;n?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+   }else if(screenIndex%4===1){
+    for(let n=0;n<8;n++){ctx.fillStyle=n%3===0?accent:"#6b8795";ctx.fillRect(132,101+n*22,120+(n%4)*53,6);}
+    ctx.fillStyle="#a9c5ce";ctx.fillRect(390,100,82,130);
+   }else if(screenIndex%4===2){
+    for(let n=0;n<5;n++){ctx.fillStyle="#415e70";ctx.fillRect(130,102+n*34,330,22);ctx.fillStyle=palettes[n%palettes.length];ctx.fillRect(130,102+n*34,58+(n*37)%200,22);}
+   }else{
+    for(let n=0;n<5;n++){ctx.fillStyle="#486476";ctx.fillRect(130,101+n*34,340,22);ctx.fillStyle=accent;ctx.fillRect(140,108+n*34,12,9);ctx.fillStyle="#c6d5dc";ctx.fillRect(164,108+n*34,110+(n%3)*45,7);}
+   }
+   const texture=new THREE.CanvasTexture(display);texture.encoding=THREE.sRGBEncoding;
+   const screenMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:texture,emissive:0xffffff,emissiveMap:texture,emissiveIntensity:.72,roughness:.42,metalness:.02});
+   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),screenMaterial);
    screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
