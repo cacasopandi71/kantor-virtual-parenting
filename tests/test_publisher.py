@@ -74,7 +74,7 @@ class FakeYT:
         self.v[i] = {
             "judul": judul,
             "deskripsi": deskripsi,
-            "privasi": "public",
+            "privasi": "private",
             "publish_at": publish_at,
             "unggah": "processed",
             "pemrosesan": "succeeded",
@@ -534,12 +534,12 @@ class T(unittest.TestCase):
 
     def test_pemrosesan_lama_disimpan_dan_dapat_dilanjutkan_tanpa_upload_ulang(self):
         processing = {
-            "privasi": "public",
+            "privasi": "private",
             "unggah": "uploaded",
             "pemrosesan": "processing",
         }
         succeeded = {
-            "privasi": "public",
+            "privasi": "private",
             "unggah": "processed",
             "pemrosesan": "succeeded",
         }
@@ -594,7 +594,7 @@ class T(unittest.TestCase):
                 self.disimpan = []
 
                 self.yt.status_override = {
-                    "privasi": "public",
+                    "privasi": "private",
                     "unggah": status,
                     "pemrosesan": "succeeded",
                 }
@@ -644,7 +644,7 @@ class T(unittest.TestCase):
         self.assertEqual(self.disimpan[-1]["youtube_id"], "yt1")
         self.assertIn("perlu dilanjutkan", self.disimpan[-1]["note"])
 
-    def test_adopsi_video_wajib_lolos_verifikasi_public(self):
+    def test_adopsi_video_wajib_lolos_verifikasi_private(self):
         m = dict(
             self.m,
             publikasi={
@@ -682,7 +682,7 @@ class T(unittest.TestCase):
         self.yt.v["yt-sebelumnya"] = {
             "judul": "Video lama",
             "deskripsi": "Isi video\n(ref: kv-v1)",
-            "privasi": "public",
+            "privasi": "private",
             "publish_at": None,
             "unggah": "processed",
         }
@@ -864,7 +864,7 @@ class T(unittest.TestCase):
             self.yt.v[i] = {
                 "judul": "Video duplikat",
                 "deskripsi": f"Isi video\n(ref: {ref})",
-                "privasi": "public",
+                "privasi": "private",
                 "publish_at": None,
                 "unggah": "processed",
             }
@@ -954,7 +954,7 @@ class T(unittest.TestCase):
 
         self.assertEqual(
             sinkron_tayang(baru, self.yt)[1],
-            "tayang",
+            "siap_dipublikasikan_manual",
         )
 
         self.yt.v["yt1"]["privasi"] = "public"
@@ -995,7 +995,7 @@ class T(unittest.TestCase):
 
         self.assertEqual(aksi, "privasi_tidak_sah")
         self.assertEqual(hasil["status"], "error")
-        self.assertIn("PUBLIC", hasil["note"])
+        self.assertIn("PRIVATE", hasil["note"])
 
     # ---------------------------------------------------------
     # PENGUJIAN KLIEN YOUTUBE NYATA DENGAN FAKE SERVICE
