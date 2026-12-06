@@ -211,6 +211,7 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes("[-4.2,-14.5,0,12]"), "CEO workstation is inside the relocated CEO suite");
   assert.ok(engine.includes('{name:"Kantor CEO",x:-2.5,z:-14.5'), "CEO office occupies the dedicated executive position");
   assert.ok(engine.includes('{name:"Quality & Lisensi",x:12.5,z:-14.5'), "Quality suite is shifted away from the lift shaft");
+  assert.ok(html.includes('view([12.5,7.3,-14.5],12'), "Quality camera is centered on its relocated room");
   for (const id of ["boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "executive rooms have camera navigation");
   assert.equal(html.includes('id="collab"'), false, "obsolete collaboration hub navigation is removed");
   assert.equal(html.includes('id="printHub"'), false, "obsolete print hub navigation is removed");
