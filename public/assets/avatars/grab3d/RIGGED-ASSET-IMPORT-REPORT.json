@@ -1,0 +1,28 @@
+[
+  {
+    "slug": "business-woman",
+    "license": "CC0-1.0",
+    "file": "business-woman-rigged.glb",
+    "bytes": 13989296,
+    "variant": "rigged",
+    "animations": [
+      "walk",
+      "run"
+    ],
+    "source": "https://grab3d.com/dl/business-woman-rigged/business-woman-rigged.glb",
+    "runtime_enabled": false
+  },
+  {
+    "slug": "man-in-t-shirt",
+    "license": "CC0-1.0",
+    "file": "man-in-t-shirt-rigged.glb",
+    "bytes": 13316320,
+    "variant": "rigged",
+    "animations": [
+      "walk",
+      "run"
+    ],
+    "source": "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb",
+    "runtime_enabled": false
+  }
+]
