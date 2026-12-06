@@ -95,7 +95,7 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
  const studioBlack=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.42,roughness:.48});
  const studioLens=new THREE.MeshStandardMaterial({color:0x172b35,metalness:.68,roughness:.22});
  const acoustic=new THREE.MeshStandardMaterial({color:0x536b65,roughness:.96});
- const softFabric=new THREE.MeshStandardMaterial({color:0xe6dfd1,roughness:.88});
+ const softFabric=new THREE.MeshStandardMaterial({color:0xe6dfd1,emissive:0xffd9a0,emissiveIntensity:.42,roughness:.88});
  // Acoustic treatment: three slim vertical absorbers along the rear side.
  for(let i=0;i<3;i++){
   const px=11.1+i*2.8;
