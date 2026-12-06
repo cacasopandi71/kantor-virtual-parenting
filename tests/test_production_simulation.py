@@ -43,7 +43,7 @@ class FakeYouTube:
         self.videos[video_id] = {
             "judul": judul,
             "deskripsi": deskripsi,
-            "privasi": "public",
+            "privasi": "private",
             "unggah": "processed",
             "pemrosesan": "succeeded",
         }
@@ -138,7 +138,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
             "approval": {**event, "signature": signature},
         }
 
-    def test_dashboard_approved_review_to_public_upload_simulation(self):
+    def test_dashboard_approved_review_to_private_upload_simulation(self):
         approved = self.approve_from_dashboard()
 
         before = dict(approved)
@@ -164,7 +164,7 @@ class EndToEndApprovalRecovery(unittest.TestCase):
         self.assertEqual(published["status"], "scheduled")
         self.assertEqual(published["publikasi"]["status"], "selesai")
         self.assertEqual(published["youtube_id"], "synthetic-1")
-        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "public")
+        self.assertEqual(self.youtube.videos["synthetic-1"]["privasi"], "private")
         self.assertEqual(self.youtube.upload_calls, 1)
         self.assertEqual(
             [item["publikasi"]["status"] for item in self.saved_manifests],
