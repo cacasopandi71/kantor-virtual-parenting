@@ -5,7 +5,7 @@ Aturan keamanan:
 - Keputusan persetujuan harus memiliki tanda tangan HMAC dari endpoint CEO dashboard.
 - Video dan JSON pendamping harus berada di folder Disetujui.
 - SHA-256 berkas dihitung ulang setelah diunduh.
-- Unggahan selalu public setelah persetujuan CEO yang sah.
+- Unggahan otomatis selalu PRIVATE; CEO memublikasikan secara manual melalui YouTube Studio.
 - Niat unggah harus disimpan secara tahan lama sebelum unggah.
 - Jika proses sebelumnya terputus, cari video menggunakan ref.
 - Jika ref tidak ditemukan, jangan unggah ulang otomatis.
@@ -319,13 +319,13 @@ def simulasikan(
         path.unlink(missing_ok=True)
 
 
-def _verifikasi_video_public(
+def _verifikasi_video_private(
     yt,
     video_id,
     max_attempts=6,
     interval_seconds=10,
 ):
-    """Verifikasi PUBLIC dengan polling terbatas.
+    """Verifikasi PRIVATE dengan polling terbatas.
 
     Mengembalikan None jika YouTube masih memproses setelah batas polling.
     Status gagal/tidak dikenal tetap fail-closed.
@@ -353,9 +353,9 @@ def _verifikasi_video_public(
         unggah = status.get("unggah")
         pemrosesan = status.get("pemrosesan")
 
-        if privasi != "public":
+        if privasi != "private":
             raise VerifikasiYouTubeGagal(
-                "Verifikasi ditolak: video tidak berstatus PUBLIC."
+                "Verifikasi ditolak: video tidak berstatus PRIVATE."
             )
 
         if unggah in ("failed", "rejected", "deleted") or pemrosesan in ("failed", "terminated"):
@@ -394,7 +394,7 @@ def publikasikan(
     if publish_at:
         raise ValueError(
             "Penjadwalan publikasi otomatis dinonaktifkan. "
-            "Visibilitas PUBLIC ditetapkan hanya setelah persetujuan CEO dashboard sah."
+            "Unggahan otomatis selalu PRIVATE; persetujuan CEO dashboard tidak memublikasikan video."
         )
 
     now = now or _wib()
@@ -496,7 +496,7 @@ def publikasikan(
         )
         simpan(menunggu)
 
-        status_akhir = _verifikasi_video_public(yt, yid)
+        status_akhir = _verifikasi_video_private(yt, yid)
         if status_akhir is None:
             pending = dict(
                 menunggu,
@@ -510,7 +510,7 @@ def publikasikan(
         baru = dict(
             menunggu,
             status="scheduled",
-            note="Video telah diunggah PUBLIC dan pemrosesannya berhasil",
+            note="Video telah diunggah PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
             updated_at=now,
             publikasi={
                 "status": "selesai",
@@ -562,13 +562,23 @@ def sinkron_tayang(m, yt, now=None):
             dict(
                 m,
                 status="published",
-                note="Tayang",
+                note="CEO telah memublikasikan video melalui YouTube Studio.",
                 updated_at=now,
             ),
             "tayang",
         )
 
-    if s.get("privasi") == "public" and s.get("pemrosesan") in (None, "processing"):
+    if s.get("privasi") == "private" and s.get("pemrosesan") == "succeeded":
+        return (
+            dict(
+                m,
+                note="Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio.",
+                updated_at=now,
+            ),
+            "siap_dipublikasikan_manual",
+        )
+
+    if s.get("privasi") in ("private", "public") and s.get("pemrosesan") in (None, "processing"):
         return m, "belum_diproses"
 
     return (
@@ -577,7 +587,7 @@ def sinkron_tayang(m, yt, now=None):
             status="error",
             note=(
                 "Privasi atau pemrosesan video tidak sesuai kebijakan. "
-                "Video harus PUBLIC dan pemrosesannya berhasil."
+                "Unggahan otomatis wajib PRIVATE; hanya perubahan manual CEO menjadi PUBLIC yang diterima."
             ),
             updated_at=now,
         ),
