@@ -38,11 +38,11 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   // Gedung tiga lantai: lantai dasar untuk publik, lantai dua untuk operasional,
   // dan lantai tiga untuk CEO serta penerimaan tamu bisnis.
   const suites=[
-   {name:"Riset & Editorial",x:-15.5,z:-4.5,color:0xc8c0b2,code:"02",floorY:6},
-   {name:"Studio Visual & Audio",x:-15.5,z:5.5,color:0xd8c4b4,code:"03",floorY:6},
+   {name:"Riset & Editorial",x:-15.5,z:-5.5,color:0xc8c0b2,code:"02",floorY:6},
+   {name:"Studio Visual & Audio",x:-15.5,z:3.5,color:0xd8c4b4,code:"03",floorY:6},
    {name:"Quality & Lisensi",x:15.5,z:-14.5,color:0xb9cbd2,code:"04",floorY:6},
-   {name:"Editing & Arsip",x:15.5,z:-4.5,color:0xc9cbb8,code:"05",floorY:6},
-   {name:"Publikasi & Analitik",x:15.5,z:5.5,color:0xd8cbb7,code:"06",floorY:6},
+   {name:"Editing & Arsip",x:15.5,z:-5.5,color:0xc9cbb8,code:"05",floorY:6},
+   {name:"Publikasi & Analitik",x:15.5,z:3.5,color:0xd8cbb7,code:"06",floorY:6},
    {name:"Kantor CEO",x:-15.5,z:-14.5,color:0xb8c9c1,code:"CEO",floorY:12}
   ];
   suites.forEach(r=>{
@@ -56,8 +56,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    [[r.x-3.25,r.z-4.22,4.3,.06],[r.x+3.25,r.z-4.22,4.3,.06]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,y+1.48,z);scene.add(pane)});
    // Pintu suite menghadap atrium, bukan celah sempit antarruang.
    const innerSide=r.x<0?1:-1,doorX=r.x+innerSide*5.22,doorZ=r.z;
-   [[r.z-4.2,2.9],[r.z+4.2,2.9]].forEach(([z,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,d),glassMat);pane.position.set(doorX,y+1.48,z);scene.add(pane)});
-   box(.12,.16,.16,0x82969e,doorX,y+2.77,doorZ);
+   [[r.z-2.75,3.3],[r.z+2.75,3.3]].forEach(([z,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,d),glassMat);pane.position.set(doorX,y+1.48,z);scene.add(pane)});
+   box(.12,.16,2.2,0x82969e,doorX,y+2.77,doorZ);
    [-1,1].forEach(side=>box(.12,2.65,.12,0x82969e,doorX,y+1.48,doorZ+side*1.1));
    const suiteDoor=new THREE.Mesh(new THREE.BoxGeometry(.065,2.28,2.02),glassMat);suiteDoor.position.set(doorX-innerSide*.12,y+1.14,doorZ);scene.add(suiteDoor);
    box(.045,.25,.06,0x82969e,doorX-innerSide*.18,y+1.12,doorZ+.72);
@@ -339,7 +339,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   // Dua workstation per ruang: koordinasi/CEO, riset/editorial, studio visual/audio,
   // quality/lisensi, editing/arsip, serta publikasi/analitik.
   // Urutan ini dipasangkan dengan seat[] pada halaman agar avatar duduk tepat di kursinya.
-  const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-5.4,0,6],[-13.7,-5.4,0,6],[13.7,-15.4,0,6],[-17.3,4.6,0,6],[17.3,-15.4,0,6],[-13.7,4.6,0,6],[13.7,-5.4,0,6],[17.3,-5.4,0,6],[-13.7,-15.4,0,12],[13.7,4.6,0,6],[17.3,4.6,0,6]];
+  const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[13.7,2.6,0,6],[17.3,2.6,0,6]];
   roomSeatPositions.forEach(([x,z,rot,y])=>WK.push([x,z,rot,y]));
   // Meja pimpinan berukuran lebih luas hanya berada di dua posisi suite CEO (indeks 0 dan 9).
   // Meja Publikasi & Analitik tetap berukuran standar seperti workstation operasional lainnya.
