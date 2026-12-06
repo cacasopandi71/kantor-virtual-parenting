@@ -133,8 +133,8 @@ test("public office remains usable at common mobile viewport widths", async () =
         assert.ok(layout.tour.bottom < layout.toolbar.top, "tour and room navigation must have separate rows: " + JSON.stringify(layout));
         assert.ok(layout.toolbar.bottom < layout.activity.top, "room navigation and role activity must have separate rows: " + JSON.stringify(layout));
       }
-      await page.locator("#research").click();
-      assert.equal(await page.locator("#research").getAttribute("aria-pressed"), "true", "room navigation must work on mobile");
+      await page.locator("#editorial").click();
+      assert.equal(await page.locator("#editorial").getAttribute("aria-pressed"), "true", "room navigation must work on mobile");
       await page.locator("#tourToggle").click();
       assert.equal(await page.locator("#tourToggle").getAttribute("aria-pressed"), "true", "guided tour must start on mobile");
       await page.locator("#tourToggle").click();
