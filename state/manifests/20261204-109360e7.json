@@ -2,8 +2,8 @@
   "id": "20261204-109360e7",
   "title": "Dukung Bahasa Anak Usia 2-5 Tahun",
   "stage": "publisher",
-  "status": "approved",
-  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "status": "scheduled",
+  "note": "Video telah diunggah PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
   "updated_at": "2026-12-06T11:16:52+07:00",
   "production": {
     "tts_provider": "edge_tts",
@@ -209,8 +209,7 @@
   },
   "youtube_id": "AcV5vuiaLx8",
   "publikasi": {
-    "status": "menunggu_pemrosesan",
-    "ref": "kv-20261204-109360e7",
-    "mulai": "2026-12-06T11:16:52+07:00"
+    "status": "selesai",
+    "ref": "kv-20261204-109360e7"
   }
 }
