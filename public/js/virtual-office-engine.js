@@ -57,13 +57,15 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   ];
   suites.forEach(r=>{
    const y=r.floorY;
-   box(9.2,.045,8.4,r.color,r.x,y+.035,r.z);
-   box(3.35,.16,.18,0xf4f2e9,r.x-2.85,y+.08,r.z-4.1);box(3.35,.16,.18,0xf4f2e9,r.x+2.85,y+.08,r.z-4.1);box(9.2,.16,.18,0xf4f2e9,r.x,y+.08,r.z+4.1);
-   box(.18,.16,8.4,0xf4f2e9,r.x-4.5,y+.08,r.z);box(.18,.16,8.4,0xf4f2e9,r.x+4.5,y+.08,r.z);
+   // Larger 10.8 x 8.8 m suites keep workstations comfortable without wasting floor area.
+   const roomWidth=10.8,roomDepth=8.8;
+   box(roomWidth,.045,roomDepth,r.color,r.x,y+.035,r.z);
+   box(4.3,.16,.18,0xf4f2e9,r.x-3.25,y+.08,r.z-4.3);box(4.3,.16,.18,0xf4f2e9,r.x+3.25,y+.08,r.z-4.3);box(roomWidth,.16,.18,0xf4f2e9,r.x,y+.08,r.z+4.3);
+   box(.18,.16,roomDepth,0xf4f2e9,r.x-5.3,y+.08,r.z);box(.18,.16,roomDepth,0xf4f2e9,r.x+5.3,y+.08,r.z);
    const glassMat=new THREE.MeshStandardMaterial({color:0xc5dfe2,transparent:true,opacity:.27,depthWrite:false,roughness:.2,metalness:.08});
-   [[r.x-2.85,r.z-4.02,3.35,.06],[r.x+2.85,r.z-4.02,3.35,.06],[r.x-4.42,r.z,.06,8],[r.x+4.42,r.z,.06,8]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,y+1.48,z);scene.add(pane)});
-   box(9.2,.12,.16,0xf4f2e9,r.x,y+2.85,r.z-4.1);box(.16,.12,8.4,0xf4f2e9,r.x-4.5,y+2.85,r.z);box(.16,.12,8.4,0xf4f2e9,r.x+4.5,y+2.85,r.z);
-   box(2.2,.035,.28,0x82969e,r.x,y+.07,r.z-4.1);
+   [[r.x-3.25,r.z-4.22,4.3,.06],[r.x+3.25,r.z-4.22,4.3,.06],[r.x-5.22,r.z,.06,8.4],[r.x+5.22,r.z,.06,8.4]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,y+1.48,z);scene.add(pane)});
+   box(roomWidth,.12,.16,0xf4f2e9,r.x,y+2.85,r.z-4.3);box(.16,.12,roomDepth,0xf4f2e9,r.x-5.3,y+2.85,r.z);box(.16,.12,roomDepth,0xf4f2e9,r.x+5.3,y+2.85,r.z);
+   box(2.2,.035,.28,0x82969e,r.x,y+.07,r.z-4.3);
    label(r.code+" · "+r.name,null,r.x,y+3.65,r.z-3.45,3.25);
    if(r.code==="CEO"){
     // Area CEO terpisah dari ruang penerimaan tamu/rekan bisnis.
@@ -83,9 +85,34 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
     box(.12,.72,.12,0x6e5945,r.x-.48,y+.38,r.z+2.35);box(.12,.72,.12,0x6e5945,r.x+.48,y+.38,r.z+2.35);
    }
   });
-  // Struktur gedung: pelat lantai, fasad kaca, kolom, lift dan tangga.
+  // Struktur gedung: pelat lantai tersegmentasi membentuk atrium tengah terbuka.
+  // Void 9 x 11 m menjaga pandangan antarlantai dan menghadirkan cahaya alami.
+  function atriumFloor(y){
+   const floorColor=0xd7d8d0;
+   box(52,.42,16.5,floorColor,0,y,-13.75);
+   box(52,.42,16.5,floorColor,0,y,13.75);
+   box(21.5,.42,11,floorColor,-15.25,y,0);
+   box(21.5,.42,11,floorColor,15.25,y,0);
+  }
+  atriumFloor(5.72);atriumFloor(11.72);
+  // Guardrails are continuous, transparent and set back from the atrium edge.
+  const atriumGlass=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.38,depthWrite:false,roughness:.2,metalness:.12});
+  function atriumBalustrade(floorY){
+   const railY=floorY+.735,capY=floorY+1.29;
+   [[0,-5.5,9,.07],[0,5.5,9,.07],[-4.5,0,.07,11],[4.5,0,.07,11]].forEach(([x,z,w,d])=>{
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(w,1.05,d),atriumGlass);panel.position.set(x,railY,z);scene.add(panel);
+    box(w,.055,d,0x82969e,x,capY,z);
+   });
+  }
+  atriumBalustrade(5.72);atriumBalustrade(11.72);
+  // A planted focal point anchors the ground-floor atrium without blocking circulation.
+  box(2.8,.38,2.8,0x92765b,0,.19,0);
+  box(2.55,.08,2.55,0x405f3d,0,.42,0);
+  const atriumTrunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,2.45,10),new THREE.MeshStandardMaterial({color:0x765038,roughness:.95}));
+  atriumTrunk.position.set(0,1.72,0);scene.add(atriumTrunk);
+  const atriumCanopy=new THREE.Mesh(new THREE.SphereGeometry(1.55,16,12),new THREE.MeshStandardMaterial({color:0x4c8754,roughness:.95}));
+  atriumCanopy.position.set(0,3.35,0);atriumCanopy.scale.set(1.05,1,.95);scene.add(atriumCanopy);
   const facade=new THREE.MeshStandardMaterial({color:0xb8d4da,transparent:true,opacity:.16,depthWrite:false,roughness:.22,metalness:.12});
-  box(52,.42,44,0xd7d8d0,0,5.72,0);box(52,.42,44,0xd7d8d0,0,11.72,0);
   [-25.5,25.5].forEach(x=>[-21.5,21.5].forEach(z=>box(.48,15.5,.48,0x87999d,x,7.75,z)));
   [-25.5,25.5].forEach(x=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(.12,15.1,42),facade);wall.position.set(x,7.75,0);scene.add(wall)});
   [-21.5,21.5].forEach(z=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(51,15.1,.12),facade);wall.position.set(0,7.75,z);scene.add(wall)});
@@ -99,9 +126,14 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   for(let n=0;n<18;n++){const y=12+n*.34,z=15.5-n*.42;box(3.2,.18,.52,0xb9c2bf,20,y+.09,z)}
   // Rooftop lantai 4: area terbuka tanpa atap, kolam renang dan taman bunga.
   const roofY=18;
-  box(52,.42,44,0xd7d8d0,0,roofY-.28,0);
-  const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(50,.06,42),new THREE.MeshStandardMaterial({color:0xd6d0c4,roughness:.92}));roofDeck.position.set(0,roofY-.035,0);scene.add(roofDeck);
-  // Railing kaca perimeter sebagai pengaman; tidak ada geometri plafon atau atap.
+  // Rooftop deck follows the same atrium void so the garden remains open to the sky.
+  atriumFloor(roofY-.28);
+  const roofDeckMaterial=new THREE.MeshStandardMaterial({color:0xd6d0c4,roughness:.92});
+  [[0,-13.25,50,15.5],[0,13.25,50,15.5],[-14.75,0,20.5,11],[14.75,0,20.5,11]].forEach(([x,z,w,d])=>{
+   const deck=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),roofDeckMaterial);deck.position.set(x,roofY-.035,z);scene.add(deck);
+  });
+  atriumBalustrade(roofY-.28);
+  // Railing kaca perimeter dan railing atrium menjadi pengaman rooftop terbuka.
   const railMat=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.34,depthWrite:false,roughness:.18,metalness:.12});
   [[0,-21,50,.08],[0,21,50,.08],[-25,0,.08,42],[25,0,.08,42]].forEach(([x,z,w,d])=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,1.15,d),railMat);g.position.set(x,roofY+.58,z);scene.add(g)});
   [[0,-21,50,.08],[0,21,50,.08],[-25,0,.08,42],[25,0,.08,42]].forEach(([x,z,w,d])=>box(w,.08,d,0x82969e,x,roofY+1.18,z));
