@@ -38,6 +38,14 @@ test("modern-natural finish adds department lighting, threshold accents, planter
   assert.ok(naturalFinish.includes("Low lounge table and paired soft seats"), "garden-side break area receives lounge furniture");
 });
 
+test("rooftop flowers use instanced batches to limit draw calls", () => {
+  assert.ok(engine.includes("new THREE.InstancedMesh(geometry,material,positions.length)"));
+  assert.ok(engine.includes("flowerPositions=flowerColors.map(()=>[])"));
+  assert.ok(engine.includes("petalTransforms.push"));
+  assert.ok(engine.includes("batch.instanceMatrix.needsUpdate=true"));
+  assert.equal(engine.includes("function flower(x,z,color,index)"), false, "individual flower meshes are not created");
+});
+
 test("public office maps sanitized live activity to role-level 3D avatars", () => {
   assert.ok(html.includes('fetch("/api/public-office",{cache:"no-store"})'));
   assert.ok(html.includes("setInterval(()=>{if(!document.hidden)refresh()},10000)"));
