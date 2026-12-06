@@ -205,7 +205,13 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.equal(html.includes('id="printHub"'), false, "obsolete print hub navigation is removed");
   assert.ok(engine.includes('const innerSide=r.x<0?1:-1'), "department suite doors face the atrium");
   assert.ok(engine.includes('const suiteDoor=new THREE.Mesh'), "department suites have visible glass access doors");
+  assert.ok(engine.includes('const frontPane=new THREE.Mesh'), "obsolete front openings are closed with glass partitions");
+  assert.ok(engine.includes('const outerPane=new THREE.Mesh'), "outer suite walls remain enclosed");
   assert.ok(engine.includes('x:-15.5'), "suite geometry is grouped into compact wings");
+  assert.ok(engine.includes('[[r.z-2.75,3.3],[r.z+2.75,3.3]]'), "atrium-facing doors are centered in their partition walls");
+  assert.equal(engine.includes("HUB KOLABORASI & HUDDLE"), false, "obsolete collaboration room geometry is removed");
+  assert.equal(engine.includes("PUSAT CETAK & DOKUMEN"), false, "obsolete print room geometry is removed");
+  assert.equal(engine.includes('box(4.4,1,.9,0x8d6e63,3.1,.5,8.9)'), false, "legacy cafe furniture is not duplicated");
   assert.ok(html.includes("Koridor timur mengikuti sirkulasi perimeter tanpa memotong ruang rapat"));
   assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
   assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
