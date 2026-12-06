@@ -89,6 +89,47 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
   add(new THREE.BoxGeometry(1.25,.42,.72),woodLight,x,.34,4.7);
   add(new THREE.BoxGeometry(1.25,.5,.14),woodLight,x,.72,4.42);
  }
+ // Studio Visual & Audio: compact production equipment placed inside its suite.
+ // Geometry is intentionally lightweight and uses shared materials.
+ const studioFloor=6,studioY=studioFloor;
+ const studioBlack=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.42,roughness:.48});
+ const studioLens=new THREE.MeshStandardMaterial({color:0x172b35,metalness:.68,roughness:.22});
+ const acoustic=new THREE.MeshStandardMaterial({color:0x536b65,roughness:.96});
+ const softFabric=new THREE.MeshStandardMaterial({color:0xe6dfd1,roughness:.88});
+ // Acoustic treatment: three slim vertical absorbers along the rear side.
+ for(let i=0;i<3;i++){
+  const px=11.1+i*2.8;
+  add(new THREE.BoxGeometry(1.35,1.75,.12),acoustic,px,studioY+1.18,-12.92);
+  for(let rib=0;rib<5;rib++){
+   add(new THREE.BoxGeometry(.035,1.48,.035),darkMetal,px-.48+rib*.24,studioY+1.18,-12.83);
+  }
+ }
+ // Camera tripod and camera body, angled toward the room's recording position.
+ const tripodX=10.8,tripodZ=-16.8,tripodTop=studioY+1.45;
+ add(new THREE.CylinderGeometry(.055,.07,.72,10),studioBlack,tripodX,studioY+.72,tripodZ);
+ for(let leg=0;leg<3;leg++){
+  const a=leg*Math.PI*2/3;
+  const foot=add(new THREE.CylinderGeometry(.025,.04,.92,8),studioBlack,
+   tripodX+Math.cos(a)*.29,studioY+.36,tripodZ+Math.sin(a)*.29);
+  foot.rotation.z=Math.cos(a)*.52;foot.rotation.x=-Math.sin(a)*.52;
+ }
+ add(new THREE.BoxGeometry(.62,.38,.34),studioBlack,tripodX,tripodTop,tripodZ);
+ add(new THREE.CylinderGeometry(.14,.14,.16,20),studioLens,tripodX,tripodTop,tripodZ+.23,Math.PI/2);
+ add(new THREE.CylinderGeometry(.095,.095,.025,20),darkMetal,tripodX,tripodTop,tripodZ+.32,Math.PI/2);
+ // Podcast microphone, boom arm and compact shock mount.
+ const micX=17.15,micZ=-16.25;
+ add(new THREE.CylinderGeometry(.035,.045,.9,10),studioBlack,micX,studioY+.48,micZ);
+ add(new THREE.CylinderGeometry(.025,.025,.62,10),studioBlack,micX-.22,studioY+1.08,micZ);
+ add(new THREE.SphereGeometry(.09,12,10),darkMetal,micX-.5,studioY+1.08,micZ);
+ add(new THREE.CylinderGeometry(.09,.09,.32,16),studioBlack,micX-.5,studioY+1.27,micZ,Math.PI/2);
+ add(new THREE.SphereGeometry(.105,12,10),softFabric,micX-.5,studioY+1.27,micZ);
+ // Softbox on a narrow stand; the diffuser faces the recording position.
+ const lightX=17.45,lightZ=-19.35;
+ add(new THREE.CylinderGeometry(.035,.045,1.75,8),studioBlack,lightX,studioY+.88,lightZ);
+ add(new THREE.BoxGeometry(.12,.12,.12),darkMetal,lightX,studioY+1.82,lightZ);
+ add(new THREE.BoxGeometry(.82,.95,.12),softFabric,lightX,studioY+2.12,lightZ+.04);
+ add(new THREE.BoxGeometry(.92,.045,.16),darkMetal,lightX,studioY+2.62,lightZ+.04);
+ add(new THREE.BoxGeometry(.92,.045,.16),darkMetal,lightX,studioY+1.62,lightZ+.04);
  // Keep the visual treatment warm and restrained on high-density mobile screens.
  renderer.toneMappingExposure=Math.min(renderer.toneMappingExposure||1.12,1.08);
  scene.background=new THREE.Color(0xe8e5d9);
