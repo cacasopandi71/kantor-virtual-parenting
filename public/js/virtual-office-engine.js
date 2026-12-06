@@ -258,7 +258,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   return {WK,POS,SC};
  }
 
- function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1}={}){
+ function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1,seated=false}={}){
   const group=new THREE.Group();group.scale.setScalar(scale);
   const hip=new THREE.Group();hip.position.y=.52;group.add(hip);
   const fabric=material(bodyColor,{roughness:.9});
@@ -296,13 +296,21 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,segments),mat);
    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
   };
-  // Trouser legs, knees and footwear with a separate sole profile.
+  // A seated desk posture: thighs extend toward the desk, knees bend and shins drop to the floor.
   [-.175,.175].forEach(x=>{
-   cylinder(group,trouser,.115,.13,.58,x,.34,0,20);
-   sphere(group,trouser,x,.12,0,.12,.14,.13);
-   sphere(group,shoe,x,.075,.105,.145,.085,.25);
-   sphere(group,sole,x,.035,.11,.145,.035,.245);
-   sphere(group,trouser,x,.51,0,.135,.19,.14,20);
+   if(seated){
+    const thigh=cylinder(group,trouser,.125,.14,.58,x,.43,.27,20);thigh.rotation.x=Math.PI/2;
+    sphere(group,trouser,x,.43,.56,.13,.13,.13,20);
+    cylinder(group,trouser,.105,.12,.43,x,.22,.57,20);
+    sphere(group,shoe,x,.075,.76,.145,.085,.24);
+    sphere(group,sole,x,.035,.77,.145,.035,.235);
+   }else{
+    cylinder(group,trouser,.115,.13,.58,x,.34,0,20);
+    sphere(group,trouser,x,.12,0,.12,.14,.13);
+    sphere(group,shoe,x,.075,.105,.145,.085,.25);
+    sphere(group,sole,x,.035,.11,.145,.035,.245);
+    sphere(group,trouser,x,.51,0,.135,.19,.14,20);
+   }
   });
   // Tailored torso with shoulder volume, collar, placket and pocket stitching.
   sphere(hip,fabric,0,.63,0,.365,.49,.235,32);
