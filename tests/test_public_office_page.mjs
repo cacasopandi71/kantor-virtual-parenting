@@ -215,7 +215,8 @@ test("public workstations reflect only the received role activity state", () => 
 });
 
 test("public workstation status mapping follows the same anonymous role-to-desk assignment", () => {
-  assert.ok(html.includes("const seat=[0,1,2,3,4,7,5,6,8,11,9,10]"));
+  assert.ok(html.includes("const seat=[0,1,2,3,4,5,6,7,8,9,10,11]"), "each role is assigned to its matching department workstation");
+  assert.ok(html.includes('["ceo","CEO"]'), "the CEO workstation carries the correct role label");
   assert.ok(html.includes("const screen=screens[seat[i]]"));
   assert.ok(html.includes('screen.material.emissiveIntensity=state==="working"?1.05'));
 });
