@@ -10,6 +10,8 @@ class CEOReviewQueueUITests(unittest.TestCase):
         self.assertIn('id="reviewQueue"', source)
         self.assertIn('id="rqList"', source)
         self.assertIn('Pilih & Tinjau', source)
+        self.assertIn('#rvb{position:fixed;z-index:18', source)
+        self.assertIn('b.textContent="Pilih & Tinjau ("+n+")"', source)
         self.assertIn('function openReviewQueue()', source)
         self.assertIn('function selectReviewVideo(id)', source)
 
