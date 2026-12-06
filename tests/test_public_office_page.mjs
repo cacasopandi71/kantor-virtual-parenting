@@ -64,10 +64,11 @@ test("rooftop flowers use instanced batches to limit draw calls", () => {
 });
 
 test("public office exposes adaptive graphics quality controls without changing live activity data", () => {
-  for (const marker of ['id="quality"', 'const graphicsProfiles=', 'name:"Otomatis"', 'name:"Tinggi"', 'name:"Seimbang"', 'name:"Hemat"', 'renderer.setPixelRatio', 'renderer.shadowMap.enabled=profile.shadows', 'renderer.shadowMap.needsUpdate=true']) {
+  for (const marker of ['id="quality"', 'const graphicsProfiles=', 'name:"Otomatis"', 'name:"Tinggi"', 'name:"Seimbang"', 'name:"Hemat"', 'renderer.setPixelRatio', 'renderer.shadowMap.enabled=shadows', 'renderer.shadowMap.needsUpdate=true']) {
     assert.ok(html.includes(marker), "missing graphics quality control: " + marker);
   }
   assert.ok(html.includes('addEventListener("resize",applyGraphicsProfile)'), "graphics profile adapts when viewport changes");
+  assert.ok(html.includes("const mobile=innerWidth<700"), "automatic and balanced presets adapt to mobile viewports");
   assert.ok(html.includes('fetch("/api/public-office",{cache:"no-store"})'), "live operational data source remains unchanged");
 });
 
