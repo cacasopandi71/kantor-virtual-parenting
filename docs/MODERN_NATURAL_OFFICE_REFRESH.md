@@ -35,3 +35,12 @@ Dua file GLB yang tersedia akan diuji pada browser dengan GLTFLoader yang kompat
 - [ ] Avatar tetap muncul saat aset tambahan gagal dimuat.
 - [ ] Tampilan ponsel tidak mengalami overflow UI atau penurunan responsivitas.
 - [ ] Jalur CEO dan workflow Publisher YouTube tidak berubah.
+
+
+## Pengembangan gedung bertingkat dan ruang rapat seluruh karyawan
+- Lantai 1 dipertahankan sebagai area publik dan fasilitas bersama, dengan ruang rapat utama yang diperluas, meja rapat memanjang, 13 tempat duduk (12 peran operasional termasuk CEO dan satu kursi pimpinan rapat tambahan), serta layar presentasi besar.
+- Lantai 2 menampung lima suite operasional: Riset & Editorial, Studio Visual & Audio, Quality & Lisensi, Editing & Arsip, dan Publikasi & Analitik.
+- Lantai 3 memiliki suite CEO terpisah, dengan ruang kerja privat dan lounge penerimaan tamu/rekan bisnis yang dipisahkan partisi kaca.
+- Struktur gedung mencakup pelat lantai, fasad kaca, kolom, shaft lift, dan tangga visual antarlantai.
+- Navigasi kamera dan tur menyediakan akses lantai 1, 2, dan 3.
+- Posisi avatar dan workstation mengikuti elevasi lantai; mapping status operasional dan endpoint publik tidak berubah.
