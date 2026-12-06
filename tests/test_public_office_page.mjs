@@ -395,7 +395,7 @@ test("public office includes an open-air rooftop with pool, lush flower beds and
   assert.ok(engine.includes('Taman Bunga & Lounge'));
   assert.ok(engine.includes('const flowerColors='));
   assert.ok(engine.includes('Railing kaca perimeter'));
-  assert.ok(engine.includes('for(let n=0;n<18;n++){const y=12+n*.34'));
+  assert.ok(engine.includes('{base:12,x:stairX[0],start:stairZ0,dir:-1,landingZ:stairZ1}'));
   assert.ok(engine.includes('[1.2,7.2,13.2,19.2]'));
   assert.equal(engine.includes('box(52,.42,44,0xd7d8d0,0,23.72,0)'), false, "rooftop has no ceiling slab");
 });
