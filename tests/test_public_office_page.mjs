@@ -166,6 +166,27 @@ test("public office allows manual orbit and zoom to interrupt camera transitions
   assert.ok(html.includes('wheel",e=>{e.preventDefault();stopTour("Tur dihentikan · zoom manual");camGoal=null;'));
 });
 
+
+test("walking avatars have articulated upper-leg and knee pivots while seated avatars remain static", () => {
+  assert.ok(engine.includes("const legPivots=[],kneePivots=[]"));
+  assert.ok(engine.includes("legPivots.push(upper);kneePivots.push(lower)"));
+  assert.ok(engine.includes("return {group,hip,arms,forearms,legPivots,kneePivots,seated}"));
+  assert.ok(html.includes("seated:true"), "the 12 workstation employees keep seated posture");
+  assert.ok(html.includes("seated:false"), "walking staff use the articulated standing rig");
+});
+
+test("public office animates two staff along separate ground-floor routes with alternating planted steps", () => {
+  assert.ok(html.includes("const walkingChars=["));
+  assert.ok(html.includes("createWalker(0,[[-7,-4],[-7,4],[-5,4],[-5,-4]])"));
+  assert.ok(html.includes("createWalker(1,[[7,4],[7,-4],[5,-4],[5,4]])"));
+  assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
+  assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
+  assert.ok(html.includes("c.legPivots[1].rotation.x=-stride*.42"));
+  assert.ok(html.includes("c.kneePivots[0].rotation.x=Math.max(0,-stride)*.72"));
+  assert.ok(html.includes("c.kneePivots[1].rotation.x=Math.max(0,stride)*.72"));
+  assert.ok(html.includes("if(!reduce)walkingChars.forEach(c=>"));
+});
+
 test("public avatars use distinct restrained motion for actual activity states", () => {
   assert.ok(html.includes("const {group,hip,arms,forearms}=avatar"));
    assert.ok(html.includes("seated:true"), "public office employees use seated workstation posture");
