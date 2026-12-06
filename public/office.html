@@ -76,9 +76,9 @@ function createWalker(index,route){
 }
 const walkingChars=[
  // Koridor perimeter menghindari ruang privat, musholla, dan ruang server.
- createWalker(0,[[-22.4,18],[-22.4,-18],[-18,-19.7],[18,-19.7],[22.4,-18]]),
+ createWalker(0,[[-22.4,20.5],[-22.4,-20.5],[22.4,-20.5],[22.4,20.5]]),
  // Koridor timur mengikuti sirkulasi perimeter tanpa memotong ruang rapat.
- createWalker(1,[[22.4,-18],[22.4,18],[18,19.7],[-18,19.7],[-22.4,18]])
+ createWalker(1,[[22.4,20.5],[22.4,-20.5],[-22.4,-20.5],[-22.4,20.5]])
 ];
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
