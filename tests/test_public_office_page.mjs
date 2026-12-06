@@ -256,3 +256,24 @@ test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", 
   assert.ok(engine.includes("new THREE.AnimationMixer(model)"));
   assert.ok(engine.includes("loadAvatarModel"));
 });
+
+
+test("public office exposes three floor navigation controls and the CEO private floor", () => {
+  for (const id of ["floor1", "floor2", "floor3"]) assert.ok(html.includes('id="' + id + '"'));
+  assert.ok(html.includes('const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & rapat"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Direksi"]'));
+  assert.ok(html.includes('group.position.set(p[0],p[3]||0,p[1])'));
+  assert.ok(engine.includes('floorY:6'));
+  assert.ok(engine.includes('floorY:12'));
+  assert.ok(engine.includes('box(52,.42,44,0xd7d8d0,0,5.72,0)'));
+  assert.ok(engine.includes('box(52,.42,44,0xd7d8d0,0,11.72,0)'));
+  assert.ok(engine.includes('Tamu & Rekan Bisnis'));
+  assert.ok(engine.includes('Ruang Kerja CEO'));
+});
+
+test("main meeting room has 13 seats and a large presentation display", () => {
+  assert.ok(engine.includes('for(let i=0;i<6;i++){meetingSeats.push'));
+  assert.ok(engine.includes('meetingSeats.push([10.8,2.95,0])'));
+  assert.ok(engine.includes('label("13 tempat duduk"'));
+  assert.ok(engine.includes('box(5.4,2.6,.12,0x17232b,10.8,2.05,10.05)'));
+  assert.ok(html.includes('view([10.8,2.2,6.2],18'));
+});
