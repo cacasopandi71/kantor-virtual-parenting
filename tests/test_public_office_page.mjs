@@ -13,6 +13,7 @@ test("studio suite contains lightweight camera, podcast microphone, softbox and 
     assert.ok(naturalFinish.includes(feature), "missing studio feature: " + feature);
   }
   assert.ok(naturalFinish.includes("studioFloor=6"));
+  assert.ok(naturalFinish.includes("emissive:0xffd9a0,emissiveIntensity:.42"), "softbox diffuser emits warm light");
 });
 
 test("public office uses the shared interactive Three.js 3D engine", () => {
