@@ -341,7 +341,7 @@ test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", 
 
 test("public office exposes three floor navigation controls and the CEO private floor", () => {
   for (const id of ["floor1", "floor2", "floor3"]) assert.ok(html.includes('id="' + id + '"'));
-  assert.ok(html.includes('const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & rapat"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Direksi"]'));
+  assert.ok(html.includes('const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & fasilitas"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Eksekutif & rapat direksi"]'));
   assert.ok(html.includes('group.position.set(p[0],p[3]||0,p[1])'));
   assert.ok(engine.includes('floorY:6'));
   assert.ok(engine.includes('floorY:12'));
