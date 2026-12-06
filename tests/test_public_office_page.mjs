@@ -21,7 +21,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["MUSHOLLA", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI", "GUDANG & HOUSEKEEPING", "HUB KOLABORASI & HUDDLE", "PUSAT CETAK & DOKUMEN", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
+  for (const room of ["MUSHOLLA", "RUANG RAPAT UTAMA", "RUANG SERVER", "KAFE & PANTRY KARYAWAN", "AREA WUDHU", "TOILET & SANITASI", "GUDANG & HOUSEKEEPING", "RUANG RAPAT DIREKSI", "LOUNGE EKSEKUTIF", "SEKRETARIAT DIREKSI", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
   for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "glassPartition"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
   assert.ok(html.includes('view([-14,13.3,-17],13'));
@@ -200,7 +200,12 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.ok(engine.includes("box(2.4,.025,41,pathMat,-22.4,.085,0)"), "side corridors connect both ends of the perimeter loop");
   assert.ok(engine.includes("RUANG RAPAT DIREKSI"), "executive floor includes a dedicated boardroom");
   assert.ok(engine.includes('MUSHOLLA",x:-15,z:-9,w:10.8,d:12'), "musholla stays clear of the west perimeter walkway");
-  for (const id of ["collab", "printHub", "boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "new shared rooms have camera navigation");
+  for (const id of ["boardroom", "execLounge"]) assert.ok(html.includes('id="'+id+'"'), "executive rooms have camera navigation");
+  assert.equal(html.includes('id="collab"'), false, "obsolete collaboration hub navigation is removed");
+  assert.equal(html.includes('id="printHub"'), false, "obsolete print hub navigation is removed");
+  assert.ok(engine.includes('const innerSide=r.x<0?1:-1'), "department suite doors face the atrium");
+  assert.ok(engine.includes('const suiteDoor=new THREE.Mesh'), "department suites have visible glass access doors");
+  assert.ok(engine.includes('r.x:-15.5'), "suite geometry is grouped into compact wings");
   assert.ok(html.includes("Koridor timur mengikuti sirkulasi perimeter tanpa memotong ruang rapat"));
   assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
   assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
@@ -245,7 +250,7 @@ test("public workstation status mapping follows the same anonymous role-to-desk 
 });
 
 test("workstations are regrouped into six suites with two employees per department", () => {
-  assert.ok(engine.includes("const roomSeatPositions=[[-15.8,-18.1,0,12],[-1.8,-18.1,0,6],[1.8,-18.1,0,6],[-15.8,15.9,0,6],[12.2,-18.1,0,6],[-12.2,15.9,0,6],[15.8,-18.1,0,6],[-1.8,15.9,0,6],[1.8,15.9,0,6],[-12.2,-18.1,0,12],[12.2,15.9,0,6],[15.8,15.9,0,6]]"));
+  assert.ok(engine.includes("const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-5.4,0,6],[-13.7,-5.4,0,6],[13.7,-15.4,0,6],[-17.3,4.6,0,6],[17.3,-15.4,0,6],[-13.7,4.6,0,6],[13.7,-5.4,0,6],[17.3,-5.4,0,6],[-13.7,-15.4,0,12],[13.7,4.6,0,6],[17.3,4.6,0,6]]"));
   assert.ok(html.includes("const seat=[0,1,2,3,4,5,6,7,8,9,10,11]"));
   assert.ok(engine.includes("Dua workstation per ruang"));
   assert.ok(engine.includes("koordinasi/CEO, riset/editorial, studio visual/audio"));
@@ -283,7 +288,7 @@ test("resuming a paused camera tour keeps the current room before advancing", ()
 });
 
 test("guided camera tour covers all published office navigation stops in order", () => {
-  const expected = ["home", "floor1", "floor2", "floor3", "floor4", "director", "editorial", "visual", "qc", "archive", "publisherRoom", "collab", "printHub", "boardroom", "execLounge", "lobby", "meeting", "prayer", "garden", "server", "cafe"];
+  const expected = ["home", "floor1", "floor2", "floor3", "floor4", "director", "editorial", "visual", "qc", "archive", "publisherRoom", "boardroom", "execLounge", "lobby", "meeting", "prayer", "garden", "server", "cafe"];
   const match = html.match(/const tourStops=\[(.*?)\];let tourIndex/s);
   assert.ok(match, "tour stop list exists");
   for (const id of expected) assert.ok(match[1].includes('["' + id + '"'));
