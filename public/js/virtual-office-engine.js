@@ -55,10 +55,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   ];
   suites.forEach(r=>{
    box(9.2,.045,8.4,r.color,r.x,.035,r.z);
-   box(9.2,.16,.18,0xf4f2e9,r.x,.08,r.z-4.1);box(9.2,.16,.18,0xf4f2e9,r.x,.08,r.z+4.1);
+   box(3.35,.16,.18,0xf4f2e9,r.x-2.85,.08,r.z-4.1);box(3.35,.16,.18,0xf4f2e9,r.x+2.85,.08,r.z-4.1);box(9.2,.16,.18,0xf4f2e9,r.x,.08,r.z+4.1);
    box(.18,.16,8.4,0xf4f2e9,r.x-4.5,.08,r.z);box(.18,.16,8.4,0xf4f2e9,r.x+4.5,.08,r.z);
    const glassMat=new THREE.MeshStandardMaterial({color:0xc5dfe2,transparent:true,opacity:.27,depthWrite:false,roughness:.2,metalness:.08});
-   [[r.x,r.z-4.02,9,.06],[r.x-4.42,r.z,.06,8],[r.x+4.42,r.z,.06,8]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,1.48,z);scene.add(pane)});
+   [[r.x-2.85,r.z-4.02,3.35,.06],[r.x+2.85,r.z-4.02,3.35,.06],[r.x-4.42,r.z,.06,8],[r.x+4.42,r.z,.06,8]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,1.48,z);scene.add(pane)});
    box(9.2,.12,.16,0xf4f2e9,r.x,2.85,r.z-4.1);box(.16,.12,8.4,0xf4f2e9,r.x-4.5,2.85,r.z);box(.16,.12,8.4,0xf4f2e9,r.x+4.5,2.85,r.z);
    box(2.2,.035,.28,0x82969e,r.x,.07,r.z-4.1);
    label(r.code+" · "+r.name,null,r.x,3.65,r.z-3.45,3.25);
