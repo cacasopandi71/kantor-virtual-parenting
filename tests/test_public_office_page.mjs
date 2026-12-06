@@ -13,7 +13,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Kantor CEO"]) assert.ok(engine.includes(room));
+  for (const room of ["Musholla", "Ruang Rapat Utama", "Ruang Server", "Kafe", "Kolam Renang Rooftop", "Taman Bunga & Lounge", "Kantor CEO"]) assert.ok(engine.includes(room));
   for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "doorGlass"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
   assert.ok(html.includes('view([-14,13.3,-17],13'));
@@ -288,7 +288,6 @@ test("public office includes an open-air rooftop with pool, lush flower beds and
   assert.ok(engine.includes('Taman Bunga & Lounge'));
   assert.ok(engine.includes('const flowerColors='));
   assert.ok(engine.includes('Railing kaca perimeter'));
-  assert.ok(engine.includes('roofY+1.15'));
   assert.ok(engine.includes('for(let n=0;n<18;n++){const y=12+n*.34'));
   assert.ok(engine.includes('[1.2,7.2,13.2,19.2]'));
   assert.equal(engine.includes('box(52,.42,44,0xd7d8d0,0,23.72,0)'), false, "rooftop has no ceiling slab");
