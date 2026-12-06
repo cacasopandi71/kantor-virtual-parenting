@@ -2,8 +2,8 @@
   "id": "20261206-57fed971",
   "title": "Kenapa Anak 2-5 Tahun Sering Menolak Makanan Baru?",
   "stage": "publisher",
-  "status": "approved",
-  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "status": "scheduled",
+  "note": "Video telah diunggah PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
   "updated_at": "2026-12-06T13:04:09+07:00",
   "production": {
     "tts_provider": "edge_tts",
@@ -209,8 +209,7 @@
   },
   "youtube_id": "HhDdXS_Dneg",
   "publikasi": {
-    "status": "menunggu_pemrosesan",
-    "ref": "kv-20261206-57fed971",
-    "mulai": "2026-12-06T13:04:09+07:00"
+    "status": "selesai",
+    "ref": "kv-20261206-57fed971"
   }
 }
