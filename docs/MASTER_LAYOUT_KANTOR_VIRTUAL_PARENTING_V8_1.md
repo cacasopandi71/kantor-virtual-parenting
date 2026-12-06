@@ -101,3 +101,14 @@ Jalur utama harus tetap bebas dari meja, kursi, tanaman besar, dan dekorasi yang
 - Pemeriksaan visual wajib memastikan tanaman, furnitur, lampu, dan signage tidak melayang, menembus lantai, atau menghalangi pintu.
 - Bayangan real-time penuh tidak diaktifkan secara global sebelum uji performa Android; kualitas kontak bayangan harus ditingkatkan tanpa mengorbankan frame rate.
 - Model GLB tetap tahap validasi terpisah: periksa skala, orientasi, rig, animasi, material, fallback prosedural, dan beban unduh sebelum integrasi.
+
+
+## 11. Revisi denah departemen: dua sayap kompak menghadap atrium
+- Lima suite operasional di lantai 2 disusun rapat dalam dua sayap kiri/kanan atrium, bukan tersebar mengelilingi lorong kosong.
+- Setiap sayap memakai tiga modul ruang dengan kedalaman 8,8 m dan jarak antarruang sekitar 0,2 m; batas antardepartemen berupa dinding/partisi kaca.
+- Pintu setiap suite menghadap ke atrium sebagai ruang orientasi bersama. Bukaan lama di sisi depan ditutup kembali dengan partisi kaca sehingga tidak ada pintu ganda atau akses yang mengarah ke celah antarruang.
+- Suite CEO berada di lantai 3 pada sayap barat; pintu suite juga menghadap ke atrium.
+- Hub kolaborasi dan pusat cetak versi lama dihapus dari lantai 2 agar tidak memecah susunan departemen atau menciptakan koridor lebar.
+- Kafe hanya dibangun satu kali pada sisi barat lantai 1; furnitur kafe lama yang tertinggal di area tengah dihapus.
+- Server, toilet, dan gudang diposisikan ulang agar tidak saling tumpang tindih. Pintu dan furnitur masing-masing berada di dalam batas ruangnya.
+- Posisi workstation, avatar, kamera ruangan, pencahayaan, aksen ambang dan peralatan studio mengikuti koordinat suite terbaru.
