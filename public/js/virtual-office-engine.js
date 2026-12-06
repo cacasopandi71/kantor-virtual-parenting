@@ -92,10 +92,11 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   [5.95,11.95].forEach(y=>{box(51,.12,.18,0x8ea4a8,0,y,-21.3);box(51,.12,.18,0x8ea4a8,0,y,21.3)});
   // Lift shaft and visible door openings at every floor.
   box(3.2,15.3,3.2,0x8b9da1,22,7.65,-17.5);
-  [1.2,7.2,13.2].forEach(y=>{box(.12,2.35,1.35,0x536b70,20.35,y,-17.5);box(.08,2.1,.08,0xc5d4d5,20.28,y,-17.5)});
+  [1.2,7.2,13.2,19.2].forEach(y=>{box(.12,2.35,1.35,0x536b70,20.35,y,-17.5);box(.08,2.1,.08,0xc5d4d5,20.28,y,-17.5)});
   // Tangga bertingkat di sisi gedung, dengan bordes pada setiap lantai.
   for(let n=0;n<18;n++){const y=n*.34,z=15.5-n*.42;box(3.2,.18,.52,0xb9c2bf,20,y+.09,z)}
-  box(3.4,.2,1.4,0x87999d,20,6,8.3);box(3.4,.2,1.4,0x87999d,20,12,8.3);
+  box(3.4,.2,1.4,0x87999d,20,6,8.3);box(3.4,.2,1.4,0x87999d,20,12,8.3);box(3.4,.2,1.4,0x87999d,20,18,8.3);
+  for(let n=0;n<18;n++){const y=12+n*.34,z=15.5-n*.42;box(3.2,.18,.52,0xb9c2bf,20,y+.09,z)}
   // Rooftop lantai 4: area terbuka tanpa atap, kolam renang dan taman bunga.
   const roofY=18;
   box(52,.42,44,0xd7d8d0,0,roofY-.28,0);
