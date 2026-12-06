@@ -212,9 +212,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   for(let i=0;i<4;i++){box(.68,.12,.68,0x617b68,4.2+i*1.85,roofY+.28,5.7)}
   box(1.6,.1,8.5,0xc8bda9,0,roofY+.08,5.2);
   label("Taman Bunga & Lounge",null,10,roofY+3.2,14,3.2);
-  // Cafe remains on the ground floor; pool and botanical garden move to the open rooftop.
-  box(4.4,1,.9,0x8d6e63,3.1,.5,8.9);box(4.6,.1,1.1,0xd7ccc8,3.1,1.05,8.9);label("Kafe",null,3.1,3,8.9,1.6);
-  box(1.4,.45,.8,0x8d6e63,8.5,.22,8.3);label("Kursi Taman",null,8.5,2.4,8.3,2.2);
+  // Cafe and pantry are built once in the ground-floor facility plan below.
      // REALISTIC OFFICE MASTER PLAN: public ground floor, operational floor and executive floor.
    const wallSolid=0xe8e5dc,wallPrivacy=0xd8d9d0,glassPartition=new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.32,depthWrite:false,roughness:.2,metalness:.08}),doorFrame=0x87999d,floorStone=0xd9d5ca,floorOak=0xb18c69;
    function roomShell({name,x,z,w,d,y=0,doorSide="south",doorOffset=0,doorWidth=1.8,privacy=false,wood=false}){
