@@ -52,6 +52,43 @@ export function applyModernNaturalFinish({THREE,scene,renderer}={}){
  planter(1.05,7.55,.9);
  planter(5.35,7.55,.9);
  planter(-1.15,4.7,.82);
+ // Department suites receive a consistent architectural lighting language.
+ // Warm ceiling panels make each room readable without adding expensive point lights.
+ const departments=[
+  {x:-14,z:-17,accent:0x8eaa98},
+  {x:0,z:-17,accent:0xc29b70},
+  {x:14,z:-17,accent:0x9b8db5},
+  {x:-14,z:17,accent:0x7f9eae},
+  {x:0,z:17,accent:0xb28b72},
+  {x:14,z:17,accent:0x8da58a}
+ ];
+ const warmGlow=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffd99a,emissiveIntensity:.48,roughness:.42});
+ departments.forEach((room,index)=>{
+  // Slim suspended light panel above the workstation zone.
+  add(new THREE.BoxGeometry(1.7,.075,.48),darkMetal,room.x,3.18,room.z);
+  add(new THREE.BoxGeometry(1.48,.025,.32),warmGlow,room.x,3.125,room.z);
+  // A restrained accent strip at the room's inner threshold reinforces wayfinding.
+  add(new THREE.BoxGeometry(1.9,.035,.12),new THREE.MeshStandardMaterial({color:room.accent,roughness:.82}),room.x,.095,room.z-4.0);
+  // Small corner planters soften glass-and-screen-heavy work areas without
+  // occupying the workstation footprints or the central walking line.
+  const px=room.x+(index%2===0?3.55:-3.55),pz=room.z+2.95;
+  add(new THREE.CylinderGeometry(.2,.16,.32,16),ceramic,px,.16,pz);
+  add(new THREE.CylinderGeometry(.17,.17,.02,16),new THREE.MeshStandardMaterial({color:0x44372b,roughness:1}),px,.33,pz);
+  for(let leaf=0;leaf<5;leaf++){
+   const a=leaf*Math.PI*2/5;
+   const sprig=add(new THREE.SphereGeometry(1,12,9),leafMat[(index+leaf)%leafMat.length],
+    px+Math.cos(a)*.13,.58+(leaf%2)*.08,pz+Math.sin(a)*.13);
+   sprig.scale.set(.075,.24,.065);sprig.rotation.z=-Math.cos(a)*.4;
+  }
+ });
+ // Low lounge table and paired soft seats complete the existing garden-side break area.
+ const loungeWood=new THREE.MeshStandardMaterial({color:0xa98260,roughness:.76});
+ add(new THREE.CylinderGeometry(.48,.48,.09,24),loungeWood,14.5,.48,4.7);
+ add(new THREE.CylinderGeometry(.07,.07,.42,16),darkMetal,14.5,.24,4.7);
+ for(const x of [12.6,16.4]){
+  add(new THREE.BoxGeometry(1.25,.42,.72),woodLight,x,.34,4.7);
+  add(new THREE.BoxGeometry(1.25,.5,.14),woodLight,x,.72,4.42);
+ }
  // Keep the visual treatment warm and restrained on high-density mobile screens.
  renderer.toneMappingExposure=Math.min(renderer.toneMappingExposure||1.12,1.08);
  scene.background=new THREE.Color(0xe8e5d9);
