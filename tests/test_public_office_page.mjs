@@ -13,12 +13,12 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Direksi & Koordinasi"]) assert.ok(engine.includes(room));
-  for (const marker of ["Direksi & Koordinasi", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "doorGlass"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
+  for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Kantor CEO"]) assert.ok(engine.includes(room));
+  for (const marker of ["Kantor CEO", "Riset & Editorial", "Studio Visual & Audio", "Quality & Lisensi", "Editing & Arsip", "Publikasi & Analitik", "const suites=", "doorGlass"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   for (const obsolete of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "const wayfinding="]) assert.equal(engine.includes(obsolete), false, "obsolete room labels are removed");
-  assert.ok(html.includes('view([-14,1.3,-17],12'));
-  assert.ok(html.includes('view([0,1.3,-17],12'));
-  assert.ok(html.includes('view([14,1.3,17],12'));
+  assert.ok(html.includes('view([-14,13.3,-17],13'));
+  assert.ok(html.includes('view([0,7.3,-17],12'));
+  assert.ok(html.includes('view([14,7.3,17],12'));
   assert.ok(html.includes('view([4.2,1.35,4.15],7.8'));
   assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
@@ -174,7 +174,7 @@ test("public office offers an accessible visitor-controlled camera tour", () => 
   for (const id of ["tour", "tourPrev", "tourToggle", "tourNext", "tourStatus"]) assert.ok(html.includes('id="' + id + '"'));
   assert.ok(html.includes('aria-label="Tur kamera kantor"'));
   assert.ok(html.includes('aria-live="polite"'));
-  assert.ok(html.includes('const tourStops=[["home","Seluruh kantor"]'));
+  assert.ok(html.includes('const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & rapat"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Direksi"]'));
   assert.ok(html.includes("function startTour()"));
   assert.ok(html.includes("function stopTour(message="));
   assert.ok(html.includes("function scheduleTour()"));
