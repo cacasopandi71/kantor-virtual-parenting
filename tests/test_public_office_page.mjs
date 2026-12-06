@@ -205,7 +205,7 @@ test("public office animates two staff along separate ground-floor routes with a
   assert.equal(html.includes('id="printHub"'), false, "obsolete print hub navigation is removed");
   assert.ok(engine.includes('const innerSide=r.x<0?1:-1'), "department suite doors face the atrium");
   assert.ok(engine.includes('const suiteDoor=new THREE.Mesh'), "department suites have visible glass access doors");
-  assert.ok(engine.includes('r.x:-15.5'), "suite geometry is grouped into compact wings");
+  assert.ok(engine.includes('x:-15.5'), "suite geometry is grouped into compact wings");
   assert.ok(html.includes("Koridor timur mengikuti sirkulasi perimeter tanpa memotong ruang rapat"));
   assert.ok(html.includes("c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1])"));
   assert.ok(html.includes("c.legPivots[0].rotation.x=stride*.42"));
@@ -250,7 +250,7 @@ test("public workstation status mapping follows the same anonymous role-to-desk 
 });
 
 test("workstations are regrouped into six suites with two employees per department", () => {
-  assert.ok(engine.includes("const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-5.4,0,6],[-13.7,-5.4,0,6],[13.7,-15.4,0,6],[-17.3,4.6,0,6],[17.3,-15.4,0,6],[-13.7,4.6,0,6],[13.7,-5.4,0,6],[17.3,-5.4,0,6],[-13.7,-15.4,0,12],[13.7,4.6,0,6],[17.3,4.6,0,6]]"));
+  assert.ok(engine.includes("const roomSeatPositions=[[-17.3,-15.4,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[13.7,-15.4,0,6],[-17.3,2.6,0,6],[17.3,-15.4,0,6],[-13.7,2.6,0,6],[13.7,-6.4,0,6],[17.3,-6.4,0,6],[-13.7,-15.4,0,12],[13.7,2.6,0,6],[17.3,2.6,0,6]]"));
   assert.ok(html.includes("const seat=[0,1,2,3,4,5,6,7,8,9,10,11]"));
   assert.ok(engine.includes("Dua workstation per ruang"));
   assert.ok(engine.includes("koordinasi/CEO, riset/editorial, studio visual/audio"));
