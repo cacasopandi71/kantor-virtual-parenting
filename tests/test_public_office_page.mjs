@@ -8,6 +8,12 @@ const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", 
 const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", import.meta.url), "utf8");
 const naturalFinish = fs.readFileSync(new URL("../public/js/modern-natural-finish.js", import.meta.url), "utf8");
 
+test("modern-natural executive refresh adds distinct CEO and coordination finishes without moving operational logic", () => {
+  for (const marker of ["CEO private office: warm timber feature wall", "Management coordination room: its own identity", "Shared operational suites: matching desk-zone rugs", "Small architectural accents make circulation feel intentional", "executiveRug", "suiteRug", "coveGlow"]) {
+    assert.ok(naturalFinish.includes(marker), "missing refined interior detail: " + marker);
+  }
+});
+
 test("studio suite contains lightweight camera, podcast microphone, softbox and acoustic treatment", () => {
   for (const feature of ["Studio Visual & Audio: compact production equipment", "Acoustic treatment", "Camera tripod", "Podcast microphone", "Softbox on a narrow stand"]) {
     assert.ok(naturalFinish.includes(feature), "missing studio feature: " + feature);
