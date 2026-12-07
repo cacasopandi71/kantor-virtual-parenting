@@ -1,27 +1,44 @@
-
 [
   {
     "id": "idai-pemantauan-tumbuh-kembang",
     "lembaga": "IDAI",
     "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/pentingnya-pemantauan-tumbuh-kembang-1000-hari-pertama-kehidupan-anak",
-    "ringkasan": "IDAI menjelaskan pentingnya pemantauan tumbuh kembang anak, kebutuhan asuh, asih, asah, serta stimulasi dan bermain sesuai tahap perkembangan."
+    "ringkasan": "IDAI menekankan pemantauan tumbuh kembang secara berkala dan stimulasi sesuai tahap perkembangan. Gunakan sumber ini hanya untuk mendukung pentingnya pemantauan dan stimulasi umum; sumber ini tidak membuktikan tonggak usia atau hasil perkembangan yang spesifik."
   },
   {
-    "id": "idai-bermain-dan-stimulasi",
+    "id": "idai-kemandirian-batita-1",
     "lembaga": "IDAI",
-    "url": "https://www.idai.or.id/artikel/klinik/asi/air-susu-ibu-dan-tumbuh-kembang-anak",
-    "ringkasan": "IDAI menjelaskan bahwa kebutuhan stimulasi, latihan, dan bermain merupakan bagian dari kebutuhan dasar yang mendukung tumbuh kembang anak."
+    "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i",
+    "ringkasan": "IDAI menyarankan orang tua mengajarkan keterampilan sehari-hari secara bertahap dan memberi kesempatan anak mencoba dengan bantuan sesuai kebutuhan. Contoh yang disebut: memakai pakaian, menggunakan sendok, minum sendiri, mencuci dan mengeringkan tangan, mulai belajar menyikat gigi, memilih dari dua atau tiga pilihan. Pada usia dua tahun, latihan dapat dilanjutkan dengan keterampilan sedikit lebih rumit seperti memakai baju, makan, mengelap mulut, mencuci tangan, dan kebiasaan sederhana. Ini adalah contoh pengasuhan, bukan patokan bahwa semua anak harus sudah mampu."
+  },
+  {
+    "id": "idai-kemandirian-batita-2",
+    "lembaga": "IDAI",
+    "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2",
+    "ringkasan": "IDAI menjelaskan anak dapat memerlukan latihan, dorongan, pengawasan orang dewasa, dan bantuan untuk menyelesaikan kegiatan rutin. Untuk rutinitas seperti menyikat gigi, orang tua dianjurkan menarik perhatian anak, memberi arahan langkah demi langkah dengan kalimat positif, dan membantu sesuai tingkat kesulitan. Jangan menggambarkan anak usia dini melakukan tugas perawatan diri secara mandiri penuh tanpa pengawasan."
   },
   {
     "id": "who-nurturing-care",
     "lembaga": "WHO",
     "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care",
-    "ringkasan": "WHO menjelaskan bahwa anak membutuhkan pengasuhan yang mendukung kesehatan, nutrisi, rasa aman, kesempatan belajar, dan interaksi responsif."
+    "ringkasan": "WHO menjelaskan kerangka nurturing care: kesehatan yang baik, gizi cukup, keamanan dan keselamatan, pengasuhan responsif, serta kesempatan belajar sejak dini. Gunakan untuk konteks pengasuhan responsif dan kesempatan belajar; ringkasan ini tidak membuktikan klaim psikologis atau hasil perkembangan yang sangat spesifik."
   },
   {
     "id": "cdc-developmental-milestones",
     "lembaga": "CDC",
     "url": "https://www.cdc.gov/act-early/milestones/",
-    "ringkasan": "CDC menyediakan daftar tonggak perkembangan untuk membantu keluarga dan tenaga profesional membicarakan perkembangan anak. Tonggak ini menggambarkan kemampuan yang dapat dilakukan oleh sebagian besar anak (setidaknya 75 persen) pada usia tertentu, bukan standar perkembangan atau pengganti alat skrining perkembangan tervalidasi."
+    "ringkasan": "CDC menyediakan daftar tonggak perkembangan pada ranah bermain, belajar, bahasa, perilaku, sosial-emosional, dan gerak. Tonggak CDC menggambarkan kemampuan yang dapat dilakukan setidaknya 75 persen anak pada usia tertentu; daftar ini bukan standar untuk mendiagnosis, bukan daftar lengkap semua kemampuan, dan bukan pengganti skrining tervalidasi."
+  },
+  {
+    "id": "cdc-milestones-2-years",
+    "lembaga": "CDC",
+    "url": "https://www.cdc.gov/act-early/milestones/2-years.html",
+    "ringkasan": "Pada usia 2 tahun, CDC mencantumkan contoh tonggak: memperhatikan saat orang lain terluka atau sedih; melihat wajah pengasuh untuk mengetahui reaksi dalam situasi baru; menunjuk gambar saat diminta; menggabungkan sedikitnya dua kata; memakai lebih banyak gestur; mencoba tombol atau kenop mainan; bermain dengan lebih dari satu mainan; menendang bola, berlari, naik beberapa anak tangga dengan atau tanpa bantuan, dan makan menggunakan sendok. CDC juga menyarankan rutinitas tidur dan makan, membaca bersama, serta menggunakan kata-kata positif saat anak membantu. Ini adalah tonggak yang dicapai setidaknya 75 persen anak, bukan target wajib setiap anak."
+  },
+  {
+    "id": "cdc-milestones-5-years",
+    "lembaga": "CDC",
+    "url": "https://www.cdc.gov/act-early/milestones/5-years.html",
+    "ringkasan": "CDC menyediakan daftar tonggak perkembangan usia 5 tahun yang mencakup kemampuan bermain, belajar, berbicara, bertindak, dan bergerak. Klaim spesifik tentang usia 5 tahun harus diperiksa pada daftar usia 5 tahun itu sendiri; jangan menyimpulkan kemampuan tertentu hanya dari ringkasan umum. Daftar tonggak CDC bukan alat diagnosis dan bukan pengganti skrining tervalidasi."
   }
 ]
