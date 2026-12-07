@@ -141,8 +141,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
     const end = page.indexOf("</script>", start);
     assert.ok(start >= 0 && end > start, "module script exists");
     const source = page.slice(start + '<script type="module">'.length, end);
-    const executable = source.split("
-").filter(line => !line.trimStart().startsWith("import ")).join("
+    const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("
 ");
     assert.doesNotThrow(() => new vm.Script(executable));
   }
