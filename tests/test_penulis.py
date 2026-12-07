@@ -42,6 +42,22 @@ class T(unittest.TestCase):
         with self.assertRaises(RouterError):
             self.jalan(["x"] * 3, maks_percobaan=3)
 
+    def test_klaim_duplikat_ditolak_dan_meminta_tulis_ulang(self):
+        data = json.loads(keluaran())
+        data["adegan"].append({
+            "narasi": "Contoh kedua.",
+            "kata_kunci_visual": "parent child",
+            "klaim": [{"teks": "emosi masih berkembang", "sumber_id": "a"}],
+        })
+        with self.assertRaises(RouterError):
+            self.jalan([json.dumps(data, ensure_ascii=False)] * 3)
+
+    def test_prompt_penulis_mewajibkan_klaim_spesifik_dan_unik(self):
+        from pipeline.penulis import SISTEM
+        self.assertIn("satu fakta yang spesifik", SISTEM)
+        self.assertIn("Jangan mengulang klaim yang sama", SISTEM)
+        self.assertIn("pendampingan orang tua", SISTEM)
+
     def test_rantai_llm_memiliki_provider_fallback_terkonfigurasi(self):
         names = [n for n, _ in bangun_rantai(CFG)]
         self.assertEqual(names, ["groq", "gemini", "openrouter"])
