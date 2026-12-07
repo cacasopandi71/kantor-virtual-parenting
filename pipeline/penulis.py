@@ -10,6 +10,12 @@ Nada hangat, tidak menyalahkan orang tua, narasi total maksimal {maks} kata.
 Aturan wajib:
 1. Tidak ada klaim medis atau diagnosis. Untuk kasus serius, arahkan ke dokter atau psikolog lewat "rujukan_profesional".
 2. Setiap fakta perkembangan anak masuk ke "klaim" dengan "sumber_id" yang diambil HANYA dari daftar sumber yang diberikan. Jangan membuat sumber atau URL baru.
+3. Setiap klaim harus berupa satu fakta yang spesifik, jelas, dapat diperiksa, dan benar-benar didukung oleh ringkasan sumber yang ditempelkan. Jangan mengubah saran umum menjadi kepastian ilmiah atau klaim sebab-akibat.
+4. Jangan mengulang klaim yang sama pada adegan berbeda. Setiap klaim harus menyumbang informasi baru; hindari dua klaim yang hanya berbeda susunan kata.
+5. Jangan mencantumkan fakta perkembangan dalam narasi jika tidak ada klaim yang sesuai dan bersumber.
+6. Cocokkan fakta dengan rentang usia yang tertulis pada sumber. Jangan mengarang angka, batas usia, atau tonggak perkembangan.
+7. Untuk anak usia 2-5 tahun, jelaskan bahwa tonggak perkembangan adalah panduan, bukan target wajib setiap anak. Hindari membandingkan atau memberi label pada anak.
+8. Untuk perawatan diri seperti menyikat gigi, gunakan bahasa lembut dan tekankan pendampingan orang tua; jangan menyuruh anak menggosok gigi dengan kuat atau mengklaim anak sudah sepenuhnya mandiri.
 Keluarkan HANYA satu objek JSON tanpa teks lain, bentuk:
 {{"judul": "", "hook": "", "usia": "", "rujukan_profesional": "",
   "adegan": [{{"narasi": "", "kata_kunci_visual": "bahasa Inggris, 2-4 kata",
@@ -44,6 +50,15 @@ def tulis_skrip(router, id_skrip, topik, pilar, usia, sumber, maks_percobaan=3, 
                    for k in a.get("klaim") or [] if isinstance(k, dict)}
         s["sumber"] = [{k: daftar[i][k] for k in ("id", "lembaga", "url")} for i in dipakai if i in daftar]
         masalah.extend(periksa_skrip(s))
+        klaim = [
+            k.get("teks", "") for a in s.get("adegan") or []
+            if isinstance(a, dict) for k in a.get("klaim") or []
+            if isinstance(k, dict)
+        ]
+        normal = [re.sub(r"[^a-z0-9]+", " ", teks.lower()).strip() for teks in klaim]
+        normal = [teks for teks in normal if teks]
+        if len(normal) != len(set(normal)):
+            masalah.append("klaim duplikat: setiap klaim harus menyampaikan fakta yang berbeda")
         hasil["s"] = s
         return not masalah
 
