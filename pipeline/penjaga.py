@@ -23,7 +23,7 @@ Beri skor bulat 1 sampai 5 untuk:
 - kesesuaian_usia: isi dan saran cocok untuk usia anak yang disebut
 Untuk setiap klaim (urut seperti di skrip) beri verdict: "didukung" bila ringkasan sumber jelas mendukung, "tidak_didukung" bila bertentangan atau melampaui sumber, "tidak_jelas" bila ringkasan tidak cukup.
 Nilai satu klaim pada satu waktu; jangan menganggap klaim didukung hanya karena topiknya sejalan dengan sumber. Cocokkan usia, tindakan, dan rincian klaim dengan ringkasan sumber. Bila ringkasan hanya memberi konteks umum, verdict harus "tidak_jelas" untuk klaim yang lebih spesifik.
-Periksa apakah narasi memuat saran pengasuhan yang aman dan sesuai usia. Menyikat gigi harus dilakukan dengan lembut dan anak usia dini perlu pendampingan orang tua; perintah menggosok gigi dengan kuat adalah saran yang tidak tepat.
+Periksa apakah narasi memuat saran pengasuhan yang aman dan sesuai usia. Untuk perawatan gigi anak, utamakan pembiasaan dengan sikat berbulu lembut sesuai tahapnya dan pendampingan/pengawasan orang tua; jangan menganjurkan tindakan menggosok dengan kuat.
 Jangan menghukum skrip hanya karena memakai bahasa sederhana atau contoh aktivitas; nilai bukti faktualnya. Klaim yang berulang/identik harus ditandai dalam catatan.
 Panduan skor akurasi: 5 = semua fakta dan klaim tepat serta didukung; 4 = secara umum akurat dengan kekurangan kecil yang tidak mengubah makna; 3 = ada klaim penting yang kurang jelas atau generalisasi; 2 = beberapa klaim tidak jelas/tidak didukung atau ada saran faktual yang keliru; 1 = terdapat kesalahan serius atau banyak klaim menyesatkan.
 Skor WAJIB berupa bilangan bulat 1, 2, 3, 4, atau 5 (jangan gunakan 0 dan jangan gunakan teks).
