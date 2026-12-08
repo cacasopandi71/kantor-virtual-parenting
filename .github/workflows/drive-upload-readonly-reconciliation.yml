@@ -18,7 +18,7 @@ concurrency:
 jobs:
   inspect:
     name: Inspect one Drive upload reservation (read-only)
-    if: github.ref == 'refs/heads/main' && github.actor == 'cacasopandi71'
+    if: github.ref == 'refs/heads/main' && github.actor == 'cacasopandi71' && github.triggering_actor == 'cacasopandi71'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -50,7 +50,7 @@ jobs:
           import os
           from pipeline.drive import DriveAppsScript
 
-          name = os.environ["TARGET_FILENAME"].strip()
+          name = os.environ["TARGET_FILENAME"]
           result = DriveAppsScript().inspect_upload_by_name(name)
           # Print only operational status; never print HMAC, session URL, idempotency key, or hashes.
           safe = {
