@@ -26,8 +26,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     const cx=(x1+x2)/2,cz=(z1+z2)/2,door=doorAt??0;
     const segments=door>0?[[0,(len-door)/2],[(len+door)/2,len]]:[[0,len]];
     for(const [a,b] of segments){if(b-a<.08)continue;const mx=horizontal?Math.min(x1,x2)+a+(b-a)/2:cx,mz=horizontal?cz:Math.min(z1,z2)+a+(b-a)/2;
-      rounded(horizontal?b-a:.16,height,horizontal?.16:b-a,0xe7edf0,mx,y+height/2,mz);
-      glass(mx,y+height*.62,mz,horizontal?b-a:.1,height*.72,horizontal?.1:b-a);
+      rounded(horizontal?b-a:.16,.32,horizontal?.16:b-a,0xe7edf0,mx,y+.16,mz);
+      glass(mx,y+.32+(height-.44)/2,mz,horizontal?b-a:.1,height-.44,horizontal?.1:b-a);
       rounded(horizontal?b-a:.18,.12,horizontal?.18:b-a,0xf4f5f1,mx,y+height,mz);
     }
     if(door>0){const dx=horizontal?cx:cx,dz=horizontal?cz:cz;
@@ -151,7 +151,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     cyl(.055,.065,.16,0xc58d55,-.86,.99,.45,desk);
     for(let pen=0;pen<3;pen++)cyl(.009,.009,.18,[0x3f5c78,0x9b5d55,0x547d64][pen],-.9+pen*.035,1.16,.45,desk);
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(.94,.54),mat([0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],{emissive:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissiveIntensity:.14}));
-    scr.position.set(0,1.55,.955);desk.add(scr);SC.push(scr);
+    scr.position.set(0,1.55,.885);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr);
     const chairBase=new THREE.Group();chairBase.position.set(0,.08,-.62);desk.add(chairBase);
     for(let spoke=0;spoke<5;spoke++){const a=spoke/5*Math.PI*2;rounded(.28,.045,.055,0x64757b,Math.cos(a)*.24,0,Math.sin(a)*.24,chairBase);cyl(.045,.045,.075,0x303c42,Math.cos(a)*.48,.015,Math.sin(a)*.48,chairBase);}
     const seatOffset=new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot);
