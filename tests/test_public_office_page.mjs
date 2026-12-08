@@ -69,8 +69,8 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("modern-cartoon finish"), "shared office environment applies the modern-cartoon material finish");
   assert.ok(engine.includes("const styledMaterials=new Set()"), "shared materials are styled once to avoid cumulative color shifts");
   assert.ok(engine.includes("Math.min(.92,hsl.s*1.16+.035)"), "interior palette is gently more saturated without changing glass or textures");
-  assert.ok(engine.includes("sphere(hip,skin,0,1.445,0,.325,.395,.3,40)"), "procedural employee heads use a friendly stylized proportion");
-  assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.245,.066,.05,.03,20)"), "employee facial features remain readable at isometric viewing distance");
+  assert.ok(engine.includes("sphere(hip,skin,0,1.445,0,.355,.43,.325,40)"), "procedural employee heads use a friendly stylized proportion");
+  assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.245,.074,.056,.034,20)"), "employee facial features remain readable at isometric viewing distance");
   assert.ok(engine.includes("return {group,hip,arms,forearms}"), "avatar arms include articulated forearms");
   assert.ok(html.includes("c.forearms.forEach"), "public activity animates the forearms");
   assert.ok(ceo.includes("forearms:a.forearms"), "CEO renderer receives the articulated forearms");
