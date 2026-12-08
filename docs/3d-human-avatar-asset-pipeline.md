@@ -53,3 +53,23 @@ Load only the model variant needed for the current device class. Avoid loading a
 5. Expand to role-specific models only after memory, network, and frame-time budgets pass.
 
 No third-party model is bundled by this change. Until a reviewed asset is added, the live application continues to render its current procedural avatars.
+
+## Audit aset yang sudah berada di repositori (6 Desember 2026)
+
+| Aset | Ukuran tersimpan | Status penerimaan |
+| --- | ---: | --- |
+| `business-woman.glb` | 17,535,348 byte (16.72 MiB) | Belum lolos: di atas anggaran mobile dan belum ada lisensi/atribusi pendamping yang terverifikasi |
+| `man-in-t-shirt.glb` | 16,745,328 byte (15.97 MiB) | Belum lolos: di atas anggaran mobile dan belum ada lisensi/atribusi pendamping yang terverifikasi |
+
+Kedua file tetap dipertahankan di repositori, tetapi **belum dimuat oleh halaman kantor**. Keberadaan file saja bukan bukti hak redistribusi, rig humanoid yang kompatibel, atau klip animasi berjalan/mengetik. Metadata animasi, orientasi tulang, material, dan perilaku saat runtime masih harus diperiksa dengan GLTFLoader yang dipatok ke Three.js r128.
+
+### Gate sebelum integrasi
+
+- [ ] Sumber, pembuat, dan lisensi komersial/redistribusi dikonfirmasi.
+- [ ] Metadata GLB berhasil dibaca oleh GLTFLoader r128; jumlah mesh, material, tekstur, node, dan ukuran tekstur dicatat.
+- [ ] Skeleton humanoid dan nama klip animasi diverifikasi; jika tidak ada klip, model tidak boleh dipakai untuk gerak berjalan.
+- [ ] Pose netral, arah depan, tinggi, dan bounding box diverifikasi; telapak kaki harus tepat di permukaan lantai.
+- [ ] Varian mobile dioptimalkan ke 1–3 MB per karakter atau dibuktikan memenuhi anggaran memori/jaringan perangkat sasaran.
+- [ ] Lazy loading, batas jumlah model aktif, dan fallback prosedural diuji pada desktop serta Android.
+
+Jangan mengaktifkan model-model ini di halaman publik/CEO sebelum semua gate di atas lulus. Pertahankan avatar prosedural dan animasi mengetik yang sekarang sebagai jalur produksi.

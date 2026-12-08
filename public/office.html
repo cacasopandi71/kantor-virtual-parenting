@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#dcebf0"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#e8e5d9"><meta name="robots" content="noindex">
 <title>Kantor Virtual Albiruni Studio</title>
 <style>
-:root{color-scheme:light;--ink:#15303b;--muted:#4d6a75;--panel:#fffffff2;--line:#b9d0d8;--accent:#1b7f8c}
-*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#dcebf0;color:var(--ink);font:14px/1.45 Nunito,"Trebuchet MS",system-ui,sans-serif}
+:root{color-scheme:light;--ink:#26372f;--muted:#617267;--panel:#fffffff2;--line:#c9cbbd;--accent:#547a65}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#e8e5d9;color:var(--ink);font:14px/1.45 Nunito,"Trebuchet MS",system-ui,sans-serif}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 header{position:fixed;z-index:2;left:16px;top:12px;max-width:min(480px,calc(100% - 32px));padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(10px);pointer-events:none}
 h1{margin:0;font-size:1.15rem}header p{margin:3px 0 7px;color:var(--muted);font-size:.78rem}
@@ -27,13 +27,14 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span></header>
 <section id="summary" aria-label="Ringkasan aktivitas publik"><div class="metric"><b id="active">—</b><span>Pekerjaan aktif</span></div><div class="metric"><b id="waiting">—</b><span>Menunggu review</span></div><div class="metric"><b id="published">—</b><span>Publikasi tercatat</span></div><div class="metric"><b id="attention">—</b><span>Perlu perhatian</span></div></section>
 <div id="activity" role="group" aria-live="polite" aria-label="Pilih peran untuk melihat area kerjanya"></div>
-<nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh kantor</button><button id="research" aria-pressed="false">Riset &amp; Pengembangan</button><button id="production" aria-pressed="false">Studio Produksi</button><button id="quality" aria-pressed="false">Quality Control</button><button id="lobby" aria-pressed="false">Lobi &amp; Resepsionis</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button></nav>
+<nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh gedung</button><button id="floor1" aria-pressed="false">Lantai 1</button><button id="floor2" aria-pressed="false">Lantai 2</button><button id="floor3" aria-pressed="false">Lantai 3</button><button id="floor4" aria-pressed="false">Lantai 4 · Rooftop</button><button id="quality" type="button" aria-label="Ganti kualitas grafis">Grafis: Otomatis</button><button id="lobby" aria-pressed="false">Lobi &amp; Resepsionis</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button><button id="director" aria-pressed="false">Direksi</button><button id="editorial" aria-pressed="false">Riset &amp; Editorial</button><button id="visual" aria-pressed="false">Visual &amp; Audio</button><button id="qc" aria-pressed="false">Quality &amp; Lisensi</button><button id="archive" aria-pressed="false">Editing &amp; Arsip</button><button id="publisherRoom" aria-pressed="false">Publikasi &amp; Analitik</button><button id="boardroom" aria-pressed="false">Boardroom</button><button id="execLounge" aria-pressed="false">Lounge Eksekutif</button></nav>
 <section id="tour" role="group" aria-label="Tur kamera kantor"><button id="tourPrev" type="button" aria-label="Ruang sebelumnya">‹</button><button id="tourToggle" type="button" aria-pressed="false">Mulai tur</button><button id="tourNext" type="button" aria-label="Ruang berikutnya">›</button><span id="tourStatus" role="status" aria-live="polite">Tur kamera siap</span></section>
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
 <script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
+import { applyModernNaturalFinish } from "/js/modern-natural-finish.js";
 (()=>{
 "use strict";
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
@@ -43,7 +44,7 @@ const $=id=>document.getElementById(id), reduce=matchMedia("(prefers-reduced-mot
 const roles=[
 ["manajer","Koordinasi"],["peneliti","Riset"],["penulis","Penulis"],["penjaga","Quality & Fakta"],
 ["sutradara","Visual"],["lisensi","Lisensi"],["pengisi_suara","Audio"],["editor","Editor"],
-["arsip","Arsip & Review"],["ceo","Editorial"],["publisher","Publikasi"],["analis","Analitik"]
+["arsip","Arsip & Review"],["ceo","CEO"],["publisher","Publikasi"],["analis","Analitik"]
 ];
 const colors=[0x3d5a80,0xe76f51,0x2a9d8f,0x264653,0xf4a261,0x588157,0xb5838d,0x6d6875,0x8ab17d,0x1d3557,0xe9c46a,0x9d4edd];
 const engine=createVirtualOfficeEngine({THREE,canvas:$("scene"),alpha:false,background:0xdcebf0,fog:true,shadows:true});
@@ -52,15 +53,33 @@ const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.78,..
 function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width=512;c.height=100;const g=c.getContext("2d");g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,92,22);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 38px sans-serif";g.fillText(txt,256,63);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(w,w*.195,1);sp.position.set(x,y,z);scene.add(sp);return sp}
 const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
-const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
+const naturalFinish=applyModernNaturalFinish({THREE,scene,renderer});
+// Urutan role sama dengan urutan workstation: dua orang per suite, tanpa pertukaran lintas ruang.
+ const seat=[0,1,2,3,4,5,6,7,8,9,10,11];
 const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
 const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
-// Character meshes: anonymous role avatars, no names or personal attributes.
-function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
+// Character meshes: varied natural appearance while retaining role-only labels.
+const skinTones=[0xdba577,0xc98f68,0xe5b98d,0xb97855,0xd29a75,0xe0ad83,0xa96f50,0xd7a17a,0xc88b64,0xe2b48e,0xb98261,0xd59b72];
+const hairTones=[0x2b2521,0x3b3029,0x1f2528,0x4a382b,0x29221f,0x3a2b25,0x24282a,0x45352c,0x302820,0x272322,0x3d3027,0x292624];
+function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:skinTones[i%skinTones.length],hairColor:hairTones[i%hairTones.length],seated:true});
 const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
-const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
-return {group,hip,arms,forearms,indicator,phase:i*.9};}
+const p=wk[seat[i]];group.position.set(p[0],p[3]||0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],(p[3]||0)+3.05,p[1],2.3);
+return {group,hip,arms,forearms,indicator,baseY:p[3]||0,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
+// Dua staf tambahan berjalan pada jalur sirkulasi lantai dasar yang tidak memotong area meja.
+function createWalker(index,route){
+ const avatar=engine.createAvatar({bodyColor:index?0x587b68:0x536b82,skinColor:index?0xc98f68:0xe0ad83,hairColor:index?0x29221f:0x3b3029,seated:false});
+ const {group,legPivots,kneePivots}=avatar;
+ group.position.set(route[0][0],0,route[0][1]);scene.add(group);
+ label(index?"Koordinator Operasional":"Staf Operasional",route[0][0],3.05,route[0][1],2.5);
+ return {group,legPivots,kneePivots,route,segment:0,progress:0,speed:index ? 0.82 : 0.94,phase:index*1.7};
+}
+const walkingChars=[
+ // Koridor perimeter menghindari ruang privat, musholla, dan ruang server.
+ createWalker(0,[[-22.4,20.5],[-22.4,-20.5],[22.4,-20.5],[22.4,20.5]]),
+ // Koridor timur mengikuti sirkulasi perimeter tanpa memotong ruang rapat.
+ createWalker(1,[[22.4,20.5],[22.4,-20.5],[-22.4,-20.5],[-22.4,20.5]])
+];
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
 renderActivityControls();
@@ -75,19 +94,19 @@ const sums=data.summary||{};$("active").textContent=Number(sums.active_work_item
 const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
 renderActivityControls();
-chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";const screen=screens[seat[i]];if(screen)screen.material.emissiveIntensity=state==="working"?1.05:state==="waiting"?.78:state==="error"?.55:.72});
 }
 function markUnavailable(){
 activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 ["active","waiting","published","attention"].forEach(id=>$(id).textContent="—");
 renderActivityControls();
-chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;const screen=screens[seat[i]];if(screen)screen.material.color.setHex(0x37474f)});
+chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;const screen=screens[seat[i]];if(screen)screen.material.emissiveIntensity=.72});
 }
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
-let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
-const tourStops=[["home","Seluruh kantor"],["lobby","Lobi"],["research","Riset"],["production","Produksi"],["quality","Quality Control"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
+let theta=.5,phi=1,dist=52,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
+const tourStops=[["home","Seluruh gedung"],["floor1","Lantai 1 · Publik & fasilitas"],["floor2","Lantai 2 · Operasional"],["floor3","Lantai 3 · Eksekutif & rapat direksi"],["floor4","Lantai 4 · Rooftop terbuka"],["director","Kantor CEO & tamu bisnis"],["editorial","Riset & Editorial"],["visual","Studio Visual & Audio"],["qc","Quality & Lisensi"],["archive","Editing & Arsip"],["publisherRoom","Publikasi & Analitik"],["boardroom","Rapat Direksi"],["execLounge","Lounge Eksekutif"],["lobby","Lobi"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
 function stopTour(message="Tur dijeda"){if(tourTimer)clearTimeout(tourTimer);tourTimer=0;tourActive=false;$("tourToggle").textContent="Lanjutkan tur";$("tourToggle").setAttribute("aria-pressed","false");$("tourStatus").textContent=message}
 function showTourStop(index){tourIndex=Math.max(0,Math.min(tourStops.length-1,index));const [id,name]=tourStops[tourIndex];tourDriving=true;$(id).click();tourDriving=false;$("tourStatus").textContent=(tourIndex+1)+"/"+tourStops.length+" · "+name}
 function scheduleTour(){if(!tourActive)return;tourTimer=setTimeout(()=>{if(!tourActive)return;if(tourIndex>=tourStops.length-1){stopTour("Tur selesai");return}showTourStop(tourIndex+1);scheduleTour()},6000)}
@@ -106,22 +125,76 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();stopTour("Tur dihentikan 
 function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph};$("toolbar").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.id===activeId)));$("activity").querySelectorAll("button[data-role]").forEach(b=>b.setAttribute("aria-pressed","false"))}
 function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
-$("home").onclick=()=>view([0,1,0],innerWidth<700?42:31,.5,1,"home");
-$("research").onclick=()=>view([-7.2,1.25,0],12.5,.25,1.05,"research");
-$("production").onclick=()=>view([-.8,1.25,0],14,.8,1.05,"production");
-$("quality").onclick=()=>view([4.2,1.25,-2],9.8,.8,1.05,"quality");
-$("lobby").onclick=()=>view([4.2,1.35,4.15],7.8,.35,1.12,"lobby");
-$("meeting").onclick=()=>view([8,1.8,4.2],11,.55,1.12,"meeting");
-$("prayer").onclick=()=>view([-14,1.6,0],15,.45,1.1,"prayer");
-$("garden").onclick=()=>view([14.5,1.2,6.2],13,.5,1.05,"garden");
-$("server").onclick=()=>view([-4.75,1.7,9.05],12,.45,1.1,"server");
-$("cafe").onclick=()=>view([3.1,1.2,8.9],10,.5,1.1,"cafe");
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,39)}
-addEventListener("resize",resize);resize();place();
+$("home").onclick=()=>view([0,6.5,0],innerWidth<700?78:64,.5,1,"home");
+$("floor1").onclick=()=>view([0,2.2,3.5],48,.5,1.02,"floor1");
+$("floor2").onclick=()=>view([0,8.2,0],48,.5,1.02,"floor2");
+$("floor3").onclick=()=>view([-8,14,-14],34,.5,1.02,"floor3");
+$("floor4").onclick=()=>view([0,19.4,0],66,.5,1.02,"floor4");
+
+
+
+$("lobby").onclick=()=>view([0,1.35,15.7],11,.35,1.12,"lobby");
+$("meeting").onclick=()=>view([13,2.2,3],18,.55,1.12,"meeting");
+$("prayer").onclick=()=>view([-16,1.6,-9],15,.45,1.1,"prayer");
+$("garden").onclick=()=>view([8,19.2,8],24,.5,1.05,"garden");
+$("server").onclick=()=>view([15,1.7,-9],12,.45,1.1,"server");
+$("cafe").onclick=()=>view([-14,1.2,3],13,.5,1.1,"cafe");
+$("director").onclick=()=>view([-2.5,13.3,-14.5],13,.5,1.05,"director");
+$("editorial").onclick=()=>view([-15.5,7.3,-5.5],12,.5,1.05,"editorial");
+$("visual").onclick=()=>view([-15.5,7.3,3.5],12,.5,1.05,"visual");
+$("qc").onclick=()=>view([12.5,7.3,-14.5],12,.5,1.05,"qc");
+$("archive").onclick=()=>view([15.5,7.3,-5.5],12,.5,1.05,"archive");
+$("publisherRoom").onclick=()=>view([10.5,7.3,3.5],12,.5,1.05,"publisherRoom");
+
+
+$("boardroom").onclick=()=>view([13,13.3,0],16,.5,1.05,"boardroom");
+$("execLounge").onclick=()=>view([-14,13.3,0],13,.5,1.05,"execLounge");
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,62)}
+const graphicsProfiles=[
+ {name:"Otomatis",pixelRatio:innerWidth<700?1.25:1.65,shadows:innerWidth>=700,exposure:1.08},
+ {name:"Tinggi",pixelRatio:1.8,shadows:true,exposure:1.08},
+ {name:"Seimbang",pixelRatio:1.35,shadows:innerWidth>=700,exposure:1.06},
+ {name:"Hemat",pixelRatio:1,shadows:false,exposure:1.04}
+];
+let graphicsMode=0;
+function applyGraphicsProfile(){
+ const profile=graphicsProfiles[graphicsMode];
+ const mobile=innerWidth<700;
+ const pixelRatio=graphicsMode===0?(mobile?1.25:1.65):graphicsMode===2?(mobile?1.1:1.35):profile.pixelRatio;
+ const shadows=(graphicsMode===0||graphicsMode===2)?!mobile:profile.shadows;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,pixelRatio));
+ renderer.shadowMap.enabled=shadows;
+ renderer.shadowMap.needsUpdate=true;
+ renderer.toneMappingExposure=profile.exposure;
+ $("quality").textContent="Grafis: "+profile.name;
+ $("quality").setAttribute("aria-label","Kualitas grafis "+profile.name+". Tekan untuk mengganti.");
+ resize();
+}
+$("quality").onclick=()=>{graphicsMode=(graphicsMode+1)%graphicsProfiles.length;applyGraphicsProfile()};
+addEventListener("resize",applyGraphicsProfile);applyGraphicsProfile();place();
 let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
-chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=(state==="working"||state==="unknown")&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.82+Math.sin(t*10+c.phase+j)*.16:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5);const tap=active?Math.sin(t*10+c.phase+j)*.055:0;a.rotation.z+=(tap-a.rotation.z)*Math.min(1,dt*7)});c.forearms.forEach((a,j)=>{const goal=active?-.38+Math.sin(t*10+c.phase+j)*.095:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5);const wrist=active?Math.sin(t*10+c.phase+j+1)*.065:0;a.rotation.z+=(wrist-a.rotation.z)*Math.min(1,dt*7)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);const breathing=reduce?0:Math.sin(t*1.15+c.phase)*.008;c.hip.rotation.x+=(breathing-c.hip.rotation.x)*Math.min(1,dt*2.2);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;c.group.position.y=c.baseY+bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{c.group.position.y=c.baseY;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
+if(!reduce)walkingChars.forEach(c=>{
+ let remaining=c.speed*dt;
+ while(remaining>0){
+  const from=c.route[c.segment],to=c.route[(c.segment+1)%c.route.length];
+  const length=Math.hypot(to[0]-from[0],to[1]-from[1]);
+  const available=(1-c.progress)*length;
+  const step=Math.min(remaining,available);
+  c.progress+=step/length;remaining-=step;
+  if(c.progress>=.9999){c.segment=(c.segment+1)%c.route.length;c.progress=0}
+ }
+ const from=c.route[c.segment],to=c.route[(c.segment+1)%c.route.length];
+ const x=from[0]+(to[0]-from[0])*c.progress,z=from[1]+(to[1]-from[1])*c.progress;
+ c.group.position.set(x,Math.abs(Math.sin(t*7+c.phase))*.035,z);
+ c.group.rotation.y=Math.atan2(to[0]-from[0],to[1]-from[1]);
+ const stride=Math.sin(t*7+c.phase);
+ c.legPivots[0].rotation.x=stride*.42;c.legPivots[1].rotation.x=-stride*.42;
+ c.kneePivots[0].rotation.x=Math.max(0,-stride)*.72;
+ c.kneePivots[1].rotation.x=Math.max(0,stride)*.72;
+});
 place();renderer.render(scene,camera)}
 let animationFrame=0;
 function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}

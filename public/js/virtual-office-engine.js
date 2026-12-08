@@ -23,8 +23,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  let sharedSkinDetailTexture=null;
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
   if(!THREE||!scene||!box||!label)throw new TypeError("Scene, geometry and label adapters are required");
-  const MX=-14;
-  box(40,.3,24,0xa9cdd3,0,-.15,0);
+  const MX=-14,PR=[],IMAM=[],RS={};
+  box(62,.3,52,0xa9cdd3,0,-.15,0);
   function tree(x,z){
    box(.34,1.35,.34,0x765038,x,.675,z);
    const trunkCap=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0x8a6245,roughness:.96}));trunkCap.position.set(x,1.18,z);scene.add(trunkCap);
@@ -33,149 +33,282 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
     const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),foliage);leaf.position.set(x+dx,y,z+dz);leaf.scale.set(sx,sy,sz);leaf.castShadow=true;scene.add(leaf);
    });
   }
-  [[-18,10],[18.5,10],[-18,-10],[9,-10],[-10.5,11.5]].forEach(p=>tree(p[0],p[1]));
-  // Musholla and prayer rows
-  box(7.4,.12,9.4,0x2f7d5b,MX,.06,0);
-  [[-3.6,-4.6],[-3.6,4.6],[3.6,-4.6],[3.6,4.6]].forEach(p=>box(.3,3.6,.3,0xf2efe6,MX+p[0],1.8,p[1]));
-  box(8,.3,10,0xf2efe6,MX,3.75,0);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(1.9,24,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xd4a73a,metalness:.3,roughness:.75}));dome.position.set(MX,3.9,0);scene.add(dome);
-  box(.25,3.6,9.4,0xf2efe6,MX-3.7,1.8,0);box(.35,2.4,1.6,0x1e5a42,MX-3.5,1.2,0);box(.4,.4,1.6,0xd4a73a,MX-3.45,2.55,0);
-  box(7.4,1.2,.2,0xf2efe6,MX,.6,-4.7);box(7.4,1.2,.2,0xf2efe6,MX,.6,4.7);label("Musholla",null,MX,5.9,0,2.4);
-  const PR=[];for(let i=0;i<avatarCount;i++){const row=i<6?0:1,col=row?i-6:i;PR.push([MX+(row?1.4:.2),row?-2.4+col*1.2:-3+col*1.2])}
-  PR.forEach((p,i)=>{p[0]=MX-1.2+(i<6?1.2:2.6)});
-  const IMAM=[MX-2.4,0];PR.concat([IMAM]).forEach((p,i)=>box(1.5,.03,.6,i%2?0xc9d6a3:0xe3c27a,p[0]-.1,.14,p[1]));
-  // Pool, garden and cafe
-  const PX=14.5,PZ=-5;const water=new THREE.Mesh(new THREE.BoxGeometry(7,.4,5),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8,roughness:.25}));water.position.set(PX,.2,PZ);scene.add(water);
-  [[7.4,.3,PZ-2.6],[7.4,.3,PZ+2.6]].forEach(p=>box(7.4,.5,.3,0xffffff,PX,.25,p[2]));[-3.6,3.6].forEach(dx=>box(.3,.5,5.5,0xffffff,PX+dx,.25,PZ));label("Kolam Renang",null,PX,3.2,PZ,2.8);
-  [12.5,14.5,16.5].forEach(x=>{box(1.1,.3,1.9,0xffd6a5,x,.2,-1.1);box(1.1,.5,.3,0xffd6a5,x,.5,-.2);box(1.7,.45,.9,0xe07a5f,x,.25,6.5);box(1.7,.6,.25,0xc8553d,x,.65,7.1)});
-  box(2,.35,1,0xf2efe6,14.5,.2,4.7);label("Taman Santai",null,14.5,3,6.5,2.8);
-  box(4.4,1,.9,0x8d6e63,3.1,.5,8.9);box(4.6,.1,1.1,0xd7ccc8,3.1,1.05,8.9);label("Kafe",null,3.1,3,8.9,1.6);
-  box(1.4,.45,.8,0x8d6e63,8.5,.22,8.3);label("Kursi Taman",null,8.5,2.4,8.3,2.2);
-  // Main office shell, glass partitions and rooms
-  box(20.2,.04,12.4,0x7d8f99,.1,.02,0);box(18,.045,2.2,0x5d7480,0,.025,0);
-  function glassWall(x0,z0,x1,z1,gaps=[]){
-   const horizontal=Math.abs(z1-z0)<1e-6,length=horizontal?x1-x0:z1-z0;let points=[],offset=0;
-   gaps.forEach(g=>{points.push([offset,g[0]]);offset=g[1];const w=g[1]-g[0];box(horizontal ? w : .24,.7,horizontal ? .24 : w,0xf4f7f8,horizontal ? x0+(g[0]+g[1])/2 : x0,2.85,horizontal ? z0 : z0+(g[0]+g[1])/2)});
-   points.push([offset,length]);
-   points.forEach(p=>{const w=p[1]-p[0],center=p[0]+w/2,X=horizontal ? x0+center : x0,Z=horizontal ? z0 : z0+center,W=horizontal ? w : .2,D=horizontal ? .2 : w;
-    box(W,1,D,0xf4f7f8,X,.5,Z);
-    const glass=new THREE.Mesh(new THREE.BoxGeometry(W,2.2,D),new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.24,depthWrite:false,roughness:.16,metalness:.12}));glass.position.set(X,2.1,Z);scene.add(glass);
-    // Slim anodized-aluminium mullions make the glass partitions read as built architecture.
-    const frame=0x9aaeb5;
-    if(horizontal){box(.055,2.2,.055,frame,X-W/2,2.1,Z);box(.055,2.2,.055,frame,X+W/2,2.1,Z);}
-    else{box(.055,2.2,.055,frame,X,2.1,Z-D/2);box(.055,2.2,.055,frame,X,2.1,Z+D/2);}
-    box(W,.045,D,0xe7eef0,X,1.03,Z);
-    box(W,.15,D,0xf4f7f8,X,3.27,Z);
+  [[-18,10],[18.5,10],[9,-10],[-10.5,11.5]].forEach(p=>tree(p[0],p[1]));
+// Six compact department suites form two adjacent wings along the central atrium.
+  // Gedung tiga lantai: lantai dasar untuk publik, lantai dua untuk operasional,
+  // dan lantai tiga untuk CEO serta penerimaan tamu bisnis.
+  const suites=[
+   {name:"Riset & Editorial",x:-15.5,z:-5.5,color:0xc8c0b2,code:"02",floorY:6},
+   {name:"Studio Visual & Audio",x:-15.5,z:3.5,color:0xd8c4b4,code:"03",floorY:6},
+   {name:"Quality & Lisensi",x:12.5,z:-14.5,color:0xb9cbd2,code:"04",floorY:6},
+   {name:"Editing & Arsip",x:15.5,z:-5.5,color:0xc9cbb8,code:"05",floorY:6},
+   {name:"Publikasi & Analitik",x:10.5,z:3.5,color:0xd8cbb7,code:"06",floorY:6},
+   {name:"Kantor CEO",x:-2.5,z:-14.5,color:0xb8c9c1,code:"CEO",floorY:12}
+  ];
+  suites.forEach(r=>{
+   const y=r.floorY;
+   // Larger 10.8 x 8.8 m suites keep workstations comfortable without wasting floor area.
+   const roomWidth=10.8,roomDepth=8.8;
+   box(roomWidth,.045,roomDepth,r.color,r.x,y+.035,r.z);
+   box(4.3,.16,.18,0xf4f2e9,r.x-3.25,y+.08,r.z-4.3);box(4.3,.16,.18,0xf4f2e9,r.x+3.25,y+.08,r.z-4.3);box(roomWidth,.16,.18,0xf4f2e9,r.x,y+.08,r.z+4.3);
+   box(.18,.16,roomDepth,0xf4f2e9,r.x-5.3,y+.08,r.z);box(.18,.16,roomDepth,0xf4f2e9,r.x+5.3,y+.08,r.z);
+   const glassMat=new THREE.MeshStandardMaterial({color:0xc5dfe2,transparent:true,opacity:.27,depthWrite:false,roughness:.2,metalness:.08});
+   [[r.x-3.25,r.z-4.22,4.3,.06],[r.x+3.25,r.z-4.22,4.3,.06]].forEach(([x,z,w,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(w,2.65,d),glassMat);pane.position.set(x,y+1.48,z);scene.add(pane)});
+   // Bukaan fasad depan ditutup partisi kaca; akses utama diarahkan ke atrium.
+   box(2.2,.16,.18,0xf4f2e9,r.x,y+.08,r.z-4.3);
+   const frontPane=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.65,.06),glassMat);frontPane.position.set(r.x,y+1.48,r.z-4.22);scene.add(frontPane);
+   const rearPane=new THREE.Mesh(new THREE.BoxGeometry(roomWidth,2.65,.06),glassMat);rearPane.position.set(r.x,y+1.48,r.z+4.22);scene.add(rearPane);
+   // Pintu suite menghadap atrium, bukan celah sempit antarruang.
+   const innerSide=r.x<0?1:-1,doorX=r.x+innerSide*5.22,doorZ=r.z,outerX=r.x-innerSide*5.22;
+   const outerPane=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,8.4),glassMat);outerPane.position.set(outerX,y+1.48,r.z);scene.add(outerPane);
+   [[r.z-2.75,3.3],[r.z+2.75,3.3]].forEach(([z,d])=>{const pane=new THREE.Mesh(new THREE.BoxGeometry(.06,2.65,d),glassMat);pane.position.set(doorX,y+1.48,z);scene.add(pane)});
+   box(.12,.16,2.2,0x82969e,doorX,y+2.77,doorZ);
+   [-1,1].forEach(side=>box(.12,2.65,.12,0x82969e,doorX,y+1.48,doorZ+side*1.1));
+   const suiteDoor=new THREE.Mesh(new THREE.BoxGeometry(.065,2.28,2.02),glassMat);suiteDoor.position.set(doorX-innerSide*.12,y+1.14,doorZ);scene.add(suiteDoor);
+   box(.045,.25,.06,0x82969e,doorX-innerSide*.18,y+1.12,doorZ+.72);
+   box(roomWidth,.12,.16,0xf4f2e9,r.x,y+2.85,r.z-4.3);box(roomWidth,.12,.16,0xf4f2e9,r.x,y+2.85,r.z+4.3);box(.16,.12,roomDepth,0xf4f2e9,r.x-5.3,y+2.85,r.z);box(.16,.12,roomDepth,0xf4f2e9,r.x+5.3,y+2.85,r.z);
+   box(.28,.035,2.2,0x82969e,doorX-innerSide*.1,y+.07,doorZ);
+   label(r.code+" · "+r.name,null,r.x,y+3.65,r.z-3.45,3.25);
+   if(r.code==="CEO"){
+    // Area CEO terpisah dari ruang penerimaan tamu/rekan bisnis.
+    box(2.7,.12,1.15,0x8d6e63,r.x,y+.9,r.z+1.9);
+    box(2.3,.08,.85,0xd7ccc8,r.x,y+1.55,r.z+1.9);
+    label("Ruang Kerja CEO",null,r.x,y+3.1,r.z+2.9,2.3);
+    box(2.6,.1,1.1,0x6d4c41,r.x+2.3,y+.55,r.z-1.9);
+    box(.65,.55,.65,0x8d6e63,r.x+1.3,y+.3,r.z-1.9);
+    box(.65,.55,.65,0x8d6e63,r.x+3.3,y+.3,r.z-1.9);
+    label("Tamu & Rekan Bisnis",null,r.x+2.3,y+2.8,r.z-1.1,2.5);
+    // Partisi kaca memisahkan ruang kerja CEO dari lounge penerimaan tamu.
+    const innerGlass=new THREE.Mesh(new THREE.BoxGeometry(.07,2.35,5.8),glassMat);innerGlass.position.set(r.x+0.9,y+1.35,r.z-.4);scene.add(innerGlass);
+    box(.12,2.45,.12,0x82969e,r.x+.9,y+1.22,r.z-3.3);box(.12,2.45,.12,0x82969e,r.x+.9,y+1.22,r.z+2.5);
+    box(.12,.12,1.15,0x82969e,r.x+.9,y+2.44,r.z-.4);
+   }else{
+    box(1.25,.08,.75,0x987653,r.x,y+.78,r.z+2.35);
+    box(.12,.72,.12,0x6e5945,r.x-.48,y+.38,r.z+2.35);box(.12,.72,.12,0x6e5945,r.x+.48,y+.38,r.z+2.35);
+   }
+  });
+  // Struktur gedung: pelat lantai tersegmentasi membentuk atrium tengah terbuka.
+  // Void 9 x 11 m menjaga pandangan antarlantai dan menghadirkan cahaya alami.
+  // Floor plates preserve two continuous vertical voids: central atrium and stairwell.
+  // The stairwell is cut through the north-east slab from ground to rooftop.
+  function atriumFloor(y){
+   const floorColor=0xd7d8d0;
+   box(52,.42,16.5,floorColor,0,y,-13.75);
+   box(44.2,.42,16.5,floorColor,-3.9,y,13.75);
+   box(4.2,.42,16.5,floorColor,23.9,y,13.75);
+   box(3.6,.42,2.6,floorColor,20,y,6.8);
+   box(3.6,.42,5.1,floorColor,20,y,19.45);
+   box(21.5,.42,11,floorColor,-15.25,y,0);
+   box(21.5,.42,11,floorColor,15.25,y,0);
+  }
+  atriumFloor(5.72);atriumFloor(11.72);
+  // Guardrails are continuous, transparent and set back from the atrium edge.
+  const atriumGlass=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.38,depthWrite:false,roughness:.2,metalness:.12});
+  function atriumBalustrade(floorY){
+   const railY=floorY+.735,capY=floorY+1.29;
+   [[0,-5.5,9,.07],[0,5.5,9,.07],[-4.5,0,.07,11],[4.5,0,.07,11]].forEach(([x,z,w,d])=>{
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(w,1.05,d),atriumGlass);panel.position.set(x,railY,z);scene.add(panel);
+    box(w,.055,d,0x82969e,x,capY,z);
    });
   }
-  glassWall(-10,-6.2,10.2,-6.2);glassWall(-10,6.2,10.2,6.2,[[12.5,14.5]]);
-  glassWall(-10,-6.2,-10,6.2,[[5.3,7.1]]);glassWall(10.2,-6.2,10.2,6.2,[[5.3,7.1]]);
-  // Three genuinely separate department suites: research, production and quality control.
-  // Each divider has a generous doorway; transparent panels preserve daylight and sight lines.
-  const frameMetal=new THREE.MeshStandardMaterial({color:0x82969e,metalness:.42,roughness:.38});
-  const doorGlass=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.38,depthWrite:false,roughness:.18,metalness:.12});
-  function addGlassDoor(x,z0,z1){
-   const width=z1-z0,mid=(z0+z1)/2;
-   box(.13,2.28,.13,0x82969e,x,1.14,z0);
-   box(.13,2.28,.13,0x82969e,x,1.14,z1);
-   box(.13,.13,width+.13,0x82969e,x,2.28,mid);
-   const hinge=new THREE.Group();hinge.position.set(x,0,z0);hinge.rotation.y=-.62;scene.add(hinge);
-   const leaf=new THREE.Mesh(new THREE.BoxGeometry(.065,2.12,width-.12),doorGlass);
-   leaf.position.set(0,1.06,(width-.12)/2);leaf.castShadow=true;hinge.add(leaf);
-   const handle=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),frameMetal);
-   handle.position.set(.09,1.02,width-.32);hinge.add(handle);
-   box(.18,.035,width,0xc5d2d6,x,.055,mid);
-  }
-  // The door openings are aligned to the same central circulation aisle.
-  glassWall(-4.4,-6.2,-4.4,6.2,[[2.05,4.25]]);
-  glassWall(2.8,-6.2,2.8,6.2,[[.25,1.95]]);
-  addGlassDoor(-4.4,2.05,4.25);
-  addGlassDoor(2.8,.25,1.95);
-  // A dedicated reception vestibule sits just inside the public entrance, outside the work suites.
-  glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]]);
-  function addHorizontalGlassDoor(z,x0,x1){
-   const width=x1-x0,hinge=new THREE.Group();hinge.position.set(x0,0,z);hinge.rotation.y=.58;scene.add(hinge);
-   const leaf=new THREE.Mesh(new THREE.BoxGeometry(width-.12,2.12,.065),doorGlass);
-   leaf.position.set((width-.12)/2,1.06,0);leaf.castShadow=true;hinge.add(leaf);
-   const handle=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),frameMetal);
-   handle.position.set(width-.3,1.02,.09);hinge.add(handle);
-   box(.13,2.28,.13,0x82969e,x0,1.14,z);box(.13,2.28,.13,0x82969e,x1,1.14,z);
-   box(width,.13,.13,0x82969e,(x0+x1)/2,2.28,z);
-  }
-  addHorizontalGlassDoor(2.2,3.6,5.0);
-  // A warm stone-toned floor insert identifies the lobby without adding heavy geometry.
-  const lobbyFloor=new THREE.Mesh(new THREE.BoxGeometry(2.65,.035,3.85),new THREE.MeshStandardMaterial({color:0xd9c9b5,roughness:.96}));
-  lobbyFloor.position.set(4.2,.057,4.18);lobbyFloor.receiveShadow=true;scene.add(lobbyFloor);
-  // Subtle wayfinding plates and flush floor inlays make each entrance legible from the corridor.
-  const wayfinding=(x,z,color,code,name)=>{
-   box(.07,.42,1.42,0xe9eef0,x,2.55,z);
-   box(.025,.055,1.08,color,x-.045,2.69,z);
-   label(code+" · "+name,null,x-.08,2.38,z,1.35);
-   box(.9,.018,.12,color,x<0?-4.4:2.8,.078,3.15);
-  };
-  wayfinding(-4.53,4.95,0x7b9b8b,"01","RISET");
-  wayfinding(-4.27,1.35,0xb58a62,"02","PRODUKSI");
-  wayfinding(2.67,1.1,0x7195a5,"03","QUALITY");
-  // Softly differentiated floor finishes visually define each department without heavy geometry.
-  const carpet=(x,width,color,zCenter=0,depth=12.05)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(width-.12,.035,depth),new THREE.MeshStandardMaterial({color,roughness:.98}));m.position.set(x,.055,zCenter);m.receiveShadow=true;scene.add(m)};
-  carpet(-7.2,5.45,0xb8c9c1); // Riset: calm sage.
-  carpet(-.8,7.05,0xc8c0b2); // Produksi: warm neutral.
-  carpet(4.2,2.65,0xb9cbd2,-2,8.05); // Quality Control ends at the lobby partition.
-  label("Riset & Pengembangan",null,-7.2,3.75,-1.8,3.4);
-  label("Studio Produksi",null,-.8,3.75,-1.8,3.0);
-  label("Quality Control",null,4.2,3.75,-1.8,2.7);
-  // Department-specific fixtures: research planning board, production acoustic treatment,
-  // and a QC review display. These are fixed lightweight meshes, not per-frame effects.
-  box(2.25,1.45,.08,0xf2eee4,-7.35,2.05,-6.02);
-  [-8.1,-7.55,-7.0,-6.45].forEach((x,i)=>box(.32,.52,.035,[0x7b9b8b,0xd9a441,0x7195a5,0xc47d68][i],x,2.08,-5.95));
-  [-2.7,-1.9,-1.1,-.3,.5,1.3].forEach((x,i)=>box(.48,.82,.09,i%2?0x667c86:0x82969e,x,2.35,-6.0));
-  box(1.9,1.15,.07,0x172b35,4.2,2.05,-6.02);
-  box(1.72,.92,.025,0x75aeb9,4.2,2.05,-5.97);
-  glassWall(5.6,-6.2,5.6,-2.2);glassWall(5.6,-2.2,10.2,-2.2,[[1.6,3.2]]);
-  label("Ruang CEO",null,8,3.6,-4.2,2.2);
-  label("Ruang Kerja",null,-2,4,-6.2,2.4);
-  box(5,1.6,.08,0xffffff,-3,2.2,-6.05);label("Papan Alur Kerja","Tren, Skrip, Cek, Video, Tayang",-3,2.2,-5.9,3.8);
-  const clock=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.06,24),new THREE.MeshStandardMaterial({color:0xffffff}));clock.rotation.x=Math.PI/2;clock.position.set(3.2,2.5,-6.05);scene.add(clock);
-  box(.04,.28,.03,0x222222,3.2,2.56,-6);box(.2,.04,.03,0x222222,3.28,2.5,-6);
-  box(2.4,2.2,.5,0x8d6e63,-8.6,1.1,-5.8);[0xe76f51,0x2a9d8f,0xe9c46a,0x3d5a80,0xb5838d,0x588157].forEach((c,i)=>box(.3,.5,.3,c,-9.5+i*.35,1.55,-5.5));
-  function plant(x,z){
-   const ceramic=new THREE.MeshStandardMaterial({color:0x9c6949,roughness:.72});
-   const pot=new THREE.Mesh(new THREE.CylinderGeometry(.3,.22,.5,20),ceramic);pot.position.set(x,.25,z);pot.castShadow=true;pot.receiveShadow=true;scene.add(pot);
-   const soil=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.035,18),new THREE.MeshStandardMaterial({color:0x3d3027,roughness:1}));soil.position.set(x,.505,z);scene.add(soil);
-   const stemMat=new THREE.MeshStandardMaterial({color:0x477b4e,roughness:.95});
-   for(let i=0;i<7;i++){
-    const angle=i*Math.PI*2/7;
-    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),stemMat);
-    leaf.position.set(x+Math.cos(angle)*.28,1.02+(i%3)*.13,z+Math.sin(angle)*.28);
-    leaf.scale.set(.16,.42,.12);leaf.rotation.z=-Math.cos(angle)*.45;leaf.rotation.x=Math.sin(angle)*.4;leaf.castShadow=true;scene.add(leaf);
+  atriumBalustrade(5.72);atriumBalustrade(11.72);
+  // A planted focal point anchors the ground-floor atrium without blocking circulation.
+  box(2.8,.38,2.8,0x92765b,0,.19,0);
+  box(2.55,.08,2.55,0x405f3d,0,.42,0);
+  const atriumTrunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,2.45,10),new THREE.MeshStandardMaterial({color:0x765038,roughness:.95}));
+  atriumTrunk.position.set(0,1.72,0);scene.add(atriumTrunk);
+  const atriumCanopy=new THREE.Mesh(new THREE.SphereGeometry(1.55,16,12),new THREE.MeshStandardMaterial({color:0x4c8754,roughness:.95}));
+  atriumCanopy.position.set(0,3.35,0);atriumCanopy.scale.set(1.05,1,.95);scene.add(atriumCanopy);
+  const facade=new THREE.MeshStandardMaterial({color:0xb8d4da,transparent:true,opacity:.16,depthWrite:false,roughness:.22,metalness:.12});
+  [-25.5,25.5].forEach(x=>[-21.5,21.5].forEach(z=>box(.48,15.5,.48,0x87999d,x,7.75,z)));
+  [-25.5,25.5].forEach(x=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(.12,15.1,42),facade);wall.position.set(x,7.75,0);scene.add(wall)});
+  const rearFacade=new THREE.Mesh(new THREE.BoxGeometry(51,15.1,.12),facade);rearFacade.position.set(0,7.75,-21.5);scene.add(rearFacade);
+  [[-25.5,-1.8],[1.8,25.5]].forEach(([a,b])=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(b-a,15.1,.12),facade);wall.position.set((a+b)/2,7.75,21.5);scene.add(wall)});
+  // Main entrance: a clear double-glass door and weather canopy, aligned to reception.
+  [-1.72,1.72].forEach(x=>box(.12,2.55,.16,0x87999d,x,1.275,21.5));box(3.56,.14,.16,0x87999d,0,2.62,21.5);
+  [-.82,.82].forEach(x=>{const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.58,2.28,.07),new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.48,roughness:.18,metalness:.1}));leaf.position.set(x,1.14,21.5);scene.add(leaf);box(.045,.3,.06,0x87999d,x+(x<0?.55:-.55),1.15,21.43)});
+  box(6,.22,2.1,0x8a9b98,0,3.15,22.3);box(5.7,.08,1.9,0xd7d0c2,0,3.29,22.3);label("ENTRANCE · LOBI UTAMA",null,0,4.05,22.6,3.0);
+  [5.95,11.95].forEach(y=>{box(51,.12,.18,0x8ea4a8,0,y,-21.3);box(51,.12,.18,0x8ea4a8,0,y,21.3)});
+  // Lift shaft and visible door openings at every floor.
+  box(3.2,15.3,3.2,0x8b9da1,22,7.65,-17.5);
+  [1.2,7.2,13.2,19.2].forEach(y=>{box(.12,2.35,1.35,0x536b70,20.35,y,-17.5);box(.08,2.1,.08,0xc5d4d5,20.28,y,-17.5)});
+  // Tangga U tiga tingkat: setiap lantai terhubung dengan bordes dan dua flight berlawanan arah.
+  // Void 3.6 x 8.8 m menerus di atas tangga; tidak ada pelat lantai yang menutup ruang kepala.
+  const stairX=[19.1,20.9],stairWidth=1.3,stairZ0=16.2,stairZ1=9.06,stairRise=.34,stairRun=.42;
+  const stairFlights=[
+   {base:0,x:stairX[0],start:stairZ0,dir:-1,landingZ:stairZ1},
+   {base:6,x:stairX[1],start:stairZ1,dir:1,landingZ:stairZ0},
+   {base:12,x:stairX[0],start:stairZ0,dir:-1,landingZ:stairZ1}
+  ];
+  stairFlights.forEach(flight=>{
+   for(let n=0;n<18;n++){
+    const y=flight.base+n*stairRise,z=flight.start+n*stairRun*flight.dir;
+    box(stairWidth,.18,.52,0xb9c2bf,flight.x,y+.09,z);
+    if(n%3===0)[-1,1].forEach(side=>box(.07,.78,.07,0x82969e,flight.x+side*(stairWidth/2-.06),y+.58,z));
    }
-   const crown=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),stemMat);crown.position.set(x,1.25,z);scene.add(crown);
-  }
-  plant(-9.3,1.8);plant(9.7,2.8);plant(-6.2,-5.5);plant(-9.3,-3.5);
-  box(.55,1.1,.55,0xffffff,-.4,.55,-5.8);const cooler=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.4,12),new THREE.MeshStandardMaterial({color:0x4cc9f0,transparent:true,opacity:.8}));cooler.position.set(-.4,1.3,-5.8);scene.add(cooler);
-  box(4.4,1,.7,0x8d6e63,2.7,.5,-5.8);box(4.6,.06,.8,0xf2efe6,2.7,1.03,-5.8);box(.5,.6,.4,0x222b30,1.5,1.36,-5.8);box(.7,.05,.45,0x90a4ae,3.4,1.07,-5.8);box(.8,1.8,.7,0xdfe6e9,5,.9,-5.7);label("Pantry",null,2.7,2.7,-5.8,1.6);
-  // Reception counter and guest seating are now contained inside the separated lobby.
-  box(.68,1.05,1.55,0xe9e2d0,5.05,.52,4.55);box(.76,.08,1.62,0x37474f,5.05,1.07,4.55);
-  box(.48,.48,.035,0x1c2b33,5.05,1.38,4.18);label("Lobi & Resepsionis",null,4.2,2.65,4.12,2.45);
-  box(1.05,.34,.48,0x8d6e63,5.0,.32,3.15);box(1.05,.42,.12,0x6d4c41,5.0,.66,2.93);
-  box(.42,.38,.42,0xd6c7b6,3.15,.19,3.12);plant(3.15,3.8);plant(5.2,5.45);
-  glassWall(5.8,2.2,5.8,6.2);glassWall(5.8,2.2,10.2,2.2,[[.2,1.2]]);label("Ruang Rapat",null,8,3.7,4.2,2.2);
-  box(2.8,.1,1.2,0x8d6e63,8,.85,4.2);box(.15,.8,.9,0x6d4c41,6.9,.4,4.2);box(.15,.8,.9,0x6d4c41,9.1,.4,4.2);
-  box(2.2,1.1,.06,0x111c24,8,2,6.1);box(2,.9,.02,0x4cc9f0,8,2,6.06);
-  const RS={0:[9.7,4.2,-Math.PI/2],11:[6.3,4.2,Math.PI/2],1:[7,3.05,0],2:[8,3.05,0],3:[9,3.05,0],4:[7,5.35,Math.PI],10:[8,5.35,Math.PI],7:[9,5.35,Math.PI]};
-  Object.values(RS).forEach(p=>box(.6,.08,.6,0x37474f,p[0],.36,p[1]));
-  // Recessed-style ceiling luminaires add a believable warm office-light layer.
-  const lampBody=new THREE.MeshStandardMaterial({color:0xe7edf0,roughness:.55,metalness:.18});
-  const lampGlow=new THREE.MeshStandardMaterial({color:0xfff1d6,emissive:0xffdca0,emissiveIntensity:1.15,roughness:.38});
-  [[-7,-3.8],[-2,-3.8],[3,-3.8],[-7,0],[ -2,0],[3,0],[-7,3.8],[-2,3.8],[3,3.8]].forEach(([x,z])=>{
-   const housing=new THREE.Mesh(new THREE.BoxGeometry(1.55,.08,.42),lampBody);housing.position.set(x,3.48,z);scene.add(housing);
-   const diffuser=new THREE.Mesh(new THREE.BoxGeometry(1.38,.025,.31),lampGlow);diffuser.position.set(x,3.425,z);scene.add(diffuser);
+   [-1,1].forEach(side=>{
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,Math.hypot(7.14,5.78)),new THREE.MeshStandardMaterial({color:0x82969e,metalness:.42,roughness:.36}));
+    rail.position.set(flight.x+side*(stairWidth/2-.06),flight.base+3.18,(flight.start+flight.landingZ)/2);
+    rail.rotation.x=flight.dir<0?.68:-.68;scene.add(rail);
+   });
   });
-  // Shared server room shell. Private CEO-only rack screens are added by the CEO page.
-  box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);box(.9,2,1,0x5c6bc0,-8.3,1,10.9);
-  glassWall(-9,11.8,-.5,11.8,[[3.5,4.7]]);glassWall(-9,6.3,-9,11.8);glassWall(-.5,6.3,-.5,11.8);
-  label("Ruang Server",null,-4.75,4,9.05,2.6);
-  return {MX,PR,IMAM,RS};
+  // Intermediate landings align exactly with finished floor elevations.
+  [[6,stairZ1],[12,stairZ0],[18,stairZ1]].forEach(([y,z])=>box(3.4,.2,1.4,0x87999d,20,y-.1,z));
+  // Guardrails repeat at every upper floor; each level keeps its landing entrance open.
+  const stairRail=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.42,depthWrite:false,roughness:.2,metalness:.12});
+  const stairRailCap=new THREE.MeshStandardMaterial({color:0x82969e,metalness:.35,roughness:.4});
+  function stairGuard(w,h,d,x,y,z){
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stairRail);panel.position.set(x,y,z);scene.add(panel);
+   const cap=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),stairRailCap);cap.position.set(x,y+h/2+.03,z);scene.add(cap);
+  }
+  [6,12,18].forEach(y=>{
+   stairGuard(.08,1.05,8.8,18.2,y+.72,12);
+   stairGuard(.08,1.05,8.8,21.8,y+.72,12);
+  });
+  stairGuard(3.6,1.05,.08,20,6.72,16.9);
+  stairGuard(3.6,1.05,.08,20,12.72,8.1);
+  stairGuard(3.6,1.05,.08,20,18.72,16.9);
+  // Rooftop lantai 4: area terbuka tanpa atap, kolam renang dan taman bunga.
+  const roofY=18;
+  // Rooftop deck follows the same atrium void so the garden remains open to the sky.
+  atriumFloor(roofY-.28);
+  const roofDeckMaterial=new THREE.MeshStandardMaterial({color:0xd6d0c4,roughness:.92});
+  [[0,-13.25,50,15.5],[-3.9,13.25,44.2,15.5],[23.9,13.25,4.2,15.5],[20,6.8,3.6,2.6],[20,19.45,3.6,5.1],[-14.75,0,20.5,11],[14.75,0,20.5,11]].forEach(([x,z,w,d])=>{
+   const deck=new THREE.Mesh(new THREE.BoxGeometry(w,.06,d),roofDeckMaterial);deck.position.set(x,roofY-.035,z);scene.add(deck);
+  });
+  atriumBalustrade(roofY-.28);
+  // Railing kaca perimeter dan railing atrium menjadi pengaman rooftop terbuka.
+  const railMat=new THREE.MeshStandardMaterial({color:0xb9dce5,transparent:true,opacity:.34,depthWrite:false,roughness:.18,metalness:.12});
+  [[0,-21,50,.08],[0,21,50,.08],[-25,0,.08,42],[25,0,.08,42]].forEach(([x,z,w,d])=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,1.15,d),railMat);g.position.set(x,roofY+.58,z);scene.add(g)});
+  [[0,-21,50,.08],[0,21,50,.08],[-25,0,.08,42],[25,0,.08,42]].forEach(([x,z,w,d])=>box(w,.08,d,0x82969e,x,roofY+1.18,z));
+  label("LANTAI 4 · ROOFTOP TERBUKA",null,0,roofY+3.2,-18,4.2);
+  // Kolam renang dengan coping batu, air jernih dan tangga masuk.
+  const poolX=-12,poolZ=-7;
+  box(15.5,.42,9.5,0x8d9b9c,poolX,roofY+.12,poolZ);
+  const poolWater=new THREE.Mesh(new THREE.BoxGeometry(14.6,.22,8.6),new THREE.MeshPhysicalMaterial({color:0x39bde0,transparent:true,opacity:.78,roughness:.12,metalness:.08,clearcoat:.8,clearcoatRoughness:.08}));poolWater.position.set(poolX,roofY+.38,poolZ);scene.add(poolWater);
+  for(let n=0;n<4;n++)box(.75,.12,.32,0xe8ece8,poolX-5.6+n*.78,roofY+.15,poolZ+5.0);
+  label("Kolam Renang Rooftop",null,poolX,roofY+2.8,poolZ-5.4,3.1);
+  // Deck kayu, sun loungers, payung dan shower outdoor.
+  box(9,.12,5.2,0x987653,7,roofY+.08,-8.2);
+  for(let i=0;i<3;i++){const x=4.2+i*2.6;box(1.8,.18,.78,0xe8e1d3,x,roofY+.28,-8.6);box(1.8,.12,.16,0xc8bba7,x,roofY+.56,-8.9)}
+  const umbrella=new THREE.Mesh(new THREE.ConeGeometry(1.7,.55,12),new THREE.MeshStandardMaterial({color:0xf1e5cf,roughness:.82}));umbrella.position.set(7,roofY+2.35,-5.7);scene.add(umbrella);
+  box(.16,2.1,.16,0x765038,7,roofY+1.1,-5.7);
+  // Taman hijau berlapis dengan bed tanaman dan bunga beragam warna.
+  const beds=[[-17,8,10,6],[-4,13,11,5],[12,11,10,6],[19,-2,5,11],[-19,-17,8,3]];
+  beds.forEach(([x,z,w,d])=>{box(w,.34,d,0x6f8b5e,x,roofY+.18,z);box(w-.25,.08,d-.25,0x405f3d,x,roofY+.39,z)});
+  const flowerColors=[0xe76f8a,0xf4c95d,0xb58bd4,0xfff2e0,0xe76f51,0x7ac7a2,0xf08ab2];
+  // Instanced flower geometry keeps the rooftop lush while reducing hundreds
+  // of individual draw calls to a small, fixed set of batches.
+  const flowerPositions=flowerColors.map(()=>[]);
+  const stemPositions=[],centerPositions=[],leafPositions=[];
+  let flowerIndex=0;
+  beds.forEach(([x,z,w,d])=>{
+   for(let i=0;i<22;i++){
+    const fx=x-w*.42+(i%6)*(w*.16),fz=z-d*.38+Math.floor(i/6)*(d*.23);
+    const colorIndex=flowerIndex%flowerColors.length;
+    flowerPositions[colorIndex].push([fx,fz]);
+    stemPositions.push([fx,fz]);
+    centerPositions.push([fx,fz]);
+    if(flowerIndex%2===0)leafPositions.push([fx,fz]);
+    flowerIndex++;
+   }
+  });
+  const flowerDummy=new THREE.Object3D();
+  function addInstances(geometry,material,positions,transform){
+   if(!positions.length)return;
+   const batch=new THREE.InstancedMesh(geometry,material,positions.length);
+   positions.forEach((position,index)=>{
+    const values=transform(position,index);
+    flowerDummy.position.set(values.x,values.y,values.z);
+    flowerDummy.rotation.set(values.rx||0,values.ry||0,values.rz||0);
+    flowerDummy.scale.set(values.sx||1,values.sy||1,values.sz||1);
+    flowerDummy.updateMatrix();batch.setMatrixAt(index,flowerDummy.matrix);
+   });
+   batch.instanceMatrix.needsUpdate=true;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);
+  }
+  const stemGeometry=new THREE.CylinderGeometry(.035,.05,.62,6);
+  const stemMaterial=new THREE.MeshStandardMaterial({color:0x39734a,roughness:.9});
+  addInstances(stemGeometry,stemMaterial,stemPositions,([x,z])=>({x,y:roofY+.78,z}));
+  const centerGeometry=new THREE.SphereGeometry(.105,8,6);
+  const centerMaterial=new THREE.MeshStandardMaterial({color:0xe8b84c,roughness:.7});
+  addInstances(centerGeometry,centerMaterial,centerPositions,([x,z])=>({x,y:roofY+1.12,z}));
+  const petalGeometry=new THREE.SphereGeometry(.16,8,6);
+  flowerPositions.forEach((positions,colorIndex)=>{
+   const petalMaterial=new THREE.MeshStandardMaterial({color:flowerColors[colorIndex],roughness:.82});
+   const petalTransforms=[];
+   positions.forEach(([x,z])=>{
+    for(let k=0;k<5;k++){
+     const a=k*Math.PI*2/5;
+     petalTransforms.push({x:x+Math.cos(a)*.18,y:roofY+1.12,z:z+Math.sin(a)*.18,sy:.72});
+    }
+   });
+   addInstances(petalGeometry,petalMaterial,petalTransforms,position=>position);
+  });
+  const leafGeometry=new THREE.SphereGeometry(.14,8,6);
+  const leafMaterial=new THREE.MeshStandardMaterial({color:0x4f8a52,roughness:.9});
+  addInstances(leafGeometry,leafMaterial,leafPositions,([x,z])=>({x:x+.16,y:roofY+.78,z,sx:1,sy:.35,sz:.5}));
+  // Pohon peneduh dalam planter rendah, pergola kecil hanya sebagai aksen (bukan atap gedung).
+  [[-21,5],[-1,17],[13,-16]].forEach(([x,z])=>{box(2.1,.5,2.1,0x92765b,x,roofY+.25,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,2.3,8),new THREE.MeshStandardMaterial({color:0x765038}));trunk.position.set(x,roofY+1.55,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,12,10),new THREE.MeshStandardMaterial({color:0x4c8754,roughness:.95}));crown.position.set(x,roofY+3,z);crown.scale.set(1.1,1,.95);scene.add(crown)});
+  // Area duduk santai dan jalur pedestrian sempit yang menghubungkan kolam dan taman.
+  box(7,.12,1.5,0x8d6e63,7,roofY+.2,7);box(7,.08,1.6,0xd7ccc8,7,roofY+.3,7);
+  for(let i=0;i<4;i++){box(.68,.12,.68,0x617b68,4.2+i*1.85,roofY+.28,5.7)}
+  box(1.6,.1,8.5,0xc8bda9,0,roofY+.08,5.2);
+  label("Taman Bunga & Lounge",null,10,roofY+3.2,14,3.2);
+  // Cafe and pantry are built once in the ground-floor facility plan below.
+     // REALISTIC OFFICE MASTER PLAN: public ground floor, operational floor and executive floor.
+   const wallSolid=0xe8e5dc,wallPrivacy=0xd8d9d0,glassPartition=new THREE.MeshStandardMaterial({color:0xb8dce7,transparent:true,opacity:.32,depthWrite:false,roughness:.2,metalness:.08}),doorFrame=0x87999d,floorStone=0xd9d5ca,floorOak=0xb18c69;
+   function roomShell({name,x,z,w,d,y=0,doorSide="south",doorOffset=0,doorWidth=1.8,privacy=false,wood=false}){
+    box(w,.08,d,wood?floorOak:floorStone,x,y+.04,z);
+    const h=2.85,t=.16,baseH=privacy?h:1.08,upperH=h-baseH,wallMat=privacy?wallPrivacy:wallSolid;
+    const solid=(ww,hh,dd,xx,yy,zz)=>box(ww,hh,dd,wallMat,xx,yy,zz);
+    const glazed=(ww,hh,dd,xx,yy,zz)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,dd),glassPartition);p.position.set(xx,yy,zz);scene.add(p);};
+    function horizontalWall(zw,hasDoor){
+     const left=x-w/2,right=x+w/2,a=x+doorOffset-doorWidth/2,b=x+doorOffset+doorWidth/2;
+     (hasDoor?[[left,a],[b,right]]:[[left,right]]).forEach(([lo,hi])=>{if(hi<=lo)return;const cx=(lo+hi)/2,len=hi-lo;solid(len,baseH,t,cx,y+baseH/2,zw);if(privacy)solid(len,upperH,t,cx,y+baseH+upperH/2,zw);else glazed(len,upperH,t,cx,y+baseH+upperH/2,zw);});
+     if(hasDoor){const cx=x+doorOffset;solid(doorWidth-.08,.16,t,cx,y+h-.08,zw);[-1,1].forEach(s=>box(.09,h,.12,doorFrame,cx+s*doorWidth/2,y+h/2,zw));const leaf=new THREE.Mesh(new THREE.BoxGeometry(doorWidth-.16,2.22,.065),glassPartition);leaf.position.set(cx,y+1.11,zw+(doorSide==="south"?-.22:.22));leaf.rotation.y=doorSide==="south"?-.12:.12;scene.add(leaf);box(.035,.22,.06,doorFrame,cx+doorWidth*.34,y+1.08,zw+(doorSide==="south"?-.17:.17));}
+    }
+    function verticalWall(xw,hasDoor){
+      if(!hasDoor){solid(t,baseH,d,xw,y+baseH/2,z);if(privacy)solid(t,upperH,d,xw,y+baseH+upperH/2,z);else glazed(t,upperH,d,xw,y+baseH+upperH/2,z);return;}
+      const back=z-d/2,front=z+d/2,a=z+doorOffset-doorWidth/2,b=z+doorOffset+doorWidth/2;
+      [[back,a],[b,front]].forEach(([lo,hi])=>{if(hi<=lo)return;const cz=(lo+hi)/2,len=hi-lo;solid(t,baseH,len,xw,y+baseH/2,cz);if(privacy)solid(t,upperH,len,xw,y+baseH+upperH/2,cz);else glazed(t,upperH,len,xw,y+baseH+upperH/2,cz);});
+      const cz=z+doorOffset;solid(t,.16,doorWidth-.08,xw,y+h-.08,cz);[-1,1].forEach(side=>box(.12,h,.09,doorFrame,xw,y+h/2,cz+side*doorWidth/2));
+      const leaf=new THREE.Mesh(new THREE.BoxGeometry(.065,2.22,doorWidth-.16),glassPartition);leaf.position.set(xw+(doorSide==="east"?-.22:.22),y+1.11,cz);scene.add(leaf);
+      box(.06,.22,.035,doorFrame,xw+(doorSide==="east"?-.17:.17),y+1.08,cz+doorWidth*.34);
+     }
+    horizontalWall(z-d/2,doorSide==="north");horizontalWall(z+d/2,doorSide==="south");verticalWall(x-w/2,doorSide==="west");verticalWall(x+w/2,doorSide==="east");
+    label(name,null,x,y+3.05,z-d/2+.55,2.5);
+   }
+   function addPlant(x,z,y=0,scale=1){
+    const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25*scale,.19*scale,.42*scale,18),new THREE.MeshStandardMaterial({color:0x9b7558,roughness:.82}));pot.position.set(x,y+.21*scale,z);scene.add(pot);
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035*scale,.06*scale,.85*scale,8),new THREE.MeshStandardMaterial({color:0x6b7950,roughness:.94}));stem.position.set(x,y+.82*scale,z);scene.add(stem);
+    const lm=new THREE.MeshStandardMaterial({color:0x5d815b,roughness:.94});for(let i=0;i<6;i++){const a=i*Math.PI/3,leaf=new THREE.Mesh(new THREE.SphereGeometry(.22*scale,10,8),lm);leaf.position.set(x+Math.cos(a)*.24*scale,y+1.12*scale+(i%2)*.12*scale,z+Math.sin(a)*.24*scale);leaf.scale.set(.55,1.55,.48);leaf.rotation.z=-Math.cos(a)*.5;leaf.rotation.x=Math.sin(a)*.35;scene.add(leaf);}
+   }
+   function addChair(x,z,y=0,rot=0,color=0x52645e){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);box(.62,.13,.62,color,0,.43,0,g);box(.62,.62,.13,color,0,.79,-.24,g);box(.08,.4,.08,0x65777b,-.22,.2,-.2,g);box(.08,.4,.08,0x65777b,.22,.2,-.2,g);return g;}
+   function addTable(x,z,w=2.4,d=1.1,y=0,color=0x8e6c4f){box(w,.12,d,color,x,y+.78,z);box(w-.08,.04,d-.08,0xd9cbb7,x,y+.86,z);[-w*.38,w*.38].forEach(dx=>[-d*.34,d*.34].forEach(dz=>box(.09,.76,.09,0x665b4d,x+dx,y+.38,z+dz)));}
+   // FLOOR 1 — visitor entry and shared facilities.
+   roomShell({name:"LOBI & RESEPSIONIS",x:0,z:15.7,w:16,d:7.8,doorSide:"south",doorWidth:2.2,wood:true});
+   addTable(0,13.9,4.8,.95,0,0x785b45);box(4.5,.08,.78,0xe6dfd2,0,1.27,13.9);box(.38,.5,.04,0x24343a,0,1.58,13.43);label("PARENTING",null,0,2.15,13.3,1.35);
+   [-4.8,4.8].forEach(x=>{addChair(x,17.15,0,x<0?-.12:.12,0x687d70);addChair(x+(x<0?1.25:-1.25),17.15,0,x<0?-.12:.12,0x687d70);});box(1.25,.38,.62,0x9b7c5c,0,17.2,0);addPlant(-6.6,13.2);addPlant(6.6,13.2);label("AREA TUNGGU TAMU",null,0,3,18.3,2.1);
+   roomShell({name:"RUANG RAPAT UTAMA · 13 KURSI",x:13,z:3,w:16,d:10,doorSide:"south",doorWidth:2,wood:true});
+   addTable(13,2.5,8.2,2.25);for(let i=0;i<6;i++){addChair(9.1+i*1.56,-.2);addChair(9.1+i*1.56,5.15,0,Math.PI);}addChair(13,1.05,0,Math.PI/2,0x49645b);box(6.4,2.35,.14,0x1a2930,13,2.05,-1.82);box(6.1,2.08,.025,0x527c86,13,2.05,-1.91);label("LAYAR PRESENTASI & VIDEO KONFERENSI",null,13,3.05,-2.5,2.1);
+   roomShell({name:"KAFE & PANTRY KARYAWAN",x:-14,z:3,w:12,d:10,doorSide:"south",doorWidth:1.8,wood:true});
+   box(5.5,1,.85,0x76553d,-14,.5,-.35);box(5.55,.1,.9,0xd8c9b5,-14,1.05,-.35);for(let i=0;i<4;i++)addChair(-16.1+i*1.4,1.1,0,Math.PI,0x687d70);addTable(-14,3.6,2.2,.95);addChair(-15.7,3.6,0,Math.PI);addChair(-12.3,3.6);addTable(-14,5.8,2.2,.95);addChair(-15.7,5.8,0,Math.PI);addChair(-12.3,5.8);label("AREA MAKAN & ISTIRAHAT",null,-14,3,7.2,2.1);
+   roomShell({name:"MUSHOLLA",x:-15,z:-9,w:10.8,d:12,doorSide:"east",doorWidth:1.5,privacy:true});box(7,.12,.18,0xd9d3c6,-16,.08,-14.55);for(let row=0;row<2;row++)for(let col=0;col<5;col++)box(1.05,.035,.62,(row+col)%2?0xc9d7b8:0xe4d7b9,-18.5+col*1.25,.16,-11.5+row*1.65);box(.16,2.1,.12,0x8c765d,-16,1.2,-14.78);label("ARAH KIBLAT",null,-16,2.25,-14.4,1.2);
+   roomShell({name:"AREA WUDHU",x:-7.3,z:-9,w:4.5,d:8,doorSide:"west",doorWidth:1.5,privacy:true});for(let i=0;i<3;i++){box(.72,.16,.55,0xc8d1cf,-8.55+i*1.25,-.02,-7.3);box(.62,.12,.42,0x9fc4c9,-8.55+i*1.25,.12,-7.3);}
+   roomShell({name:"RUANG SERVER · AKSES TERBATAS",x:17,z:-8,w:8,d:8,doorSide:"south",doorWidth:1.4,privacy:true});for(let i=0;i<4;i++){box(.82,2.25,.95,0x34444e,13.8+i*2.05,1.16,-9.2);box(.7,.035,.035,0x59b6c8,13.8+i*2.05,1.6,-8.7);box(.7,.035,.035,0x59b6c8,13.8+i*2.05,1.35,-8.7);}box(1.1,1.7,.62,0xe5e8e4,20.2,.85,-5.4);label("PENDINGIN PRESISI",null,20.2,2.8,-5.4,1.3);
+   roomShell({name:"TOILET & SANITASI · LANTAI 1",x:0,z:-17,w:8,d:5,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<3;i++){box(1.1,1.85,.12,0xc4c9c5,-2.6+i*2.6,.93,-17.7);box(.7,.42,.72,0xf1f0e9,-2.6+i*2.6,.22,-16.2);}
+   roomShell({name:"GUDANG & HOUSEKEEPING",x:8,z:-17,w:6,d:5,doorSide:"south",doorWidth:1.4,privacy:true});for(let i=0;i<3;i++)box(1.45,2.05,.42,0x8a765f,6.1+i*1.85,1.05,-17);
+   box(5.2,.08,4.8,0xc8d2cf,20.2,.08,-17.2);label("LOBI LIFT",null,20.2,3.1,-17.2,1.8);box(5.2,.08,4.8,0xc8d2cf,20.2,.08,8.2);label("TANGGA UTAMA",null,20.2,3.1,8.2,1.8);
+   const pathMat=0xc9c5ba;box(2.4,.025,41,pathMat,-22.4,.085,0);box(2.4,.025,41,pathMat,22.4,.085,0);box(46,.025,2.2,pathMat,0,.085,20.5);box(46,.025,2.2,pathMat,0,.085,-20.5);label("SIRKULASI UTAMA",null,0,2.9,8.9,2);label("LANTAI 1 · PUBLIK & FASILITAS BERSAMA",null,0,4.1,20.4,3.7);
+   // FLOOR 2 — departemen disusun berdampingan pada dua sayap atrium.
+   // Hub lama dihapus agar tidak memotong susunan suite atau menciptakan lorong lebar.
+   roomShell({name:"TOILET & SANITASI · LANTAI 2",x:-14,z:15,w:8,d:5,y:6,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<2;i++){box(1.1,1.85,.12,0xc4c9c5,-16.3+i*2.6,6.93,14.3);box(.7,.42,.72,0xf1f0e9,-16.3+i*2.6,6.22,15.8);}label("LANTAI 2 · OPERASIONAL",null,0,10.1,-22.2,3.5);
+   // FLOOR 3 — executive suite, dedicated boardroom, guest lounge and secretariat.
+   roomShell({name:"RUANG RAPAT DIREKSI · 10 KURSI",x:13,z:0,w:16,d:10,y:12,doorSide:"south",doorWidth:2,wood:true});addTable(13,0,7.2,2,12);for(let i=0;i<5;i++){addChair(10.3+i*1.35,-2,12,0);addChair(10.3+i*1.35,2,12,Math.PI);}box(5.5,2.15,.14,0x1a2930,13,14.1,-4.55);box(5.2,1.9,.025,0x527c86,13,14.1,-4.64);label("BOARDROOM & PRESENTASI",null,13,15.15,-4.8,2);
+   roomShell({name:"LOUNGE EKSEKUTIF & TAMU",x:-14,z:0,w:12,d:9,y:12,doorSide:"south",doorWidth:1.8,wood:true});[-17,-14,-11].forEach(x=>{addChair(x,0,12,0,0x718276);addChair(x,2.1,12,Math.PI,0x718276);});box(2.2,.42,1,0x9b7c5c,-14,12.42,1.05);addPlant(-18.6,-2.8,12,.8);
+   roomShell({name:"SEKRETARIAT DIREKSI",x:6,z:15,w:12,d:8,y:12,doorSide:"south",doorWidth:1.6,privacy:true});addTable(6,14.3,3.2,1.25,12);addChair(6,16.2,12,Math.PI);box(4.6,1.65,.5,0x8b765f,9.1,12.85,17.3);roomShell({name:"TOILET & SANITASI · LANTAI 3",x:-14,z:15,w:8,d:5,y:12,doorSide:"south",doorWidth:1.5,privacy:true});for(let i=0;i<2;i++){box(1.1,1.85,.12,0xc4c9c5,-16.3+i*2.6,12.93,14.3);box(.7,.42,.72,0xf1f0e9,-16.3+i*2.6,12.22,15.8);}label("LANTAI 3 · EKSEKUTIF",null,0,16.1,-22.2,3.5);
+   roomShell({name:"RUANG KOORDINASI MANAJEMEN",x:-15.5,z:-14.5,w:8,d:8,y:12,doorSide:"south",doorWidth:1.5,privacy:true});label("AREA KOORDINASI",null,-15.5,15.1,-17.4,1.8);
+   return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
   if(!THREE||!scene||!box||!Array.isArray(colors))throw new TypeError("Workstation scene and colors are required");
@@ -188,8 +321,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   for(let i=0;i<58;i++){const y=(i*47)%256;woodCtx.strokeStyle=i%3===0?"rgba(54,34,22,.16)":"rgba(244,218,184,.12)";woodCtx.lineWidth=i%7===0?2:1;woodCtx.beginPath();woodCtx.moveTo(0,y);woodCtx.bezierCurveTo(70,y-5,170,y+5,256,y+(i%5)-2);woodCtx.stroke();}
   const woodTexture=new THREE.CanvasTexture(woodCanvas);woodTexture.wrapS=THREE.RepeatWrapping;woodTexture.wrapT=THREE.RepeatWrapping;woodTexture.repeat.set(2,1);woodTexture.encoding=THREE.sRGBEncoding;
   const woodMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:woodTexture,roughness:.7,metalness:.025});
-  function desk(x,z,rot,color,big=false){
-   const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;scene.add(group);
+  function desk(x,z,rot,color,big=false,y=0){
+   const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=rot;scene.add(group);
    const desktop=new THREE.Mesh(new THREE.BoxGeometry(big?2.6:2,.12,1.1),woodMaterial);desktop.position.set(0,.85,1.2);desktop.castShadow=true;desktop.receiveShadow=true;group.add(desktop);
    [[-.9,.75],[.9,.75],[-.9,1.65],[.9,1.65]].forEach(p=>box(.1,.85,.1,0x7a8c93,p[0],.42,p[1],group));
    // Monitor with a slim bezel, stand and a soft emissive display.
@@ -222,18 +355,49 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    box(.25,.025,.32,0x59666c,.52,.94,.96,group);
    const mouse=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0x9aa7ad,roughness:.48}));mouse.position.set(.52,.98,.96);mouse.scale.set(.065,.035,.095);group.add(mouse);
    box(.12,.025,.17,0x59666c,.48,.94,1.02,group);
-   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.12,roughness:.35,metalness:.08}));
+   // A small canvas-generated work interface makes every monitor visibly active without external assets.
+   const display=document.createElement("canvas");display.width=512;display.height=320;
+   const ctx=display.getContext("2d"),screenIndex=SC.length;
+   const palettes=["#6f9d8a","#d29a62","#6b9bb2","#8e87ad","#c17d69"];
+   const accent=palettes[screenIndex%palettes.length];
+   ctx.fillStyle="#101d29";ctx.fillRect(0,0,512,320);
+   ctx.fillStyle="#1d3040";ctx.fillRect(0,0,512,34);
+   ctx.fillStyle="#dce8ec";ctx.font="bold 15px sans-serif";
+   const screenTitles=["DASHBOARD DIREKSI","RISET & REFERENSI","EDITOR NASKAH","QUALITY CHECKLIST","STUDIO VISUAL","AUDIO WORKSTATION","LISENSI & ASET","TIMELINE EDITING","ARSIP KONTEN","EDITORIAL REVIEW","PUBLISHER YOUTUBE","ANALITIK KONTEN"];
+   ctx.fillText(screenTitles[screenIndex]||"WORKSPACE",16,22);
+   ctx.fillStyle="#263b4b";ctx.fillRect(12,48,90,260);
+   for(let n=0;n<7;n++){ctx.fillStyle=n===screenIndex%7?accent:"#476070";ctx.fillRect(22,64+n*31,68,7);}
+   ctx.fillStyle="#e4edf0";ctx.font="bold 12px sans-serif";ctx.fillText(screenIndex%3===0?"Ringkasan pekerjaan":"Dokumen aktif",120,67);
+   ctx.fillStyle="#294455";ctx.fillRect(116,82,378,210);
+   if(screenIndex%4===0){
+    for(let n=0;n<4;n++){ctx.fillStyle="#3c5869";ctx.fillRect(130+n*88,100,76,54);ctx.fillStyle=accent;ctx.fillRect(130+n*88,100,76,5);}
+    ctx.strokeStyle=accent;ctx.lineWidth=4;ctx.beginPath();for(let n=0;n<7;n++){const x=140+n*52,y=245-Math.sin(n*.9+screenIndex)*54-n*3;n?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+   }else if(screenIndex%4===1){
+    for(let n=0;n<8;n++){ctx.fillStyle=n%3===0?accent:"#6b8795";ctx.fillRect(132,101+n*22,120+(n%4)*53,6);}
+    ctx.fillStyle="#a9c5ce";ctx.fillRect(390,100,82,130);
+   }else if(screenIndex%4===2){
+    for(let n=0;n<5;n++){ctx.fillStyle="#415e70";ctx.fillRect(130,102+n*34,330,22);ctx.fillStyle=palettes[n%palettes.length];ctx.fillRect(130,102+n*34,58+(n*37)%200,22);}
+   }else{
+    for(let n=0;n<5;n++){ctx.fillStyle="#486476";ctx.fillRect(130,101+n*34,340,22);ctx.fillStyle=accent;ctx.fillRect(140,108+n*34,12,9);ctx.fillStyle="#c6d5dc";ctx.fillRect(164,108+n*34,110+(n%3)*45,7);}
+   }
+   const texture=new THREE.CanvasTexture(display);texture.encoding=THREE.sRGBEncoding;
+   const screenMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:texture,emissive:0xffffff,emissiveMap:texture,emissiveIntensity:.72,roughness:.42,metalness:.02});
+   const screen=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),screenMaterial);
    screen.position.set(0,1.45,1.469);screen.rotation.y=Math.PI;group.add(screen);SC.push(screen);
    POS.push(new THREE.Vector3(x+Math.sin(rot)*1.5,1.6,z+Math.cos(rot)*1.5));
   }
-  for(let i=0;i<11;i++){const row=i<6?0:1,col=row?11-i:i,x=-2+(col-2.5)*2.4,z=row?.2:-3.2;WK.push([x,z,row?Math.PI:0]);}
-  WK.push([7.8,-3.8,-Math.PI/2]);
-  for(let i=0;i<11;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,false);
-  desk(WK[11][0],WK[11][1],WK[11][2],colors[11]??0x1d3557,true);
+  // Workstation CEO terpisah; karyawan lain ditempatkan pada suite operasional/koordinasi masing-masing.
+  // quality/lisensi, editing/arsip, serta publikasi/analitik.
+  // Urutan ini dipasangkan dengan seat[] pada halaman agar avatar duduk tepat di kursinya.
+  const roomSeatPositions=[[-4.2,-14.5,0,12],[-17.3,-6.4,0,6],[-13.7,-6.4,0,6],[12.3,-15.4,0,6],[-17.3,2.6,0,6],[15.3,-15.4,0,6],[-13.7,2.6,0,6],[12.3,-6.4,0,6],[15.3,-6.4,0,6],[-17.3,-15.4,0,12],[8.7,2.6,0,6],[12.3,2.6,0,6]];
+  roomSeatPositions.forEach(([x,z,rot,y])=>WK.push([x,z,rot,y]));
+  // Hanya satu workstation eksekutif berada di ruang CEO; manajer dipindahkan ke ruang koordinasi terpisah.
+  // Meja Publikasi & Analitik tetap berukuran standar seperti workstation operasional lainnya.
+  for(let i=0;i<12;i++)desk(WK[i][0],WK[i][1],WK[i][2],colors[i]??0x37474f,i===0,WK[i][3]);
   return {WK,POS,SC};
  }
 
- function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1}={}){
+ function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1,seated=false}={}){
   const group=new THREE.Group();group.scale.setScalar(scale);
   const hip=new THREE.Group();hip.position.y=.52;group.add(hip);
   const fabric=material(bodyColor,{roughness:.9});
@@ -271,13 +435,25 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,segments),mat);
    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
   };
-  // Trouser legs, knees and footwear with a separate sole profile.
+  // Seated legs remain static; walking legs use independent hip and knee pivots.
+  const legPivots=[],kneePivots=[];
   [-.175,.175].forEach(x=>{
-   cylinder(group,trouser,.115,.13,.58,x,.34,0,20);
-   sphere(group,trouser,x,.12,0,.12,.14,.13);
-   sphere(group,shoe,x,.075,.105,.145,.085,.25);
-   sphere(group,sole,x,.035,.11,.145,.035,.245);
-   sphere(group,trouser,x,.51,0,.135,.19,.14,20);
+   if(seated){
+    const thigh=cylinder(group,trouser,.125,.14,.58,x,.43,.27,20);thigh.rotation.x=Math.PI/2;
+    sphere(group,trouser,x,.43,.56,.13,.13,.13,20);
+    cylinder(group,trouser,.105,.12,.43,x,.22,.57,20);
+    sphere(group,shoe,x,.075,.76,.145,.085,.24);
+    sphere(group,sole,x,.035,.77,.145,.035,.235);
+   }else{
+    const upper=new THREE.Group();upper.position.set(x,.51,0);group.add(upper);
+    cylinder(upper,trouser,.115,.13,.46,0,-.22,0,20);
+    sphere(upper,trouser,0,-.46,0,.12,.14,.13,20);
+    const lower=new THREE.Group();lower.position.set(0,-.46,0);upper.add(lower);
+    cylinder(lower,trouser,.105,.12,.39,0,-.19,0,20);
+    sphere(lower,shoe,0,-.405,.105,.145,.085,.25);
+    sphere(lower,sole,0,-.445,.11,.145,.035,.245);
+    legPivots.push(upper);kneePivots.push(lower);
+   }
   });
   // Tailored torso with shoulder volume, collar, placket and pocket stitching.
   sphere(hip,fabric,0,.63,0,.365,.49,.235,32);
@@ -354,7 +530,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sphere(forearm,skin,index===0?.09:-.09,-.43,.02,.045,.065,.05,14);
    arms.push(arm);forearms.push(forearm);
   });
-  return {group,hip,arms,forearms};
+  return {group,hip,arms,forearms,legPivots,kneePivots,seated};
  }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
   if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
