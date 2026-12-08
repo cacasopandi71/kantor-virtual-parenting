@@ -32,6 +32,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
 <script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
+<script src="/vendor/GLTFLoader-r128.js"></script>
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-6";
 import { buildModernOffice } from "/js/albiruni-campus-v2.js?v=campus-v2-1";
