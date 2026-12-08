@@ -285,7 +285,7 @@ function openReviewQueue(){renderReviewQueue();document.body.classList.add("revi
 function closeReviewQueue(){document.getElementById("reviewQueue").hidden=true;document.body.classList.remove("review-queue-open")}
 function selectReviewVideo(id){closeReviewQueue();camGoal={t:PATH[9].clone().setY((WK[11]?.[3]||0)+1.6),d:10,th:-.7,ph:1};closeDrawer();showVideo(id)}
 function goReview(){const q=VIDS.filter(isReview).sort((a,b)=>(isNaN(a.t)-isNaN(b.t))||a.t-b.t);
-camGoal={t:PATH[9].clone().setY(1.2),d:10,th:-.7,ph:1};closeDrawer();
+camGoal={t:PATH[9].clone().setY((WK[11]?.[3]||0)+1.6),d:10,th:-.7,ph:1};closeDrawer();
 if(q.length)showVideo(q[rvI++%q.length].id);else show(N-1)}
 function updVideos(s,dt){const k=1-Math.exp(-dt*4);
 VMAP.forEach(o=>{const v=o.v,q=PATH[v.idx],tx=q.x+(v.k-(v.n-1)/2)*.4,m=o.m,d=Math.hypot(tx-m.position.x,q.z-m.position.z);
