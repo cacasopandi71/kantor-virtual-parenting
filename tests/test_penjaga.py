@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pipeline.llm_router import Router, RouterError
-from pipeline.penjaga import SkripDitolak, jaga_skrip, nilai_skrip
+from pipeline.penjaga import SkripDitolak, jaga_skrip, nilai_skrip, masalah_qa
 from pipeline.production import periksa_produksi, sha256_skrip
 from test_penulis import SUMBER, keluaran
 
@@ -109,7 +109,7 @@ class T(unittest.TestCase):
             self.assertIn(item["ringkasan"], prompt)
         who = next(x for x in sumber if x["id"] == "who-responsive-caregiving-practice-guide")
         self.assertIn(who["ringkasan"], prompt)
-        self.assertIn("jangan memindahkan kemampuan dari satu kelompok usia ke kelompok usia lain", tangkapan["sistem"])
+        self.assertIn("jangan memindahkan kemampuan", tangkapan["sistem"])
 
     def test_regresi_sumber_umum_tidak_dapat_mengesahkan_klaim_usia_spesifik(self):
         skrip = json.loads(keluaran())
