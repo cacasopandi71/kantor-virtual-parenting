@@ -265,6 +265,12 @@ test("modern office layout contains the complete multi-floor architectural plan"
   }
   assert.ok(officeLayout.includes("const floorY = [0, 4.25, 8.5]"));
   assert.ok(officeLayout.includes("const roof=floorY[2]+4.25"));
+  assert.ok(officeLayout.includes("new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "chair-side employee placement must rotate with each workstation");
+  assert.ok(officeLayout.includes("new THREE.Vector3(0,1.6,.95).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "monitor and workflow positions must follow workstation orientation");
+  assert.ok(officeLayout.includes("scr.position.set(0,1.55,.955);desk.add(scr)"), "monitor screens must be attached to their rotated desk group");
+  assert.ok(officeLayout.includes("for(let row=0;row<3;row++)for(let col=0;col<10;col++)"), "workstations include keyboard details");
+  assert.ok(officeLayout.includes("chairBase.position.set(0,.08,-.62)"), "workstations include detailed chair bases");
+  assert.ok(officeLayout.includes("floorY[2]+.035"), "leadership floor includes room-specific flooring");
   assert.ok(officeLayout.includes("const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(34,.22,24),mat(0xc8d8c8,{transparent:true,opacity:.18,depthWrite:false,roughness:.88}))"), "roof must be a translucent cutaway so it does not hide the work floors");
   assert.ok(html.includes("phi=innerWidth<700?1.08:1.22,dist=innerWidth<700?60:43,target=new THREE.Vector3(0,6,0)"), "public camera must frame the building for mobile and desktop");
   assert.ok(html.includes("camera.fov=innerWidth<700?60:45"), "portrait view must widen its field of view to fit the office building");
