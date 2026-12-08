@@ -57,7 +57,7 @@ def force_failure(_system, _prompt):
     raise RuntimeError("synthetic forced provider failure for fallback verification")
 
 
-def traced_provider(name, provider):
+def traced_provider(name, provider, timeout_state=None):
     def call(system, prompt):
         # Temporary provider overload/rate limits should not immediately mark a
         # configured fallback as broken. Retry only transient HTTP statuses.
@@ -71,6 +71,8 @@ def traced_provider(name, provider):
                 )
                 # urllib.error.URLError commonly wraps socket timeouts in .reason.
                 transient_timeout = is_transient_timeout(exc)
+                if transient_timeout and timeout_state is not None:
+                    timeout_state[0] = True
                 if (status in TRANSIENT_HTTP_STATUSES or transient_timeout) and attempt < 2:
                     reason = f"HTTP {status}" if status else type(exc).__name__
                     print(f"{name} transient {reason}; retry {attempt + 1}/2")
@@ -102,12 +104,15 @@ def run_case(label, chain, expected_provider, token):
 
 def run_gemini_case(provider):
     # Gemini is isolated: no OpenRouter request is made from this scenario.
+    # Preserve the actual exception classification; RouterError intentionally
+    # stores sanitized strings and must not be parsed to infer timeout types.
+    timeout_state = [False]
     try:
         run_case(
             "Scenario 2 / first fallback",
             [
                 ("groq", force_failure),
-                ("gemini", traced_provider("Gemini", provider)),
+                ("gemini", traced_provider("Gemini", provider, timeout_state)),
             ],
             "gemini",
             "KVP-SMOKE-GEMINI-OK",
@@ -121,11 +126,7 @@ def run_gemini_case(provider):
             int(value)
             for value in re.findall(r"HTTP (429|500|502|503|504)", str(exc))
         }
-        transient_timeout = (
-            "TimeoutError:" in str(exc)
-            or "timed out" in str(exc).lower()
-            or "timeout" in str(exc).lower()
-        )
+        transient_timeout = timeout_state[0]
         if not statuses and not transient_timeout:
             raise
         reasons = [f"HTTP {value}" for value in sorted(statuses)]
