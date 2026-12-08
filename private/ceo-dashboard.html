@@ -246,7 +246,7 @@ const ids=new Set(L.map(v=>v.id));
 VMAP.forEach((o,id)=>{if(!ids.has(id)){S.remove(o.m);const i=pick.indexOf(o.m);if(i>=0)pick.splice(i,1);VMAP.delete(id)}});
 const cnt={};L.forEach(v=>{v.idx=STAGE.indexOf(v.stage);v.k=cnt[v.idx]=cnt[v.idx]||0;cnt[v.idx]++});
 L.forEach(v=>{v.n=cnt[v.idx];let o=VMAP.get(v.id);
-if(!o){const m=new THREE.Mesh(PKG,VM[v.status]),q=PATH[firstV?v.idx:Math.max(0,v.idx-1)];m.userData.v=v.id;m.position.set(q.x,(q.y||0)+1.6,q.z);S.add(m);pick.push(m);o={m,ph:Math.random()*6};VMAP.set(v.id,o)}
+if(!o){const m=new THREE.Mesh(PKG,VM[v.status]),q=PATH[firstV?v.idx:Math.max(0,v.idx-1)];m.userData.v=v.id;m.position.set(q.x,(q.y||1.6),q.z);S.add(m);pick.push(m);o={m,ph:Math.random()*6};VMAP.set(v.id,o)}
 o.m.material=VM[v.status];o.v=v});
 VIDS=L;firstV=false;paintReview()}
 const AGV={ok:"working",error:"error",waiting:"waiting",approved:"waiting",scheduled:"idle",published:"idle",rejected:"idle"};
@@ -290,7 +290,7 @@ if(q.length)showVideo(q[rvI++%q.length].id);else show(N-1)}
 function updVideos(s,dt){const k=1-Math.exp(-dt*4);
 VMAP.forEach(o=>{const v=o.v,q=PATH[v.idx],tx=q.x+(v.k-(v.n-1)/2)*.4,m=o.m,d=Math.hypot(tx-m.position.x,q.z-m.position.z);
 m.position.x+=(tx-m.position.x)*k;m.position.z+=(q.z-m.position.z)*k;
-m.position.y+=((q.y||0)+1.6+Math.min(.8,d*.2)+(reduce?0:Math.sin(s*2+o.ph)*.06)-m.position.y)*k;
+m.position.y+=( (q.y||1.6)+Math.min(.8,d*.2)+(reduce?0:Math.sin(s*2+o.ph)*.06)-m.position.y)*k;
 m.rotation.y=reduce?0:s*1.5;m.rotation.z=v.status==="error"&&!reduce?Math.sin(s*20)*.2:0;m.scale.setScalar(selVid===v.id?1.5:1)})}
 function showVideo(id){sel=-1;selRack=-1;selVid=id;selSch=false;refreshVideo();card.classList.remove("hide")}
 function refreshVideo(){const o=VMAP.get(selVid);if(!o){hide();return}const v=o.v,a=A[SAI[v.idx]];
