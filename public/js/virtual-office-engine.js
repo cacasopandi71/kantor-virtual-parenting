@@ -249,7 +249,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   return {WK,POS,SC};
  }
 
- function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1,pose="standing"}={}){
+ function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1,pose="standing",hairStyle=0}={}){
   const group=new THREE.Group();group.scale.setScalar(scale);
   const hip=new THREE.Group();hip.position.y=.52;group.add(hip);
   const fabric=material(bodyColor,{roughness:.9});
@@ -356,6 +356,20 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,1.68,.12),new THREE.Vector3(x+.025,1.73,.16),new THREE.Vector3(x+.055,1.69,.22)]);
    const strand=new THREE.Mesh(new THREE.TubeGeometry(curve,7,.009,5,false),hairHighlight);
    strand.castShadow=true;hip.add(strand);
+  }
+  // Lightweight hairstyle variants make the team visually distinct without external model downloads.
+  const hairVariant=((Math.trunc(hairStyle)%5)+5)%5;
+  if(hairVariant===1){
+   sphere(hip,hairMat,0,1.66,.19,.29,.12,.17,20);
+   sphere(hip,hairHighlight,-.12,1.69,.22,.11,.035,.025,16);
+  }else if(hairVariant===2){
+   [-1,1].forEach(side=>sphere(hip,hairMat,side*.3,1.28,-.015,.09,.3,.12,20));
+  }else if(hairVariant===3){
+   sphere(hip,hairMat,0,1.78,-.16,.17,.17,.18,20);
+   sphere(hip,hairMat,0,1.65,.18,.3,.11,.13,20);
+  }else if(hairVariant===4){
+   [-2,-1,0,1,2].forEach(k=>sphere(hip,k%2?hairHighlight:hairMat,k*.105,1.69,.12,.105,.095,.11,16));
+   [-1,1].forEach(side=>sphere(hip,hairMat,side*.31,1.37,-.01,.085,.2,.12,18));
   }
   // Pivoted upper arms, elbow joints and independently articulated forearms/hands.
   const arms=[],forearms=[];
