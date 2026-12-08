@@ -10,7 +10,9 @@ const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", impo
 test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes('/vendor/three-r128.min.js'));
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
-  assert.ok(html.includes("createVirtualOfficeEngine"));\n  assert.ok(html.includes("buildModernOffice"));\n  assert.ok(html.includes("/js/modern-office-layout.js?v=multi-floor-1"));
+  assert.ok(html.includes("createVirtualOfficeEngine"));
+  assert.ok(html.includes("buildModernOffice"));
+  assert.ok(html.includes("/js/modern-office-layout.js?v=multi-floor-1"));
   assert.ok(html.includes("virtual-office-engine.js"));
   assert.ok(html.includes("/js/virtual-office-engine.js?v=modern-cartoon-3"), "public office cache-busts the shared renderer module");
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
@@ -45,7 +47,9 @@ test("public inline renderer script parses after its module import is removed", 
   const end = html.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "inline module script exists");
   const source = html.slice(start + '<script type="module">'.length, end);
-  const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
+  const executable = source.split("
+").filter(line => !line.trimStart().startsWith("import ")).join("
+");
   assert.doesNotThrow(() => new vm.Script(executable));
 });
 
@@ -60,7 +64,8 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("function createAvatar"));
   assert.ok(engine.includes("function buildOfficeEnvironment"));
   assert.ok(engine.includes("function buildWorkstations"));
-  assert.equal(engine.includes("\\n"), false, "shared engine contains no escaped newline tokens");
+  assert.equal(engine.includes("\
+"), false, "shared engine contains no escaped newline tokens");
   assert.ok(engine.includes("mobileViewport?1.35:1.65"), "mobile rendering is capped for balanced performance");
   assert.ok(engine.includes("const iris=material"), "procedural avatars include iris detail");
   assert.ok(engine.includes("curved strand highlights"), "procedural avatars include layered hair strand detail");
@@ -71,16 +76,17 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("Math.min(.92,hsl.s*1.16+.035)"), "interior palette is gently more saturated without changing glass or textures");
   assert.ok(engine.includes("sphere(hip,skin,0,1.445,0,.355,.43,.325,40)"), "procedural employee heads use a friendly stylized proportion");
   assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.245,.074,.056,.034,20)"), "employee facial features remain readable at isometric viewing distance");
-  assert.ok(engine.includes("return {group,hip,arms,forearms,legs,pose}"), "avatar includes articulated arms and legs");\n  assert.ok(engine.includes("const seated=pose===\\"seated\\""), "avatars support seated working poses");
+  assert.ok(engine.includes("return {group,hip,arms,forearms,legs,pose}"), "avatar includes articulated arms and legs");
+  assert.ok(engine.includes("const seated=pose===\"seated\""), "avatars support seated working poses");
   assert.ok(html.includes("c.forearms.forEach"), "public activity animates the forearms");
   assert.ok(ceo.includes("forearms:a.forearms"), "CEO renderer receives the articulated forearms");
   assert.ok(engine.includes("Desktop tower, shallow drawer, mouse pad and mouse"), "workstations include additional equipment detail");
   assert.ok(engine.includes("new THREE.CanvasTexture(woodCanvas)"), "workstation desks use a shared lightweight wood-grain texture");
   assert.ok(engine.includes("Tiny webcam and restrained UI panels"), "workstation monitors include subtle hardware and display details");
-  assert.ok(ceo.includes("engine.buildOfficeEnvironment"));
-  assert.ok(ceo.includes("engine.buildWorkstations"));
-  assert.ok(html.includes("engine.buildOfficeEnvironment"));
-  assert.ok(html.includes("engine.buildWorkstations"));
+  assert.ok(ceo.includes("buildModernOffice"));
+  assert.ok(html.includes("buildModernOffice"));
+  assert.ok(ceo.includes("modern-office-layout.js?v=multi-floor-1"));
+  assert.ok(html.includes("modern-office-layout.js?v=multi-floor-1"));
   for (const secret of ["Fadli Mokodompit", "Baiq Nurhayati", "caca.sopandi@gmail.com", "api_key", "provider_usage"]) assert.equal(engine.includes(secret), false);
   await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"));
   for (const page of [ceo, html]) {
@@ -88,7 +94,9 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
     const end = page.indexOf("</script>", start);
     assert.ok(start >= 0 && end > start, "module script exists");
     const source = page.slice(start + '<script type="module">'.length, end);
-    const executable = source.split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
+    const executable = source.split("
+").filter(line => !line.trimStart().startsWith("import ")).join("
+");
     assert.doesNotThrow(() => new vm.Script(executable));
   }
 });
@@ -198,7 +206,8 @@ test("guided camera tour covers all ten published office navigation stops in ord
 });
 
 test("public office resets omitted roles to unknown on partial telemetry snapshots", () => {
-  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));\nconst freshness='));
+  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
+const freshness='));
   assert.ok(html.includes("renderActivityControls();"));
 });
 
