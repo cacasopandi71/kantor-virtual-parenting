@@ -81,8 +81,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   partition(-16,-10,-7,-10,g,2.7,1.5);partition(-7,-10,-7,-1,g,2.7,1.5);
   rounded(7.8,.08,7.8,0x438267,-11.5,.06,-5.5);
   rounded(9.5,.035,8.5,0xc7b79f,-11,g+.035,5.5);
-  rounded(11.6,.035,8.8,0xbda68e,9.5,f2+.035,-4.5);
-  rounded(12.4,.035,9.8,0x9aaca2,-9.5,f2+.035,-4.5);
+  rounded(11.6,.035,8.8,0xbda68e,9.5,floorY[2]+.035,-4.5);
+  rounded(12.4,.035,9.8,0x9aaca2,-9.5,floorY[2]+.035,-4.5);
   for(let i=0;i<5;i++){rounded(1.1,.025,.55,i%2?0xd7c69e:0xf0e2c6,-13.5+(i%3)*1.4,.13,-7.5+Math.floor(i/3)*1.4);}
   tag("MUSHOLLA",-11.5,g+2.85,-9.1,2.6);
   partition(-6.6,-10,-1.2,-10,g,2.7,1.2);partition(-1.2,-10,-1.2,-1,g,2.7,1.2);
@@ -110,7 +110,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   const f2=floorY[2];
   partition(-16,0,-3,0,f2,2.7,1.8);partition(-3,0,-3,11,f2,2.7,1.5);
   partition(3,-10,16,-10,f2,2.7,1.8);partition(3,-10,3,1,f2,2.7,1.5);partition(16,-10,16,1,f2,2.7,1.5);
-  rounded(12.4,.035,9.8,0xd8c6b2,9.5,f2+.035,-4.5);tag("RUANG CEO",9.5,f2+3.0,-8.7,2.6);
+  rounded(12.4,.035,9.8,0xd8c6b2,9.5,floorY[2]+.035,-4.5);tag("RUANG CEO",9.5,f2+3.0,-8.7,2.6);
   tag("KOORDINASI",-9.5,f2+3.0,-8.7,2.6);tag("ARSIP & ANALITIK",-9.5,f2+3.0,7.8,2.8);
   rounded(4.5,.12,1.6,0x75543e,10.5,f2+.95,-4.6);rounded(2.0,1.1,.08,0x1a2a33,10.5,f2+2.1,-8.9);
   // Open rooftop: garden, flowers, pool, sun loungers; no enclosing roof.
