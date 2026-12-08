@@ -167,7 +167,7 @@ test("public workstations reflect only the received role activity state", () => 
 });
 
 test("public workstation status mapping follows the same anonymous role-to-desk assignment", () => {
-  assert.ok(html.includes("const seat=roles.map((_,i)=>i)"));
+  assert.ok(html.includes('const seat=roles.map(([id],i)=>id==="ceo"?11:id==="analis"?10:id==="arsip"?9:i)'));
   assert.ok(html.includes("const screen=screens[seat[i]]"));
   assert.ok(html.includes('state==="unknown"?0x37474f:statusColors[state]'));
 });
@@ -267,7 +267,7 @@ test("modern office layout contains the complete multi-floor architectural plan"
   assert.ok(officeLayout.includes("const roof=floorY[2]+4.25"));
   assert.ok(officeLayout.includes("new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "chair-side employee placement must rotate with each workstation");
   assert.ok(officeLayout.includes("new THREE.Vector3(0,1.6,.95).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "monitor and workflow positions must follow workstation orientation");
-  assert.ok(officeLayout.includes("scr.position.set(0,1.55,.955);desk.add(scr)"), "monitor screens must be attached to their rotated desk group");
+  assert.ok(officeLayout.includes("scr.position.set(0,1.55,.885);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "monitor screens must be visible on the chair-facing side of their rotated desk group");
   assert.ok(officeLayout.includes("for(let row=0;row<3;row++)for(let col=0;col<10;col++)"), "workstations include keyboard details");
   assert.ok(officeLayout.includes("chairBase.position.set(0,.08,-.62)"), "workstations include detailed chair bases");
   assert.ok(officeLayout.includes("floorY[2]+.035"), "leadership floor includes room-specific flooring");
