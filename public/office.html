@@ -33,7 +33,8 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
 <script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
 <script type="module">
-import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-2";
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-3";
+import { buildModernOffice } from "/js/modern-office-layout.js?v=multi-floor-1";
 (()=>{
 "use strict";
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
@@ -51,15 +52,14 @@ const {scene,camera,renderer}=engine;
 const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.78,...extra});
 function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width=512;c.height=100;const g=c.getContext("2d");g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,92,22);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 38px sans-serif";g.fillText(txt,256,63);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(w,w*.195,1);sp.position.set(x,y,z);scene.add(sp);return sp}
-const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
-const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
-const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
-const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
+const office=buildModernOffice({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
+const seat=roles.map((_,i)=>i);
+const {WK:wk,SC:screens}=office;
 // Character meshes: anonymous role avatars, no names or personal attributes.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
 const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
-const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
-return {group,hip,arms,forearms,indicator,phase:i*.9};}
+const p=wk[seat[i]];group.position.set(p[0],p[3]||0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],(p[3]||0)+3.05,p[1],2.3);
+return {group,hip,arms,forearms,indicator,baseY:p[3]||0,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
@@ -86,7 +86,7 @@ chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
-let theta=.5,phi=1,dist=31,target=new THREE.Vector3(0,1,0),pointer=null,pinch=0,camGoal=null;
+let theta=.5,phi=1,dist=46,target=new THREE.Vector3(0,5,0),pointer=null,pinch=0,camGoal=null;
 const tourStops=[["home","Seluruh kantor"],["lobby","Lobi"],["research","Riset"],["production","Produksi"],["quality","Quality Control"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
 function stopTour(message="Tur dijeda"){if(tourTimer)clearTimeout(tourTimer);tourTimer=0;tourActive=false;$("tourToggle").textContent="Lanjutkan tur";$("tourToggle").setAttribute("aria-pressed","false");$("tourStatus").textContent=message}
 function showTourStop(index){tourIndex=Math.max(0,Math.min(tourStops.length-1,index));const [id,name]=tourStops[tourIndex];tourDriving=true;$(id).click();tourDriving=false;$("tourStatus").textContent=(tourIndex+1)+"/"+tourStops.length+" · "+name}
@@ -107,21 +107,21 @@ function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),d
 function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
 $("home").onclick=()=>view([0,1,0],innerWidth<700?42:31,.5,1,"home");
-$("research").onclick=()=>view([-7.2,1.25,0],12.5,.25,1.05,"research");
-$("production").onclick=()=>view([-.8,1.25,0],14,.8,1.05,"production");
-$("quality").onclick=()=>view([4.2,1.25,-2],9.8,.8,1.05,"quality");
-$("lobby").onclick=()=>view([4.2,1.35,4.15],7.8,.35,1.12,"lobby");
-$("meeting").onclick=()=>view([8,1.8,4.2],11,.55,1.12,"meeting");
-$("prayer").onclick=()=>view([-14,1.6,0],15,.45,1.1,"prayer");
-$("garden").onclick=()=>view([14.5,1.2,6.2],13,.5,1.05,"garden");
-$("server").onclick=()=>view([-4.75,1.7,9.05],12,.45,1.1,"server");
-$("cafe").onclick=()=>view([3.1,1.2,8.9],10,.5,1.1,"cafe");
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,39)}
+$("research").onclick=()=>view([-11,5.5,-5],14,.25,1.05,"research");
+$("production").onclick=()=>view([0,5.5,-5],14,.8,1.05,"production");
+$("quality").onclick=()=>view([11,5.5,-5],14,.8,1.05,"quality");
+$("lobby").onclick=()=>view([-11,1.5,6],11,.35,1.12,"lobby");
+$("meeting").onclick=()=>view([10,1.8,1],15,.55,1.12,"meeting");
+$("prayer").onclick=()=>view([-11,1.6,-5],13,.45,1.1,"prayer");
+$("garden").onclick=()=>view([0,13.5,5],22,.5,1.05,"garden");
+$("server").onclick=()=>view([-5,1.7,8],12,.45,1.1,"server");
+$("cafe").onclick=()=>view([2,1.2,8],10,.5,1.1,"cafe");
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(innerWidth<700)dist=Math.max(dist,49)}
 addEventListener("resize",resize);resize();place();
 let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
-chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;c.group.position.y=c.baseY+bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{c.group.position.y=c.baseY;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
 place();renderer.render(scene,camera)}
 let animationFrame=0;
 function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}
