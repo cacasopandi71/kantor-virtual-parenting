@@ -26,7 +26,7 @@ const paths = assigned.map((entry) => entry.asset);
 for (const path of paths) {
   if (paths.filter((candidate) => candidate === path).length > 1) failures.push(`asset reused by multiple employees: ${path}`);
   if (!path.startsWith("/assets/avatars/") || !path.endsWith(".glb")) failures.push(`invalid avatar asset path: ${path}`);
-  try { await access(resolve(root, `public${path.replace(/^\\//, "/")}`)); }
+  try { await access(resolve(root, "public", path.replace(/^\//, ""))); }
   catch { failures.push(`assigned avatar asset does not exist: ${path}`); }
 }
 const missing = roster.filter((entry) => !entry.asset);
