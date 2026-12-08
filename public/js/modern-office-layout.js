@@ -38,7 +38,10 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   };
   const floor=(y,color=0xe9e5dc)=>rounded(34,.22,24,color,0,y-.11,0);
   // Clean, open-front architectural cutaway: three furnished floors and an open rooftop.
-  floor(floorY[0],0xd9e1dc); floor(floorY[1],0xe8e3d9); floor(floorY[2],0xe5e8e2); floor(floorY[2]+4.25,0xc8d8c8);
+  floor(floorY[0],0xd9e1dc); floor(floorY[1],0xe8e3d9); floor(floorY[2],0xe5e8e2);
+  // The roof is a translucent architectural cutaway so the upper floor and the full interior remain visible.
+  const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(34,.22,24),mat(0xc8d8c8,{transparent:true,opacity:.18,depthWrite:false,roughness:.88}));
+  roofDeck.position.set(0,floorY[2]+4.14,0);roofDeck.receiveShadow=false;scene.add(roofDeck);
   // Rear and side façade sections, intentionally open on the camera-facing side.
   for(const y of floorY){
     rounded(34,.22,.28,0xeff3f0,0,y+2.7,-12);
