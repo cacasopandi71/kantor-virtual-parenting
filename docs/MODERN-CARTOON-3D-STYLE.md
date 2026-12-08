@@ -4,11 +4,12 @@
 
 The office uses a modern animated-film-inspired 3D style rather than low-poly geometry or photorealistic scans:
 
-- Friendly, slightly enlarged heads and readable eyes on procedural role avatars.
+- Friendly, visibly enlarged rounded heads, fuller cheeks, expressive eyes and layered hair on procedural role avatars.
 - Softly rounded torso and facial silhouettes while retaining the existing articulated arms and forearms.
-- A restrained increase in saturation and brightness for opaque architectural materials.
+- A brighter, gently saturated palette and matte, tactile finish for opaque architectural materials.
 - Existing transparent glass, wood textures, emissive displays, room layout, role mapping, and camera controls remain intact.
 - The same shared renderer is used by the public office and CEO dashboard so the visual language stays consistent.
+- Both pages use a versioned renderer import so browser caches cannot silently retain an older shared engine after a visual update.
 
 ## Runtime and performance
 
