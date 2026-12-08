@@ -52,9 +52,9 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   for(const y of floorY){rounded(2.5,3.35,.16,0x536975,3.2,y+1.68,-1.2);glass(3.2,y+1.72,-1.1,1.5,2.65,.07);rounded(.08,2.5,.12,0xd6e3e4,2.48,y+1.45,-1.1);tag("LIFT",3.2,y+3.25,-1.1,1.1);}
   for(let level=0;level<3;level++){
     const y=floorY[level];
-    for(let step=0;step<9;step++){
-      const z=-2.4+step*.52;
-      rounded(2.5,.16,.52,0xb8c2c0,-.25,y+.12+step*.13,z);
+    for(let step=0;step<16;step++){
+      const z=-2.4+step*.32;
+      rounded(2.5,.16,.38,0xb8c2c0,-.25,y+.12+step*.22,z);
     }
     rounded(2.8,.16,.18,0x536975,-.25,y+1.45,2.2);
     tag("TANGGA TERBUKA",-.25,y+3.05,2.65,2.2);
@@ -81,6 +81,14 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   rounded(4.9,.08,7.8,0xd7e5e7,-3.9,.06,-5.5);
   for(let i=0;i<3;i++){cyl(.24,.24,.9,0xf4f5f2,-5.6+i*1.5,.55,-7.8);cyl(.28,.28,.1,0x79b9c6,-5.6+i*1.5,1.03,-7.8);}
   tag("WUDHU",-3.9,g+2.85,-9.1,2.0);
+  // Dedicated server room and café/pantry stay on the ground floor, outside circulation.
+  partition(-10,5,-1,5,g,2.6,1.2);partition(-10,5,-10,11,g,2.6,1.2);partition(-1,5,-1,11,g,2.6,1.2);
+  for(let i=0;i<4;i++){rounded(.9,2.1,.72,0x293a45,-8.9+i*2.1,.0+1.05,8.2);for(let j=0;j<3;j++)rounded(.62,.08,.04,[0x65c8d8,0x7fc49a,0xe8bd70][j],-8.9+i*2.1,1.45+j*.2,7.82);}
+  tag("RUANG SERVER",-5.5,g+2.75,10.3,2.6);
+  partition(-.5,5,4.5,5,g,2.6,1.2);
+  rounded(4.0,1.0,.85,0x9b7254,1.8,.5,8.2);rounded(4.1,.1,.9,0xf0e3d4,1.8,1.05,8.2);
+  for(let i=0;i<3;i++){cyl(.24,.24,.55,0x536b75,.5+i*1.3,.28,6.8);rounded(.6,.12,.6,0xc6a27e,.5+i*1.3,.6,6.8);}
+  tag("KAFE & PANTRY",1.8,g+2.75,10.3,2.5);
   // Bathrooms on every occupied floor, grouped beside the lift core.
   for(const y of floorY){partition(4,5,8,5,y,2.55,1.0);rounded(3.6,.08,3.8,0xdce4e2,6,y+.04,7.6);tag("TOILET",-6+12,y+2.65,9.1,1.8);
     for(let i=0;i<2;i++){rounded(.9,1.05,.9,0xf7f7f2,5.1+i*1.7,y+.55,7.6);cyl(.22,.22,.42,0xe7eeec,5.55+i*1.7,y+1.15,7.2);}
@@ -109,9 +117,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // 12 workstations: 9 on the department floor, 2 in the upper analytics/coordination suite, CEO in own room.
   const WK=[],SC=[],POS=[];
   const seats=[
-    [-14,-6,0,f1],[-11,-6,0,f1],[-8,-6,0,f1],[-3,-6,0,f1],[0,-6,0,f1],[3,-6,0,f1],
-    [8,-6,0,f1],[11,-6,0,f1],[14,-6,0,f1],
-    [-11,4,Math.PI,f2],[-7,4,Math.PI,f2],[10,-4,Math.PI,f2]
+    [-11,4,Math.PI,f2],[-14,-6,0,f1],[-11,-6,0,f1],[14,-6,0,f1],[-3,-6,0,f1],[0,-6,0,f1],[3,-6,0,f1],
+    [8,-6,0,f1],[-7,4,Math.PI,f2],[-14,4,Math.PI,f2],[-7,7,Math.PI,f2],[10,-4,Math.PI,f2]
   ];
   const wood=mat(0xb38b66,{roughness:.58}),dark=mat(0x34444d,{roughness:.42}),screenMat=mat(0x1a2a33,{roughness:.25});
   seats.slice(0,Math.min(avatarCount,12)).forEach(([x,z,rot,y],i)=>{
