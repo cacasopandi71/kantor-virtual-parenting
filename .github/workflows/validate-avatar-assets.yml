@@ -5,6 +5,8 @@ on:
     paths:
       - "public/assets/avatars/grab3d/**"
       - "scripts/validate-avatar-assets.mjs"
+      - "public/js/virtual-office-engine.js"
+      - "public/office.html"
       - ".github/workflows/validate-avatar-assets.yml"
   push:
     branches:
@@ -34,5 +36,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check 3D runtime JavaScript syntax
+        run: node --check public/js/virtual-office-engine.js
       - name: Validate local GLB assets
         run: node scripts/validate-avatar-assets.mjs
