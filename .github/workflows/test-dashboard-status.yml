@@ -15,6 +15,8 @@ on:
       - "tests/test_public_office_event.mjs"
       - "tests/test_public_office_page.mjs"
       - "tests/test_refresh_status.py"
+      - "tests/test_ceo_status_queue.mjs"
+      - "tests/test_ceo_review_queue_ui.py"
       - "tests/test_status_tool.py"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
       - ".github/workflows/test-dashboard-status.yml"
@@ -32,6 +34,8 @@ on:
       - "tests/test_public_office_event.mjs"
       - "tests/test_public_office_page.mjs"
       - "tests/test_refresh_status.py"
+      - "tests/test_ceo_status_queue.mjs"
+      - "tests/test_ceo_review_queue_ui.py"
       - "tests/test_status_tool.py"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
       - ".github/workflows/test-dashboard-status.yml"
@@ -75,11 +79,15 @@ jobs:
           node --check api/auth/logout.mjs
           node --check api/ceo.mjs
           node --check api/ceo-status.mjs
+          node --check api/_lib/manifest-queue.cjs
           node --check api/public-office.mjs
           node --check api/public-office-event.mjs
 
       - name: Uji keamanan autentikasi dan endpoint
         run: node --test tests/test_auth_security.js
+
+      - name: Uji proyeksi antrean CEO dari manifes terbaru
+        run: node --test tests/test_ceo_status_queue.mjs
 
       - name: Uji proyeksi publik dan perlindungan privasi
         run: node --test tests/test_public_office.mjs
@@ -91,7 +99,7 @@ jobs:
         run: node --test tests/test_public_office_page.mjs
 
       - name: Jalankan unit test status
-        run: python -m unittest tests.test_status_tool tests.test_refresh_status -v
+        run: python -m unittest tests.test_status_tool tests.test_refresh_status tests.test_ceo_review_queue_ui -v
 
       - name: Validasi contoh status
         run: python tools/status_tool.py validate status.example.json
