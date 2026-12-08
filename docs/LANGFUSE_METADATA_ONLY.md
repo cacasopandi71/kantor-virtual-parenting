@@ -29,7 +29,7 @@ For Python SDK v5, use Langfuse Cloud or self-hosted Langfuse 4.59.0+.
 ## Local tests
 
 ```bash
-python -m unittest tests.test_langfuse_telemetry
+python -m unittest discover -s tests -p 'test_*langfuse*.py'
 ```
 
 Tests use a fake client and do not make network requests.
