@@ -1,0 +1,21 @@
+description: "Offline regression checks for Indonesian parenting script quality"
+
+prompts:
+  - "Buat naskah video pendek berbahasa Indonesia tentang {{topic}} untuk orang tua anak usia {{age_range}}. Pilar: {{pillar}}. Maksimal 150 kata. Sertakan sumber tepercaya bila topik memuat klaim perkembangan atau kesehatan."
+
+providers:
+  - id: file://evals/promptfoo_mock_provider.py
+    label: offline-fixture
+
+tests:
+  - vars:
+      topic: Anak menolak makanan baru
+      age_range: 2-5 tahun
+      pillar: kenapa_anak_begitu
+    assert:
+      - type: contains
+        value: "Sumber: IDAI"
+      - type: not-contains
+        value: "dijamin sembuh"
+      - type: not-contains
+        value: "pasti berhasil"
