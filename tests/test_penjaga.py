@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pipeline.llm_router import Router, RouterError
-from pipeline.penjaga import SkripDitolak, jaga_skrip, nilai_skrip
+from pipeline.penjaga import SkripDitolak, jaga_skrip, nilai_skrip, masalah_qa
 from pipeline.production import periksa_produksi, sha256_skrip
 from test_penulis import SUMBER, keluaran
 
@@ -77,6 +77,71 @@ class T(unittest.TestCase):
             r2 = Router([("n", lambda s, p: nilai(klaim=("didukung", "didukung")))], d + "/x")  # jumlah klaim salah
             with self.assertRaises(RouterError):
                 nilai_skrip(r2, skrip2, SUMBER)
+
+
+    def test_regresi_bukti_perkembangan_mengikat_ringkasan_ke_usia_tepat(self):
+        sumber = json.loads((ROOT / "config/sumber.json").read_text(encoding="utf-8"))
+        skrip = json.loads(keluaran())
+        skrip.update(id="s-regresi", pilar="kenapa_anak_begitu", usia="2-5 tahun")
+        ids_bukti = ["cdc-milestones-2-years", "cdc-milestones-30-months",
+                     "cdc-milestones-3-years", "cdc-milestones-4-years",
+                     "cdc-milestones-5-years", "who-responsive-caregiving-practice-guide"]
+        skrip["adegan"][0]["klaim"] = [
+            {"teks": "klaim uji " + sid, "sumber_id": sid} for sid in ids_bukti
+        ]
+        tangkapan = {}
+
+        def nilai_palsu(sistem, prompt):
+            tangkapan["prompt"] = prompt
+            tangkapan["sistem"] = sistem
+            return nilai(klaim=("didukung",) * len(ids_bukti))
+
+        with tempfile.TemporaryDirectory() as d:
+            router = Router([("n", nilai_palsu)], d)
+            hasil, _ = nilai_skrip(router, skrip, sumber)
+
+        self.assertEqual(hasil["akurasi"], 5)
+        prompt = tangkapan["prompt"]
+        for sid in ("cdc-milestones-2-years", "cdc-milestones-30-months",
+                    "cdc-milestones-3-years", "cdc-milestones-4-years",
+                    "cdc-milestones-5-years"):
+            item = next(x for x in sumber if x["id"] == sid)
+            self.assertIn(item["ringkasan"], prompt)
+        who = next(x for x in sumber if x["id"] == "who-responsive-caregiving-practice-guide")
+        self.assertIn(who["ringkasan"], prompt)
+        self.assertIn("jangan memindahkan kemampuan", tangkapan["sistem"])
+
+    def test_regresi_sumber_umum_tidak_dapat_mengesahkan_klaim_usia_spesifik(self):
+        skrip = json.loads(keluaran())
+        skrip.update(id="s-regresi", pilar="kenapa_anak_begitu", usia="2-5 tahun")
+        sumber_umum = [
+            {"id": "who-nurturing-care", "lembaga": "WHO",
+             "ringkasan": "Kerangka pengasuhan umum; tidak menyebut kemampuan atau tonggak usia tertentu."}
+        ]
+        skrip["adegan"][0]["klaim"][0]["sumber_id"] = "who-nurturing-care"
+        prompt = {}
+        with tempfile.TemporaryDirectory() as d:
+            router = Router([("n", lambda sistem, teks: (prompt.update(teks=teks) or nilai(klaim=("tidak_jelas",))))], d)
+            hasil, _ = nilai_skrip(router, skrip, sumber_umum)
+        self.assertIn("tidak menyebut kemampuan atau tonggak usia tertentu", prompt["teks"])
+        self.assertEqual(masalah_qa(hasil, 4)[0], "klaim 1 tidak jelas")
+
+    def test_regresi_saran_sikat_gigi_harus_lembut_dan_didampingi(self):
+        from pipeline.penjaga import SISTEM
+        self.assertIn("jangan menganjurkan tindakan menggosok dengan kuat", SISTEM)
+        self.assertIn("sikat berbulu lembut", SISTEM)
+        self.assertIn("pendampingan/pengawasan orang tua", SISTEM)
+
+    def test_regresi_penolakan_tetap_berlaku_setelah_dua_tulis_ulang(self):
+        with self.assertRaises(SkripDitolak) as c:
+            self.jalan(
+                [keluaran("Versi awal."), keluaran("Tulis ulang satu."), keluaran("Tulis ulang dua.")],
+                [nilai(a=3), nilai(a=3), nilai(a=3)],
+                maks_tulis_ulang=2,
+            )
+        self.assertEqual(len(c.exception.riwayat), 3)
+        self.assertTrue(all("akurasi 3 di bawah ambang 4" in x["masalah"]
+                            for x in c.exception.riwayat))
 
 
 if __name__ == "__main__":
