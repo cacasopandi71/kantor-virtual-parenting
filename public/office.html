@@ -36,6 +36,7 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-6";
 import { buildModernOffice } from "/js/albiruni-campus-v2.js?v=campus-v2-1";
+import { AVATAR_ROSTER } from "/js/avatar-roster.mjs?v=roster-v1";
 (()=>{
 "use strict";
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
@@ -85,12 +86,12 @@ async function loadDistinctHuman(index,url){
   setAvatarActivity(character,activity[roles[index][0]]||"unknown");
  }catch(error){console.warn("GLB avatar fallback for role",roles[index][0],error)}
 }
-if(innerWidth<700){
- loadDistinctHuman(2,"/assets/avatars/grab3d/business-woman.glb");
-}else{
- loadDistinctHuman(2,"/assets/avatars/grab3d/business-woman.glb");
- loadDistinctHuman(6,"/assets/avatars/grab3d/man-in-t-shirt.glb");
-}
+const mobileView=innerWidth<700;
+const assignedAvatars=AVATAR_ROSTER
+ .filter(entry=>entry.asset&&roles.some(role=>role[0]===entry.id))
+ .sort((a,b)=>mobileView?(b.mobilePriority-a.mobilePriority):(roles.findIndex(r=>r[0]===a.id)-roles.findIndex(r=>r[0]===b.id)))
+ .slice(0,mobileView?1:2);
+assignedAvatars.forEach(entry=>loadDistinctHuman(roles.findIndex(role=>role[0]===entry.id),entry.asset));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 const activityClipPatterns={
  working:[/typing|type|keyboard|write|working|work_loop|computer/i],
