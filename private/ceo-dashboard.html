@@ -80,7 +80,8 @@ body.review-queue-open #modes{pointer-events:none!important}
 <div id="card" class="hide" role="region" aria-live="polite"><button id="x" aria-label="Tutup">×</button><h2 id="cn"></h2><div id="ct"></div><div id="cs"></div><p id="cd"></p><div id="ca"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
-import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-2";
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3";
+import { buildModernOffice } from "/js/modern-office-layout.js?v=multi-floor-1";
 const APPROVAL_ENABLED=__CEO_APPROVAL_ENABLED__;
 // Urutan array menentukan posisi meja; urutan alur kerja ada di STAGE. Indeks 11 adalah CEO
 const A=[
@@ -108,8 +109,8 @@ function lab(t,sub,x,y,z,w,k){const c=document.createElement("canvas");c.width=5
 g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,c.height-8,26);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 42px sans-serif";g.fillText(t,256,sub?56:54);
 if(sub){g.fillStyle="#bfe4ea";g.font="30px sans-serif";g.fillText(sub,256,100)}
 const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));s.scale.set(w||2.6,(w||2.6)*c.height/512,1);s.position.set(x,y,z);s.renderOrder=5;S.add(s);LABS.push({s,k});return s}
-const office=engine.buildOfficeEnvironment({THREE,scene:S,box:bx,label:lab,avatarCount:N});
-const {MX,PR,IMAM,RS}=office;
+const office=buildModernOffice({THREE,scene:S,box:bx,label:lab,avatarCount:N});
+const {MX,PR,IMAM,RS,WK,POS,SC}=office;
 // ruang server: status tiap penyedia (data dari status.json, atau demo bila belum tersambung)
 /* Kontrak status.json versi 2: lihat STATUS_SCHEMA.md dan status.example.json.
    Tiap file adalah potret lengkap. Yang tidak ada berarti tidak diketahui atau kosong. */
@@ -178,7 +179,7 @@ cd.textContent=r.ids.map(id=>SVM[id].n+": "+SVM[id].note+(SVM[id].note2?" ("+SVM
 function showRack(k){sel=-1;selRack=k;selVid=null;selSch=false;refreshRack();card.classList.remove("hide")}
 const AID=["manajer","peneliti","penulis","penjaga","sutradara","pengisi_suara","editor","lisensi","arsip","publisher","analis","ceo"];
 
-const {WK,POS,SC}=engine.buildWorkstations({THREE,scene:S,box:bx,colors:A.map(e=>e.c)});
+
 // area istirahat: x, z, rotasi, turun, keterangan
 const BR=[
 [12.2,-5.8,.6,.45,"Berenang di kolam"],[14.8,-4.2,-.6,.45,"Berenang di kolam"],[16.4,-6,2.4,.45,"Berenang di kolam"],
@@ -190,8 +191,8 @@ const BR=[
 const ST=[];
 function mkChar(e,sc){const a=engine.createAvatar({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms}}
 A.forEach((e,i)=>{const isC=i===N-1,o=mkChar(e,isC?1.1:1);const w=isC?WK[N-1]:WK[i];
-const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],drop:0,tilt:0,arm:-1.1,walk:false,ph:i*.9};
-o.g.position.set(s.x,0,s.z);o.g.rotation.y=s.r;
+const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk:false,ph:i*.9};
+o.g.position.set(s.x,s.y,s.z);o.g.rotation.y=s.r;
 const l=lab(e.n,e.r,0,2.65,0,2.6,1);o.g.remove(l);S.remove(l);l.position.set(0,2.8,0);l.scale.multiplyScalar(1/(isC?1.1:1));o.g.add(l);
 const mk=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x3ddc84}));mk.position.y=3.5;mk.visible=false;o.g.add(mk);s.mk=mk;o.g.traverse(m=>{m.userData.i=i});ST.push(s)});
 const pick=[];ST.forEach(s=>s.g.traverse(m=>{if(m.isMesh)pick.push(m)}));RKM.forEach(r=>pick.push(r.pl));
@@ -202,7 +203,7 @@ const PKG=new THREE.BoxGeometry(.32,.5,.06);
 const STAGE=["manajer","peneliti","penulis","penjaga","sutradara","lisensi","pengisi_suara","editor","arsip","ceo","publisher","analis"];
 const SAI=STAGE.map(id=>AID.indexOf(id));
 const PATH=SAI.map(i=>POS[i]);
-const pl=new THREE.Line(new THREE.BufferGeometry().setFromPoints(PATH.map(p=>new THREE.Vector3(p.x,.05,p.z))),new THREE.LineDashedMaterial({color:0xffd166,dashSize:.3,gapSize:.2}));pl.computeLineDistances();S.add(pl);
+const pl=new THREE.Line(new THREE.BufferGeometry().setFromPoints(PATH.map(p=>new THREE.Vector3(p.x,p.y+.05,p.z))),new THREE.LineDashedMaterial({color:0xffd166,dashSize:.3,gapSize:.2}));pl.computeLineDistances();S.add(pl);
 const VCOL={ok:0xffd166,waiting:0x9fd4e4,error:0xff5252,approved:0x2ec4b6,rejected:0xb56576,scheduled:0x4895ef,published:0x3ddc84,unknown:0xc9a7ff};
 const VM={};Object.keys(VCOL).forEach(k=>VM[k]=new THREE.MeshBasicMaterial({color:VCOL[k]}));
 const VSL={ok:"Berjalan",waiting:"Menunggu review",error:"Gagal",approved:"Disetujui",rejected:"Ditolak",scheduled:"Terjadwal",published:"Tayang",unknown:"Tidak diketahui"};
@@ -363,9 +364,9 @@ if(mode==="sholat"){const p=s.isC?IMAM:PR[s.i];return [p[0],p[1],-Math.PI/2,0]}
 const b=BR[s.isC?11:s.i];return [b[0],b[1],b[2],b[3]]}
 function status(s){if(mode==="kerja"||mode==="rapat")return mode==="rapat"&&RS[s.i]?"Rapat pagi di ruang rapat":"Sedang bekerja di mejanya";if(mode==="sholat"){const nm=auto&&SCH&&SCH.nm?SCH.nm+" ":"";return s.isC?"Mengimami sholat "+nm+"berjamaah":"Sholat "+nm+"berjamaah di musholla"}return BR[s.isC?11:s.i][4]}
 // kamera
-let th=.5,ph=1.0,dist=30,tgt=new THREE.Vector3(0,1,0),sel=-1,camGoal=null;
+let th=.5,ph=1.0,dist=46,tgt=new THREE.Vector3(0,5,0),sel=-1,camGoal=null;
 function place(){cam.position.set(tgt.x+dist*Math.sin(ph)*Math.sin(th),tgt.y+dist*Math.cos(ph),tgt.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt)}
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,40)}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,49)}
 addEventListener("resize",size);size();
 let down=null,moved=0,pts=new Map(),pd=0;
 cv.addEventListener("pointerdown",e=>{camGoal=null;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);down=1;moved=0;if(pts.size==2){const a=[...pts.values()];pd=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)}});
@@ -427,7 +428,7 @@ if(mode==="kerja"&&!a.walk&&st){if(st==="working")arm=-1.2+Math.sin(s*14+a.ph)*.
 a.mk.visible=!!STC[st];if(STC[st]){a.mk.material.color.setHex(STC[st]);a.mk.scale.setScalar(1+(st==="error"?.35:.15)*Math.sin(s*(st==="error"?8:3))*W)}
 a.drop+=(drop-a.drop)*Math.min(1,dt*8);a.tilt+=(tilt-a.tilt)*Math.min(1,dt*8);a.arm+=(arm-a.arm)*Math.min(1,dt*8);
 const bob=reduce?0:(a.walk?Math.abs(Math.sin(s*9+a.ph))*.08:Math.sin(s*2+a.ph)*.02);
-a.g.position.set(a.x,bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;a.arms.forEach(m=>m.rotation.x=a.arm);a.forearms.forEach(m=>m.rotation.x=a.arm*.32);
+a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;a.arms.forEach(m=>m.rotation.x=a.arm);a.forearms.forEach(m=>m.rotation.x=a.arm*.32);
 });
 SC.forEach((m,i)=>{const a=ST[i],home=Math.hypot(a.x-WK[i][0],a.z-WK[i][1])<.3;let c=(mode==="kerja"||mode==="rapat")&&home?A[i].c:0x2a3a44;const st=agState(i);
 if(home&&st==="idle")c=0x2a3a44;else if(home&&st==="error")c=reduce||Math.sin(s*8)>0?0xff5252:0x5a2a2a;else if(home&&st==="waiting")c=0xffb703;m.material.color.setHex(c)});
