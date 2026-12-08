@@ -364,9 +364,9 @@ if(mode==="sholat"){const p=s.isC?IMAM:PR[s.i];return [p[0],p[1],-Math.PI/2,0,0]
 const b=BR[s.isC?11:s.i];return [b[0],b[1],b[2],b[3],office.roofY]}
 function status(s){if(mode==="kerja"||mode==="rapat")return mode==="rapat"&&RS[s.i]?"Rapat pagi di ruang rapat":"Sedang bekerja di mejanya";if(mode==="sholat"){const nm=auto&&SCH&&SCH.nm?SCH.nm+" ":"";return s.isC?"Mengimami sholat "+nm+"berjamaah":"Sholat "+nm+"berjamaah di musholla"}return BR[s.isC?11:s.i][4]}
 // kamera
-let th=.5,ph=1.22,dist=43,tgt=new THREE.Vector3(0,6,0),sel=-1,camGoal=null;
+let th=innerWidth<700?.08:.5,ph=1.22,dist=innerWidth<700?65:43,tgt=new THREE.Vector3(0,6,0),sel=-1,camGoal=null;
 function place(){cam.position.set(tgt.x+dist*Math.sin(ph)*Math.sin(th),tgt.y+dist*Math.cos(ph),tgt.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt)}
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,47)}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<700?60:45;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,65)}
 addEventListener("resize",size);size();
 let down=null,moved=0,pts=new Map(),pd=0;
 cv.addEventListener("pointerdown",e=>{camGoal=null;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);down=1;moved=0;if(pts.size==2){const a=[...pts.values()];pd=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)}});
