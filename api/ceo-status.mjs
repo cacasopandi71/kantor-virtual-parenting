@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import auth from "./_lib/auth.cjs";
+import projectManifestQueue from "./_lib/manifest-queue.cjs";
 const { session, securityHeaders }=auth;
 export default function handler(req,res){
   securityHeaders(res);
@@ -9,8 +10,9 @@ export default function handler(req,res){
   if(!current){res.statusCode=401;res.setHeader("Content-Type","application/json; charset=utf-8");return res.end(JSON.stringify({error:"UNAUTHORIZED"}));}
   try {
     const file=fs.readFileSync(path.join(process.cwd(),"private","status.json"));
-    JSON.parse(file.toString("utf8"));
-    res.statusCode=200;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Content-Length",file.length);res.end(file);
+    const snapshot=projectManifestQueue(JSON.parse(file.toString("utf8")),process.cwd());
+    const body=Buffer.from(JSON.stringify(snapshot));
+    res.statusCode=200;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Content-Length",body.length);res.end(body);
   } catch {
     res.statusCode=503;res.setHeader("Content-Type","application/json; charset=utf-8");res.end(JSON.stringify({error:"STATUS_UNAVAILABLE"}));
   }
