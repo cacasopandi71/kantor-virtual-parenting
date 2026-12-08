@@ -376,7 +376,28 @@ function createUpload_(p) {
       headers: {'Authorization': 'Bearer ' + ScriptApp.getOAuthToken(),
         'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size)}, muteHttpExceptions: true
     });
-    if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) throw new Error('Gagal membuat sesi upload: HTTP ' + r.getResponseCode());
+    const uploadCode = r.getResponseCode();
+    if (uploadCode < 200 || uploadCode >= 300) {
+      // A definitive 4xx response means Drive rejected session creation; no
+      // resumable session was issued, so release this reservation for a safe retry.
+      // Keep reservations on 5xx because the server outcome may be ambiguous.
+      if (uploadCode >= 400 && uploadCode < 500) {
+        props_().deleteProperty(pendingKey);
+      }
+      let diagnostic = '';
+      try {
+        const body = JSON.parse(r.getContentText());
+        const apiError = body && body.error ? body.error : {};
+        const reason = apiError.errors && apiError.errors[0] && apiError.errors[0].reason;
+        const status = apiError.status;
+        const message = typeof apiError.message === 'string'
+          ? apiError.message.replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240)
+          : '';
+        diagnostic = [reason, status, message].filter(Boolean).join(' | ');
+      } catch (ignored) {}
+      throw new Error('Gagal membuat sesi upload: HTTP ' + uploadCode +
+        (diagnostic ? ' (' + diagnostic + ')' : ''));
+    }
     const h = r.getAllHeaders();
     const location = h.Location || h.location;
     if (!location) throw new Error('Google Drive tidak mengembalikan upload session URL');

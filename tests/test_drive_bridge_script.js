@@ -90,6 +90,10 @@ function bridgeHarness(overrides = {}) {
         }
         if (url.pathname.endsWith("/files") && url.searchParams.get("uploadType") === "resumable") {
           uploadSessions.push(JSON.parse(options.payload));
+          if (overrides.uploadSessionResponse) {
+            return response(overrides.uploadSessionResponse.status,
+              overrides.uploadSessionResponse.body || "", {});
+          }
           return response(200, "", { Location: "https://www.googleapis.com/upload/drive/v3/files?upload_id=test" });
         }
         const match = url.pathname.match(/\/files\/([^/]+)$/);
@@ -136,6 +140,40 @@ function bridgeHarness(overrides = {}) {
   return { files, folders, contentId, videoId, manifestId, sha, md5, post, props, uploadSessions, fetchUrls, probeOptions,
     get patchCount() { return patchCount; } };
 }
+
+test("Drive Bridge reports safe Google API 403 diagnostics and releases rejected reservation", () => {
+  const h = bridgeHarness({ uploadSessionResponse: {
+    status: 403,
+    body: JSON.stringify({ error: { code: 403, status: "PERMISSION_DENIED",
+      message: "The caller does not have permission",
+      errors: [{ reason: "insufficientPermissions" }] } })
+  }});
+  const key = "c".repeat(64);
+  const pendingKey = "KVP_UPLOAD_PENDING_" + key;
+  const result = h.post({ action: "create_upload", folder_id: h.folders.waiting,
+    name: "rejected.mp4", size: 123, mime_type: "video/mp4",
+    sha256: h.sha, md5: h.md5, idempotency_key: key });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /HTTP 403/);
+  assert.match(result.error, /insufficientPermissions/);
+  assert.match(result.error, /PERMISSION_DENIED/);
+  assert.equal(h.props[pendingKey], undefined);
+  assert.equal(h.uploadSessions.length, 1);
+});
+
+test("Drive Bridge retains reservation on ambiguous Google API 5xx response", () => {
+  const h = bridgeHarness({ uploadSessionResponse: {
+    status: 503, body: JSON.stringify({ error: { message: "temporary outage" } })
+  }});
+  const key = "d".repeat(64);
+  const pendingKey = "KVP_UPLOAD_PENDING_" + key;
+  const result = h.post({ action: "create_upload", folder_id: h.folders.waiting,
+    name: "uncertain.mp4", size: 123, mime_type: "video/mp4",
+    sha256: h.sha, md5: h.md5, idempotency_key: key });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /HTTP 503/);
+  assert.ok(h.props[pendingKey]);
+});
 
 test("Drive Bridge reserves an upload idempotency key before creating a session", () => {
   const h = bridgeHarness();
