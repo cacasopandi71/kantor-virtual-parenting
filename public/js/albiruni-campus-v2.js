@@ -1,0 +1,133 @@
+/**
+ * Albiruni Studio — new architectural set, v2.
+ * A clean-sheet three-level campus: offset wings around a daylight atrium,
+ * quieter glass work suites, a guest ground floor and an open-air roof garden.
+ * Kept the legacy return contract so public and CEO views can migrate together.
+ */
+export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 } = {}) {
+  if (!THREE || !scene || !box || !label) throw new TypeError("Three.js scene adapters are required");
+  const levels = [0, 4.4, 8.8], roofY = 13.2;
+  const mat = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: .72, ...options });
+  const mesh = (w,h,d,color,x,y,z,parent=scene,options={}) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,options));
+    m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
+  };
+  const sphere = (r,color,x,y,z,scale=[1,1,1]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r,18,14),mat(color));
+    m.position.set(x,y,z);m.scale.set(...scale);m.castShadow=true;scene.add(m);return m;
+  };
+  const cyl = (r1,r2,h,color,x,y,z) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),mat(color));
+    m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+  };
+  const tag=(name,x,y,z,w=2.8)=>label(name,null,x,y,z,w);
+  const glass=(w,h,d,x,y,z)=>mesh(w,h,d,0x9ed1dc,x,y,z,scene,{transparent:true,opacity:.25,roughness:.12,metalness:.08,depthWrite:false});
+  const partition=(x1,z1,x2,z2,y,height=2.8,doorAt=null)=>{
+    const horizontal=Math.abs(z2-z1)<.001,len=horizontal?Math.abs(x2-x1):Math.abs(z2-z1);
+    const midX=(x1+x2)/2,midZ=(z1+z2)/2;
+    const frame=0x526a73, gap=doorAt==null?0:1.35;
+    if(gap && gap<len){
+      const side=(len-gap)/2;
+      if(horizontal){mesh(side,height,.12,frame,midX-(gap+side)/2,y+height/2,z1);mesh(side,height,.12,frame,midX+(gap+side)/2,y+height/2,z1);glass(side-.08,height-.12,.045,midX-(gap+side)/2,y+height/2,z1);}
+      else{mesh(.12,height,side,frame,x1,y+height/2,midZ-(gap+side)/2);mesh(.12,height,side,frame,x1,y+height/2,midZ+(gap+side)/2);glass(.045,height-.12,side-.08,x1,y+height/2,midZ-(gap+side)/2);}
+      const door=mesh(horizontal?gap: .075,height-.12,horizontal?.075:gap,0x8fc4cf,horizontal?midX:x1,y+(height-.12)/2,horizontal?z1:midZ,scene,{transparent:true,opacity:.3,roughness:.16});
+      door.material.side=THREE.DoubleSide;
+    }else if(horizontal){mesh(len,height,.12,frame,midX,y+height/2,z1);glass(len-.08,height-.12,.045,midX,y+height/2,z1);}
+    else{mesh(.12,height,len,frame,x1,y+height/2,midZ);glass(.045,height-.12,len-.08,x1,y+height/2,midZ);}
+  };
+  const floor=(y,color=0xe8e6df)=>mesh(38,.22,27,color,0,y-.13,0);
+  const roomLight=(x,y,z)=>{mesh(2.2,.08,.42,0xf4ead1,x,y,z,scene,{emissive:0xf4d8a0,emissiveIntensity:.18});};
+  const plant=(x,y,z)=>{cyl(.28,.22,.48,.0?0x9b765d:0x9b765d,x,y+.24,z);cyl(.19,.19,.035,0x493a30,x,y+.49,z);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.18,0x4f8b62,x+Math.cos(a)*.18,y+.83+(i%2)*.08,z+Math.sin(a)*.18,[.7,1.6,.7]);}};
+  // A broad ground-floor plinth and a recessed central daylight court.
+  floor(levels[0],0xd9d8d1);
+  mesh(37,.22,1.2,0x3d5962,0,levels[0]+.02,-13);
+  mesh(38,.16,1.2,0x3d5962,0,levels[0]+.02,13);
+  mesh(1,.16,25,0x3d5962,-18.5,levels[0]+.02,0);
+  mesh(1,.16,25,0x3d5962,18.5,levels[0]+.02,0);
+  // Atrium skylight void is left open through all levels.
+  mesh(8,.12,7,0x9ab7b9,0,levels[0]+.02,0);
+  mesh(7.2,.05,6.2,0x315b61,0,.02,0);
+  mesh(6.5,.035,5.5,0x7fc5ca,0,.06,0,scene,{transparent:true,opacity:.22});
+  // Ground floor: front lobby, guest lounge, full-capacity boardroom and facilities.
+  partition(-17,-8,-5,-8,levels[0],2.9,4);
+  partition(-5,-8,-5,11,levels[0],2.9,2);
+  mesh(5.2,1.05,1.1,0x8c6549,-11,.52,5.4);mesh(5.25,.08,1.15,0xe8d9c6,-11,1.08,5.4);
+  mesh(.9,.85,.42,0x243a43,-11,1.6,5.05);tag("PENERIMAAN",-11,3.1,6.7,2.8);
+  for(let i=0;i<3;i++){mesh(1.45,.42,.7,0x806d62,-15+i*2.1,.35,9.1);mesh(1.45,.5,.14,0xb49a84,-15+i*2.1,.72,8.8);}
+  tag("LOUNGE TAMU",-12,3.05,10.2,2.8);
+  partition(5,-8,17,-8,levels[0],2.9,1.8);partition(5,-8,5,11,levels[0],2.9,1.8);partition(17,-8,17,11,levels[0],2.9,1.8);
+  mesh(6.2,.16,2.4,0x7c5942,11,.94,1.2);mesh(6,.045,2.2,0xc7a887,11,1.05,1.2);
+  for(let i=0;i<13;i++){const a=i/13*Math.PI*2,x=11+Math.cos(a)*4.1,z=1.2+Math.sin(a)*1.8;cyl(.34,.34,.48,i%2?0x425e6b:0x637e86,x,.34,z);mesh(.68,.75,.14,0x344c56,x,.78,z-Math.sin(a)*.18);}
+  mesh(3.8,2,.12,0x1d3038,11,2.1,-6.55);mesh(3.55,1.72,.035,0x77bac5,11,2.1,-6.48);tag("BOARDROOM · 13 KURSI",11,3.5,-6.2,3.9);
+  // Prayer room and wudhu are adjacent; all greenery remains outside.
+  partition(-17,-11,-8,-11,levels[0],2.8,1.3);partition(-8,-11,-8,-1,levels[0],2.8,1.3);
+  mesh(8.4,.08,8.8,0x9a866b,-12.5,.05,-6.3);tag("MUSHOLLA",-12.5,3.05,-10.1,2.5);
+  partition(-7.8,-11,-2,-11,levels[0],2.8,1.3);partition(-2,-11,-2,-1,levels[0],2.8,1.3);
+  mesh(5.4,.08,8.8,0xb8d3d2,-4.9,.05,-6.3);tag("WUDHU",-4.9,3.05,-10.1,2);
+  for(let i=0;i<3;i++){cyl(.25,.25,.85,0xe7eeee,-6.5+i*1.55,.52,-8.9);cyl(.29,.29,.09,0x65aeb9,-6.5+i*1.55,1.0,-8.9);}
+  // Service wing: server room and café, separated from the main circulation route.
+  partition(-9,4,-1,4,levels[0],2.65,1.1);partition(-9,4,-9,11,levels[0],2.65,1.1);partition(-1,4,-1,11,levels[0],2.65,1.1);
+  for(let i=0;i<4;i++){mesh(.92,2.1,.72,0x263c48,-8+i*1.8,1.05,8.2);for(let j=0;j<3;j++)mesh(.64,.06,.04,[0x63c7d5,0x7bc49a,0xe6b96b][j],-8+i*1.8,1.45+j*.2,7.82);}
+  tag("RUANG SERVER",-5,3.0,10.1,2.5);
+  partition(0,4,4.5,4,levels[0],2.65,1.1);mesh(3.8,1,.85,0x9b7659,2.1,.5,8.3);mesh(3.9,.1,.9,0xf0e4d5,2.1,1.05,8.3);tag("KAFE & PANTRY",2.1,3.0,10.1,2.7);
+  // A lift core and a sculptural open stair are aligned vertically.
+  for(const y of levels){mesh(2.8,3.45,.18,0x506b75,3.5,y+1.72,-1.2);glass(1.8,2.9,.06,3.5,y+1.72,-1.1);tag("LIFT",3.5,y+3.15,-1.1,1.2);}
+  for(let level=0;level<3;level++){const y=levels[level];for(let s=0;s<16;s++){const z=-2.4+s*.32;mesh(2.65,.16,.36,0xc4c7bf,-.35,y+.13+s*.21,z);}tag("TANGGA TERBUKA",-.35,y+3.0,2.8,2.4);}
+  // Upper floor slabs, shifted wings, floor-to-ceiling glass and acoustic ceiling rafts.
+  for(let level=1;level<3;level++){
+    const y=levels[level];floor(y,level===1?0xe4e2db:0xdcded8);
+    mesh(37,.14,.22,0x657d84,0,y+3.0,-13);mesh(37,.14,.22,0x657d84,0,y+3.0,13);
+    for(let x=-16;x<=16;x+=4){glass(3.7,2.5,.06,x,y+1.65,-12.8);mesh(.055,2.65,.09,0x91a6a9,x+1.85,y+1.65,-12.75);}
+    mesh(8,.14,7,0x9ab7b9,0,y+.02,0);
+    for(const x of [-12,-6,6,12])roomLight(x,y+3.3,-3);
+  }
+  // Floor 1: three independent teams in staggered wings, each with a glazed entrance.
+  const y1=levels[1];
+  const suites=[{x:-11,z:-5,w:10,name:"RISET & PENGEMBANGAN",color:0xb8cbbd},{x:0,z:-5,w:10,name:"STUDIO PRODUKSI",color:0xcbbca8},{x:11,z:-5,w:10,name:"QUALITY CONTROL",color:0xb5cbd0}];
+  suites.forEach(s=>{partition(s.x-s.w/2,s.z+6,s.x+s.w/2,s.z+6,y1,2.8,1.6);partition(s.x-s.w/2,s.z-6,s.x-s.w/2,s.z+6,y1,2.8,1.5);partition(s.x+s.w/2,s.z-6,s.x+s.w/2,s.z+6,y1,2.8,1.5);mesh(s.w-.3,.045,11.5,s.color,s.x,y1+.04,s.z);tag(s.name,s.x,y1+3.15,s.z+4.6,3.7);});
+  // Floor 2: executive suite, quiet collaboration and an archive/analytics studio.
+  const y2=levels[2];
+  partition(-17,-1,-3,-1,y2,2.8,1.6);partition(-3,-1,-3,11,y2,2.8,1.6);
+  partition(3,-10,17,-10,y2,2.8,1.6);partition(3,-10,3,2,y2,2.8,1.6);partition(17,-10,17,2,y2,2.8,1.6);
+  mesh(13,.045,11.5,0xd6c5b2,10,y2+.04,-4);tag("RUANG CEO",10,y2+3.2,-8.6,2.8);
+  tag("KOORDINASI",-10,y2+3.2,-8.6,2.8);tag("ARSIP & ANALITIK",-10,y2+3.2,8.2,3.0);
+  mesh(4.5,.12,1.6,0x75543e,10,y2+.95,-4.6);mesh(2,1.1,.08,0x1a2a33,10,y2+2.1,-8.8);
+  // Rooftop is open sky, with a reflecting pool, garden beds and shaded seating.
+  mesh(8,.24,5.8,0x55b6c9,8,roofY,-4.5,scene,{transparent:true,opacity:.7,roughness:.2});
+  mesh(10,.18,1.2,0x9eaa9b,-9,roofY-.05,7);
+  for(let i=0;i<16;i++){const x=-16+(i%8)*2.2,z=5.3+Math.floor(i/8)*1.5;cyl(.24,.2,.32,0x9c7659,x,roofY+.16,z);sphere(.2,i%4===0?0xe3a5b4:0x5b9865,x,roofY+.62,z,[.75,1.5,.75]);}
+  for(let i=0;i<5;i++){mesh(1.8,.34,.72,0xd6b89b,-12+i*2.4,roofY+.28,9.2);mesh(1.8,.42,.12,0x9c7e68,-12+i*2.4,roofY+.5,8.9);}
+  mesh(3.2,.95,.8,0x9b7254,0,roofY+.48,9.2);mesh(3.25,.1,.9,0xf0e3d4,0,roofY+1,9.2);tag("ROOFTOP LOUNGE",0,roofY+2.5,8.2,2.8);
+  tag("OPEN-AIR GARDEN",0,roofY+2.8,10.5,3.0);
+  for(const [x,z] of [[-19,-10],[19,-10],[-19,10],[19,10]]){cyl(.18,.25,1.2,0x8b674c,x,.6,z);sphere(.9,0x5b8d58,x,1.8,z,[1.1,1.2,1]);}
+  plant(-16,levels[0],7);plant(16,levels[0],7);plant(-16,y1,5);plant(16,y1,5);plant(15,y2,7);
+  // Twelve distinct workstation coordinates across department and executive wings.
+  const seats=[
+    [-11,-5,0,y1],[-14,-5,0,y1],[-11,-1,0,y1],[-3,-5,0,y1],[0,-5,0,y1],[3,-5,0,y1],[8,-5,0,y1],[14,-5,0,y1],
+    [-13,5,Math.PI,y2],[-7,5,Math.PI,y2],[-10,8,Math.PI,y2],[10,-4,Math.PI,y2]
+  ];
+  const WK=[],POS=[],SC=[];
+  const wood=mat(0x9b7659,{roughness:.56}),screen=mat(0x172b35,{roughness:.24});
+  seats.slice(0,Math.min(avatarCount,12)).forEach(([x,z,rot,baseY],i)=>{
+    const desk=new THREE.Group();desk.position.set(x,baseY,z);desk.rotation.y=rot;scene.add(desk);
+    mesh(2.15,.12,1.2,0x9b7659,0,.88,.45,desk);
+    for(const dx of [-.9,.9])for(const dz of [-.05,.95])mesh(.085,.84,.085,0x526a73,dx,.43,dz,desk);
+    mesh(1.02,.68,.075,0x182a33,0,1.55,.94,desk);mesh(.94,.56,.025,0x69b7c5,0,1.55,.895,desk);
+    mesh(.14,.24,.12,0x526a73,0,1.17,.94,desk);mesh(.42,.04,.25,0x34444d,0,1.02,.94,desk);
+    // Ergonomic chair and a restrained accessory cluster.
+    mesh(.76,.16,.66,0x425a66,0,.47,-.62,desk);mesh(.74,.72,.14,0x526b78,0,.86,-.9,desk);
+    cyl(.065,.07,.38,0x89979b,x,baseY+.2,z-.62);
+    mesh(.36,.035,.24,0xe5dccb,-.64,.97,.16,desk);
+    mesh(.4,.035,.25,0x34444d,.5,.97,.16,desk);
+    const display=new THREE.Mesh(new THREE.PlaneGeometry(.9,.52),new THREE.MeshStandardMaterial({color:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissive:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissiveIntensity:.13}));
+    display.position.set(0,1.55,.99);display.rotation.y=Math.PI;desk.add(display);SC.push(display);
+    const seatOffset=new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot);
+    const monitorOffset=new THREE.Vector3(0,1.6,.95).applyAxisAngle(new THREE.Vector3(0,1,0),rot);
+    WK.push([x+seatOffset.x,z+seatOffset.z,rot,baseY]);
+    POS.push(new THREE.Vector3(x+monitorOffset.x,baseY+monitorOffset.y,z+monitorOffset.z));
+  });
+  const MX=-13,PR=Array.from({length:avatarCount},(_,i)=>[MX-1+(i%6)*.75,-5+Math.floor(i/6)*1.2]);
+  const IMAM=[MX-2.2,-5];
+  const RS=Object.fromEntries(Array.from({length:12},(_,i)=>[i,[10+(i%4)*.5,1.2+Math.floor(i/4)*.5,0]]));
+  return {MX,PR,IMAM,RS,WK,POS,SC,levels,roofY};
+}
