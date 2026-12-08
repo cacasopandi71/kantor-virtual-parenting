@@ -94,7 +94,7 @@ class T(unittest.TestCase):
         def nilai_palsu(sistem, prompt):
             tangkapan["prompt"] = prompt
             tangkapan["sistem"] = sistem
-            return nilai()
+            return nilai(klaim=("didukung",) * len(ids_bukti))
 
         with tempfile.TemporaryDirectory() as d:
             router = Router([("n", nilai_palsu)], d)
