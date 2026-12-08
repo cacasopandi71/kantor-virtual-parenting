@@ -33,8 +33,8 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
 <script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
 <script type="module">
-import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-3";
-import { buildModernOffice } from "/js/modern-office-layout.js?v=multi-floor-1";
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-4";
+import { buildModernOffice } from "/js/modern-office-layout.js?v=multi-floor-2";
 (()=>{
 "use strict";
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
