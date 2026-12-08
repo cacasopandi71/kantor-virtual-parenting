@@ -4,6 +4,9 @@
 import hashlib
 import json
 import re
+import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 
@@ -86,6 +89,44 @@ def _detail_error(exc):
     return pesan or type(exc).__name__
 
 
+
+TRANSIENT_HTTP_STATUSES = {408, 425, 429, 500, 502, 503, 504}
+
+
+def _status_code(exc):
+    status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    response = getattr(exc, "response", None)
+    return status or (getattr(response, "status_code", None) if response is not None else None)
+
+
+def _retry_after_seconds(exc):
+    headers = getattr(exc, "headers", None)
+    response = getattr(exc, "response", None)
+    if headers is None and response is not None:
+        headers = getattr(response, "headers", None)
+    value = headers.get("Retry-After") if headers is not None and hasattr(headers, "get") else None
+    if not value:
+        return None
+    try:
+        return max(0.0, min(float(value), 10.0))
+    except (TypeError, ValueError):
+        try:
+            target = parsedate_to_datetime(value)
+            if target.tzinfo is None:
+                target = target.replace(tzinfo=timezone.utc)
+            return max(0.0, min((target - datetime.now(timezone.utc)).total_seconds(), 10.0))
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+
+def _is_transient(exc):
+    status = _status_code(exc)
+    if status in TRANSIENT_HTTP_STATUSES:
+        return True
+    reason = getattr(exc, "reason", None)
+    return isinstance(exc, TimeoutError) or isinstance(reason, TimeoutError)
+
+
 class RouterError(Exception):
     def __init__(self, percobaan):
         self.percobaan = percobaan
@@ -102,9 +143,13 @@ class RouterError(Exception):
 
 
 class Router:
-    def __init__(self, rantai, cache_dir):
+    def __init__(self, rantai, cache_dir, provider_attempts=3, retry_base_seconds=1.0):
         self.rantai = list(rantai)
         self.cache = Path(cache_dir)
+        if not isinstance(provider_attempts, int) or not 1 <= provider_attempts <= 4:
+            raise ValueError("provider_attempts harus antara 1 dan 4")
+        self.provider_attempts = provider_attempts
+        self.retry_base_seconds = max(0.0, min(float(retry_base_seconds), 5.0))
         self.cache.mkdir(parents=True, exist_ok=True)
 
     def tanya(self, prompt, sistem="", valid=None):
@@ -144,45 +189,40 @@ class Router:
         percobaan = []
 
         for nama, fungsi_provider in self.rantai:
-            try:
-                teks = fungsi_provider(sistem, prompt)
-
-                if not isinstance(teks, str) or not teks.strip():
+            teks = None
+            for attempt in range(self.provider_attempts):
+                try:
+                    teks = fungsi_provider(sistem, prompt)
+                    if not isinstance(teks, str) or not teks.strip():
+                        percobaan.append({"penyedia": nama, "galat": "provider mengembalikan teks kosong"})
+                        teks = None
+                        break
+                    if valid is not None and not valid(teks):
+                        percobaan.append({"penyedia": nama, "galat": "keluaran tidak lolos pemeriksaan"})
+                        teks = None
+                        break
+                    break
+                except Exception as exc:
+                    if _is_transient(exc) and attempt + 1 < self.provider_attempts:
+                        delay = _retry_after_seconds(exc)
+                        if delay is None:
+                            delay = min(self.retry_base_seconds * (2 ** attempt), 10.0)
+                        time.sleep(delay)
+                        continue
                     percobaan.append({
                         "penyedia": nama,
-                        "galat": "provider mengembalikan teks kosong"
+                        "galat": f"{type(exc).__name__}: {_detail_error(exc)}"
                     })
-                    continue
+                    teks = None
+                    break
 
-                if valid is not None and not valid(teks):
-                    percobaan.append({
-                        "penyedia": nama,
-                        "galat": "keluaran tidak lolos pemeriksaan"
-                    })
-                    continue
-
-            except Exception as exc:
-                detail = _detail_error(exc)
-
-                percobaan.append({
-                    "penyedia": nama,
-                    "galat": f"{type(exc).__name__}: {detail}"
-                })
-
+            if teks is None:
                 continue
 
-            # Simpan hanya keluaran yang berhasil dan valid.
             file_cache.write_text(
-                json.dumps(
-                    {
-                        "penyedia": nama,
-                        "teks": teks
-                    },
-                    ensure_ascii=False
-                ),
+                json.dumps({"penyedia": nama, "teks": teks}, ensure_ascii=False),
                 encoding="utf-8"
             )
-
             return teks, nama
 
         raise RouterError(percobaan)
