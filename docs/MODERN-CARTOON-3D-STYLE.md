@@ -15,6 +15,7 @@ The shared public and CEO views now use a purpose-built animated-film-inspired a
 - The musholla has a direct adjacent wudhu entrance; trees and landscape props remain outside the prayer hall.
 - The rooftop is intentionally uncovered and includes a pool, planters, flowers and lounge seating.
 - Twelve workstations are assigned across department and leadership floors. Staff avatars are placed at the chair side of each desk; the manager and CEO are standing while the remaining team use seated working poses.
+- Workstations now include keyboard keys, mouse pads, documents, pen holders, desk plants, monitor stands, drawer details and chair bases. Chair-side positions and monitor coordinates rotate with the desk orientation so seated staff face their screens on every floor.
 - The meeting room is sized and furnished for all twelve staff plus the CEO.
 - The same modern-office-layout.js module is used by the public office and authenticated CEO dashboard.
 
