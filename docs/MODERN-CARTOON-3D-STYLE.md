@@ -6,6 +6,7 @@ The shared public and CEO views now use a purpose-built animated-film-inspired a
 - Three fully assigned interior levels plus an open-air rooftop garden and pool.
 - A readable isometric cutaway with the camera-facing façade open, glazed partitions, room signage, daylight windows and warm material palette.
 - The roof deck is translucent rather than an opaque cap, so the default camera can show the rooftop and the occupied floors below in one view; the initial camera is framed to reveal the building instead of looking straight down onto the roof.
+- Portrait mobile view uses a wider field of view and a front-facing overview to keep the building within the narrow screen; desktop keeps the isometric overview.
 - Ground floor: reception and guest lounge, a 13-seat boardroom, musholla, adjacent wudhu area, toilets, server room, café/pantry, lift and open stair core.
 - Department floor: separate Riset & Pengembangan, Studio Produksi and Quality Control suites.
 - Leadership floor: separate CEO office, coordination, archive and analytics areas.
