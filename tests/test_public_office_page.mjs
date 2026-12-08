@@ -266,11 +266,13 @@ test("modern office layout contains the complete multi-floor architectural plan"
   assert.ok(officeLayout.includes("const floorY = [0, 4.25, 8.5]"));
   assert.ok(officeLayout.includes("const roof=floorY[2]+4.25"));
   assert.ok(officeLayout.includes("const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(34,.22,24),mat(0xc8d8c8,{transparent:true,opacity:.18,depthWrite:false,roughness:.88}))"), "roof must be a translucent cutaway so it does not hide the work floors");
-  assert.ok(html.includes("phi=1.22,dist=innerWidth<700?65:43,target=new THREE.Vector3(0,6,0)"), "public camera must frame the building for mobile and desktop");
+  assert.ok(html.includes("phi=innerWidth<700?1.08:1.22,dist=innerWidth<700?60:43,target=new THREE.Vector3(0,6,0)"), "public camera must frame the building for mobile and desktop");
   assert.ok(html.includes("camera.fov=innerWidth<700?60:45"), "portrait view must widen its field of view to fit the office building");
+  assert.ok(html.includes("theta=innerWidth<700?.02:.5"), "portrait view must use a front-facing camera angle to reduce the building width");
   const ceo = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
-  assert.ok(ceo.includes("ph=1.22,dist=innerWidth<700?65:43,tgt=new THREE.Vector3(0,6,0)"), "CEO camera must use the same responsive cutaway framing");
+  assert.ok(ceo.includes("ph=innerWidth<700?1.08:1.22,dist=innerWidth<700?60:43,tgt=new THREE.Vector3(0,6,0)"), "CEO camera must use the same responsive cutaway framing");
   assert.ok(ceo.includes("cam.fov=w<700?60:45"), "CEO dashboard must fit the cutaway on portrait mobile screens");
+  assert.ok(ceo.includes("th=innerWidth<700?.02:.5"), "CEO mobile camera must reduce horizontal clipping");
   assert.ok(officeLayout.includes("const RS=Object.fromEntries(Array.from({length:12}"));
   const module = await import("data:text/javascript;base64," + Buffer.from(officeLayout).toString("base64"));
   assert.equal(typeof module.buildModernOffice, "function");
