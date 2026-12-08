@@ -1,0 +1,50 @@
+name: Content quality evaluations (offline)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "evals/**"
+      - "requirements-eval.txt"
+      - ".github/workflows/content-evals.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-evals-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-evals:
+    name: Promptfoo and DeepEval (no external LLM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install evaluation-only dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-eval.txt
+
+      - name: Run Promptfoo offline fixtures
+        run: npx --yes promptfoo@0.127.0 eval -c evals/promptfooconfig.yaml --no-cache
+
+      - name: Run DeepEval deterministic guardrails
+        run: python -m pytest -q evals/test_content_quality_deepeval.py
