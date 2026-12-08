@@ -8,11 +8,13 @@ const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 
 function doPost(e) {
+  let requestedAction = '';
   try {
     const env = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const payloadText = String(env.payload || '');
     const p = JSON.parse(payloadText);
     if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.action !== 'string') throw new Error('Payload tidak valid');
+    requestedAction = p.action;
     verifyEnvelope_(env, payloadText, p.action);
     let result;
     switch (p.action) {
@@ -32,7 +34,11 @@ function doPost(e) {
     }
     return json_({ok: true, result: result});
   } catch (err) {
-    return json_({ok: false, error: String(err && err.message ? err.message : err)});
+    // Filename reconciliation deliberately suppresses upstream Drive response bodies.
+    const message = requestedAction === 'inspect_upload_by_name'
+      ? 'Pemeriksaan Drive gagal; detail upstream disembunyikan'
+      : String(err && err.message ? err.message : err);
+    return json_({ok: false, error: message});
   }
 }
 
