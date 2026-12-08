@@ -19,6 +19,7 @@ The shared public and CEO views now use a purpose-built animated-film-inspired a
 
 ## Character and animation direction
 - Rounded animated-feature proportions, layered hair, expressive facial features and soft skin/material response.
+- Five lightweight hairstyle silhouettes and varied skin/hair palettes distinguish the public team members; seated staff keep their forearms angled toward keyboards when activity telemetry is unavailable.
 - Articulated upper and lower arms and legs; seated poses retain bent legs while activity animation moves arms naturally.
 - Workstation placement and character floor height share one coordinate contract so employees do not appear on a different storey from their desks.
 - Public role labels remain anonymous; the CEO dashboard retains its existing authenticated-only employee details and approval controls.
