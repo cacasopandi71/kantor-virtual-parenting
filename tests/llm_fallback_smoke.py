@@ -5,6 +5,7 @@ are involved. Provider response text is never printed or persisted beyond a
 temporary cache directory that is automatically removed.
 """
 import re
+import socket
 import sys
 import tempfile
 import time
@@ -47,8 +48,10 @@ def traced_provider(name, provider):
                     getattr(exc, "code", None)
                     or getattr(exc, "status_code", None)
                 )
-                if status in TRANSIENT_HTTP_STATUSES and attempt < 2:
-                    print(f"{name} transient HTTP {status}; retry {attempt + 1}/2")
+                transient_timeout = isinstance(exc, (TimeoutError, socket.timeout))
+                if (status in TRANSIENT_HTTP_STATUSES or transient_timeout) and attempt < 2:
+                    reason = f"HTTP {status}" if status else type(exc).__name__
+                    print(f"{name} transient {reason}; retry {attempt + 1}/2")
                     time.sleep(3 * (attempt + 1))
                     continue
                 # Print only sanitized provider diagnostics; never print response text or credentials.
@@ -96,12 +99,20 @@ def run_gemini_case(provider):
             int(value)
             for value in re.findall(r"HTTP (429|500|502|503|504)", str(exc))
         }
-        if not statuses:
+        transient_timeout = (
+            "TimeoutError:" in str(exc)
+            or "timed out" in str(exc).lower()
+            or "timeout" in str(exc).lower()
+        )
+        if not statuses and not transient_timeout:
             raise
-        status_list = ", ".join(str(value) for value in sorted(statuses))
+        reasons = [f"HTTP {value}" for value in sorted(statuses)]
+        if transient_timeout:
+            reasons.append("network timeout")
+        reason_text = " and ".join(reasons)
         print(
             "Scenario 2 / first fallback: DEGRADED "
-            f"(Gemini temporary HTTP {status_list} after bounded retries; "
+            f"(Gemini temporary {reason_text} after bounded retries; "
             "continuing to verify OpenRouter independently)"
         )
         return True
