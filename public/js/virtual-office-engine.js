@@ -249,7 +249,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   return {WK,POS,SC};
  }
 
- function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1}={}){
+ function createAvatar({bodyColor,skinColor=0xe0ac7b,hairColor=0x1b1b1b,scale=1,pose="standing"}={}){
   const group=new THREE.Group();group.scale.setScalar(scale);
   const hip=new THREE.Group();hip.position.y=.52;group.add(hip);
   const fabric=material(bodyColor,{roughness:.9});
@@ -288,13 +288,19 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
   };
   // Trouser legs, knees and footwear with a separate sole profile.
+  const legs=[];
   [-.175,.175].forEach(x=>{
-   cylinder(group,trouser,.115,.13,.58,x,.34,0,20);
-   sphere(group,trouser,x,.12,0,.12,.14,.13);
-   sphere(group,shoe,x,.075,.105,.145,.085,.25);
-   sphere(group,sole,x,.035,.11,.145,.035,.245);
-   sphere(group,trouser,x,.51,0,.135,.19,.14,20);
+   const upper=new THREE.Group();upper.position.set(x,.52,0);group.add(upper);
+   cylinder(upper,trouser,.115,.13,.58,0,-.18,0,20);
+   sphere(upper,trouser,0,-.4,0,.12,.14,.13);
+   const lower=new THREE.Group();lower.position.set(0,-.4,0);upper.add(lower);
+   cylinder(lower,trouser,.105,.09,.4,0,-.17,0,18);
+   sphere(lower,shoe,0,-.38,.105,.145,.085,.25);
+   sphere(lower,sole,0,-.42,.11,.145,.035,.245);
+   legs.push({upper,lower});
   });
+  const seated=pose==="seated";
+  if(seated){hip.position.y=.42;legs.forEach(({upper,lower})=>{upper.rotation.x=-1.02;lower.rotation.x=1.08;});}
   // Tailored torso with shoulder volume, collar, placket and pocket stitching.
   sphere(hip,fabric,0,.63,0,.405,.465,.26,32);
   sphere(hip,fabricShade,0,.29,0,.29,.17,.205);
@@ -370,7 +376,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sphere(forearm,skin,index===0?.09:-.09,-.43,.02,.045,.065,.05,14);
    arms.push(arm);forearms.push(forearm);
   });
-  return {group,hip,arms,forearms};
+  if(seated)arms.forEach(arm=>{arm.rotation.x=-.68});
+  return {group,hip,arms,forearms,legs,pose};
  }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
   if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
