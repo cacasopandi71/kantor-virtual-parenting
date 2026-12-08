@@ -1,0 +1,4 @@
+# Repository-level aislop settings.
+# Telemetry is explicitly disabled; this PR uses report-only scanning.
+telemetry:
+  enabled: false
