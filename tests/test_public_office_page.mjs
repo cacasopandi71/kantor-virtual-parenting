@@ -65,6 +65,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("skin microtexture"), "procedural avatars share a lightweight skin microtexture");
   assert.ok(engine.includes("bumpScale:.012"), "skin material includes subtle surface relief");
   assert.ok(engine.includes("modern-cartoon finish"), "shared office environment applies the modern-cartoon material finish");
+  assert.ok(engine.includes("const styledMaterials=new Set()"), "shared materials are styled once to avoid cumulative color shifts");
   assert.ok(engine.includes("Math.min(.92,hsl.s*1.16+.035)"), "interior palette is gently more saturated without changing glass or textures");
   assert.ok(engine.includes("sphere(hip,skin,0,1.445,0,.325,.395,.3,40)"), "procedural employee heads use a friendly stylized proportion");
   assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.245,.066,.05,.03,20)"), "employee facial features remain readable at isometric viewing distance");
