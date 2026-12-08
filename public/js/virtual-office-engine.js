@@ -175,6 +175,20 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);box(.9,2,1,0x5c6bc0,-8.3,1,10.9);
   glassWall(-9,11.8,-.5,11.8,[[3.5,4.7]]);glassWall(-9,6.3,-9,11.8);glassWall(-.5,6.3,-.5,11.8);
   label("Ruang Server",null,-4.75,4,9.05,2.6);
+  // Apply a restrained modern-cartoon finish to opaque architectural materials.
+  // Transparent glass and textured surfaces retain their authored PBR appearance.
+  scene.traverse(node=>{
+   if(!node.isMesh)return;
+   const materials=Array.isArray(node.material)?node.material:[node.material];
+   materials.filter(Boolean).forEach(m=>{
+    if(!m.color||m.transparent||m.map||m.emissiveIntensity>0)return;
+    const hsl={};m.color.getHSL(hsl);
+    m.color.setHSL(hsl.h,Math.min(.92,hsl.s*1.16+.035),Math.min(.84,Math.max(.2,hsl.l+.025)));
+    if("roughness" in m)m.roughness=Math.max(.72,m.roughness??.78);
+    if("metalness" in m)m.metalness=Math.min(.18,m.metalness??0);
+    m.needsUpdate=true;
+   });
+  });
   return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
@@ -280,7 +294,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sphere(group,trouser,x,.51,0,.135,.19,.14,20);
   });
   // Tailored torso with shoulder volume, collar, placket and pocket stitching.
-  sphere(hip,fabric,0,.63,0,.365,.49,.235,32);
+  sphere(hip,fabric,0,.63,0,.385,.47,.245,32);
   sphere(hip,fabricShade,0,.29,0,.29,.17,.205);
   sphere(hip,skin,0,1.095,0,.115,.16,.12);
   sphere(hip,fabric,.0,1.045,0,.29,.17,.22);
@@ -292,8 +306,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   for(let y=.78;y<.96;y+=.09)sphere(hip,skinHighlight,0,y,.247,.012,.012,.008,10);
   sphere(hip,fabricShade,.22,.77,.226,.085,.105,.018,16);
   // Natural head silhouette: jaw, cheek volume, temples and a softly rounded chin.
-  sphere(hip,skin,0,1.43,0,.295,.365,.275,40);
-  sphere(hip,skinShade,0,1.205,.075,.19,.115,.19,24);
+  sphere(hip,skin,0,1.445,0,.325,.395,.3,40);
+  sphere(hip,skinShade,0,1.205,.075,.215,.125,.205,24);
   sphere(hip,skinHighlight,-.17,1.39,.17,.105,.085,.075,20);
   sphere(hip,skinHighlight,.17,1.39,.17,.105,.085,.075,20);
   [-.305,.305].forEach(x=>{
@@ -311,9 +325,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const eyelid=material(new THREE.Color(skinColor).multiplyScalar(.91),{roughness:.9});
   [-.112,.112].forEach(x=>{
    sphere(hip,skinShade,x,1.475,.224,.074,.061,.032,18);
-   sphere(hip,eyeWhite,x,1.475,.245,.056,.041,.026,20);
-   sphere(hip,iris,x,1.475,.268,.028,.032,.014,16);
-   sphere(hip,eyeDark,x,1.475,.28,.014,.024,.008,14);
+   sphere(hip,eyeWhite,x,1.475,.245,.066,.05,.03,20);
+   sphere(hip,iris,x,1.475,.27,.034,.038,.016,16);
+   sphere(hip,eyeDark,x,1.475,.283,.017,.028,.009,14);
    sphere(hip,material(0xffffff,{roughness:.24}),x-.008,1.49,.287,.008,.01,.005,10);
    sphere(hip,eyelid,x,1.515,.242,.061,.012,.019,14);
    sphere(hip,eyelid,x,1.434,.247,.055,.009,.014,14);
@@ -324,9 +338,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   sphere(hip,material(0xb87570,{roughness:.88}),0,1.27,.266,.058,.012,.016,18);
   [-.072,.072].forEach(x=>sphere(hip,skinShade,x,1.292,.25,.012,.009,.008,10));
   // Layered scalp, side locks and curved strand highlights instead of a single helmet-like cap.
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.315,36,28,0,Math.PI*2,0,Math.PI*.53),hairMat);cap.position.set(0,1.52,-.012);cap.castShadow=true;hip.add(cap);
-  sphere(hip,hairMat,-.275,1.42,-.015,.075,.19,.11,20);
-  sphere(hip,hairMat,.275,1.42,-.015,.075,.19,.11,20);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.34,36,28,0,Math.PI*2,0,Math.PI*.53),hairMat);cap.position.set(0,1.535,-.012);cap.castShadow=true;hip.add(cap);
+  sphere(hip,hairMat,-.295,1.43,-.015,.082,.2,.12,20);
+  sphere(hip,hairMat,.295,1.43,-.015,.082,.2,.12,20);
   sphere(hip,hairMat,0,1.27,-.12,.22,.11,.16,20);
   [-.16,-.055,.055,.16].forEach((x,i)=>{const lock=sphere(hip,i%2?hairHighlight:hairMat,x,1.685-(i%2)*.025,.205,.075,.105,.105,18);lock.rotation.z=(i-1.5)*-.12});
   for(let i=0;i<5;i++){
