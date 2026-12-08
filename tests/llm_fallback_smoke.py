@@ -5,6 +5,7 @@ are involved. Provider response text is never printed or persisted beyond a
 temporary cache directory that is automatically removed.
 """
 import re
+import socket
 import sys
 import tempfile
 import time
@@ -25,6 +26,27 @@ SYSTEM = (
 TRANSIENT_HTTP_STATUSES = (429, 500, 502, 503, 504)
 
 
+def is_transient_timeout(exc):
+    """Detect direct and urllib-wrapped socket timeouts without masking other errors."""
+    pending = [exc]
+    seen = set()
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        if isinstance(current, (TimeoutError, socket.timeout)):
+            return True
+        for nested in (
+            getattr(current, "reason", None),
+            getattr(current, "__cause__", None),
+            getattr(current, "__context__", None),
+        ):
+            if isinstance(nested, BaseException):
+                pending.append(nested)
+    return False
+
+
 def require_secret(name):
     import os
     if not os.environ.get(name, "").strip():
@@ -35,7 +57,7 @@ def force_failure(_system, _prompt):
     raise RuntimeError("synthetic forced provider failure for fallback verification")
 
 
-def traced_provider(name, provider):
+def traced_provider(name, provider, timeout_state=None):
     def call(system, prompt):
         # Temporary provider overload/rate limits should not immediately mark a
         # configured fallback as broken. Retry only transient HTTP statuses.
@@ -47,8 +69,15 @@ def traced_provider(name, provider):
                     getattr(exc, "code", None)
                     or getattr(exc, "status_code", None)
                 )
-                if status in TRANSIENT_HTTP_STATUSES and attempt < 2:
-                    print(f"{name} transient HTTP {status}; retry {attempt + 1}/2")
+                # urllib.error.URLError commonly wraps socket timeouts in .reason.
+                transient_timeout = is_transient_timeout(exc)
+                # Classify only the terminal provider failure. An earlier timeout
+                # followed by an auth/config error must remain a hard failure.
+                if timeout_state is not None and attempt == 2:
+                    timeout_state[0] = transient_timeout
+                if (status in TRANSIENT_HTTP_STATUSES or transient_timeout) and attempt < 2:
+                    reason = f"HTTP {status}" if status else type(exc).__name__
+                    print(f"{name} transient {reason}; retry {attempt + 1}/2")
                     time.sleep(3 * (attempt + 1))
                     continue
                 # Print only sanitized provider diagnostics; never print response text or credentials.
@@ -77,12 +106,15 @@ def run_case(label, chain, expected_provider, token):
 
 def run_gemini_case(provider):
     # Gemini is isolated: no OpenRouter request is made from this scenario.
+    # Preserve the actual exception classification; RouterError intentionally
+    # stores sanitized strings and must not be parsed to infer timeout types.
+    timeout_state = [False]
     try:
         run_case(
             "Scenario 2 / first fallback",
             [
                 ("groq", force_failure),
-                ("gemini", traced_provider("Gemini", provider)),
+                ("gemini", traced_provider("Gemini", provider, timeout_state)),
             ],
             "gemini",
             "KVP-SMOKE-GEMINI-OK",
@@ -96,12 +128,16 @@ def run_gemini_case(provider):
             int(value)
             for value in re.findall(r"HTTP (429|500|502|503|504)", str(exc))
         }
-        if not statuses:
+        transient_timeout = timeout_state[0]
+        if not statuses and not transient_timeout:
             raise
-        status_list = ", ".join(str(value) for value in sorted(statuses))
+        reasons = [f"HTTP {value}" for value in sorted(statuses)]
+        if transient_timeout:
+            reasons.append("network timeout")
+        reason_text = " and ".join(reasons)
         print(
             "Scenario 2 / first fallback: DEGRADED "
-            f"(Gemini temporary HTTP {status_list} after bounded retries; "
+            f"(Gemini temporary {reason_text} after bounded retries; "
             "continuing to verify OpenRouter independently)"
         )
         return True
