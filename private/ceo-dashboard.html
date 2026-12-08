@@ -404,7 +404,7 @@ function setDrawer(o){document.body.classList.toggle("open",o);tg.setAttribute("
 function closeDrawer(){setDrawer(false)}
 cv.tabIndex=0;
 addEventListener("keydown",e=>{if(e.key==="Escape"){hide();closeDrawer();return}if(e.target!==cv)return;const k=e.key;
-if(k==="ArrowLeft")th-=.12;else if(k==="ArrowRight")th+=.12;else if(k==="ArrowUp")ph=Math.max(.3,ph-.08);else if(k==="ArrowDown")ph=Math.min(1.45,ph+.08);else if(k==="+"||k==="=")dist=Math.max(8,dist-2);else if(k==="-")dist=Math.min(50,dist+2);else return;camGoal=null;e.preventDefault()});
+if(k==="ArrowLeft")th-=.12;else if(k==="ArrowRight")th+=.12;else if(k==="ArrowUp")ph=Math.max(.3,ph-.08);else if(k==="ArrowDown")ph=Math.min(1.45,ph+.08);else if(k==="+"||k==="=")dist=Math.max(8,dist-2);else if(k==="-")dist=Math.min(64,dist+2);else return;camGoal=null;e.preventDefault()});
 // Preserve the dashboard's existing automation/test hooks after moving to an ES module.
 Object.defineProperties(window,{
  SVM:{configurable:true,get:()=>SVM},VIDS:{configurable:true,get:()=>VIDS},LINKS:{configurable:true,get:()=>LINKS},
