@@ -177,11 +177,11 @@ function findUploadByKey_(folder, key) {
 }
 
 /** Read-only reconciliation; never clears reservations or changes Drive files. */
-function inspectUpload_(p) {
+function inspectUpload_(p, lockAlreadyHeld) {
   const key = String(p.idempotency_key || '').toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Idempotency key tidak valid');
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  if (!lockAlreadyHeld) lock.waitLock(10000);
   try {
     const folder = required_('FOLDER_MENUNGGU');
     const pendingRaw = props_().getProperty('KVP_UPLOAD_PENDING_' + key);
@@ -234,23 +234,21 @@ function inspectUpload_(p) {
       matching_file_count: matching.length, conflicting_file_count: conflicts.length,
       session_state: sessionStatus.state, next_offset: sessionStatus.next_offset,
       session_http_status: sessionStatus.http_status};
-  } finally { lock.releaseLock(); }
+  } finally { if (!lockAlreadyHeld) lock.releaseLock(); }
 }
 
 
 /** Read-only lookup by exact reserved filename; returns status only, never Drive identifiers. */
 function inspectUploadByName_(p) {
   const name = String(p.name || '');
-  if (!name || name.length > 180 || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) {
+  if (!name || name.length > 180 || name.indexOf('/') >= 0 || name.indexOf('\\\\') >= 0) {
     throw new Error('Nama file tidak valid');
   }
 
-  // Take a short reservation snapshot under the lock, but do not hold the
-  // script-wide lock while making remote Drive/session requests.
+  // Keep reservation selection and delegated Drive/session inspection atomic
+  // with respect to upload creation and completion.
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  let selectedKey = '';
-  let selectedRaw = '';
   try {
     const props = props_();
     const prefix = 'KVP_UPLOAD_PENDING_';
@@ -263,7 +261,7 @@ function inspectUploadByName_(p) {
       if (!raw) return;
       try {
         const reservation = JSON.parse(raw);
-        if (reservation && reservation.name === name) matches.push({key: key, raw: raw});
+        if (reservation && reservation.name === name) matches.push({key: key, raw: raw, reservation: reservation});
       } catch (ignored) {}
     });
     if (matches.length > 1) {
@@ -272,38 +270,10 @@ function inspectUploadByName_(p) {
     if (matches.length === 0) {
       return {status: 'no_matching_reservation', reservation_present: false};
     }
-    selectedKey = matches[0].key;
-    selectedRaw = matches[0].raw;
-  } finally {
-    lock.releaseLock();
-  }
 
-  const inspected = inspectUpload_({idempotency_key: selectedKey});
-
-  // Revalidate the selection after inspection. If completion or another upload
-  // changed the reservation set, do not present a potentially stale result.
-  lock.waitLock(10000);
-  try {
-    const props = props_();
-    const prefix = 'KVP_UPLOAD_PENDING_';
-    const current = [];
-    props.getKeys().forEach(function(propertyKey) {
-      if (propertyKey.indexOf(prefix) !== 0) return;
-      const key = propertyKey.slice(prefix.length).toLowerCase();
-      if (!/^[a-f0-9]{64}$/.test(key)) return;
-      const raw = props.getProperty(propertyKey);
-      if (!raw) return;
-      try {
-        const reservation = JSON.parse(raw);
-        if (reservation && reservation.name === name) current.push({key: key, raw: raw, reservation: reservation});
-      } catch (ignored) {}
-    });
-    if (current.length !== 1 || current[0].key !== selectedKey || current[0].raw !== selectedRaw) {
-      return {status: 'reservation_changed_during_inspection',
-        reservation_present: current.length > 0, reservation_count: current.length};
-    }
-
-    const reservation = current[0].reservation || {};
+    const selected = matches[0];
+    const inspected = inspectUpload_({idempotency_key: selected.key}, true);
+    const reservation = selected.reservation || {};
     // Deliberately expose no file IDs, Drive metadata, hashes, or idempotency keys.
     return {
       status: inspected.status,
