@@ -80,8 +80,8 @@ body.review-queue-open #modes{pointer-events:none!important}
 <div id="card" class="hide" role="region" aria-live="polite"><button id="x" aria-label="Tutup">×</button><h2 id="cn"></h2><div id="ct"></div><div id="cs"></div><p id="cd"></p><div id="ca"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
-import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-5";
-import { buildModernOffice } from "/js/modern-office-layout.js?v=multi-floor-3";
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-6";
+import { buildModernOffice } from "/js/modern-office-layout.js?v=multi-floor-4";
 const APPROVAL_ENABLED=__CEO_APPROVAL_ENABLED__;
 // Urutan array menentukan posisi meja; urutan alur kerja ada di STAGE. Indeks 11 adalah CEO
 const A=[
@@ -184,12 +184,12 @@ const AID=["manajer","peneliti","penulis","penjaga","sutradara","pengisi_suara",
 const BR=[
 [6,-5.8,.6,.45,"Berenang di kolam rooftop"],[8,-4.2,-.6,.45,"Berenang di kolam rooftop"],[10,-6,2.4,.45,"Berenang di kolam rooftop"],
 [5,-1.1,Math.PI,.38,"Bersantai di kursi kolam"],[8,-1.1,Math.PI,.38,"Bersantai di kursi kolam"],[0,9.2,0,0,"Membeli kopi di kafe rooftop"],
-[-12,6.5,Math.PI,.4,"Duduk di sofa taman rooftop"],[-9,6.5,Math.PI,.4,"Duduk di sofa taman rooftop"],[-6,6.5,Math.PI,.4,"Duduk di sofa taman rooftop"],
+[-12,9.3,Math.PI,.4,"Duduk di sofa taman rooftop"],[-9.6,9.3,Math.PI,.4,"Duduk di sofa taman rooftop"],[-7.2,9.3,Math.PI,.4,"Duduk di sofa taman rooftop"],
 [-1,8.5,Math.PI,0,"Membuat kopi di kafe rooftop"],[1.5,8.5,Math.PI,0,"Membuat kopi di kafe rooftop"],[11,8.2,Math.PI,.4,"Menikmati kursi taman rooftop"]
 ];
 // karakter
 const ST=[];
-function mkChar(e,sc,pose,hairStyle){const a=engine.createAvatar({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc,pose,hairStyle});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms,legs:a.legs}}
+function mkChar(e,sc,pose,hairStyle){const a=engine.createAvatar({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc,pose,hairStyle});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms,legs:a.legs,pose:a.pose}}
 A.forEach((e,i)=>{const isC=i===N-1,o=mkChar(e,isC?1.1:1,isC||i===0?"standing":"seated",i%5);const w=isC?WK[N-1]:WK[i];
 const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk:false,ph:i*.9};
 o.g.position.set(s.x,s.y,s.z);o.g.rotation.y=s.r;
@@ -371,11 +371,11 @@ addEventListener("resize",size);size();
 let down=null,moved=0,pts=new Map(),pd=0;
 cv.addEventListener("pointerdown",e=>{camGoal=null;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);down=1;moved=0;if(pts.size==2){const a=[...pts.values()];pd=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)}});
 cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
-if(pts.size==2){pts.set(e.pointerId,e);const a=[...pts.values()],d=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);dist=Math.min(64,Math.max(8,dist*pd/d));pd=d;moved=99;return}
+if(pts.size==2){pts.set(e.pointerId,e);const a=[...pts.values()],d=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);dist=Math.min(74,Math.max(8,dist*pd/d));pd=d;moved=99;return}
 const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.006;ph=Math.min(1.45,Math.max(.3,ph-dy*.005));pts.set(e.pointerId,e)});
 cv.addEventListener("pointerup",e=>{pts.delete(e.pointerId);if(moved<6&&down)tap(e)});
 cv.addEventListener("pointercancel",e=>pts.delete(e.pointerId));
-cv.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(64,Math.max(8,dist+e.deltaY*.015))},{passive:false});
+cv.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(74,Math.max(8,dist+e.deltaY*.015))},{passive:false});
 const rc=new THREE.Raycaster(),mv=new THREE.Vector2();
 function tap(e){closeDrawer();mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,cam);const h=rc.intersectObjects(pick,false)[0];if(h){const u=h.object.userData;if(u.v!==undefined)showVideo(u.v);else if(u.k!==undefined)showRack(u.k);else show(u.i)}else hide()}
 const card=document.getElementById("card");
@@ -404,7 +404,7 @@ function setDrawer(o){document.body.classList.toggle("open",o);tg.setAttribute("
 function closeDrawer(){setDrawer(false)}
 cv.tabIndex=0;
 addEventListener("keydown",e=>{if(e.key==="Escape"){hide();closeDrawer();return}if(e.target!==cv)return;const k=e.key;
-if(k==="ArrowLeft")th-=.12;else if(k==="ArrowRight")th+=.12;else if(k==="ArrowUp")ph=Math.max(.3,ph-.08);else if(k==="ArrowDown")ph=Math.min(1.45,ph+.08);else if(k==="+"||k==="=")dist=Math.max(8,dist-2);else if(k==="-")dist=Math.min(64,dist+2);else return;camGoal=null;e.preventDefault()});
+if(k==="ArrowLeft")th-=.12;else if(k==="ArrowRight")th+=.12;else if(k==="ArrowUp")ph=Math.max(.3,ph-.08);else if(k==="ArrowDown")ph=Math.min(1.45,ph+.08);else if(k==="+"||k==="=")dist=Math.max(8,dist-2);else if(k==="-")dist=Math.min(74,dist+2);else return;camGoal=null;e.preventDefault()});
 // Preserve the dashboard's existing automation/test hooks after moving to an ES module.
 Object.defineProperties(window,{
  SVM:{configurable:true,get:()=>SVM},VIDS:{configurable:true,get:()=>VIDS},LINKS:{configurable:true,get:()=>LINKS},
@@ -428,7 +428,7 @@ if(mode==="kerja"&&!a.walk&&st){if(st==="working")arm=-1.2+Math.sin(s*14+a.ph)*.
 a.mk.visible=!!STC[st];if(STC[st]){a.mk.material.color.setHex(STC[st]);a.mk.scale.setScalar(1+(st==="error"?.35:.15)*Math.sin(s*(st==="error"?8:3))*W)}
 a.drop+=(drop-a.drop)*Math.min(1,dt*8);a.tilt+=(tilt-a.tilt)*Math.min(1,dt*8);a.arm+=(arm-a.arm)*Math.min(1,dt*8);
 const bob=reduce||a.inLift?0:(a.walk?Math.abs(Math.sin(s*9+a.ph))*.035:Math.sin(s*2+a.ph)*.012);
-a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;a.arms.forEach(m=>m.rotation.x=a.arm);a.forearms.forEach(m=>m.rotation.x=a.arm*.32);a.legs.forEach((leg,j)=>{const stride=a.walk&&!reduce?Math.sin(s*8+a.ph+j*Math.PI)*.5:0;leg.upper.rotation.x=leg.restUpper+stride;leg.lower.rotation.x=leg.restLower+Math.max(0,-stride)*.8;});
+a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;a.arms.forEach(m=>m.rotation.x=a.arm);a.forearms.forEach(m=>m.rotation.x=a.arm*.32);a.legs.forEach((leg,j)=>{const stride=a.walk&&!reduce?Math.sin(s*8+a.ph+j*Math.PI)*.5:0,baseUpper=a.walk&&a.pose==="seated"?0:leg.restUpper,baseLower=a.walk&&a.pose==="seated"?0:leg.restLower;leg.upper.rotation.x=baseUpper+stride;leg.lower.rotation.x=baseLower+Math.max(0,-stride)*.8;});
 });
 SC.forEach((m,i)=>{const a=ST[i],home=Math.hypot(a.x-WK[i][0],a.z-WK[i][1])<.3;let c=(mode==="kerja"||mode==="rapat")&&home?A[i].c:0x2a3a44;const st=agState(i);
 if(home&&st==="idle")c=0x2a3a44;else if(home&&st==="error")c=reduce||Math.sin(s*8)>0?0xff5252:0x5a2a2a;else if(home&&st==="waiting")c=0xffb703;m.material.color.setHex(c)});
