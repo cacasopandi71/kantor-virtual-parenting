@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
 const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+const officeLayout = fs.readFileSync(new URL("../public/js/modern-office-layout.js", import.meta.url), "utf8");
 const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", import.meta.url), "utf8");
 
 test("public office uses the shared interactive Three.js 3D engine", () => {
@@ -136,7 +137,7 @@ test("public office allows manual orbit and zoom to interrupt camera transitions
 });
 
 test("public avatars use distinct restrained motion for actual activity states", () => {
-  assert.ok(html.includes("const {group,hip,arms,forearms}=avatar"));
+  assert.ok(html.includes("const {group,hip,arms,forearms,legs}=avatar"));
   assert.ok(html.includes('state==="working"&&!reduce'));
   assert.ok(html.includes('state==="waiting"?.045'));
   assert.ok(html.includes('state==="error"?-.07'));
@@ -249,4 +250,15 @@ test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", 
   assert.ok(engine.includes("node.castShadow=true;node.receiveShadow=true"));
   assert.ok(engine.includes("new THREE.AnimationMixer(model)"));
   assert.ok(engine.includes("loadAvatarModel"));
+});
+
+test("modern office layout contains the complete multi-floor architectural plan", async () => {
+  for (const room of ["RESEPSIONIS", "LOUNGE TAMU", "RUANG RAPAT · 13 KURSI", "MUSHOLLA", "WUDHU", "TOILET", "RUANG SERVER", "KAFE & PANTRY", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "KOORDINASI", "ARSIP & ANALITIK", "LIFT", "TANGGA TERBUKA", "ROOFTOP GARDEN · OPEN AIR"]) {
+    assert.ok(officeLayout.includes(room), "missing office room: " + room);
+  }
+  assert.ok(officeLayout.includes("const floorY = [0, 4.25, 8.5]"));
+  assert.ok(officeLayout.includes("const roof=floorY[2]+4.25"));
+  assert.ok(officeLayout.includes("const RS=Object.fromEntries(Array.from({length:12}"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(officeLayout).toString("base64"));
+  assert.equal(typeof module.buildModernOffice, "function");
 });
