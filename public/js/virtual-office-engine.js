@@ -177,11 +177,13 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   label("Ruang Server",null,-4.75,4,9.05,2.6);
   // Apply a restrained modern-cartoon finish to opaque architectural materials.
   // Transparent glass and textured surfaces retain their authored PBR appearance.
+  const styledMaterials=new Set();
   scene.traverse(node=>{
    if(!node.isMesh)return;
    const materials=Array.isArray(node.material)?node.material:[node.material];
    materials.filter(Boolean).forEach(m=>{
-    if(!m.color||m.transparent||m.map||m.emissiveIntensity>0)return;
+    if(styledMaterials.has(m)||!m.color||m.transparent||m.map||m.emissiveIntensity>0)return;
+    styledMaterials.add(m);
     const hsl={};m.color.getHSL(hsl);
     m.color.setHSL(hsl.h,Math.min(.92,hsl.s*1.16+.035),Math.min(.84,Math.max(.2,hsl.l+.025)));
     if("roughness" in m)m.roughness=Math.max(.72,m.roughness??.78);
