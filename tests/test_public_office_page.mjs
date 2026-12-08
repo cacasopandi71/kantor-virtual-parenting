@@ -47,9 +47,7 @@ test("public inline renderer script parses after its module import is removed", 
   const end = html.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "inline module script exists");
   const source = html.slice(start + '<script type="module">'.length, end);
-  const executable = source.split("
-").filter(line => !line.trimStart().startsWith("import ")).join("
-");
+  const executable = source.split("\\n").filter(line => !line.trimStart().startsWith("import ")).join("\\n");
   assert.doesNotThrow(() => new vm.Script(executable));
 });
 
@@ -64,8 +62,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("function createAvatar"));
   assert.ok(engine.includes("function buildOfficeEnvironment"));
   assert.ok(engine.includes("function buildWorkstations"));
-  assert.equal(engine.includes("\
-"), false, "shared engine contains no escaped newline tokens");
+  assert.equal(engine.includes("\\n"), false, "shared engine contains no escaped newline tokens");
   assert.ok(engine.includes("mobileViewport?1.35:1.65"), "mobile rendering is capped for balanced performance");
   assert.ok(engine.includes("const iris=material"), "procedural avatars include iris detail");
   assert.ok(engine.includes("curved strand highlights"), "procedural avatars include layered hair strand detail");
@@ -94,9 +91,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
     const end = page.indexOf("</script>", start);
     assert.ok(start >= 0 && end > start, "module script exists");
     const source = page.slice(start + '<script type="module">'.length, end);
-    const executable = source.split("
-").filter(line => !line.trimStart().startsWith("import ")).join("
-");
+    const executable = source.split("\\n").filter(line => !line.trimStart().startsWith("import ")).join("\\n");
     assert.doesNotThrow(() => new vm.Script(executable));
   }
 });
@@ -206,8 +201,7 @@ test("guided camera tour covers all ten published office navigation stops in ord
 });
 
 test("public office resets omitted roles to unknown on partial telemetry snapshots", () => {
-  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
-const freshness='));
+  assert.ok(html.includes('activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));\nconst freshness='));
   assert.ok(html.includes("renderActivityControls();"));
 });
 
