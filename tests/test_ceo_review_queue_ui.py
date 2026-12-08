@@ -18,6 +18,10 @@ class CEOReviewQueueUITests(unittest.TestCase):
     def test_selector_uses_live_review_items_and_exact_content_id(self):
         source = (ROOT / "private" / "ceo-dashboard.html").read_text(encoding="utf-8")
         self.assertIn('everLive?VIDS.filter(isReview):[]', source)
+        self.assertIn('const isReview=v=>v.status==="waiting"&&v.stage==="ceo"', source)
+        self.assertIn('function nReview(){return VIDS.filter(isReview).length}', source)
+        self.assertNotIn('status==="approved"&&v.stage==="publisher"', source)
+        self.assertNotIn('Math.max(waitTotal', source)
         self.assertIn('selectReviewVideo(v.id)', source)
         self.assertIn('showVideo(id)', source)
 
