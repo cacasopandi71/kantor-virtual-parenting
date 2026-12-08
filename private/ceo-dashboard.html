@@ -189,8 +189,8 @@ const BR=[
 ];
 // karakter
 const ST=[];
-function mkChar(e,sc,pose){const a=engine.createAvatar({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc,pose});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms,legs:a.legs}}
-A.forEach((e,i)=>{const isC=i===N-1,o=mkChar(e,isC?1.1:1,isC||i===0?"standing":"seated");const w=isC?WK[N-1]:WK[i];
+function mkChar(e,sc,pose,hairStyle){const a=engine.createAvatar({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc,pose,hairStyle});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms,legs:a.legs}}
+A.forEach((e,i)=>{const isC=i===N-1,o=mkChar(e,isC?1.1:1,isC||i===0?"standing":"seated",i%5);const w=isC?WK[N-1]:WK[i];
 const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk:false,ph:i*.9};
 o.g.position.set(s.x,s.y,s.z);o.g.rotation.y=s.r;
 const l=lab(e.n,e.r,0,2.65,0,2.6,1);o.g.remove(l);S.remove(l);l.position.set(0,2.8,0);l.scale.multiplyScalar(1/(isC?1.1:1));o.g.add(l);
