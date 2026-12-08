@@ -83,6 +83,12 @@ class T(unittest.TestCase):
         sumber = json.loads((ROOT / "config/sumber.json").read_text(encoding="utf-8"))
         skrip = json.loads(keluaran())
         skrip.update(id="s-regresi", pilar="kenapa_anak_begitu", usia="2-5 tahun")
+        ids_bukti = ["cdc-milestones-2-years", "cdc-milestones-30-months",
+                     "cdc-milestones-3-years", "cdc-milestones-4-years",
+                     "cdc-milestones-5-years", "who-responsive-caregiving-practice-guide"]
+        skrip["adegan"][0]["klaim"] = [
+            {"teks": "klaim uji " + sid, "sumber_id": sid} for sid in ids_bukti
+        ]
         tangkapan = {}
 
         def nilai_palsu(sistem, prompt):
@@ -112,6 +118,7 @@ class T(unittest.TestCase):
             {"id": "who-nurturing-care", "lembaga": "WHO",
              "ringkasan": "Kerangka pengasuhan umum; tidak menyebut kemampuan atau tonggak usia tertentu."}
         ]
+        skrip["adegan"][0]["klaim"][0]["sumber_id"] = "who-nurturing-care"
         prompt = {}
         with tempfile.TemporaryDirectory() as d:
             router = Router([("n", lambda sistem, teks: (prompt.update(teks=teks) or nilai(klaim=("tidak_jelas",))))], d)
