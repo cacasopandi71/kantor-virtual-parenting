@@ -4,16 +4,13 @@
  * silently reused for multiple employees.
  */
 import { readFile, access } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rosterPath = resolve(root, "public/js/avatar-roster.js");
-const source = await readFile(rosterPath, "utf8");
-const match = source.match(/export\\s+const\\s+AVATAR_ROSTER\\s*=\\s*(\\[[\\s\\S]*?\\]);/);
-if (!match) throw new Error("AVATAR_ROSTER export not found or not a literal array");
-
-const roster = Function(`"use strict"; return (${match[1]});`)();
+const { AVATAR_ROSTER: roster } = await import(pathToFileURL(resolve(root, "public/js/avatar-roster.mjs")).href);
 const expected = [
   "manajer","peneliti","penulis","penjaga","sutradara","lisensi",
   "pengisi_suara","editor","arsip","ceo","publisher","analis"
