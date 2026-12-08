@@ -1,0 +1,2 @@
+# Optional observability dependency; do not add to production requirements by default.
+langfuse>=5,<6

@@ -4,7 +4,10 @@
 import hashlib
 import json
 import re
+import time
 from pathlib import Path
+
+from .langfuse_telemetry import record_llm_call
 
 
 def _bersihkan_pesan(pesan):
@@ -144,10 +147,15 @@ class Router:
         percobaan = []
 
         for nama, fungsi_provider in self.rantai:
+            started = time.perf_counter()
             try:
                 teks = fungsi_provider(sistem, prompt)
 
                 if not isinstance(teks, str) or not teks.strip():
+                    record_llm_call(
+                        nama, (time.perf_counter() - started) * 1000,
+                        "empty_output"
+                    )
                     percobaan.append({
                         "penyedia": nama,
                         "galat": "provider mengembalikan teks kosong"
@@ -155,6 +163,10 @@ class Router:
                     continue
 
                 if valid is not None and not valid(teks):
+                    record_llm_call(
+                        nama, (time.perf_counter() - started) * 1000,
+                        "qa_rejected"
+                    )
                     percobaan.append({
                         "penyedia": nama,
                         "galat": "keluaran tidak lolos pemeriksaan"
@@ -162,6 +174,10 @@ class Router:
                     continue
 
             except Exception as exc:
+                record_llm_call(
+                    nama, (time.perf_counter() - started) * 1000,
+                    "provider_error", type(exc).__name__
+                )
                 detail = _detail_error(exc)
 
                 percobaan.append({
@@ -170,6 +186,10 @@ class Router:
                 })
 
                 continue
+
+            record_llm_call(
+                nama, (time.perf_counter() - started) * 1000, "success"
+            )
 
             # Simpan hanya keluaran yang berhasil dan valid.
             file_cache.write_text(
