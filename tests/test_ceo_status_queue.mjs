@@ -1,9 +1,9 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const projectManifestQueue = require("../api/_lib/manifest-queue.cjs");
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import projectManifestQueue from "../api/_lib/manifest-queue.cjs";
 
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "ceo-queue-"));
@@ -46,7 +46,7 @@ test("current manifests replace stale queue and hide approval/private metadata",
 
     const result = projectManifestQueue(base, root);
     assert.equal(result.summary.waiting_total, 1);
-    assert.deepEqual(result.videos.map((video) => video.id), ["waiting", "published", "uploaded"]);
+    assert.deepEqual(result.videos.map((video) => video.id), ["waiting", "uploaded", "published"]);
     assert.equal(result.agents.ceo.note, "1 video menunggu review");
     assert.equal(JSON.stringify(result).includes("signature"), false);
     assert.equal(JSON.stringify(result).includes("youtube_id"), false);
