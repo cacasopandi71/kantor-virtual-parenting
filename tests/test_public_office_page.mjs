@@ -12,6 +12,7 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("virtual-office-engine.js"));
+  assert.ok(html.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-2"), "public office cache-busts the shared renderer module");
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
   for (const marker of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "Lobi & Resepsionis", "addGlassDoor(-4.4,2.05,4.25)", "addGlassDoor(2.8,.25,1.95)", "glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]])", "addHorizontalGlassDoor(2.2,3.6,5.0)", "const lobbyFloor=", "const carpet=", "carpet(4.2,2.65,0xb9cbd2,-2,8.05)", "doorGlass", "const wayfinding=", "01", "02", "03"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   assert.ok(html.includes('view([-7.2,1.25,0],12.5'));
@@ -53,6 +54,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   for (const page of [ceo, html]) {
     assert.ok(page.includes("createVirtualOfficeEngine"));
     assert.ok(page.includes('/js/virtual-office-engine.js'));
+    assert.ok(page.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-2"), "both office views load the current versioned renderer");
   }
   assert.ok(engine.includes("export function createVirtualOfficeEngine"));
   assert.ok(engine.includes("function createAvatar"));
