@@ -8,11 +8,10 @@ const config = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"
 
 test("CEO status function bundles the private snapshot and current manifests", () => {
   const includeFiles = config.functions?.["api/ceo-status.mjs"]?.includeFiles;
-  const patterns = Array.isArray(includeFiles) ? includeFiles : [includeFiles];
-  assert.ok(patterns.includes("private/status.json"), "private status snapshot must be bundled");
-  assert.ok(
-    patterns.includes("state/manifests/*.json"),
-    "all direct video manifests must be bundled for projectManifestQueue"
+  assert.equal(
+    includeFiles,
+    "{private/status.json,state/manifests/*.json}",
+    "the CEO status function must bundle both its snapshot and every direct manifest using one Vercel glob"
   );
   const manifestDir = path.join(root, "state", "manifests");
   assert.ok(fs.statSync(manifestDir).isDirectory(), "manifest directory must exist");
