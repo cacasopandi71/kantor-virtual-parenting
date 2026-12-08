@@ -364,7 +364,7 @@ if(mode==="sholat"){const p=s.isC?IMAM:PR[s.i];return [p[0],p[1],-Math.PI/2,0]}
 const b=BR[s.isC?11:s.i];return [b[0],b[1],b[2],b[3]]}
 function status(s){if(mode==="kerja"||mode==="rapat")return mode==="rapat"&&RS[s.i]?"Rapat pagi di ruang rapat":"Sedang bekerja di mejanya";if(mode==="sholat"){const nm=auto&&SCH&&SCH.nm?SCH.nm+" ":"";return s.isC?"Mengimami sholat "+nm+"berjamaah":"Sholat "+nm+"berjamaah di musholla"}return BR[s.isC?11:s.i][4]}
 // kamera
-let th=.5,ph=1.0,dist=46,tgt=new THREE.Vector3(0,5,0),sel=-1,camGoal=null;
+let th=.5,ph=1.0,dist=46,tgt=new THREE.Vector3(0,5.5,0),sel=-1,camGoal=null;
 function place(){cam.position.set(tgt.x+dist*Math.sin(ph)*Math.sin(th),tgt.y+dist*Math.cos(ph),tgt.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt)}
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,49)}
 addEventListener("resize",size);size();
@@ -428,7 +428,7 @@ if(mode==="kerja"&&!a.walk&&st){if(st==="working")arm=-1.2+Math.sin(s*14+a.ph)*.
 a.mk.visible=!!STC[st];if(STC[st]){a.mk.material.color.setHex(STC[st]);a.mk.scale.setScalar(1+(st==="error"?.35:.15)*Math.sin(s*(st==="error"?8:3))*W)}
 a.drop+=(drop-a.drop)*Math.min(1,dt*8);a.tilt+=(tilt-a.tilt)*Math.min(1,dt*8);a.arm+=(arm-a.arm)*Math.min(1,dt*8);
 const bob=reduce?0:(a.walk?Math.abs(Math.sin(s*9+a.ph))*.08:Math.sin(s*2+a.ph)*.02);
-a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;a.arms.forEach(m=>m.rotation.x=a.arm);a.forearms.forEach(m=>m.rotation.x=a.arm*.32);a.legs.forEach((leg,j)=>{const stride=a.walk&&!reduce?Math.sin(s*8+a.ph+j*Math.PI)*.5:0;leg.upper.rotation.x=stride;leg.lower.rotation.x=Math.max(0,-stride)*.8;});
+a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;a.arms.forEach(m=>m.rotation.x=a.arm);a.forearms.forEach(m=>m.rotation.x=a.arm*.32);a.legs.forEach((leg,j)=>{const stride=a.walk&&!reduce?Math.sin(s*8+a.ph+j*Math.PI)*.5:0;leg.upper.rotation.x=leg.restUpper+stride;leg.lower.rotation.x=leg.restLower+Math.max(0,-stride)*.8;});
 });
 SC.forEach((m,i)=>{const a=ST[i],home=Math.hypot(a.x-WK[i][0],a.z-WK[i][1])<.3;let c=(mode==="kerja"||mode==="rapat")&&home?A[i].c:0x2a3a44;const st=agState(i);
 if(home&&st==="idle")c=0x2a3a44;else if(home&&st==="error")c=reduce||Math.sin(s*8)>0?0xff5252:0x5a2a2a;else if(home&&st==="waiting")c=0xffb703;m.material.color.setHex(c)});
