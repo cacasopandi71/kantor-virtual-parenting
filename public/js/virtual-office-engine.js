@@ -296,7 +296,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const lower=new THREE.Group();lower.position.set(0,-.4,0);upper.add(lower);
    cylinder(lower,trouser,.105,.09,.4,0,-.17,0,18);
    sphere(lower,shoe,0,-.045,.105,.145,.085,.25);
-   sphere(lower,sole,0,-.005,.11,.145,.035,.245);
+   sphere(lower,sole,0,-.10,.11,.145,.035,.245);
    legs.push({upper,lower,restUpper:0,restLower:0});
   });
   const seated=pose==="seated";
