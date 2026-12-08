@@ -10,9 +10,9 @@ const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", impo
 test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes('/vendor/three-r128.min.js'));
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
-  assert.ok(html.includes("createVirtualOfficeEngine"));
+  assert.ok(html.includes("createVirtualOfficeEngine"));\n  assert.ok(html.includes("buildModernOffice"));\n  assert.ok(html.includes("/js/modern-office-layout.js?v=multi-floor-1"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  assert.ok(html.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-2"), "public office cache-busts the shared renderer module");
+  assert.ok(html.includes("/js/virtual-office-engine.js?v=modern-cartoon-3"), "public office cache-busts the shared renderer module");
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
   for (const marker of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "Lobi & Resepsionis", "addGlassDoor(-4.4,2.05,4.25)", "addGlassDoor(2.8,.25,1.95)", "glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]])", "addHorizontalGlassDoor(2.2,3.6,5.0)", "const lobbyFloor=", "const carpet=", "carpet(4.2,2.65,0xb9cbd2,-2,8.05)", "doorGlass", "const wayfinding=", "01", "02", "03"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
   assert.ok(html.includes('view([-7.2,1.25,0],12.5'));
@@ -71,7 +71,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("Math.min(.92,hsl.s*1.16+.035)"), "interior palette is gently more saturated without changing glass or textures");
   assert.ok(engine.includes("sphere(hip,skin,0,1.445,0,.355,.43,.325,40)"), "procedural employee heads use a friendly stylized proportion");
   assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.245,.074,.056,.034,20)"), "employee facial features remain readable at isometric viewing distance");
-  assert.ok(engine.includes("return {group,hip,arms,forearms}"), "avatar arms include articulated forearms");
+  assert.ok(engine.includes("return {group,hip,arms,forearms,legs,pose}"), "avatar includes articulated arms and legs");\n  assert.ok(engine.includes("const seated=pose===\\"seated\\""), "avatars support seated working poses");
   assert.ok(html.includes("c.forearms.forEach"), "public activity animates the forearms");
   assert.ok(ceo.includes("forearms:a.forearms"), "CEO renderer receives the articulated forearms");
   assert.ok(engine.includes("Desktop tower, shallow drawer, mouse pad and mouse"), "workstations include additional equipment detail");
