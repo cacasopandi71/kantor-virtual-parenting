@@ -35,7 +35,10 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     }else if(horizontal){mesh(len,height,.12,frame,midX,y+height/2,z1);glass(len-.08,height-.12,.045,midX,y+height/2,z1);}
     else{mesh(.12,height,len,frame,x1,y+height/2,midZ);glass(.045,height-.12,len-.08,x1,y+height/2,midZ);}
   };
-  const floor=(y,color=0xe8e6df)=>mesh(38,.22,27,color,0,y-.13,0);
+  const floor=(y,color=0xe8e6df)=>{
+    if(y===levels[0]) mesh(38,.22,27,color,0,y-.13,0);
+    else { mesh(14.8,.22,27,color,-11.6,y-.13,0); mesh(14.8,.22,27,color,11.6,y-.13,0); }
+  };
   const roomLight=(x,y,z)=>{mesh(2.2,.08,.42,0xf4ead1,x,y,z,scene,{emissive:0xf4d8a0,emissiveIntensity:.18});};
   const plant=(x,y,z)=>{cyl(.28,.22,.48,0x9b765d,x,y+.24,z);cyl(.19,.19,.035,0x493a30,x,y+.49,z);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.18,0x4f8b62,x+Math.cos(a)*.18,y+.83+(i%2)*.08,z+Math.sin(a)*.18,[.7,1.6,.7]);}};
   // A broad ground-floor plinth and a recessed central daylight court.
@@ -78,7 +81,11 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     const y=levels[level];floor(y,level===1?0xe4e2db:0xdcded8);
     mesh(37,.14,.22,0x657d84,0,y+3.0,-13);mesh(37,.14,.22,0x657d84,0,y+3.0,13);
     for(let x=-16;x<=16;x+=4){glass(3.7,2.5,.06,x,y+1.65,-12.8);mesh(.055,2.65,.09,0x91a6a9,x+1.85,y+1.65,-12.75);}
-    mesh(8,.14,7,0x9ab7b9,0,y+.02,0);
+    // Glass balustrades frame the atrium edge while preserving the open vertical void.
+    for(const side of [-1,1]){
+      mesh(.08,1.05,7,0x8eb8bf,side*7.35,y+.55,0,scene,{transparent:true,opacity:.42,roughness:.16});
+      mesh(.08,.08,7,0x718e96,side*7.35,y+1.08,0);
+    }
     for(const x of [-12,-6,6,12])roomLight(x,y+3.3,-3);
   }
   // Floor 1: three independent teams in staggered wings, each with a glazed entrance.
