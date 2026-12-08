@@ -116,15 +116,15 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   const wood=mat(0xb38b66,{roughness:.58}),dark=mat(0x34444d,{roughness:.42}),screenMat=mat(0x1a2a33,{roughness:.25});
   seats.slice(0,Math.min(avatarCount,12)).forEach(([x,z,rot,y],i)=>{
     const desk=new THREE.Group();desk.position.set(x,y,z);desk.rotation.y=rot;scene.add(desk);
-    rounded(2.15,.13,1.25,0xb38b66,0,y+.88,z+.45,desk);
-    for(const dx of [-.9,.9])for(const dz of [-.05,.95])rounded(.09,.86,.09,0x647982,dx,y+.43,z+dz,desk);
-    rounded(1.08,.72,.08,0x24343e,0,y+1.55,z+.94,desk);rounded(.96,.58,.025,0x70b6c5,0,y+1.55,z+.895,desk);
-    rounded(.78,.045,.28,0x303b42,0,y+1.0,z+.18,desk);
-    rounded(.72,.16,.68,0x425a66,0,y+.47,z-.62,desk);rounded(.72,.7,.15,0x526b78,0,y+.86,z-.9,desk);
-    cyl(.07,.07,.38,0x8b989d,0,y+.2,z-.62,desk);
+    rounded(2.15,.13,1.25,0xb38b66,0,.88,.45,desk);
+    for(const dx of [-.9,.9])for(const dz of [-.05,.95])rounded(.09,.86,.09,0x647982,dx,.43,dz,desk);
+    rounded(1.08,.72,.08,0x24343e,0,1.55,.94,desk);rounded(.96,.58,.025,0x70b6c5,0,1.55,.895,desk);
+    rounded(.78,.045,.28,0x303b42,0,1.0,.18,desk);
+    rounded(.72,.16,.68,0x425a66,0,.47,-.62,desk);rounded(.72,.7,.15,0x526b78,0,.86,-.9,desk);
+    cyl(.07,.07,.38,0x8b989d,0,.2,-.62,desk);
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(.94,.54),mat([0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],{emissive:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissiveIntensity:.14}));
     scr.position.set(x,y+1.55,z+.91);scr.rotation.y=Math.PI;scene.add(scr);SC.push(scr);
-    WK.push([x,z,rot,y]);POS.push(new THREE.Vector3(x,y+1.6,z+.95));
+    WK.push([x,z-.92,rot,y]);POS.push(new THREE.Vector3(x,y+1.6,z+.95));
   });
   const PR=Array.from({length:avatarCount},(_,i)=>[MX-1+(i%6)*.75,-5+Math.floor(i/6)*1.2]);
   const IMAM=[MX-2.2,-5];
