@@ -71,8 +71,10 @@ def traced_provider(name, provider, timeout_state=None):
                 )
                 # urllib.error.URLError commonly wraps socket timeouts in .reason.
                 transient_timeout = is_transient_timeout(exc)
-                if transient_timeout and timeout_state is not None:
-                    timeout_state[0] = True
+                # Classify only the terminal provider failure. An earlier timeout
+                # followed by an auth/config error must remain a hard failure.
+                if timeout_state is not None and attempt == 2:
+                    timeout_state[0] = transient_timeout
                 if (status in TRANSIENT_HTTP_STATUSES or transient_timeout) and attempt < 2:
                     reason = f"HTTP {status}" if status else type(exc).__name__
                     print(f"{name} transient {reason}; retry {attempt + 1}/2")
