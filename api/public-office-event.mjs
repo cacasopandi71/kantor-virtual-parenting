@@ -71,7 +71,7 @@ function isWriteConflict(error) {
  * Apply an event with optimistic concurrency control.
  * The adapter contract keeps the retry loop independently testable.
  */
-export async function applyEvent(event, storage, maxAttempts = 5) {
+export async function applyEvent(event, storage, maxAttempts = 5, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
   for (let attempt=0; attempt<maxAttempts; attempt++) {
     const {snapshot,etag} = await storage.read();
     const merged = mergeEvent(snapshot,event);
@@ -80,7 +80,11 @@ export async function applyEvent(event, storage, maxAttempts = 5) {
       await storage.write(merged.next,etag);
       return {accepted:true,stale:false,next:merged.next,attempts:attempt+1};
     } catch (error) {
-      if (!isWriteConflict(error) || attempt === maxAttempts-1) throw error;
+      const status = error?.status ?? error?.statusCode ?? error?.response?.status;
+      const transient = isWriteConflict(error) || status === 408 || status === 425 ||
+        status === 429 || (Number.isInteger(status) && status >= 500);
+      if (!transient || attempt === maxAttempts-1) throw error;
+      await wait(Math.min(100 * (2 ** attempt), 1000));
     }
   }
   throw new Error("ACTIVITY_WRITE_RETRIES_EXHAUSTED");
