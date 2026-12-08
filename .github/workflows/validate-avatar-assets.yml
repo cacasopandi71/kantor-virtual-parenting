@@ -1,0 +1,38 @@
+name: Validate 3D Avatar Assets
+
+on:
+  pull_request:
+    paths:
+      - "public/assets/avatars/grab3d/**"
+      - "scripts/validate-avatar-assets.mjs"
+      - ".github/workflows/validate-avatar-assets.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "public/assets/avatars/grab3d/**"
+      - "scripts/validate-avatar-assets.mjs"
+      - ".github/workflows/validate-avatar-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avatar-assets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-glb:
+    name: Validate GLB structure and mobile budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate local GLB assets
+        run: node scripts/validate-avatar-assets.mjs
