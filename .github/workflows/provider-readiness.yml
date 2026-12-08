@@ -205,9 +205,11 @@ jobs:
                       print("Gemini 4 Hydrogen primary: REACHABLE (key accepted; configured model not listed)")
                       failures.append("Gemini primary: configured model not listed")
               except HTTPError as exc:
-                  print(f"Gemini 4 Hydrogen fallback: HTTP {exc.code} (credential or provider access check failed)")
+                  print(f"Gemini 4 Hydrogen primary: HTTP {exc.code} (credential or provider access check failed)")
+                  failures.append(f"Gemini primary: HTTP {exc.code}")
               except (URLError, TimeoutError, ValueError, OSError) as exc:
-                  print(f"Gemini 4 Hydrogen fallback: ERROR ({type(exc).__name__})")
+                  print(f"Gemini 4 Hydrogen primary: ERROR ({type(exc).__name__})")
+                  failures.append(f"Gemini primary: {type(exc).__name__}")
 
           tts_key = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
           if not tts_key:
