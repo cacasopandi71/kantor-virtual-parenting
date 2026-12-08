@@ -8,9 +8,9 @@ from pipeline.providers import bangun_rantai, openai_compat
 
 
 class ProviderTests(unittest.TestCase):
-    def test_openrouter_is_third_fallback_in_configured_order(self):
+    def test_gemini_is_primary_and_openrouter_is_last_fallback(self):
         cfg = {
-            "rantai_llm": ["groq", "gemini", "openrouter"],
+            "rantai_llm": ["gemini", "groq", "openrouter"],
             "penyedia": {
                 name: {
                     "base_url": "https://example.test/v1",
@@ -25,7 +25,7 @@ class ProviderTests(unittest.TestCase):
             },
         }
         chain = bangun_rantai(cfg)
-        self.assertEqual([name for name, _ in chain], ["groq", "gemini", "openrouter"])
+        self.assertEqual([name for name, _ in chain], ["gemini", "groq", "openrouter"])
 
     def test_openrouter_rejects_paid_model_before_network(self):
         with self.assertRaisesRegex(ValueError, "hanya diizinkan memakai model gratis"):
