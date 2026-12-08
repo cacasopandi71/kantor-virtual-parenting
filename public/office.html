@@ -76,9 +76,13 @@ async function loadDistinctHuman(index,url){
   const marker=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad}));
   marker.position.y=3.35;asset.group.add(marker);
   scene.add(asset.group);character.group.visible=false;
-  const idle=Object.keys(asset.actions).find(name=>/idle|stand|breath|loop/i.test(name))||Object.keys(asset.actions)[0];
-  if(idle){asset.actions[idle].reset().fadeIn(.25).play();if(asset.mixer)gltfMixers.push(asset.mixer)}
+  const names=Object.keys(asset.actions);
+  const idle=names.find(name=>/idle|stand|breath|rest|loop/i.test(name))||names[0]||null;
   character.gltfGroup=asset.group;character.gltfMarker=marker;
+  character.gltfActions=asset.actions;character.gltfMixer=asset.mixer;
+  character.gltfClipNames=names;character.gltfCurrentAction=null;character.gltfIdleClip=idle;
+  if(asset.mixer)gltfMixers.push(asset.mixer);
+  setAvatarActivity(character,activity[roles[index][0]]||"unknown");
  }catch(error){console.warn("GLB avatar fallback for role",roles[index][0],error)}
 }
 if(innerWidth<700){
@@ -88,6 +92,26 @@ if(innerWidth<700){
  loadDistinctHuman(6,"/assets/avatars/grab3d/man-in-t-shirt.glb");
 }
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
+const activityClipPatterns={
+ working:[/typing|type|keyboard|write|working|work_loop|computer/i],
+ waiting:[/idle|stand|breath|rest|wait|look_around/i],
+ idle:[/idle|stand|breath|rest|loop/i],
+ error:[/idle|stand|breath|rest|think|look/i],
+ unknown:[/idle|stand|breath|rest|loop/i]
+};
+function setAvatarActivity(character,state){
+ if(!character?.gltfActions)return;
+ const patterns=activityClipPatterns[state]||activityClipPatterns.unknown;
+ const names=character.gltfClipNames||[];
+ let next=names.find(name=>patterns.some(pattern=>pattern.test(name)));
+ if(!next)next=character.gltfIdleClip;
+ if(!next)return;
+ if(character.gltfCurrentAction===next)return;
+ const action=character.gltfActions[next],previous=character.gltfCurrentAction?character.gltfActions[character.gltfCurrentAction]:null;
+ if(previous&&previous!==action)previous.fadeOut(.2);
+ action.reset().fadeIn(previous?.getEffectiveWeight?.()>0?.2:.25).play();
+ character.gltfCurrentAction=next;
+}
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
 renderActivityControls();
 const statusColors={working:0x3ddc84,waiting:0xffb703,error:0xff5252,idle:0x8fa3ad,unknown:0x8fa3ad};
@@ -101,13 +125,13 @@ const sums=data.summary||{};$("active").textContent=Number(sums.active_work_item
 const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
 renderActivityControls();
-chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";if(c.gltfMarker){c.gltfMarker.material.color.setHex(statusColors[state]);c.gltfMarker.visible=state!=="unknown"}const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]];setAvatarActivity(c,state);c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";if(c.gltfMarker){c.gltfMarker.material.color.setHex(statusColors[state]);c.gltfMarker.visible=state!=="unknown"}const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
 }
 function markUnavailable(){
 activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 ["active","waiting","published","attention"].forEach(id=>$(id).textContent="—");
 renderActivityControls();
-chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;if(c.gltfMarker)c.gltfMarker.visible=false;const screen=screens[seat[i]];if(screen)screen.material.color.setHex(0x37474f)});
+chars.forEach((c,i)=>{setAvatarActivity(c,"unknown");c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;if(c.gltfMarker)c.gltfMarker.visible=false;const screen=screens[seat[i]];if(screen)screen.material.color.setHex(0x37474f)});
 }
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
