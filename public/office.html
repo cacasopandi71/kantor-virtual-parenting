@@ -100,13 +100,13 @@ const sums=data.summary||{};$("active").textContent=Number(sums.active_work_item
 const safeStates=new Set(["working","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
 renderActivityControls();
-chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]];c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";if(c.gltfMarker){c.gltfMarker.material.color.setHex(statusColors[state]);c.gltfMarker.visible=state!=="unknown"}const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
 }
 function markUnavailable(){
 activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 ["active","waiting","published","attention"].forEach(id=>$(id).textContent="—");
 renderActivityControls();
-chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;const screen=screens[seat[i]];if(screen)screen.material.color.setHex(0x37474f)});
+chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.indicator.visible=false;if(c.gltfMarker)c.gltfMarker.visible=false;const screen=screens[seat[i]];if(screen)screen.material.color.setHex(0x37474f)});
 }
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
