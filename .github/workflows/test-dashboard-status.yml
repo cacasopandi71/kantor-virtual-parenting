@@ -15,6 +15,7 @@ on:
       - "tests/test_public_office_event.mjs"
       - "tests/test_public_office_page.mjs"
       - "tests/test_refresh_status.py"
+      - "tests/test_ceo_status_queue.mjs"
       - "tests/test_status_tool.py"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
       - ".github/workflows/test-dashboard-status.yml"
@@ -80,6 +81,9 @@ jobs:
 
       - name: Uji keamanan autentikasi dan endpoint
         run: node --test tests/test_auth_security.js
+
+      - name: Uji antrean CEO dari manifes terbaru
+        run: node --test tests/test_ceo_status_queue.mjs
 
       - name: Uji proyeksi publik dan perlindungan privasi
         run: node --test tests/test_public_office.mjs
