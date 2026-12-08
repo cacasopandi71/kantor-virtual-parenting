@@ -46,7 +46,7 @@ it does not access Google accounts or perform network calls.
 ## Tests
 
 ```bash
-python -m unittest tests.test_youtube_research
+python -m unittest discover -s tests -p 'test_youtube_research.py'
 ```
 
 Tests use fake API responses and do not make network requests.
