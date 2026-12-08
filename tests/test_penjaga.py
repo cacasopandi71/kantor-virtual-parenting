@@ -60,6 +60,12 @@ class T(unittest.TestCase):
         self.assertIn("1, 2, 3, 4, atau 5", SISTEM)
         self.assertIn('"klaim":[]', SISTEM)
         self.assertIn("jumlah elemen TEPAT", SISTEM)
+        self.assertIn("Cocokkan usia, tindakan, dan rincian klaim", SISTEM)
+        self.assertIn("Panduan skor akurasi", SISTEM)
+        self.assertIn("sikat berbulu lembut", SISTEM)
+        self.assertIn("setidaknya 75% anak", SISTEM)
+        self.assertIn("jangan memindahkan kemampuan", SISTEM)
+        self.assertIn("pengasuhan responsif", SISTEM)
 
     def test_keluaran_penilai_rusak(self):
         with tempfile.TemporaryDirectory() as d:
