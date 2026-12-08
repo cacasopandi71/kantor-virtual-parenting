@@ -3,13 +3,12 @@
  * Validate the employee-to-avatar roster without allowing one GLB to be
  * silently reused for multiple employees.
  */
-import { readFile, access } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const rosterPath = resolve(root, "public/js/avatar-roster.js");
 const { AVATAR_ROSTER: roster } = await import(pathToFileURL(resolve(root, "public/js/avatar-roster.mjs")).href);
 const expected = [
   "manajer","peneliti","penulis","penjaga","sutradara","lisensi",
