@@ -235,7 +235,7 @@ function inspectUpload_(p) {
 /** Read-only lookup by exact reserved filename; returns status only, never Drive identifiers. */
 function inspectUploadByName_(p) {
   const name = String(p.name || '');
-  if (!name || name.length > 180 || name.indexOf('/') >= 0 || name.indexOf('\\\\') >= 0) {
+  if (!name || name.length > 180 || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) {
     throw new Error('Nama file tidak valid');
   }
 
