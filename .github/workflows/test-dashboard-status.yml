@@ -17,7 +17,6 @@ on:
       - "tests/test_refresh_status.py"
       - "tests/test_ceo_status_queue.mjs"
       - "tests/test_ceo_review_queue_ui.py"
-      - "tests/test_ceo_status_queue.mjs"
       - "tests/test_status_tool.py"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
       - ".github/workflows/test-dashboard-status.yml"
@@ -88,9 +87,6 @@ jobs:
         run: node --test tests/test_auth_security.js
 
       - name: Uji proyeksi antrean CEO dari manifes terbaru
-        run: node --test tests/test_ceo_status_queue.mjs
-
-      - name: Uji antrean CEO dari manifes terbaru
         run: node --test tests/test_ceo_status_queue.mjs
 
       - name: Uji proyeksi publik dan perlindungan privasi
