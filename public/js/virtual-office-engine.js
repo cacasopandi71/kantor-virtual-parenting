@@ -295,8 +295,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sphere(upper,trouser,0,-.4,0,.12,.14,.13);
    const lower=new THREE.Group();lower.position.set(0,-.4,0);upper.add(lower);
    cylinder(lower,trouser,.105,.09,.4,0,-.17,0,18);
-   sphere(lower,shoe,0,-.38,.105,.145,.085,.25);
-   sphere(lower,sole,0,-.42,.11,.145,.035,.245);
+   sphere(lower,shoe,0,-.045,.105,.145,.085,.25);
+   sphere(lower,sole,0,-.005,.11,.145,.035,.245);
    legs.push({upper,lower,restUpper:0,restLower:0});
   });
   const seated=pose==="seated";
@@ -332,19 +332,19 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const iris=material(0x604b3d,{roughness:.42});
   const eyelid=material(new THREE.Color(skinColor).multiplyScalar(.91),{roughness:.9});
   [-.112,.112].forEach(x=>{
-   sphere(hip,skinShade,x,1.475,.224,.074,.061,.032,18);
-   sphere(hip,eyeWhite,x,1.475,.245,.074,.056,.034,20);
-   sphere(hip,iris,x,1.475,.272,.039,.043,.019,16);
-   sphere(hip,eyeDark,x,1.475,.286,.019,.031,.01,14);
-   sphere(hip,material(0xffffff,{roughness:.24}),x-.008,1.49,.287,.008,.01,.005,10);
-   sphere(hip,eyelid,x,1.515,.242,.061,.012,.019,14);
-   sphere(hip,eyelid,x,1.434,.247,.055,.009,.014,14);
-   const brow=cylinder(hip,hairMat,.018,.018,.105,x,1.555,.235,8);brow.rotation.z=Math.PI/2;
+   sphere(hip,skinShade,x,1.475,.34,.074,.061,.032,18);
+   sphere(hip,eyeWhite,x,1.475,.36,.074,.056,.034,20);
+   sphere(hip,iris,x,1.475,.39,.039,.043,.019,16);
+   sphere(hip,eyeDark,x,1.475,.405,.019,.031,.01,14);
+   sphere(hip,material(0xffffff,{roughness:.24}),x-.008,1.49,.406,.008,.01,.005,10);
+   sphere(hip,eyelid,x,1.515,.36,.061,.012,.019,14);
+   sphere(hip,eyelid,x,1.434,.36,.055,.009,.014,14);
+   const brow=cylinder(hip,hairMat,.018,.018,.105,x,1.555,.35,8);brow.rotation.z=Math.PI/2;
   });
   // Upper/lower lip, subtle smile line and dimples.
-  sphere(hip,material(0x965e58,{roughness:.86}),0,1.285,.267,.066,.014,.019,18);
-  sphere(hip,material(0xb87570,{roughness:.88}),0,1.27,.266,.058,.012,.016,18);
-  [-.072,.072].forEach(x=>sphere(hip,skinShade,x,1.292,.25,.012,.009,.008,10));
+  sphere(hip,material(0x965e58,{roughness:.86}),0,1.285,.36,.066,.014,.019,18);
+  sphere(hip,material(0xb87570,{roughness:.88}),0,1.27,.36,.058,.012,.016,18);
+  [-.072,.072].forEach(x=>sphere(hip,skinShade,x,1.292,.35,.012,.009,.008,10));
   // Layered scalp, side locks and curved strand highlights instead of a single helmet-like cap.
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.37,36,28,0,Math.PI*2,0,Math.PI*.53),hairMat);cap.position.set(0,1.535,-.012);cap.castShadow=true;hip.add(cap);
   sphere(hip,hairMat,-.295,1.43,-.015,.082,.2,.12,20);
