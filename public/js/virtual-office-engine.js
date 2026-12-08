@@ -393,22 +393,39 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   if(seated)arms.forEach(arm=>{arm.rotation.x=-.68});
   return {group,hip,arms,forearms,legs,pose};
  }
- async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
+ async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0,requireRig=false,requireAnimation=false}={}){
   if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
   if(!loader||typeof loader.load!=="function")throw new TypeError("A compatible GLTFLoader instance is required");
   if(!Number.isFinite(height)||height<=0)throw new RangeError("Avatar height must be a positive number");
   const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
   if(!gltf||!gltf.scene)throw new Error("The GLB/GLTF file does not contain a scene");
-  const model=gltf.scene;
+  const model=gltf.scene,materialsSeen=new Set(),texturesSeen=new Set();
+  let meshCount=0,skinnedMeshCount=0,skeletonBoneCount=0;
+  const textureKeys=["map","normalMap","roughnessMap","metalnessMap","emissiveMap","aoMap","alphaMap","bumpMap","displacementMap"];
   model.traverse(node=>{
    if(!node.isMesh)return;
+   meshCount++;
+   if(node.isSkinnedMesh){
+    skinnedMeshCount++;
+    skeletonBoneCount=Math.max(skeletonBoneCount,node.skeleton?.bones?.length||0);
+   }
    node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
-   const materials=Array.isArray(node.material)?node.material:[node.material];
-   materials.filter(Boolean).forEach(material=>{
-    if(material.map)material.map.encoding=THREE.sRGBEncoding;
-    if(material.emissiveMap)material.emissiveMap.encoding=THREE.sRGBEncoding;
+   const list=Array.isArray(node.material)?node.material:[node.material];
+   list.filter(Boolean).forEach(material=>{
+    materialsSeen.add(material);
+    textureKeys.forEach(key=>{
+     const texture=material[key];
+     if(!texture)return;
+     texturesSeen.add(texture);
+     if(key==="map"||key==="emissiveMap")texture.encoding=THREE.sRGBEncoding;
+    });
    });
   });
+  const clips=(gltf.animations||[]).map(clip=>({name:clip.name,duration:clip.duration}));
+  const diagnostics={meshCount,skinnedMeshCount,skeletonBoneCount,materialCount:materialsSeen.size,textureCount:texturesSeen.size,animationCount:clips.length,animationNames:clips.map(clip=>clip.name)};
+  if(requireRig&&(!skinnedMeshCount||!skeletonBoneCount))throw new Error("Avatar rejected: a skinned mesh with a valid skeleton is required; "+JSON.stringify(diagnostics));
+  if(requireAnimation&&!clips.length)throw new Error("Avatar rejected: at least one animation clip is required; "+JSON.stringify(diagnostics));
+  model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model);
   const size=new THREE.Vector3(),center=new THREE.Vector3();
   bounds.getSize(size);bounds.getCenter(center);
@@ -420,11 +437,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   group.add(model);
   group.position.set(position[0]||0,position[1]||0,position[2]||0);
   group.rotation.y=Number.isFinite(rotationY)?rotationY:0;
-  const mixer=gltf.animations?.length?new THREE.AnimationMixer(model):null;
-  const clips=(gltf.animations||[]).map(clip=>({name:clip.name,duration:clip.duration}));
+  const mixer=clips.length?new THREE.AnimationMixer(model):null;
   const actions={};
   if(mixer)gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
-  return {group,model,mixer,actions,clips,sourceUrl:url,normalizedHeight:height};
+  return {group,model,mixer,actions,clips,diagnostics,sourceUrl:url,normalizedHeight:height};
  }
  return {renderer,scene,camera,createAvatar,buildOfficeEnvironment,buildWorkstations,loadAvatarModel};
 }
