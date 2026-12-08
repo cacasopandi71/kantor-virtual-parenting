@@ -64,7 +64,7 @@ class T(unittest.TestCase):
         self.assertIn("Panduan skor akurasi", SISTEM)
         self.assertIn("sikat berbulu lembut", SISTEM)
         self.assertIn("setidaknya 75% anak", SISTEM)
-        self.assertIn("kelompok usia ke kelompok usia lain", SISTEM)
+        self.assertIn("jangan memindahkan kemampuan", SISTEM)
         self.assertIn("pengasuhan responsif", SISTEM)
 
     def test_keluaran_penilai_rusak(self):
