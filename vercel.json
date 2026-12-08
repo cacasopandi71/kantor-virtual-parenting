@@ -13,7 +13,7 @@
       "includeFiles": "private/ceo-dashboard.html"
     },
     "api/ceo-status.mjs": {
-      "includeFiles": "private/status.json"
+      "includeFiles": "{private/status.json,state/manifests/*.json}"
     },
     "api/public-office.mjs": {
       "includeFiles": "private/status.json"
