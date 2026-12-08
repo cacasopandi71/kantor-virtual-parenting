@@ -73,7 +73,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("const styledMaterials=new Set()"), "shared materials are styled once to avoid cumulative color shifts");
   assert.ok(engine.includes("Math.min(.92,hsl.s*1.16+.035)"), "interior palette is gently more saturated without changing glass or textures");
   assert.ok(engine.includes("sphere(hip,skin,0,1.445,0,.355,.43,.325,40)"), "procedural employee heads use a friendly stylized proportion");
-  assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.245,.074,.056,.034,20)"), "employee facial features remain readable at isometric viewing distance");
+  assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.36,.074,.056,.034,20)"), "employee facial features remain readable at isometric viewing distance");
   assert.ok(engine.includes("return {group,hip,arms,forearms,legs,pose}"), "avatar includes articulated arms and legs");
   assert.ok(engine.includes("const seated=pose===\"seated\""), "avatars support seated working poses");
   assert.ok(engine.includes("hairStyle=0"), "avatar generator supports lightweight hairstyle variants");
