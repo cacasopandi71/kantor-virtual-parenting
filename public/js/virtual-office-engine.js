@@ -6,19 +6,19 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,mobileViewport?1.35:1.65));
  renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.12;
+ renderer.toneMappingExposure=.98;
  renderer.physicallyCorrectLights=true;
  renderer.shadowMap.enabled=Boolean(shadows);
  if(shadows){renderer.shadowMap.type=THREE.PCFSoftShadowMap;}
  const scene=new THREE.Scene();if(background!==null)scene.background=new THREE.Color(background);
- if(fog&&background!==null)scene.fog=new THREE.Fog(background,42,92);
+ if(fog&&background!==null)scene.fog=new THREE.Fog(background,58,125);
  const camera=new THREE.PerspectiveCamera(45,1,.1,180);
- scene.add(new THREE.HemisphereLight(0xf3f7ff,0x75695e,alpha ? 1.05 : 1.15));
- const sun=new THREE.DirectionalLight(0xfff1dc,alpha ? 1.15 : 1.65);
+ scene.add(new THREE.HemisphereLight(0xf3f7ff,0x75695e,alpha ? .95 : 1.05));
+ const sun=new THREE.DirectionalLight(0xfff1dc,alpha ? 1.0 : 1.45);
  sun.position.set(9,18,11);sun.castShadow=Boolean(shadows);
  if(shadows){sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;}
  scene.add(sun);
- const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .42);fill.position.set(-12,9,-8);scene.add(fill);
+ const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .24 : .36);fill.position.set(-12,9,-8);scene.add(fill);
  const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.78,...options});
  let sharedSkinDetailTexture=null;
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
