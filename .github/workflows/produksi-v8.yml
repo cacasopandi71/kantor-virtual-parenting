@@ -152,6 +152,10 @@ jobs:
           python -m json.tool config/sumber.json > /dev/null
           python -m json.tool musik/licenses.json > /dev/null
 
+          if [ -z "${{ secrets.OPENROUTER_API_KEY }}" ]; then
+            echo "::warning::Secret OPENROUTER_API_KEY belum tersedia; fallback OpenRouter tidak dapat digunakan."
+          fi
+
           echo "Semua konfigurasi wajib tersedia dan JSON valid."
 
       # --------------------------------------------------
@@ -337,6 +341,7 @@ jobs:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
 
