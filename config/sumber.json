@@ -27,7 +27,7 @@
     "id": "who-nurturing-care",
     "lembaga": "WHO",
     "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care",
-    "ringkasan": "WHO menjelaskan kerangka nurturing care: kesehatan yang baik, gizi cukup, keamanan dan keselamatan, pengasuhan responsif, serta kesempatan belajar sejak dini. Gunakan untuk konteks pengasuhan responsif dan kesempatan belajar; ringkasan ini tidak membuktikan klaim psikologis atau hasil perkembangan yang sangat spesifik."
+    "ringkasan": "WHO menjelaskan kerangka nurturing care dengan lima komponen yang saling terkait: kesehatan yang baik, gizi cukup, keamanan dan keselamatan, pengasuhan responsif, serta kesempatan belajar sejak dini. Gunakan untuk konteks umum; rincian tentang kemampuan, usia, perilaku, atau hasil perkembangan tertentu harus didukung sumber yang secara khusus membahas rincian tersebut."
   },
   {
     "id": "cdc-developmental-milestones",
@@ -45,6 +45,30 @@
     "id": "cdc-milestones-5-years",
     "lembaga": "CDC",
     "url": "https://www.cdc.gov/act-early/milestones/5-years.html",
-    "ringkasan": "CDC menyediakan daftar tonggak perkembangan usia 5 tahun yang mencakup kemampuan bermain, belajar, berbicara, bertindak, dan bergerak. Klaim spesifik tentang usia 5 tahun harus diperiksa pada daftar usia 5 tahun itu sendiri; jangan menyimpulkan kemampuan tertentu hanya dari ringkasan umum. Daftar tonggak CDC bukan alat diagnosis dan bukan pengganti skrining tervalidasi."
+    "ringkasan": "Pada usia 5 tahun, CDC mencantumkan contoh: mengikuti aturan atau bergiliran saat bermain; melakukan pekerjaan rumah sederhana; menceritakan kisah dengan sedikitnya dua peristiwa; menjaga percakapan lebih dari tiga kali balas; menghitung sampai 10; menamai beberapa angka 1-5; memperhatikan kegiatan 5-10 menit (bukan waktu layar); menulis beberapa huruf namanya; mengancingkan beberapa kancing; dan melompat dengan satu kaki. Tips CDC menganjurkan memberi kesempatan mencoba mandiri tanpa menuntut hasil sempurna serta memberi perhatian pada perilaku positif. Tonggak menggambarkan kemampuan setidaknya 75% anak, bukan target wajib atau diagnosis."
+  },
+  {
+    "id": "who-responsive-caregiving-practice-guide",
+    "lembaga": "WHO",
+    "url": "https://www.who.int/publications/i/item/9789240058651",
+    "ringkasan": "WHO/UNICEF (Nurturing Care Practice Guide, 2023) mendefinisikan pengasuhan responsif sebagai kemampuan pengasuh memperhatikan, memahami, dan merespons sinyal anak secara tepat waktu dan sesuai. Contoh dasar yang didukung: mengamati gerak, suara, gestur, dan permintaan verbal anak; merespons kebutuhan dengan sesuai; interaksi menyenangkan dapat memperkaya kesempatan belajar dan membangun kepercayaan serta hubungan sosial. Sumber ini mendukung prinsip responsif secara umum, bukan tonggak usia tertentu, resep kata-kata tertentu, atau kepastian hasil psikologis."
+  },
+  {
+    "id": "cdc-milestones-30-months",
+    "lembaga": "CDC",
+    "url": "https://www.cdc.gov/act-early/milestones/30-months.html",
+    "ringkasan": "Pada usia 30 bulan, CDC mencantumkan contoh: bermain di dekat anak lain dan kadang bermain bersama; mengikuti rutinitas sederhana seperti membantu membereskan mainan; mengucapkan sekitar 50 kata dan menggabungkan dua kata atau lebih dengan satu kata kerja; menggunakan benda untuk bermain pura-pura; mengikuti instruksi dua langkah; melepas beberapa pakaian; melompat dengan kedua kaki. Tips CDC termasuk memberi perhatian pada perilaku yang diharapkan dengan kata-kata positif dan menawarkan 2-3 pilihan sederhana. Tonggak menggambarkan kemampuan setidaknya 75% anak, bukan target wajib atau diagnosis."
+  },
+  {
+    "id": "cdc-milestones-3-years",
+    "lembaga": "CDC",
+    "url": "https://www.cdc.gov/act-early/milestones/3-years.html",
+    "ringkasan": "Pada usia 3 tahun, CDC mencantumkan contoh: memperhatikan anak lain lalu bergabung bermain; melakukan percakapan bolak-balik sedikitnya dua kali; bertanya siapa/apa/di mana/mengapa; menyebut tindakan dalam gambar; menggambar lingkaran setelah dicontohkan; menghindari benda panas setelah diperingatkan; memakai garpu dan mengenakan beberapa pakaian sendiri. Tonggak menggambarkan kemampuan setidaknya 75% anak pada usia tersebut, bukan target wajib atau alat diagnosis. Jika ada kekhawatiran atau kehilangan keterampilan, CDC menyarankan orang tua berbicara dengan dokter dan meminta skrining perkembangan."
+  },
+  {
+    "id": "cdc-milestones-4-years",
+    "lembaga": "CDC",
+    "url": "https://www.cdc.gov/act-early/milestones/4-years.html",
+    "ringkasan": "Pada usia 4 tahun, CDC mencantumkan contoh: bermain pura-pura menjadi tokoh lain; mengajak anak lain bermain; menghibur orang yang sedih; menyukai peran sebagai penolong; mengucapkan kalimat empat kata atau lebih; menceritakan satu hal yang terjadi pada hari itu; menyebut beberapa warna; menangkap bola besar; menuang atau mengambil makanan dengan pengawasan orang dewasa; dan membuka beberapa kancing. Tips pengasuhan CDC mencakup memakai kata-kata positif untuk perilaku yang diharapkan, memberi pilihan sederhana, membiarkan anak membantu pekerjaan rumah sederhana, dan bermain bersama anak lain. Pisahkan daftar tonggak dari tips pengasuhan; keduanya bukan kewajiban setiap anak. Tonggak menggambarkan kemampuan setidaknya 75% anak, bukan diagnosis."
   }
 ]
