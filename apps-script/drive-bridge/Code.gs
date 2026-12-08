@@ -21,6 +21,7 @@ function doPost(e) {
       case 'list_folder': result = listFolder_(p); break;
       case 'create_upload': result = createUpload_(p); break;
       case 'inspect_upload': result = inspectUpload_(p); break;
+      case 'inspect_upload_by_name': result = inspectUploadByName_(p); break;
       case 'resume_upload': result = resumeUpload_(p); break;
       case 'complete_upload': result = completeUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
@@ -228,6 +229,53 @@ function inspectUpload_(p) {
       session_state: sessionStatus.state, next_offset: sessionStatus.next_offset,
       session_http_status: sessionStatus.http_status};
   } finally { lock.releaseLock(); }
+}
+
+
+/** Read-only lookup by exact reserved filename; never changes ScriptProperties or Drive. */
+function inspectUploadByName_(p) {
+  const name = String(p.name || '');
+  if (!name || name.length > 180 || name.indexOf('/') >= 0) {
+    throw new Error('Nama file tidak valid');
+  }
+  const keys = props_().getKeys();
+  const prefix = 'KVP_UPLOAD_PENDING_';
+  const matches = [];
+  keys.forEach(function(propertyKey) {
+    if (propertyKey.indexOf(prefix) !== 0) return;
+    const key = propertyKey.slice(prefix.length).toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(key)) return;
+    const raw = props_().getProperty(propertyKey);
+    if (!raw) return;
+    try {
+      const reservation = JSON.parse(raw);
+      if (reservation && reservation.name === name) matches.push(key);
+    } catch (ignored) {}
+  });
+  if (matches.length > 1) {
+    return {status: 'multiple_matching_reservations', reservation_count: matches.length};
+  }
+  if (matches.length === 0) {
+    return {status: 'no_matching_reservation', reservation_present: false};
+  }
+  const result = inspectUpload_({idempotency_key: matches[0]});
+  // Do not disclose idempotency key or content hashes in diagnostic output.
+  delete result.idempotency_key;
+  if (result.reservation) {
+    delete result.reservation.sha256;
+    delete result.reservation.md5;
+  }
+  (result.matching_files || []).forEach(function(file) {
+    delete file.sha256;
+    delete file.md5;
+    delete file.idempotency_key;
+  });
+  (result.conflicting_files || []).forEach(function(file) {
+    delete file.sha256;
+    delete file.md5;
+    delete file.idempotency_key;
+  });
+  return result;
 }
 
 /**
