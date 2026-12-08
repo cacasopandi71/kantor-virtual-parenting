@@ -104,7 +104,7 @@ else if(points.size===2){const a=[...points.values()],d=Math.hypot(a[0].x-a[1].x
 ["pointerup","pointercancel"].forEach(ev=>canvas.addEventListener(ev,e=>{points.delete(e.pointerId);if(points.size<2)pinch=0;if(!points.size)pointer=null}));
 canvas.addEventListener("wheel",e=>{e.preventDefault();stopTour("Tur dihentikan · zoom manual");camGoal=null;dist=Math.min(52,Math.max(9,dist+e.deltaY*.018))},{passive:false});
 function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph};$("toolbar").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.id===activeId)));$("activity").querySelectorAll("button[data-role]").forEach(b=>b.setAttribute("aria-pressed","false"))}
-function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
+function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,c.baseY+1.35,p.z],8,theta,.95);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
 $("home").onclick=()=>view([0,5,0],innerWidth<700?49:46,.5,1,"home");
 $("research").onclick=()=>view([-11,5.5,-5],14,.25,1.05,"research");
