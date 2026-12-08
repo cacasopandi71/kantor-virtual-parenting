@@ -72,12 +72,17 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // Meeting room for the whole team plus CEO: 13 seats around one boardroom table.
   partition(5,-7,16,-7,g,2.7,2.0);partition(5,-7,5,10,g,2.7,1.8);partition(16,-7,16,10,g,2.7,1.8);
   rounded(6.2,.18,2.4,0x8c6548,10.5,.95,1.2);rounded(5.8,.06,2.1,0xd9b894,10.5,1.08,1.2);
+  rounded(10.2,.035,12,0x718995,10.5,g+.04,1.2);
+  rounded(1.1,.12,.9,0x8b654b,6.2,.38,7.7);rounded(.55,.12,.55,0xb89a78,6.2,.5,7.7);
   for(let i=0;i<13;i++){const a=i/13*Math.PI*2,x=10.5+Math.cos(a)*4.1,z=1.2+Math.sin(a)*1.75;
     cyl(.38,.38,.48,i%2?0x536c7b:0x657f8b,x,.35,z);rounded(.72,.78,.16,0x405866,x,.82,z-Math.sin(a)*.22);}
   rounded(3.6,1.9,.12,0x172b35,10.5,2.0,-6.65);rounded(3.25,1.55,.04,0x7fc1d0,10.5,2.0,-6.56);tag("RUANG RAPAT · 13 KURSI",10.5,g+3.05,-6.2,3.7);
   // Musholla and wudhu are adjacent, with no trees or outdoor props inside.
   partition(-16,-10,-7,-10,g,2.7,1.5);partition(-7,-10,-7,-1,g,2.7,1.5);
   rounded(7.8,.08,7.8,0x438267,-11.5,.06,-5.5);
+  rounded(9.5,.035,8.5,0xc7b79f,-11,g+.035,5.5);
+  rounded(11.6,.035,8.8,0xbda68e,9.5,f2+.035,-4.5);
+  rounded(12.4,.035,9.8,0x9aaca2,-9.5,f2+.035,-4.5);
   for(let i=0;i<5;i++){rounded(1.1,.025,.55,i%2?0xd7c69e:0xf0e2c6,-13.5+(i%3)*1.4,.13,-7.5+Math.floor(i/3)*1.4);}
   tag("MUSHOLLA",-11.5,g+2.85,-9.1,2.6);
   partition(-6.6,-10,-1.2,-10,g,2.7,1.2);partition(-1.2,-10,-1.2,-1,g,2.7,1.2);
@@ -129,13 +134,30 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     const desk=new THREE.Group();desk.position.set(x,y,z);desk.rotation.y=rot;scene.add(desk);
     rounded(2.15,.13,1.25,0xb38b66,0,.88,.45,desk);
     for(const dx of [-.9,.9])for(const dz of [-.05,.95])rounded(.09,.86,.09,0x647982,dx,.43,dz,desk);
+    rounded(.65,.28,.62,0x87684e,0,.66,.48,desk);rounded(.38,.035,.025,0xd7b98f,0,.67,.795,desk);
     rounded(1.08,.72,.08,0x24343e,0,1.55,.94,desk);rounded(.96,.58,.025,0x70b6c5,0,1.55,.895,desk);
+    cyl(.055,.07,.24,0x87969b,0,1.17,.94,desk);rounded(.38,.035,.22,0x34444d,0,1.02,.94,desk);
     rounded(.78,.045,.28,0x303b42,0,1.0,.18,desk);
+    for(let row=0;row<3;row++)for(let col=0;col<10;col++)rounded(.045,.012,.035,0x9aa7aa,-.34+col*.075,.972,.09+row*.065,desk);
     rounded(.72,.16,.68,0x425a66,0,.47,-.62,desk);rounded(.72,.7,.15,0x526b78,0,.86,-.9,desk);
     cyl(.07,.07,.38,0x8b989d,0,.2,-.62,desk);
+    rounded(.42,.025,.28,0x45535a,.52,.965,.18,desk);
+    sphere(.075,0xb8c1c3,.55,1.02,.18,desk,[.7,.45,1]);
+    rounded(.34,.025,.25,0xe6dcc9,-.68,.965,.18,desk);
+    for(let line=0;line<3;line++)rounded(.25,.006,.009,0xb6a58d,-.68,.981,.1+line*.055,desk);
+    cyl(.09,.11,.18,0x6d9a87,.82,.98,.12,desk);
+    sphere(.16,0x5b9865,.82,1.18,.12,desk,[1,1.2,1]);
+    sphere(.13,0x6da875,.72,1.15,.16,desk,[1,1.1,1]);
+    cyl(.055,.065,.16,0xc58d55,-.86,.99,.45,desk);
+    for(let pen=0;pen<3;pen++)cyl(.009,.009,.18,[0x3f5c78,0x9b5d55,0x547d64][pen],-.9+pen*.035,1.16,.45,desk);
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(.94,.54),mat([0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],{emissive:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissiveIntensity:.14}));
-    scr.position.set(x,y+1.55,z+.91);scr.rotation.y=Math.PI;scene.add(scr);SC.push(scr);
-    WK.push([x,z-.92,rot,y]);POS.push(new THREE.Vector3(x,y+1.6,z+.95));
+    scr.position.set(0,1.55,.955);desk.add(scr);SC.push(scr);
+    const chairBase=new THREE.Group();chairBase.position.set(0,.08,-.62);desk.add(chairBase);
+    for(let spoke=0;spoke<5;spoke++){const a=spoke/5*Math.PI*2;rounded(.28,.045,.055,0x64757b,Math.cos(a)*.24,0,Math.sin(a)*.24,chairBase);cyl(.045,.045,.075,0x303c42,Math.cos(a)*.48,.015,Math.sin(a)*.48,chairBase);}
+    const seatOffset=new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot);
+    const monitorOffset=new THREE.Vector3(0,1.6,.95).applyAxisAngle(new THREE.Vector3(0,1,0),rot);
+    WK.push([x+seatOffset.x,z+seatOffset.z,rot,y]);
+    POS.push(new THREE.Vector3(x+monitorOffset.x,y+monitorOffset.y,z+monitorOffset.z));
   });
   const PR=Array.from({length:avatarCount},(_,i)=>[MX-1+(i%6)*.75,-5+Math.floor(i/6)*1.2]);
   const IMAM=[MX-2.2,-5];
