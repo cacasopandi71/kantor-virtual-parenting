@@ -1,27 +1,34 @@
-# Modern Cartoon 3D Office Style
+# Modern Cartoon 3D Office Redesign
 
 ## Visual direction
+The shared public and CEO views now use a purpose-built animated-film-inspired architectural cutaway rather than the previous single-level blockout.
 
-The office uses a modern animated-film-inspired 3D style rather than low-poly geometry or photorealistic scans:
+- Three fully assigned interior levels plus an open-air rooftop garden and pool.
+- A readable isometric cutaway with the camera-facing façade open, glazed partitions, room signage, daylight windows and warm material palette.
+- Ground floor: reception and guest lounge, a 13-seat boardroom, musholla, adjacent wudhu area, toilets, server room, café/pantry, lift and open stair core.
+- Department floor: separate Riset & Pengembangan, Studio Produksi and Quality Control suites.
+- Leadership floor: separate CEO office, coordination, archive and analytics areas.
+- Toilets are represented on every occupied floor. The lift shaft and stairwell remain vertically aligned.
+- The musholla has a direct adjacent wudhu entrance; trees and landscape props remain outside the prayer hall.
+- The rooftop is intentionally uncovered and includes a pool, planters, flowers and lounge seating.
+- Twelve workstations are assigned across department and leadership floors. Staff avatars are placed at the chair side of each desk; the manager and CEO are standing while the remaining team use seated working poses.
+- The meeting room is sized and furnished for all twelve staff plus the CEO.
+- The same modern-office-layout.js module is used by the public office and authenticated CEO dashboard.
 
-- Friendly, visibly enlarged rounded heads, fuller cheeks, expressive eyes and layered hair on procedural role avatars.
-- Softly rounded torso and facial silhouettes while retaining the existing articulated arms and forearms.
-- A brighter, gently saturated palette and matte, tactile finish for opaque architectural materials.
-- Existing transparent glass, wood textures, emissive displays, room layout, role mapping, and camera controls remain intact.
-- The same shared renderer is used by the public office and CEO dashboard so the visual language stays consistent.
-- Both pages use a versioned renderer import so browser caches cannot silently retain an older shared engine after a visual update.
+## Character and animation direction
+- Rounded animated-feature proportions, layered hair, expressive facial features and soft skin/material response.
+- Articulated upper and lower arms and legs; seated poses retain bent legs while activity animation moves arms naturally.
+- Workstation placement and character floor height share one coordinate contract so employees do not appear on a different storey from their desks.
+- Public role labels remain anonymous; the CEO dashboard retains its existing authenticated-only employee details and approval controls.
 
-## Runtime and performance
-
-- The procedural avatar remains the always-available fallback.
-- No external model URL or additional Three.js copy is introduced.
-- Existing repository-hosted GLB files are not automatically loaded for all employees; their file sizes and mobile memory costs require a separate asset optimization and licensing review.
-- Existing reduced-motion handling, visibility-aware render loop, and mobile pixel-ratio caps remain unchanged.
+## Performance and safety
+- Uses the repository's pinned Three.js runtime; no external 3D model downloads are added.
+- Existing mobile pixel-ratio cap, reduced-motion behavior, hidden-tab render pause and public telemetry privacy boundary remain.
+- Existing workflow, YouTube publishing, Drive handoff, QA thresholds and CEO approval behavior are not changed by this visual redesign.
 
 ## Acceptance checks
-
-1. Shared engine applies the finish only to opaque, untextured materials; glass and mapped surfaces are preserved.
-2. Employee heads and eyes are subtly enlarged without changing role-to-desk placement or avatar animation API.
-3. Existing WebGL browser tests pass on desktop and common mobile viewport sizes.
-4. Public and CEO pages continue to use the same shared engine.
-5. Room geometry, departments, room labels, and operational data contracts are unchanged.
+1. Both office views import the same versioned layout module.
+2. All twelve workstations expose floor-aware coordinates and monitor references.
+3. Three interior floors, open rooftop, room allocation, lift, stairwell, wudhu and bathrooms are present.
+4. Employee positions sit behind their assigned desks and preserve the floor elevation.
+5. Desktop and mobile Chromium/WebGL rendering must pass before the change is considered ready for review.
