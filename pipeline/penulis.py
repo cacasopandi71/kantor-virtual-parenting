@@ -28,6 +28,54 @@ def _json(teks):
     return json.loads(t[a:b + 1])
 
 
+
+# Stopwords ringan untuk membandingkan inti klaim tanpa menganggap topik yang sama
+# sebagai duplikasi. Ambang konservatif mengurangi false positive.
+_STOP_KLAIM = {
+    "anak", "pada", "usia", "yang", "dan", "dapat", "bisa", "mulai",
+    "dalam", "untuk", "dengan", "saat", "ketika", "atau", "adalah",
+    "ini", "itu", "sebuah", "lebih", "dari", "ke", "di", "oleh",
+    "sebagai", "juga", "serta", "mereka", "orang", "tua", "agar",
+    "akan", "telah", "sudah", "belum", "mulai", "membantu"
+}
+
+
+def _token_klaim(teks):
+    """Ambil kata bermakna untuk mendeteksi klaim berulang dengan parafrasa ringan."""
+    return {
+        token for token in re.findall(r"[a-z0-9]+", str(teks).lower())
+        if len(token) > 2 and token not in _STOP_KLAIM
+    }
+
+
+def _pasangan_klaim_berulang(klaim):
+    """Kembalikan pasangan indeks klaim yang identik atau hampir identik.
+
+    Pemeriksaan semantik ini sengaja konservatif: sedikitnya empat kata inti
+    harus bertumpang tindih dan minimal 86% kata pada klaim yang lebih pendek
+    harus muncul pada klaim lainnya.
+    """
+    pasangan = []
+    normal = [
+        re.sub(r"[^a-z0-9]+", " ", str(teks).lower()).strip()
+        for teks in klaim
+    ]
+    token = [_token_klaim(teks) for teks in klaim]
+    for i in range(len(klaim)):
+        for j in range(i + 1, len(klaim)):
+            if not normal[i] or not normal[j]:
+                continue
+            if normal[i] == normal[j]:
+                pasangan.append((i, j))
+                continue
+            if len(token[i]) < 4 or len(token[j]) < 4:
+                continue
+            overlap = len(token[i] & token[j]) / min(len(token[i]), len(token[j]))
+            if overlap >= 0.86:
+                pasangan.append((i, j))
+    return pasangan
+
+
 def tulis_skrip(router, id_skrip, topik, pilar, usia, sumber, maks_percobaan=3, umpan_awal=""):
     """Mengembalikan (skrip, penyedia). Gagal dengan RouterError jika tetap tidak lolos."""
     daftar = {s["id"]: s for s in sumber}
@@ -55,10 +103,14 @@ def tulis_skrip(router, id_skrip, topik, pilar, usia, sumber, maks_percobaan=3, 
             if isinstance(a, dict) for k in a.get("klaim") or []
             if isinstance(k, dict)
         ]
-        normal = [re.sub(r"[^a-z0-9]+", " ", teks.lower()).strip() for teks in klaim]
-        normal = [teks for teks in normal if teks]
-        if len(normal) != len(set(normal)):
-            masalah.append("klaim duplikat: setiap klaim harus menyampaikan fakta yang berbeda")
+        berulang = _pasangan_klaim_berulang(klaim)
+        if berulang:
+            nomor = ", ".join(f"{i + 1} dan {j + 1}" for i, j in berulang)
+            masalah.append(
+                "klaim duplikat atau parafrasa terlalu mirip pada nomor "
+                + nomor
+                + "; setiap klaim harus menyumbang fakta berbeda"
+            )
         hasil["s"] = s
         return not masalah
 
