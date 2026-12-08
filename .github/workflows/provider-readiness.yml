@@ -136,9 +136,9 @@ jobs:
                       failures.append(f"{label}: {type(exc).__name__}")
 
           check_openai_compatible(
-              "Groq primary", "GROQ_API_KEY",
+              "Groq fallback pertama", "GROQ_API_KEY",
               "https://api.groq.com/openai/v1/models",
-              "openai/gpt-oss-120b", required=True
+              "openai/gpt-oss-120b", required=False
           )
           check_openai_compatible(
               "Cerebras fallback", "CEREBRAS_API_KEY",
@@ -186,7 +186,8 @@ jobs:
 
           gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
           if not gemini_key:
-              print("Gemini 4 Hydrogen fallback: SKIPPED (optional key not configured)")
+              print("Gemini 4 Hydrogen primary: MISSING (required key not configured)")
+              failures.append("Gemini primary: API key missing")
           else:
               url = "https://generativelanguage.googleapis.com/v1beta/models?" + urlencode({"key": gemini_key})
               request = Request(url, headers={"Accept": "application/json"}, method="GET")
@@ -199,13 +200,16 @@ jobs:
                       if isinstance(item, dict)
                   }
                   if "gemini-4-hydrogen" in models:
-                      print("Gemini 4 Hydrogen fallback: OK (key accepted; configured model available)")
+                      print("Gemini 4 Hydrogen primary: OK (key accepted; configured model available)")
                   else:
-                      print("Gemini 4 Hydrogen fallback: REACHABLE (key accepted; configured model not listed)")
+                      print("Gemini 4 Hydrogen primary: REACHABLE (key accepted; configured model not listed)")
+                      failures.append("Gemini primary: configured model not listed")
               except HTTPError as exc:
-                  print(f"Gemini 4 Hydrogen fallback: HTTP {exc.code} (credential or provider access check failed)")
+                  print(f"Gemini 4 Hydrogen primary: HTTP {exc.code} (credential or provider access check failed)")
+                  failures.append(f"Gemini primary: HTTP {exc.code}")
               except (URLError, TimeoutError, ValueError, OSError) as exc:
-                  print(f"Gemini 4 Hydrogen fallback: ERROR ({type(exc).__name__})")
+                  print(f"Gemini 4 Hydrogen primary: ERROR ({type(exc).__name__})")
+                  failures.append(f"Gemini primary: {type(exc).__name__}")
 
           tts_key = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
           if not tts_key:
