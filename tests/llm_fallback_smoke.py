@@ -26,6 +26,27 @@ SYSTEM = (
 TRANSIENT_HTTP_STATUSES = (429, 500, 502, 503, 504)
 
 
+def is_transient_timeout(exc):
+    """Detect direct and urllib-wrapped socket timeouts without masking other errors."""
+    pending = [exc]
+    seen = set()
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        if isinstance(current, (TimeoutError, socket.timeout)):
+            return True
+        for nested in (
+            getattr(current, "reason", None),
+            getattr(current, "__cause__", None),
+            getattr(current, "__context__", None),
+        ):
+            if isinstance(nested, BaseException):
+                pending.append(nested)
+    return False
+
+
 def require_secret(name):
     import os
     if not os.environ.get(name, "").strip():
@@ -48,7 +69,8 @@ def traced_provider(name, provider):
                     getattr(exc, "code", None)
                     or getattr(exc, "status_code", None)
                 )
-                transient_timeout = isinstance(exc, (TimeoutError, socket.timeout))
+                # urllib.error.URLError commonly wraps socket timeouts in .reason.
+                transient_timeout = is_transient_timeout(exc)
                 if (status in TRANSIENT_HTTP_STATUSES or transient_timeout) and attempt < 2:
                     reason = f"HTTP {status}" if status else type(exc).__name__
                     print(f"{name} transient {reason}; retry {attempt + 1}/2")
