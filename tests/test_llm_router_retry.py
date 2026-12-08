@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -9,6 +10,11 @@ def http_error(status, headers=None):
     return HTTPError("https://provider.invalid", status, "temporary", headers or {}, None)
 
 
+def ask(chain, **kwargs):
+    with tempfile.TemporaryDirectory(prefix="kvp-router-test-") as cache:
+        return Router(chain, cache, **kwargs).tanya("synthetic prompt")
+
+
 class LLMRouterRetryTests(unittest.TestCase):
     def test_retries_groq_rate_limit_then_returns_primary(self):
         calls = []
@@ -18,7 +24,7 @@ class LLMRouterRetryTests(unittest.TestCase):
                 raise http_error(429)
             return "valid synthetic result"
         with patch("pipeline.llm_router.time.sleep") as sleep:
-            result = Router([("groq", groq)], ".cache-test", retry_base_seconds=0).tanya("p")
+            result = ask([("groq", groq)], retry_base_seconds=0)
         self.assertEqual(result, ("valid synthetic result", "groq"))
         self.assertEqual(calls, ["groq", "groq"])
         sleep.assert_called_once()
@@ -31,7 +37,7 @@ class LLMRouterRetryTests(unittest.TestCase):
                 raise http_error(503)
             return "gemini synthetic result"
         with patch("pipeline.llm_router.time.sleep"):
-            result = Router([("gemini", gemini)], ".cache-test", retry_base_seconds=0).tanya("p")
+            result = ask([("gemini", gemini)], retry_base_seconds=0)
         self.assertEqual(result[1], "gemini")
         self.assertEqual(len(calls), 3)
 
@@ -44,7 +50,7 @@ class LLMRouterRetryTests(unittest.TestCase):
             calls.append("gemini")
             return "fallback result"
         with patch("pipeline.llm_router.time.sleep"):
-            result = Router([("groq", groq), ("gemini", gemini)], ".cache-test", retry_base_seconds=0).tanya("p")
+            result = ask([("groq", groq), ("gemini", gemini)], retry_base_seconds=0)
         self.assertEqual(result, ("fallback result", "gemini"))
         self.assertEqual(calls, ["groq", "groq", "groq", "gemini"])
 
@@ -56,7 +62,7 @@ class LLMRouterRetryTests(unittest.TestCase):
                 raise http_error(429, {"Retry-After": "2"})
             return "ok"
         with patch("pipeline.llm_router.time.sleep") as sleep:
-            Router([("provider", provider)], ".cache-test").tanya("p")
+            ask([("provider", provider)])
         sleep.assert_called_once_with(2.0)
 
     def test_does_not_retry_auth_or_other_permanent_errors(self):
@@ -66,7 +72,7 @@ class LLMRouterRetryTests(unittest.TestCase):
             raise http_error(401)
         with patch("pipeline.llm_router.time.sleep") as sleep:
             with self.assertRaises(RouterError):
-                Router([("provider", provider)], ".cache-test").tanya("p")
+                ask([("provider", provider)])
         self.assertEqual(len(calls), 1)
         sleep.assert_not_called()
 
