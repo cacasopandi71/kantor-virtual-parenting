@@ -232,50 +232,91 @@ function inspectUpload_(p) {
 }
 
 
-/** Read-only lookup by exact reserved filename; never changes ScriptProperties or Drive. */
+/** Read-only lookup by exact reserved filename; returns status only, never Drive identifiers. */
 function inspectUploadByName_(p) {
   const name = String(p.name || '');
-  if (!name || name.length > 180 || name.indexOf('/') >= 0) {
+  if (!name || name.length > 180 || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) {
     throw new Error('Nama file tidak valid');
   }
-  const keys = props_().getKeys();
-  const prefix = 'KVP_UPLOAD_PENDING_';
-  const matches = [];
-  keys.forEach(function(propertyKey) {
-    if (propertyKey.indexOf(prefix) !== 0) return;
-    const key = propertyKey.slice(prefix.length).toLowerCase();
-    if (!/^[a-f0-9]{64}$/.test(key)) return;
-    const raw = props_().getProperty(propertyKey);
-    if (!raw) return;
-    try {
-      const reservation = JSON.parse(raw);
-      if (reservation && reservation.name === name) matches.push(key);
-    } catch (ignored) {}
-  });
-  if (matches.length > 1) {
-    return {status: 'multiple_matching_reservations', reservation_count: matches.length};
+
+  // Take a short reservation snapshot under the lock, but do not hold the
+  // script-wide lock while making remote Drive/session requests.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let selectedKey = '';
+  let selectedRaw = '';
+  try {
+    const props = props_();
+    const prefix = 'KVP_UPLOAD_PENDING_';
+    const matches = [];
+    props.getKeys().forEach(function(propertyKey) {
+      if (propertyKey.indexOf(prefix) !== 0) return;
+      const key = propertyKey.slice(prefix.length).toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(key)) return;
+      const raw = props.getProperty(propertyKey);
+      if (!raw) return;
+      try {
+        const reservation = JSON.parse(raw);
+        if (reservation && reservation.name === name) matches.push({key: key, raw: raw});
+      } catch (ignored) {}
+    });
+    if (matches.length > 1) {
+      return {status: 'multiple_matching_reservations', reservation_count: matches.length};
+    }
+    if (matches.length === 0) {
+      return {status: 'no_matching_reservation', reservation_present: false};
+    }
+    selectedKey = matches[0].key;
+    selectedRaw = matches[0].raw;
+  } finally {
+    lock.releaseLock();
   }
-  if (matches.length === 0) {
-    return {status: 'no_matching_reservation', reservation_present: false};
+
+  const inspected = inspectUpload_({idempotency_key: selectedKey});
+
+  // Revalidate the selection after inspection. If completion or another upload
+  // changed the reservation set, do not present a potentially stale result.
+  lock.waitLock(10000);
+  try {
+    const props = props_();
+    const prefix = 'KVP_UPLOAD_PENDING_';
+    const current = [];
+    props.getKeys().forEach(function(propertyKey) {
+      if (propertyKey.indexOf(prefix) !== 0) return;
+      const key = propertyKey.slice(prefix.length).toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(key)) return;
+      const raw = props.getProperty(propertyKey);
+      if (!raw) return;
+      try {
+        const reservation = JSON.parse(raw);
+        if (reservation && reservation.name === name) current.push({key: key, raw: raw, reservation: reservation});
+      } catch (ignored) {}
+    });
+    if (current.length !== 1 || current[0].key !== selectedKey || current[0].raw !== selectedRaw) {
+      return {status: 'reservation_changed_during_inspection',
+        reservation_present: current.length > 0, reservation_count: current.length};
+    }
+
+    const reservation = current[0].reservation || {};
+    // Deliberately expose no file IDs, Drive metadata, hashes, or idempotency keys.
+    return {
+      status: inspected.status,
+      reservation_present: Boolean(inspected.reservation_present),
+      reservation: {
+        name: String(reservation.name || ''),
+        size: Number(reservation.size || 0),
+        mime_type: String(reservation.mime_type || ''),
+        created_at: String(reservation.created_at || '')
+      },
+      matching_file_count: Number(inspected.matching_file_count || 0),
+      conflicting_file_count: Number(inspected.conflicting_file_count || 0),
+      session_state: String(inspected.session_state || 'unknown'),
+      next_offset: inspected.next_offset === null ? null : Number(inspected.next_offset),
+      session_http_status: inspected.session_http_status === null ? null : Number(inspected.session_http_status)
+    };
+  } finally {
+    lock.releaseLock();
   }
-  const result = inspectUpload_({idempotency_key: matches[0]});
-  // Do not disclose idempotency key or content hashes in diagnostic output.
-  delete result.idempotency_key;
-  if (result.reservation) {
-    delete result.reservation.sha256;
-    delete result.reservation.md5;
-  }
-  (result.matching_files || []).forEach(function(file) {
-    delete file.sha256;
-    delete file.md5;
-    delete file.idempotency_key;
-  });
-  (result.conflicting_files || []).forEach(function(file) {
-    delete file.sha256;
-    delete file.md5;
-    delete file.idempotency_key;
-  });
-  return result;
 }
 
 /**
