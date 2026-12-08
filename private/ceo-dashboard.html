@@ -364,9 +364,9 @@ if(mode==="sholat"){const p=s.isC?IMAM:PR[s.i];return [p[0],p[1],-Math.PI/2,0,0]
 const b=BR[s.isC?11:s.i];return [b[0],b[1],b[2],b[3],office.roofY]}
 function status(s){if(mode==="kerja"||mode==="rapat")return mode==="rapat"&&RS[s.i]?"Rapat pagi di ruang rapat":"Sedang bekerja di mejanya";if(mode==="sholat"){const nm=auto&&SCH&&SCH.nm?SCH.nm+" ":"";return s.isC?"Mengimami sholat "+nm+"berjamaah":"Sholat "+nm+"berjamaah di musholla"}return BR[s.isC?11:s.i][4]}
 // kamera
-let th=innerWidth<700?.02:.5,ph=innerWidth<700?1.08:1.22,dist=innerWidth<700?60:43,tgt=new THREE.Vector3(0,6,0),sel=-1,camGoal=null;
+let th=innerWidth<700?.02:.5,ph=innerWidth<700?1.08:1.22,dist=innerWidth<700?74:43,tgt=new THREE.Vector3(0,6,0),sel=-1,camGoal=null;
 function place(){cam.position.set(tgt.x+dist*Math.sin(ph)*Math.sin(th),tgt.y+dist*Math.cos(ph),tgt.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt)}
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<700?60:45;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,60)}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<700?60:45;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,74)}
 addEventListener("resize",size);size();
 let down=null,moved=0,pts=new Map(),pd=0;
 cv.addEventListener("pointerdown",e=>{camGoal=null;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);down=1;moved=0;if(pts.size==2){const a=[...pts.values()];pd=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)}});
@@ -390,7 +390,7 @@ RKM.forEach((r,k)=>{const b=document.createElement("button");b.className="rk";b.
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const da=(a,b)=>{let d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
 function pose(t){const c=t%8;if(c<2.5)return [0,0];if(c<3.5)return [1.25,0];if(c<4.5)return [0,0];if(c<6.5)return [1.5,.5];if(c<7.2)return [.15,.3];return [0,0]}
-[["Ruang server",new THREE.Vector3(-4.7,1.3,7.5),12,.3,1.15],["Seluruh kantor",new THREE.Vector3(0,1,0),innerWidth<700?40:30,.5,1]].forEach(c=>{const b=document.createElement("button");b.textContent=c[0];b.onclick=()=>{camGoal={t:c[1],d:c[2],th:c[3],ph:c[4]}};md.appendChild(b)});
+[["Ruang server",new THREE.Vector3(-4.7,1.3,7.5),12,.3,1.15],["Seluruh kantor",new THREE.Vector3(0,1,0),innerWidth<700?74:30,.5,1]].forEach(c=>{const b=document.createElement("button");b.textContent=c[0];b.onclick=()=>{camGoal={t:c[1],d:c[2],th:c[3],ph:c[4]}};md.appendChild(b)});
 const rvb=document.createElement("button");rvb.id="rvb";rvb.onclick=openReviewQueue;document.body.appendChild(rvb);paintReview();
 document.getElementById("rqClose").addEventListener("click",closeReviewQueue);
 document.getElementById("reviewQueue").addEventListener("click",e=>{if(e.target.id==="reviewQueue")closeReviewQueue()});
