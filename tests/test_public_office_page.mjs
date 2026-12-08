@@ -13,14 +13,14 @@ test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
   assert.ok(html.includes("buildModernOffice"));
-  assert.ok(html.includes("/js/modern-office-layout.js?v=multi-floor-3"));
+  assert.ok(html.includes("/js/modern-office-layout.js?v=multi-floor-4"));
   assert.ok(html.includes("virtual-office-engine.js"));
-  assert.ok(html.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-5"), "public office cache-busts the shared renderer module");
+  assert.ok(html.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-6"), "public office cache-busts the shared renderer module");
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
   for (const marker of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "Lobi & Resepsionis", "addGlassDoor(-4.4,2.05,4.25)", "addGlassDoor(2.8,.25,1.95)", "glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]])", "addHorizontalGlassDoor(2.2,3.6,5.0)", "const lobbyFloor=", "const carpet=", "carpet(4.2,2.65,0xb9cbd2,-2,8.05)", "doorGlass", "const wayfinding=", "01", "02", "03"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
-  assert.ok(html.includes('view([-11,5.5,-5],14'));
-  assert.ok(html.includes('view([0,5.5,-5],14'));
-  assert.ok(html.includes('view([11,5.5,-5],14'));
+  assert.ok(html.includes('view([-11,5.5,-5],innerWidth<700?22:14'));
+  assert.ok(html.includes('view([0,5.5,-5],innerWidth<700?22:14'));
+  assert.ok(html.includes('view([11,5.5,-5],innerWidth<700?22:14'));
   assert.ok(html.includes('view([-11,1.5,6],11'));
   assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
@@ -57,7 +57,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   for (const page of [ceo, html]) {
     assert.ok(page.includes("createVirtualOfficeEngine"));
     assert.ok(page.includes('/js/virtual-office-engine.js'));
-    assert.ok(page.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-5"), "both office views load the current versioned renderer");
+    assert.ok(page.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-6"), "both office views load the current versioned renderer");
   }
   assert.ok(engine.includes("export function createVirtualOfficeEngine"));
   assert.ok(engine.includes("function createAvatar"));
@@ -90,8 +90,8 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(ceo.includes("buildModernOffice"));
   assert.ok(ceo.includes("i%5"), "CEO dashboard employees use hairstyle variants");
   assert.ok(html.includes("buildModernOffice"));
-  assert.ok(ceo.includes("modern-office-layout.js?v=multi-floor-3"));
-  assert.ok(html.includes("modern-office-layout.js?v=multi-floor-3"));
+  assert.ok(ceo.includes("modern-office-layout.js?v=multi-floor-4"));
+  assert.ok(html.includes("modern-office-layout.js?v=multi-floor-4"));
   for (const secret of ["Fadli Mokodompit", "Baiq Nurhayati", "caca.sopandi@gmail.com", "api_key", "provider_usage"]) assert.equal(engine.includes(secret), false);
   await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"));
   for (const page of [ceo, html]) {
@@ -167,7 +167,7 @@ test("public workstations reflect only the received role activity state", () => 
 });
 
 test("public workstation status mapping follows the same anonymous role-to-desk assignment", () => {
-  assert.ok(html.includes('const seat=roles.map(([id],i)=>id==="ceo"?11:id==="analis"?10:id==="arsip"?9:i)'));
+  assert.ok(html.includes('const seat=roles.map(([id],i)=>id==="ceo"?11:id==="publisher"?9:id==="analis"?10:id==="arsip"?8:i)'));
   assert.ok(html.includes("const screen=screens[seat[i]]"));
   assert.ok(html.includes('state==="unknown"?0x37474f:statusColors[state]'));
 });
@@ -267,16 +267,16 @@ test("modern office layout contains the complete multi-floor architectural plan"
   assert.ok(officeLayout.includes("const roof=floorY[2]+4.25"));
   assert.ok(officeLayout.includes("new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "chair-side employee placement must rotate with each workstation");
   assert.ok(officeLayout.includes("new THREE.Vector3(0,1.6,.95).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "monitor and workflow positions must follow workstation orientation");
-  assert.ok(officeLayout.includes("scr.position.set(0,1.55,.885);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "monitor screens must be visible on the chair-facing side of their rotated desk group");
+  assert.ok(officeLayout.includes("scr.position.set(0,1.55,.99);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "monitor screens must sit outside the opaque monitor housing");
   assert.ok(officeLayout.includes("for(let row=0;row<3;row++)for(let col=0;col<10;col++)"), "workstations include keyboard details");
   assert.ok(officeLayout.includes("chairBase.position.set(0,.08,-.62)"), "workstations include detailed chair bases");
   assert.ok(officeLayout.includes("floorY[2]+.035"), "leadership floor includes room-specific flooring");
   assert.ok(officeLayout.includes("const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(34,.22,24),mat(0xc8d8c8,{transparent:true,opacity:.18,depthWrite:false,roughness:.88}))"), "roof must be a translucent cutaway so it does not hide the work floors");
-  assert.ok(html.includes("phi=innerWidth<700?1.08:1.22,dist=innerWidth<700?60:43,target=new THREE.Vector3(0,6,0)"), "public camera must frame the building for mobile and desktop");
+  assert.ok(html.includes("phi=innerWidth<700?1.08:1.22,dist=innerWidth<700?74:43,target=new THREE.Vector3(0,6,0)"), "public camera must frame the building for mobile and desktop");
   assert.ok(html.includes("camera.fov=innerWidth<700?60:45"), "portrait view must widen its field of view to fit the office building");
   assert.ok(html.includes("theta=innerWidth<700?.02:.5"), "portrait view must use a front-facing camera angle to reduce the building width");
   const ceo = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
-  assert.ok(ceo.includes("ph=innerWidth<700?1.08:1.22,dist=innerWidth<700?60:43,tgt=new THREE.Vector3(0,6,0)"), "CEO camera must use the same responsive cutaway framing");
+  assert.ok(ceo.includes("ph=innerWidth<700?1.08:1.22,dist=innerWidth<700?74:43,tgt=new THREE.Vector3(0,6,0)"), "CEO camera must use the same responsive cutaway framing");
   assert.ok(ceo.includes("cam.fov=w<700?60:45"), "CEO dashboard must fit the cutaway on portrait mobile screens");
   assert.ok(ceo.includes("th=innerWidth<700?.02:.5"), "CEO mobile camera must reduce horizontal clipping");
   assert.ok(officeLayout.includes("const RS=Object.fromEntries(Array.from({length:12}"));
