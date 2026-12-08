@@ -1,0 +1,73 @@
+name: Read-only Drive Upload Reconciliation
+
+on:
+  workflow_dispatch:
+    inputs:
+      filename:
+        description: "Exact filename from the failed upload (for example 20261208-90c23a46.mp4)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drive-upload-readonly-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: Inspect one Drive upload reservation (read-only)
+    if: github.ref == 'refs/heads/main' && github.actor == 'cacasopandi71' && github.triggering_actor == 'cacasopandi71'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal dependency
+        run: python -m pip install --disable-pip-version-check requests
+
+      - name: Inspect exact reservation by filename
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          TARGET_FILENAME: ${{ inputs.filename }}
+        run: |
+          set -euo pipefail
+          test -n "$DRIVE_BRIDGE_URL" || { echo "::error::DRIVE_BRIDGE_URL missing"; exit 1; }
+          test -n "$DRIVE_BRIDGE_SECRET" || { echo "::error::DRIVE_BRIDGE_SECRET missing"; exit 1; }
+          python - <<'PY'
+          import json
+          import os
+          from pipeline.drive import DriveAppsScript
+
+          name = os.environ["TARGET_FILENAME"]
+          result = DriveAppsScript().inspect_upload_by_name(name)
+          # Print only operational status; never print HMAC, session URL, idempotency key, or hashes.
+          safe = {
+              "status": result.get("status"),
+              "reservation_present": result.get("reservation_present"),
+              "reservation": {
+                  "name": (result.get("reservation") or {}).get("name"),
+                  "size": (result.get("reservation") or {}).get("size"),
+                  "mime_type": (result.get("reservation") or {}).get("mime_type"),
+                  "created_at": (result.get("reservation") or {}).get("created_at"),
+              } if result.get("reservation") else None,
+              "matching_file_count": result.get("matching_file_count", 0),
+              "conflicting_file_count": result.get("conflicting_file_count", 0),
+              "session_state": result.get("session_state"),
+              "next_offset": result.get("next_offset"),
+              "session_http_status": result.get("session_http_status"),
+          }
+          print(json.dumps(safe, ensure_ascii=False, indent=2))
+          print("READ_ONLY: no Drive files or ScriptProperties were changed.")
+          PY

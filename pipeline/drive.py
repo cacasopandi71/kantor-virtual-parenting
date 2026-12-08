@@ -258,6 +258,13 @@ class DriveAppsScript:
             raise DriveBridgeError("Idempotency key harus berupa SHA-256 hex 64 karakter")
         return self._call("inspect_upload", idempotency_key=key)
 
+    def inspect_upload_by_name(self, name):
+        """Read-only lookup of a pending upload by exact filename."""
+        filename = str(name or "")
+        if not filename or len(filename) > 180 or "/" in filename or "\\\\" in filename:
+            raise DriveBridgeError("Nama file tidak valid")
+        return self._call("inspect_upload_by_name", name=filename)
+
     def resume_upload(self, idempotency_key):
         """Return a live resumable session only after Bridge positively probes it."""
         key = str(idempotency_key or "").lower()

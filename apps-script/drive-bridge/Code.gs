@@ -8,11 +8,13 @@ const API = 'https://www.googleapis.com/drive/v3/files';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 
 function doPost(e) {
+  let requestedAction = '';
   try {
     const env = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const payloadText = String(env.payload || '');
     const p = JSON.parse(payloadText);
     if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.action !== 'string') throw new Error('Payload tidak valid');
+    requestedAction = p.action;
     verifyEnvelope_(env, payloadText, p.action);
     let result;
     switch (p.action) {
@@ -21,6 +23,7 @@ function doPost(e) {
       case 'list_folder': result = listFolder_(p); break;
       case 'create_upload': result = createUpload_(p); break;
       case 'inspect_upload': result = inspectUpload_(p); break;
+      case 'inspect_upload_by_name': result = inspectUploadByName_(p); break;
       case 'resume_upload': result = resumeUpload_(p); break;
       case 'complete_upload': result = completeUpload_(p); break;
       case 'file_info': result = fileInfo_(String(p.file_id || '')); break;
@@ -31,7 +34,11 @@ function doPost(e) {
     }
     return json_({ok: true, result: result});
   } catch (err) {
-    return json_({ok: false, error: String(err && err.message ? err.message : err)});
+    // Filename reconciliation deliberately suppresses upstream Drive response bodies.
+    const message = requestedAction === 'inspect_upload_by_name'
+      ? 'Pemeriksaan Drive gagal; detail upstream disembunyikan'
+      : String(err && err.message ? err.message : err);
+    return json_({ok: false, error: message});
   }
 }
 
@@ -170,11 +177,11 @@ function findUploadByKey_(folder, key) {
 }
 
 /** Read-only reconciliation; never clears reservations or changes Drive files. */
-function inspectUpload_(p) {
+function inspectUpload_(p, lockAlreadyHeld) {
   const key = String(p.idempotency_key || '').toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Idempotency key tidak valid');
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  if (!lockAlreadyHeld) lock.waitLock(10000);
   try {
     const folder = required_('FOLDER_MENUNGGU');
     const pendingRaw = props_().getProperty('KVP_UPLOAD_PENDING_' + key);
@@ -227,7 +234,65 @@ function inspectUpload_(p) {
       matching_file_count: matching.length, conflicting_file_count: conflicts.length,
       session_state: sessionStatus.state, next_offset: sessionStatus.next_offset,
       session_http_status: sessionStatus.http_status};
-  } finally { lock.releaseLock(); }
+  } finally { if (!lockAlreadyHeld) lock.releaseLock(); }
+}
+
+
+/** Read-only lookup by exact reserved filename; returns status only, never Drive identifiers. */
+function inspectUploadByName_(p) {
+  const name = String(p.name || '');
+  if (!name || name.length > 180 || name.indexOf('/') >= 0 || name.indexOf('\\\\') >= 0) {
+    throw new Error('Nama file tidak valid');
+  }
+
+  // Keep reservation selection and delegated Drive/session inspection atomic
+  // with respect to upload creation and completion.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const props = props_();
+    const prefix = 'KVP_UPLOAD_PENDING_';
+    const matches = [];
+    props.getKeys().forEach(function(propertyKey) {
+      if (propertyKey.indexOf(prefix) !== 0) return;
+      const key = propertyKey.slice(prefix.length).toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(key)) return;
+      const raw = props.getProperty(propertyKey);
+      if (!raw) return;
+      try {
+        const reservation = JSON.parse(raw);
+        if (reservation && reservation.name === name) matches.push({key: key, raw: raw, reservation: reservation});
+      } catch (ignored) {}
+    });
+    if (matches.length > 1) {
+      return {status: 'multiple_matching_reservations', reservation_count: matches.length};
+    }
+    if (matches.length === 0) {
+      return {status: 'no_matching_reservation', reservation_present: false};
+    }
+
+    const selected = matches[0];
+    const inspected = inspectUpload_({idempotency_key: selected.key}, true);
+    const reservation = selected.reservation || {};
+    // Deliberately expose no file IDs, Drive metadata, hashes, or idempotency keys.
+    return {
+      status: inspected.status,
+      reservation_present: Boolean(inspected.reservation_present),
+      reservation: {
+        name: String(reservation.name || ''),
+        size: Number(reservation.size || 0),
+        mime_type: String(reservation.mime_type || ''),
+        created_at: String(reservation.created_at || '')
+      },
+      matching_file_count: Number(inspected.matching_file_count || 0),
+      conflicting_file_count: Number(inspected.conflicting_file_count || 0),
+      session_state: String(inspected.session_state || 'unknown'),
+      next_offset: inspected.next_offset === null ? null : Number(inspected.next_offset),
+      session_http_status: inspected.session_http_status === null ? null : Number(inspected.session_http_status)
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
