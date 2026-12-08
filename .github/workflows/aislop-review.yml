@@ -1,0 +1,54 @@
+name: aislop review (report-only)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aislop-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Code quality baseline (non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run aislop on changed files (report only)
+        env:
+          AISLOP_NO_TELEMETRY: "1"
+          DO_NOT_TRACK: "1"
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}"
+            base_ref="FETCH_HEAD"
+          else
+            base_ref="HEAD~1"
+          fi
+          npx --yes aislop@0.20.0 scan --changes --base "$base_ref" --json > aislop-report.json
+          echo "aislop completed in report-only mode; findings do not block this PR."
+
+      - name: Upload aislop report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aislop-report
+          path: aislop-report.json
+          if-no-files-found: ignore
+          retention-days: 14

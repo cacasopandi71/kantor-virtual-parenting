@@ -1,0 +1,36 @@
+# CodeRabbit runs only after the GitHub App is installed for this repository.
+language: "en-US"
+tone_instructions: >-
+  Be concise and technical. Prioritize correctness, security, data integrity,
+  privacy, and operational safety. Avoid style-only comments and do not infer
+  that an unverified action or test succeeded.
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+  path_instructions:
+    - path: "pipeline/**"
+      instructions: >-
+        Preserve the existing content QA minimum of 4/5 and maximum of two
+        rewrites. Do not introduce live provider calls into unit tests. Never
+        send personal, identifying, or sensitive child/family information to
+        external AI providers. Keep provider credentials in GitHub Secrets.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Review least-privilege permissions, untrusted pull-request input,
+        secret exposure, artifact handling, and workflow injection risks.
+        Never add automatic production deployment, Drive mutation, YouTube
+        upload, publication, or automatic PR merge.
+    - path: "api/**"
+      instructions: >-
+        Check authentication and authorization before accessing private CEO
+        data. Avoid logging tokens, secrets, personal data, or full sensitive
+        content. Preserve safe failure behavior.
