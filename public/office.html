@@ -109,7 +109,7 @@ function setAvatarActivity(character,state){
  if(character.gltfCurrentAction===next)return;
  const action=character.gltfActions[next],previous=character.gltfCurrentAction?character.gltfActions[character.gltfCurrentAction]:null;
  if(previous&&previous!==action)previous.fadeOut(.2);
- action.reset().fadeIn(previous?.getEffectiveWeight?.()>0?.2:.25).play();
+ action.reset().fadeIn(previous?0.2:0.25).play();
  character.gltfCurrentAction=next;
 }
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
