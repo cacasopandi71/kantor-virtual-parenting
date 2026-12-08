@@ -168,3 +168,41 @@ test("simultaneous first Blob creation retries after blob_already_exists and pre
   assert.equal(snapshot.agents.peneliti.state, "working");
   assert.equal(snapshot.agents.editor.state, "working");
 });
+
+
+test("transient Blob 503 retries with bounded backoff and succeeds", async () => {
+  const { applyEvent } = await import("../api/public-office-event.mjs");
+  let reads = 0, writes = 0;
+  const snapshot = { schema_version:3, updated_at:null, agents:{}, videos:[], summary:{} };
+  const waits = [];
+  const storage = {
+    async read() { reads++; return { snapshot, etag:"v1" }; },
+    async write() {
+      writes++;
+      if (writes < 3) { const error = new Error("Blob temporarily unavailable"); error.status = 503; throw error; }
+    }
+  };
+  const result = await applyEvent(
+    {stage:"penulis",state:"working",at:"2026-12-02T00:00:01.000Z"},
+    storage, 5, async ms => waits.push(ms)
+  );
+  assert.equal(result.accepted, true);
+  assert.equal(result.attempts, 3);
+  assert.equal(reads, 3);
+  assert.deepEqual(waits, [100, 200]);
+});
+
+test("permanent Blob client errors are not retried", async () => {
+  const { applyEvent } = await import("../api/public-office-event.mjs");
+  let reads = 0, writes = 0;
+  const storage = {
+    async read() { reads++; return { snapshot:{schema_version:3,updated_at:null,agents:{},videos:[],summary:{}}, etag:"v1" }; },
+    async write() { writes++; const error = new Error("forbidden"); error.status = 403; throw error; }
+  };
+  await assert.rejects(
+    () => applyEvent({stage:"penulis",state:"working",at:"2026-12-02T00:00:01.000Z"},storage,5,async()=>{}),
+    /forbidden/
+  );
+  assert.equal(reads, 1);
+  assert.equal(writes, 1);
+});
