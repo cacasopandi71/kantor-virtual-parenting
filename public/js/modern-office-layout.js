@@ -111,6 +111,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   for(let i=0;i<12;i++){const x=-14+(i%6)*2.2,z=4.5+Math.floor(i/6)*2.0;
     cyl(.28,.24,.35,0xb77b58,x,roof+.24,z);sphere(.22,i%3?0x5b9d62:0xe7a6b7,x,roof+.68,z,scene,[1,1.4,1]);}
   for(let i=0;i<5;i++){rounded(1.9,.38,.72,0xd6b89b,-12+i*2.4,roof+.3,9.3);rounded(1.9,.42,.12,0x9c7e68,-12+i*2.4,roof+.55,9.0);}
+  rounded(3.2,.95,.8,0x9b7254,0,roof+.48,9.2);rounded(3.25,.1,.9,0xf0e3d4,0,roof+1.0,9.2);tag("ROOFTOP CAFÉ",0,roof+2.4,8.2,2.4);
   tag("ROOFTOP GARDEN · OPEN AIR",0,roof+2.6,10.5,3.7);
   // Trees and planters stay outside the prayer hall.
   for(const [x,z] of [[-19,-10],[19,-10],[-19,10],[19,10]]){cyl(.18,.25,1.2,0x8b674c,x,.6,z);sphere(.9,0x5b8d58,x,1.8,z,scene,[1.1,1.2,1]);}
