@@ -150,7 +150,7 @@ test("public avatars use distinct restrained motion for actual activity states",
 test("public avatar activity animation remains still for unknown state and reduced motion", () => {
   assert.ok(html.includes('known=state!=="unknown"'));
   assert.ok(html.includes('if(!reduce&&known)'));
-  assert.ok(html.includes('c.group.position.y=0;c.indicator.material.opacity=1'));
+  assert.ok(html.includes('c.group.position.y=c.baseY;c.indicator.material.opacity=1'));
 });
 
 test("public workstations reflect only the received role activity state", () => {
