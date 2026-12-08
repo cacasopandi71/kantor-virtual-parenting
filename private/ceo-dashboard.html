@@ -246,7 +246,7 @@ const ids=new Set(L.map(v=>v.id));
 VMAP.forEach((o,id)=>{if(!ids.has(id)){S.remove(o.m);const i=pick.indexOf(o.m);if(i>=0)pick.splice(i,1);VMAP.delete(id)}});
 const cnt={};L.forEach(v=>{v.idx=STAGE.indexOf(v.stage);v.k=cnt[v.idx]=cnt[v.idx]||0;cnt[v.idx]++});
 L.forEach(v=>{v.n=cnt[v.idx];let o=VMAP.get(v.id);
-if(!o){const m=new THREE.Mesh(PKG,VM[v.status]),q=PATH[firstV?v.idx:Math.max(0,v.idx-1)];m.userData.v=v.id;m.position.set(q.x,1.6,q.z);S.add(m);pick.push(m);o={m,ph:Math.random()*6};VMAP.set(v.id,o)}
+if(!o){const m=new THREE.Mesh(PKG,VM[v.status]),q=PATH[firstV?v.idx:Math.max(0,v.idx-1)];m.userData.v=v.id;m.position.set(q.x,(q.y||0)+1.6,q.z);S.add(m);pick.push(m);o={m,ph:Math.random()*6};VMAP.set(v.id,o)}
 o.m.material=VM[v.status];o.v=v});
 VIDS=L;firstV=false;paintReview()}
 const AGV={ok:"working",error:"error",waiting:"waiting",approved:"waiting",scheduled:"idle",published:"idle",rejected:"idle"};
@@ -283,14 +283,14 @@ item.append(meta,pickBtn);list.appendChild(item);
 }
 function openReviewQueue(){renderReviewQueue();document.body.classList.add("review-queue-open");document.getElementById("reviewQueue").hidden=false;document.getElementById("rqClose").focus()}
 function closeReviewQueue(){document.getElementById("reviewQueue").hidden=true;document.body.classList.remove("review-queue-open")}
-function selectReviewVideo(id){closeReviewQueue();camGoal={t:PATH[9].clone().setY(1.2),d:10,th:-.7,ph:1};closeDrawer();showVideo(id)}
+function selectReviewVideo(id){closeReviewQueue();camGoal={t:PATH[9].clone().setY((WK[11]?.[3]||0)+1.6),d:10,th:-.7,ph:1};closeDrawer();showVideo(id)}
 function goReview(){const q=VIDS.filter(isReview).sort((a,b)=>(isNaN(a.t)-isNaN(b.t))||a.t-b.t);
 camGoal={t:PATH[9].clone().setY(1.2),d:10,th:-.7,ph:1};closeDrawer();
 if(q.length)showVideo(q[rvI++%q.length].id);else show(N-1)}
 function updVideos(s,dt){const k=1-Math.exp(-dt*4);
 VMAP.forEach(o=>{const v=o.v,q=PATH[v.idx],tx=q.x+(v.k-(v.n-1)/2)*.4,m=o.m,d=Math.hypot(tx-m.position.x,q.z-m.position.z);
 m.position.x+=(tx-m.position.x)*k;m.position.z+=(q.z-m.position.z)*k;
-m.position.y+=(1.6+Math.min(.8,d*.2)+(reduce?0:Math.sin(s*2+o.ph)*.06)-m.position.y)*k;
+m.position.y+=((q.y||0)+1.6+Math.min(.8,d*.2)+(reduce?0:Math.sin(s*2+o.ph)*.06)-m.position.y)*k;
 m.rotation.y=reduce?0:s*1.5;m.rotation.z=v.status==="error"&&!reduce?Math.sin(s*20)*.2:0;m.scale.setScalar(selVid===v.id?1.5:1)})}
 function showVideo(id){sel=-1;selRack=-1;selVid=id;selSch=false;refreshVideo();card.classList.remove("hide")}
 function refreshVideo(){const o=VMAP.get(selVid);if(!o){hide();return}const v=o.v,a=A[SAI[v.idx]];
@@ -371,11 +371,11 @@ addEventListener("resize",size);size();
 let down=null,moved=0,pts=new Map(),pd=0;
 cv.addEventListener("pointerdown",e=>{camGoal=null;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);down=1;moved=0;if(pts.size==2){const a=[...pts.values()];pd=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)}});
 cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);
-if(pts.size==2){pts.set(e.pointerId,e);const a=[...pts.values()],d=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);dist=Math.min(50,Math.max(8,dist*pd/d));pd=d;moved=99;return}
+if(pts.size==2){pts.set(e.pointerId,e);const a=[...pts.values()],d=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY);dist=Math.min(64,Math.max(8,dist*pd/d));pd=d;moved=99;return}
 const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;moved+=Math.abs(dx)+Math.abs(dy);th-=dx*.006;ph=Math.min(1.45,Math.max(.3,ph-dy*.005));pts.set(e.pointerId,e)});
 cv.addEventListener("pointerup",e=>{pts.delete(e.pointerId);if(moved<6&&down)tap(e)});
 cv.addEventListener("pointercancel",e=>pts.delete(e.pointerId));
-cv.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(50,Math.max(8,dist+e.deltaY*.015))},{passive:false});
+cv.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(64,Math.max(8,dist+e.deltaY*.015))},{passive:false});
 const rc=new THREE.Raycaster(),mv=new THREE.Vector2();
 function tap(e){closeDrawer();mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,cam);const h=rc.intersectObjects(pick,false)[0];if(h){const u=h.object.userData;if(u.v!==undefined)showVideo(u.v);else if(u.k!==undefined)showRack(u.k);else show(u.i)}else hide()}
 const card=document.getElementById("card");
