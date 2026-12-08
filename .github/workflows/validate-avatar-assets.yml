@@ -6,7 +6,7 @@ on:
       - "public/assets/avatars/grab3d/**"
       - "scripts/validate-avatar-assets.mjs"
       - "scripts/validate-avatar-roster.mjs"
-      - "public/js/avatar-roster.js"
+      - "public/js/avatar-roster.mjs"
       - "public/js/virtual-office-engine.js"
       - "public/office.html"
       - ".github/workflows/validate-avatar-assets.yml"
@@ -41,7 +41,7 @@ jobs:
       - name: Check 3D runtime JavaScript syntax
         run: |
           node --check public/js/virtual-office-engine.js
-          node --check public/js/avatar-roster.js
+          node --check public/js/avatar-roster.mjs
       - name: Validate 12-role avatar roster
         run: node scripts/validate-avatar-roster.mjs
       - name: Validate local GLB assets
