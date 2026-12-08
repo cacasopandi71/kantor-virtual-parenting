@@ -366,7 +366,7 @@ function status(s){if(mode==="kerja"||mode==="rapat")return mode==="rapat"&&RS[s
 // kamera
 let th=.5,ph=1.0,dist=46,tgt=new THREE.Vector3(0,5.5,0),sel=-1,camGoal=null;
 function place(){cam.position.set(tgt.x+dist*Math.sin(ph)*Math.sin(th),tgt.y+dist*Math.cos(ph),tgt.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt)}
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,49)}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<700)dist=Math.max(dist,47)}
 addEventListener("resize",size);size();
 let down=null,moved=0,pts=new Map(),pd=0;
 cv.addEventListener("pointerdown",e=>{camGoal=null;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);down=1;moved=0;if(pts.size==2){const a=[...pts.values()];pd=Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)}});
