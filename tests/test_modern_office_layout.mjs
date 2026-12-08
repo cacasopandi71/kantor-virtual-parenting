@@ -20,11 +20,12 @@ test("essential rooms and circulation are separated by floor", () => {
   assert.ok(source.includes("const seats="));
   assert.ok(source.includes("WK.push([x+seatOffset.x,z+seatOffset.z,rot,y])"), "employee positions sit behind desks rather than inside them");
   assert.ok(source.includes("const PR=Array.from"), "prayer rows are generated separately from the building foliage");
+  assert.ok(source.includes("Math.atan2(-Math.cos(a),-Math.sin(a))"), "meeting chairs face the table centre rather than away from it");
 });
 
 test("layout provides 12 floor-aware workstations and screens", () => {
   assert.ok(source.includes("const WK=[],SC=[],POS=[]"));
   assert.ok(source.includes("POS.push(new THREE.Vector3(x+monitorOffset.x,y+monitorOffset.y,z+monitorOffset.z))"));
-  assert.ok(source.includes("scr.position.set(0,1.55,.885);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "workflow screens face the employee and remain attached to the desk");
+  assert.ok(source.includes("scr.position.set(0,1.55,.99);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "workflow screens face the employee and remain attached to the desk");
   assert.ok(source.includes("return {MX,PR,IMAM,RS,WK,POS,SC,levels:floorY,roofY:roof}"));
 });
