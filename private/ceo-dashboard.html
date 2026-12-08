@@ -256,6 +256,7 @@ function stl(i){const t=agState(i);return t?" · Status: "+STL[t]:""}
 const JUDUL=document.title;
 let rvI=0;
 const isReview=v=>v.status==="waiting"&&v.stage==="ceo";
+const isPublisherPending=v=>v.status==="approved"&&v.stage==="publisher";
 function nReview(){return VIDS.filter(isReview).length}
 function paintReview(){const n=nReview();
 document.title=(everLive&&n>0?"("+n+") ":"")+JUDUL;
@@ -293,7 +294,7 @@ m.rotation.y=reduce?0:s*1.5;m.rotation.z=v.status==="error"&&!reduce?Math.sin(s*
 function showVideo(id){sel=-1;selRack=-1;selVid=id;selSch=false;refreshVideo();card.classList.remove("hide")}
 function refreshVideo(){const o=VMAP.get(selVid);if(!o){hide();return}const v=o.v,a=A[SAI[v.idx]];
 cn.textContent="Video · "+v.title;ct.innerHTML="";[VSL[v.status],"Tahap: "+a.r].forEach(t=>{const q=document.createElement("span");q.className="tag";q.textContent=t;ct.appendChild(q)});
-cs.textContent="Sekarang di meja "+a.n+(isNaN(v.t)?"":" · diperbarui "+ago(Date.now()-v.t));const wait=isReview(v),rv=safeUrl(LINKS.review_folder);
+cs.textContent="Sekarang di meja "+a.n+(isNaN(v.t)?"":" · diperbarui "+ago(Date.now()-v.t));const wait=isReview(v)||isPublisherPending(v),rv=safeUrl(LINKS.review_folder);
 cd.textContent=(v.note||"Belum ada catatan untuk video ini.").replace(/([^.!?])$/,"$1.")+(wait?(v.stage==="publisher"?" Persetujuan sudah tercatat; lanjutkan pemeriksaan status tanpa mengunggah ulang.":" Periksa konten, lalu gunakan tombol persetujuan CEO di dashboard."):"");
 if(wait){acts(v.url?[["Tinjau video di Drive",v.url,1],["Buka antrean review",rv,0]]:[["Buka antrean review",rv,1]]);
 // Kesegaran status layanan tidak boleh mengunci antrean CEO. Endpoint POST
