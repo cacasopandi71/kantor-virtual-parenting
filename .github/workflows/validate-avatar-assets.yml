@@ -16,6 +16,9 @@ on:
     paths:
       - "public/assets/avatars/grab3d/**"
       - "scripts/validate-avatar-assets.mjs"
+      - "scripts/validate-avatar-roster.mjs"
+      - "public/js/avatar-roster.mjs"
+      - "public/office.html"
       - ".github/workflows/validate-avatar-assets.yml"
   workflow_dispatch:
 
