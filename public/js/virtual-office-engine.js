@@ -297,10 +297,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    cylinder(lower,trouser,.105,.09,.4,0,-.17,0,18);
    sphere(lower,shoe,0,-.38,.105,.145,.085,.25);
    sphere(lower,sole,0,-.42,.11,.145,.035,.245);
-   legs.push({upper,lower});
+   legs.push({upper,lower,restUpper:0,restLower:0});
   });
   const seated=pose==="seated";
-  if(seated){hip.position.y=.42;legs.forEach(({upper,lower})=>{upper.rotation.x=-1.02;lower.rotation.x=1.08;});}
+  if(seated){hip.position.y=.42;legs.forEach(leg=>{leg.restUpper=-1.02;leg.restLower=1.08;leg.upper.rotation.x=leg.restUpper;leg.lower.rotation.x=leg.restLower;});}
   // Tailored torso with shoulder volume, collar, placket and pocket stitching.
   sphere(hip,fabric,0,.63,0,.405,.465,.26,32);
   sphere(hip,fabricShade,0,.29,0,.29,.17,.205);
