@@ -69,7 +69,8 @@ async function loadDistinctHuman(index,url){
  if(!THREE.GLTFLoader||!engine.loadAvatarModel)return;
  const character=chars[index];
  try{
-  const asset=await engine.loadAvatarModel({url,loader:new THREE.GLTFLoader(),height:2.85});
+  const asset=await engine.loadAvatarModel({url,loader:new THREE.GLTFLoader(),height:2.85,requireRig:true,requireAnimation:true});
+  console.info("Validated GLB avatar",roles[index][0],asset.diagnostics);
   asset.group.position.copy(character.group.position);
   asset.group.rotation.y=character.group.rotation.y;
   const marker=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad}));
