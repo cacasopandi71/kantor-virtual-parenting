@@ -73,10 +73,10 @@ function isWriteConflict(error) {
  */
 export async function applyEvent(event, storage, maxAttempts = 5, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
   for (let attempt=0; attempt<maxAttempts; attempt++) {
-    const {snapshot,etag} = await storage.read();
-    const merged = mergeEvent(snapshot,event);
-    if (merged.stale) return {accepted:true,stale:true,next:snapshot,attempts:attempt+1};
     try {
+      const {snapshot,etag} = await storage.read();
+      const merged = mergeEvent(snapshot,event);
+      if (merged.stale) return {accepted:true,stale:true,next:snapshot,attempts:attempt+1};
       await storage.write(merged.next,etag);
       return {accepted:true,stale:false,next:merged.next,attempts:attempt+1};
     } catch (error) {
