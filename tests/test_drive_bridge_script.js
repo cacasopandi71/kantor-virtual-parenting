@@ -51,7 +51,7 @@ function bridgeHarness(overrides = {}) {
     RegExp,
     encodeURIComponent,
     decodeURIComponent,
-    PropertiesService: { getScriptProperties: () => ({ getProperty: key => props[key] || null, setProperty: (key, value) => { props[key] = String(value); }, deleteProperty: key => { delete props[key]; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getKeys: () => Object.keys(props), getProperty: key => props[key] || null, setProperty: (key, value) => { props[key] = String(value); }, deleteProperty: key => { delete props[key]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => ({
       get: key => usedNonces.has(key) ? "1" : null,
@@ -555,4 +555,59 @@ test("Drive Bridge health folder inspection continues to use the general secret"
   const normal = h.post(payload);
   assert.equal(normal.ok, true);
   assert.equal(normal.result.mimeType, "application/vnd.google-apps.folder");
+});
+
+
+test("Drive Bridge filename reconciliation returns status only and does not expose Drive identifiers", () => {
+  const h = bridgeHarness();
+  const key = "9".repeat(64);
+  const pendingKey = "KVP_UPLOAD_PENDING_" + key;
+  h.props[pendingKey] = JSON.stringify({ name: "20261208-90c23a46.mp4",
+    size: 123, mime_type: "video/mp4", sha256: h.sha, md5: h.md5,
+    created_at: "2026-12-08T00:00:00.000Z" });
+  h.props["KVP_UPLOAD_SESSION_" + key] = JSON.stringify({
+    url: "https://www.googleapis.com/upload/drive/v3/files?upload_id=test"
+  });
+  h.files["sensitive-drive-id"] = {
+    id: "sensitive-drive-id", name: "20261208-90c23a46.mp4", mimeType: "video/mp4",
+    parents: [h.folders.waiting], md5Checksum: h.md5, size: "123", trashed: false,
+    appProperties: { kvp_idempotency_key: key, kvp_sha256: h.sha, kvp_md5: h.md5 }
+  };
+  const before = h.props[pendingKey];
+  const result = h.post({ action: "inspect_upload_by_name", name: "20261208-90c23a46.mp4" });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.status, "verified_completed_pending");
+  assert.equal(result.result.reservation_present, true);
+  assert.equal(result.result.matching_file_count, 1);
+  assert.equal(result.result.session_state, "active");
+  assert.equal(JSON.stringify(result).includes("sensitive-drive-id"), false);
+  assert.equal(JSON.stringify(result).includes(key), false);
+  assert.equal(JSON.stringify(result).includes(h.sha), false);
+  assert.equal(JSON.stringify(result).includes(h.md5), false);
+  assert.equal(JSON.stringify(result).includes("upload_id=test"), false);
+  assert.equal(h.props[pendingKey], before);
+});
+
+test("Drive Bridge filename reconciliation reports ambiguous reservations without inspecting either", () => {
+  const h = bridgeHarness();
+  for (const key of ["a", "b"]) {
+    const id = key.repeat(64);
+    h.props["KVP_UPLOAD_PENDING_" + id] = JSON.stringify({
+      name: "duplicate-name.mp4", size: 123, mime_type: "video/mp4",
+      sha256: h.sha, md5: h.md5
+    });
+  }
+  const beforeFetches = h.fetchUrls.length;
+  const result = h.post({ action: "inspect_upload_by_name", name: "duplicate-name.mp4" });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.status, "multiple_matching_reservations");
+  assert.equal(result.result.reservation_count, 2);
+  assert.equal(h.fetchUrls.length, beforeFetches);
+});
+
+test("Drive Bridge filename reconciliation rejects path separators", () => {
+  const h = bridgeHarness();
+  const result = h.post({ action: "inspect_upload_by_name", name: "folder\\\\file.mp4" });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /Nama file tidak valid/);
 });
