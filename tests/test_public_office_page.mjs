@@ -58,7 +58,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   for (const page of [ceo, html]) {
     assert.ok(page.includes("createVirtualOfficeEngine"));
     assert.ok(page.includes('/js/virtual-office-engine.js'));
-    assert.ok(page.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-2"), "both office views load the current versioned renderer");
+    assert.ok(page.includes("/js/virtual-office-engine.js?v=modern-cartoon-3"), "both office views load the current versioned renderer");
   }
   assert.ok(engine.includes("export function createVirtualOfficeEngine"));
   assert.ok(engine.includes("function createAvatar"));
