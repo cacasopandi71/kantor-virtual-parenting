@@ -94,6 +94,7 @@ if(innerWidth<700){
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 const activityClipPatterns={
  working:[/typing|type|keyboard|write|working|work_loop|computer/i],
+ walking:[/walk|walking|locomotion|move_forward|run/i],
  waiting:[/idle|stand|breath|rest|wait|look_around/i],
  idle:[/idle|stand|breath|rest|loop/i],
  error:[/idle|stand|breath|rest|think|look/i],
@@ -114,7 +115,7 @@ function setAvatarActivity(character,state){
 }
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
 renderActivityControls();
-const statusColors={working:0x3ddc84,waiting:0xffb703,error:0xff5252,idle:0x8fa3ad,unknown:0x8fa3ad};
+const statusColors={working:0x3ddc84,walking:0x38bdf8,waiting:0xffb703,error:0xff5252,idle:0x8fa3ad,unknown:0x8fa3ad};
 function renderData(data){
 activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 const freshness=data.freshness||"unavailable",fresh=$("fresh");fresh.dataset.state=freshness;
@@ -122,7 +123,7 @@ const words={live:"AKTUAL · diperbarui",delayed:"TERLAMBAT DIPERBARUI",stale:"D
 $("freshText").textContent=words[freshness]+(data.age_seconds==null?"":" · "+Math.floor(data.age_seconds/60)+" menit lalu");
 if(freshness==="stale"||freshness==="unavailable"){markUnavailable();return;}
 const sums=data.summary||{};$("active").textContent=Number(sums.active_work_items||0);$("waiting").textContent=Number(sums.waiting_review||0);$("published").textContent=Number(sums.published_items_in_snapshot||0);$("attention").textContent=Number(sums.items_needing_attention||0);
-const safeStates=new Set(["working","waiting","error","idle","unknown"]);
+const safeStates=new Set(["working","walking","waiting","error","idle","unknown"]);
 (data.activities||[]).forEach(a=>{if(roles.some(r=>r[0]===a.id))activity[a.id]=safeStates.has(a.state)?a.state:"unknown"});
 renderActivityControls();
 chars.forEach((c,i)=>{const state=activity[roles[i][0]];setAvatarActivity(c,state);c.indicator.material.color.setHex(statusColors[state]);c.indicator.visible=state!=="unknown";if(c.gltfMarker){c.gltfMarker.material.color.setHex(statusColors[state]);c.gltfMarker.visible=state!=="unknown"}const screen=screens[seat[i]];if(screen)screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])});
