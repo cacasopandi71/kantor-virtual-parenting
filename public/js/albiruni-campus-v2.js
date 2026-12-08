@@ -37,7 +37,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   };
   const floor=(y,color=0xe8e6df)=>mesh(38,.22,27,color,0,y-.13,0);
   const roomLight=(x,y,z)=>{mesh(2.2,.08,.42,0xf4ead1,x,y,z,scene,{emissive:0xf4d8a0,emissiveIntensity:.18});};
-  const plant=(x,y,z)=>{cyl(.28,.22,.48,.0?0x9b765d:0x9b765d,x,y+.24,z);cyl(.19,.19,.035,0x493a30,x,y+.49,z);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.18,0x4f8b62,x+Math.cos(a)*.18,y+.83+(i%2)*.08,z+Math.sin(a)*.18,[.7,1.6,.7]);}};
+  const plant=(x,y,z)=>{cyl(.28,.22,.48,0x9b765d,x,y+.24,z);cyl(.19,.19,.035,0x493a30,x,y+.49,z);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.18,0x4f8b62,x+Math.cos(a)*.18,y+.83+(i%2)*.08,z+Math.sin(a)*.18,[.7,1.6,.7]);}};
   // A broad ground-floor plinth and a recessed central daylight court.
   floor(levels[0],0xd9d8d1);
   mesh(37,.22,1.2,0x3d5962,0,levels[0]+.02,-13);
@@ -116,7 +116,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     mesh(.14,.24,.12,0x526a73,0,1.17,.94,desk);mesh(.42,.04,.25,0x34444d,0,1.02,.94,desk);
     // Ergonomic chair and a restrained accessory cluster.
     mesh(.76,.16,.66,0x425a66,0,.47,-.62,desk);mesh(.74,.72,.14,0x526b78,0,.86,-.9,desk);
-    cyl(.065,.07,.38,0x89979b,x,baseY+.2,z-.62);
+    mesh(.07,.38,.07,0x89979b,0,.2,-.62,desk);
     mesh(.36,.035,.24,0xe5dccb,-.64,.97,.16,desk);
     mesh(.4,.035,.25,0x34444d,.5,.97,.16,desk);
     const display=new THREE.Mesh(new THREE.PlaneGeometry(.9,.52),new THREE.MeshStandardMaterial({color:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissive:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissiveIntensity:.13}));
