@@ -85,7 +85,7 @@ class T(unittest.TestCase):
         skrip.update(id="s-regresi", pilar="kenapa_anak_begitu", usia="2-5 tahun")
         tangkapan = {}
 
-        def nilai_palsu(prompt, sistem):
+        def nilai_palsu(sistem, prompt):
             tangkapan["prompt"] = prompt
             tangkapan["sistem"] = sistem
             return nilai()
@@ -114,7 +114,7 @@ class T(unittest.TestCase):
         ]
         prompt = {}
         with tempfile.TemporaryDirectory() as d:
-            router = Router([("n", lambda p, s: (prompt.update(teks=p) or nilai(klaim=("tidak_jelas",))))], d)
+            router = Router([("n", lambda sistem, teks: (prompt.update(teks=teks) or nilai(klaim=("tidak_jelas",))))], d)
             hasil, _ = nilai_skrip(router, skrip, sumber_umum)
         self.assertIn("tidak menyebut kemampuan atau tonggak usia tertentu", prompt["teks"])
         self.assertEqual(masalah_qa(hasil, 4)[0], "klaim 1 tidak jelas")
