@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const source = fs.readFileSync(new URL("../public/js/modern-office-layout.js", import.meta.url), "utf8");
+
+test("modern office is a three-floor cutaway with an open rooftop", async () => {
+  assert.match(source, /const floorY = \[0, 4\.25, 8\.5\]/);
+  assert.match(source, /const roof=floorY\[2\]\+4\.25/);
+  assert.ok(source.includes("ROOFTOP GARDEN · OPEN AIR"));
+  assert.ok(source.includes("for(const y of floorY)"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+  assert.equal(typeof module.buildModernOffice, "function");
+});
+
+test("essential rooms and circulation are separated by floor", () => {
+  for (const room of ["RESEPSIONIS", "LOUNGE TAMU", "RUANG RAPAT · 13 KURSI", "MUSHOLLA", "WUDHU", "TOILET", "RUANG SERVER", "KAFE & PANTRY", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "KOORDINASI", "ARSIP & ANALITIK", "LIFT", "TANGGA TERBUKA"]) {
+    assert.ok(source.includes(room), "missing designed room: " + room);
+  }
+  assert.ok(source.includes("const seats="));
+  assert.ok(source.includes("WK.push([x+seatOffset.x,z+seatOffset.z,rot,y])"), "employee positions sit behind desks rather than inside them");
+  assert.ok(source.includes("const PR=Array.from"), "prayer rows are generated separately from the building foliage");
+  assert.ok(source.includes("Math.atan2(-Math.cos(a),-Math.sin(a))"), "meeting chairs face the table centre rather than away from it");
+});
+
+test("layout provides 12 floor-aware workstations and screens", () => {
+  assert.ok(source.includes("const WK=[],SC=[],POS=[]"));
+  assert.ok(source.includes("POS.push(new THREE.Vector3(x+monitorOffset.x,y+monitorOffset.y,z+monitorOffset.z))"));
+  assert.ok(source.includes("scr.position.set(0,1.55,.99);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "workflow screens face the employee and remain attached to the desk");
+  assert.ok(source.includes("return {MX,PR,IMAM,RS,WK,POS,SC,levels:floorY,roofY:roof}"));
+});

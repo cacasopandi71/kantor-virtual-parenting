@@ -5,19 +5,23 @@ import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
 const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+const officeLayout = fs.readFileSync(new URL("../public/js/modern-office-layout.js", import.meta.url), "utf8");
 const publicOfficeApi = fs.readFileSync(new URL("../api/public-office.mjs", import.meta.url), "utf8");
 
 test("public office uses the shared interactive Three.js 3D engine", () => {
   assert.ok(html.includes('/vendor/three-r128.min.js'));
   assert.equal(html.includes("cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"), false);
   assert.ok(html.includes("createVirtualOfficeEngine"));
+  assert.ok(html.includes("buildModernOffice"));
+  assert.ok(html.includes("/js/modern-office-layout.js?v=multi-floor-4"));
   assert.ok(html.includes("virtual-office-engine.js"));
+  assert.ok(html.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-6"), "public office cache-busts the shared renderer module");
   for (const room of ["Musholla", "Ruang Rapat", "Ruang Server", "Kafe", "Taman Santai", "Ruang Kerja"]) assert.ok(engine.includes(room));
   for (const marker of ["Riset & Pengembangan", "Studio Produksi", "Quality Control", "Lobi & Resepsionis", "addGlassDoor(-4.4,2.05,4.25)", "addGlassDoor(2.8,.25,1.95)", "glassWall(2.8,2.2,5.6,2.2,[[.8,2.2]])", "addHorizontalGlassDoor(2.2,3.6,5.0)", "const lobbyFloor=", "const carpet=", "carpet(4.2,2.65,0xb9cbd2,-2,8.05)", "doorGlass", "const wayfinding=", "01", "02", "03"]) assert.ok(engine.includes(marker), "department suite geometry includes " + marker);
-  assert.ok(html.includes('view([-7.2,1.25,0],12.5'));
-  assert.ok(html.includes('view([-.8,1.25,0],14'));
-  assert.ok(html.includes('view([4.2,1.25,-2],9.8'));
-  assert.ok(html.includes('view([4.2,1.35,4.15],7.8'));
+  assert.ok(html.includes('view([-11,5.5,-5],innerWidth<700?22:14'));
+  assert.ok(html.includes('view([0,5.5,-5],innerWidth<700?22:14'));
+  assert.ok(html.includes('view([11,5.5,-5],innerWidth<700?22:14'));
+  assert.ok(html.includes('view([-11,1.5,6],11'));
   assert.ok(html.includes('["lobby","Lobi"]'));
   assert.ok(html.includes("Seret untuk memutar"));
 });
@@ -53,6 +57,7 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   for (const page of [ceo, html]) {
     assert.ok(page.includes("createVirtualOfficeEngine"));
     assert.ok(page.includes('/js/virtual-office-engine.js'));
+    assert.ok(page.includes("/js/virtual-office-engine.js?v=modern-cartoon-3d-6"), "both office views load the current versioned renderer");
   }
   assert.ok(engine.includes("export function createVirtualOfficeEngine"));
   assert.ok(engine.includes("function createAvatar"));
@@ -64,16 +69,29 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("curved strand highlights"), "procedural avatars include layered hair strand detail");
   assert.ok(engine.includes("skin microtexture"), "procedural avatars share a lightweight skin microtexture");
   assert.ok(engine.includes("bumpScale:.012"), "skin material includes subtle surface relief");
-  assert.ok(engine.includes("return {group,hip,arms,forearms}"), "avatar arms include articulated forearms");
+  assert.ok(engine.includes("modern-cartoon finish"), "shared office environment applies the modern-cartoon material finish");
+  assert.ok(engine.includes("const styledMaterials=new Set()"), "shared materials are styled once to avoid cumulative color shifts");
+  assert.ok(engine.includes("Math.min(.92,hsl.s*1.16+.035)"), "interior palette is gently more saturated without changing glass or textures");
+  assert.ok(engine.includes("sphere(hip,skin,0,1.445,0,.355,.43,.325,40)"), "procedural employee heads use a friendly stylized proportion");
+  assert.ok(engine.includes("sphere(hip,eyeWhite,x,1.475,.36,.074,.056,.034,20)"), "employee facial features remain readable at isometric viewing distance");
+  assert.ok(engine.includes("return {group,hip,arms,forearms,legs,pose}"), "avatar includes articulated arms and legs");
+  assert.ok(engine.includes("const seated=pose===\"seated\""), "avatars support seated working poses");
+  assert.ok(engine.includes("hairStyle=0"), "avatar generator supports lightweight hairstyle variants");
+  assert.ok(engine.includes("const hairVariant=((Math.trunc(hairStyle)%5)+5)%5"), "five hairstyle silhouettes are available");
+  assert.ok(html.includes("skinTones=") && html.includes("hairTones="), "public team avatars use varied skin and hair palettes");
+  assert.ok(html.includes("hairStyle:i%5"), "public team members receive distinct hairstyles");
+  assert.ok(html.includes('c.pose==="seated"?-.68:-.04'), "seated employees keep hands positioned toward their desk while telemetry is unknown");
+  assert.ok(html.includes('c.pose==="seated"?-.24:-.04'), "seated forearms remain in a natural typing pose");
   assert.ok(html.includes("c.forearms.forEach"), "public activity animates the forearms");
   assert.ok(ceo.includes("forearms:a.forearms"), "CEO renderer receives the articulated forearms");
   assert.ok(engine.includes("Desktop tower, shallow drawer, mouse pad and mouse"), "workstations include additional equipment detail");
   assert.ok(engine.includes("new THREE.CanvasTexture(woodCanvas)"), "workstation desks use a shared lightweight wood-grain texture");
   assert.ok(engine.includes("Tiny webcam and restrained UI panels"), "workstation monitors include subtle hardware and display details");
-  assert.ok(ceo.includes("engine.buildOfficeEnvironment"));
-  assert.ok(ceo.includes("engine.buildWorkstations"));
-  assert.ok(html.includes("engine.buildOfficeEnvironment"));
-  assert.ok(html.includes("engine.buildWorkstations"));
+  assert.ok(ceo.includes("buildModernOffice"));
+  assert.ok(ceo.includes("i%5"), "CEO dashboard employees use hairstyle variants");
+  assert.ok(html.includes("buildModernOffice"));
+  assert.ok(ceo.includes("modern-office-layout.js?v=multi-floor-4"));
+  assert.ok(html.includes("modern-office-layout.js?v=multi-floor-4"));
   for (const secret of ["Fadli Mokodompit", "Baiq Nurhayati", "caca.sopandi@gmail.com", "api_key", "provider_usage"]) assert.equal(engine.includes(secret), false);
   await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"));
   for (const page of [ceo, html]) {
@@ -126,7 +144,7 @@ test("public office allows manual orbit and zoom to interrupt camera transitions
 });
 
 test("public avatars use distinct restrained motion for actual activity states", () => {
-  assert.ok(html.includes("const {group,hip,arms,forearms}=avatar"));
+  assert.ok(html.includes("const {group,hip,arms,forearms,legs}=avatar"));
   assert.ok(html.includes('state==="working"&&!reduce'));
   assert.ok(html.includes('state==="waiting"?.045'));
   assert.ok(html.includes('state==="error"?-.07'));
@@ -139,7 +157,7 @@ test("public avatars use distinct restrained motion for actual activity states",
 test("public avatar activity animation remains still for unknown state and reduced motion", () => {
   assert.ok(html.includes('known=state!=="unknown"'));
   assert.ok(html.includes('if(!reduce&&known)'));
-  assert.ok(html.includes('c.group.position.y=0;c.indicator.material.opacity=1'));
+  assert.ok(html.includes('c.group.position.y=c.baseY;c.indicator.material.opacity=1'));
 });
 
 test("public workstations reflect only the received role activity state", () => {
@@ -149,7 +167,7 @@ test("public workstations reflect only the received role activity state", () => 
 });
 
 test("public workstation status mapping follows the same anonymous role-to-desk assignment", () => {
-  assert.ok(html.includes("const seat=[0,1,2,3,4,7,5,6,8,11,9,10]"));
+  assert.ok(html.includes('const seat=roles.map(([id],i)=>id==="ceo"?11:id==="publisher"?9:id==="analis"?10:id==="arsip"?8:i)'));
   assert.ok(html.includes("const screen=screens[seat[i]]"));
   assert.ok(html.includes('state==="unknown"?0x37474f:statusColors[state]'));
 });
@@ -239,4 +257,29 @@ test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", 
   assert.ok(engine.includes("node.castShadow=true;node.receiveShadow=true"));
   assert.ok(engine.includes("new THREE.AnimationMixer(model)"));
   assert.ok(engine.includes("loadAvatarModel"));
+});
+
+test("modern office layout contains the complete multi-floor architectural plan", async () => {
+  for (const room of ["RESEPSIONIS", "LOUNGE TAMU", "RUANG RAPAT · 13 KURSI", "MUSHOLLA", "WUDHU", "TOILET", "RUANG SERVER", "KAFE & PANTRY", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "KOORDINASI", "ARSIP & ANALITIK", "LIFT", "TANGGA TERBUKA", "ROOFTOP GARDEN · OPEN AIR"]) {
+    assert.ok(officeLayout.includes(room), "missing office room: " + room);
+  }
+  assert.ok(officeLayout.includes("const floorY = [0, 4.25, 8.5]"));
+  assert.ok(officeLayout.includes("const roof=floorY[2]+4.25"));
+  assert.ok(officeLayout.includes("new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "chair-side employee placement must rotate with each workstation");
+  assert.ok(officeLayout.includes("new THREE.Vector3(0,1.6,.95).applyAxisAngle(new THREE.Vector3(0,1,0),rot)"), "monitor and workflow positions must follow workstation orientation");
+  assert.ok(officeLayout.includes("scr.position.set(0,1.55,.99);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "monitor screens must sit outside the opaque monitor housing");
+  assert.ok(officeLayout.includes("for(let row=0;row<3;row++)for(let col=0;col<10;col++)"), "workstations include keyboard details");
+  assert.ok(officeLayout.includes("chairBase.position.set(0,.08,-.62)"), "workstations include detailed chair bases");
+  assert.ok(officeLayout.includes("floorY[2]+.035"), "leadership floor includes room-specific flooring");
+  assert.ok(officeLayout.includes("const roofDeck=new THREE.Mesh(new THREE.BoxGeometry(34,.22,24),mat(0xc8d8c8,{transparent:true,opacity:.18,depthWrite:false,roughness:.88}))"), "roof must be a translucent cutaway so it does not hide the work floors");
+  assert.ok(html.includes("phi=innerWidth<700?1.08:1.22,dist=innerWidth<700?74:43,target=new THREE.Vector3(0,6,0)"), "public camera must frame the building for mobile and desktop");
+  assert.ok(html.includes("camera.fov=innerWidth<700?60:45"), "portrait view must widen its field of view to fit the office building");
+  assert.ok(html.includes("theta=innerWidth<700?.02:.5"), "portrait view must use a front-facing camera angle to reduce the building width");
+  const ceo = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+  assert.ok(ceo.includes("ph=innerWidth<700?1.08:1.22,dist=innerWidth<700?74:43,tgt=new THREE.Vector3(0,6,0)"), "CEO camera must use the same responsive cutaway framing");
+  assert.ok(ceo.includes("cam.fov=w<700?60:45"), "CEO dashboard must fit the cutaway on portrait mobile screens");
+  assert.ok(ceo.includes("th=innerWidth<700?.02:.5"), "CEO mobile camera must reduce horizontal clipping");
+  assert.ok(officeLayout.includes("const RS=Object.fromEntries(Array.from({length:12}"));
+  const module = await import("data:text/javascript;base64," + Buffer.from(officeLayout).toString("base64"));
+  assert.equal(typeof module.buildModernOffice, "function");
 });
