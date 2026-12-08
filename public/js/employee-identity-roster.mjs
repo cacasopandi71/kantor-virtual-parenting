@@ -1,27 +1,32 @@
 /**
  * Canonical identity contract for the 3D office roster.
- * Names and gender must come from the authenticated employee profile source.
- * null means "not yet mapped"; render a role label until a profile is resolved.
- * CEO display name is explicitly configured by the project owner.
+ * Names and cultural labels are synchronized from the existing private CEO
+ * dashboard roster (private/ceo-dashboard.html). These are the project's
+ * fictional AI-team character identities, not personal employee records.
+ *
+ * gender is a visual character-presentation setting for the generated avatar,
+ * provisionally mapped from the dashboard's existing character naming/role
+ * convention. It is not a verified attribute of a real person and can be
+ * overridden by an explicit profile field.
  */
 export const EMPLOYEE_ROSTER = Object.freeze([
-  { id: "manajer", role: "Koordinasi", displayName: null, gender: null, profileId: null },
-  { id: "peneliti", role: "Riset", displayName: null, gender: null, profileId: null },
-  { id: "penulis", role: "Penulis", displayName: null, gender: null, profileId: null },
-  { id: "penjaga", role: "Quality & Fakta", displayName: null, gender: null, profileId: null },
-  { id: "sutradara", role: "Visual", displayName: null, gender: null, profileId: null },
-  { id: "lisensi", role: "Lisensi", displayName: null, gender: null, profileId: null },
-  { id: "pengisi_suara", role: "Audio", displayName: null, gender: null, profileId: null },
-  { id: "editor", role: "Editor", displayName: null, gender: null, profileId: null },
-  { id: "arsip", role: "Arsip & Review", displayName: null, gender: null, profileId: null },
-  { id: "ceo", role: "CEO", displayName: "Caca Sopandi", gender: null, profileId: null },
-  { id: "publisher", role: "Publikasi", displayName: null, gender: null, profileId: null },
-  { id: "analis", role: "Analitik", displayName: null, gender: null, profileId: null },
+  { id: "manajer", role: "Koordinasi", displayName: "Fadli Mokodompit", culturalBackground: "Bolaang Mongondow", gender: "male", profileId: null },
+  { id: "peneliti", role: "Riset", displayName: "Baiq Nurhayati", culturalBackground: "Sasak", gender: "female", profileId: null },
+  { id: "penulis", role: "Penulis", displayName: "Cut Rahmi", culturalBackground: "Aceh", gender: "female", profileId: null },
+  { id: "penjaga", role: "Quality & Fakta", displayName: "Daeng Rusdi", culturalBackground: "Bugis-Makassar", gender: "male", profileId: null },
+  { id: "sutradara", role: "Visual", displayName: "Rizky Chaniago", culturalBackground: "Minangkabau", gender: "male", profileId: null },
+  { id: "lisensi", role: "Lisensi", displayName: "Moh. Hosnan", culturalBackground: "Madura", gender: "male", profileId: null },
+  { id: "pengisi_suara", role: "Audio", displayName: "Sri Wulandari", culturalBackground: "Jawa", gender: "female", profileId: null },
+  { id: "editor", role: "Editor", displayName: "Asep Suryana", culturalBackground: "Sunda", gender: "male", profileId: null },
+  { id: "arsip", role: "Arsip & Review", displayName: "Halima Iha", culturalBackground: "Papua (Fakfak)", gender: "female", profileId: null },
+  { id: "ceo", role: "CEO", displayName: "Caca Sopandi", culturalBackground: "Betawi", gender: "male", profileId: null },
+  { id: "publisher", role: "Publikasi", displayName: "Hasan Siregar", culturalBackground: "Batak Mandailing", gender: "male", profileId: null },
+  { id: "analis", role: "Analitik", displayName: "Noor Aini", culturalBackground: "Banjar", gender: "female", profileId: null },
 ]);
 
 const VALID_GENDERS = new Set(["female", "male", "unspecified"]);
 
-/** Resolve only explicit profile fields; never infer gender from a person's name. */
+/** Resolve explicit profile fields first, then the configured AI-character roster. */
 export function resolveEmployeeIdentity(roleId, profiles = []) {
   const role = EMPLOYEE_ROSTER.find((entry) => entry.id === roleId);
   if (!role) return null;
@@ -41,7 +46,8 @@ export function resolveEmployeeIdentity(roleId, profiles = []) {
     role: role.role,
     displayName,
     gender,
+    culturalBackground: role.culturalBackground,
     profileId: profile?.id ?? role.profileId,
-    identitySource: displayName ? "profile-or-project-config" : "role-fallback",
+    identitySource: profile?.displayName ? "profile" : "ceo-dashboard-roster",
   });
 }
