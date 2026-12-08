@@ -16,6 +16,7 @@ on:
       - "tests/test_public_office_page.mjs"
       - "tests/test_refresh_status.py"
       - "tests/test_ceo_status_queue.mjs"
+      - "tests/test_vercel_ceo_status_bundle.mjs"
       - "tests/test_ceo_review_queue_ui.py"
       - "tests/test_status_tool.py"
       - "docs/KEAMANAN_DASHBOARD_CEO.md"
@@ -88,6 +89,9 @@ jobs:
 
       - name: Uji proyeksi antrean CEO dari manifes terbaru
         run: node --test tests/test_ceo_status_queue.mjs
+
+      - name: Uji bundling manifes pada fungsi Vercel CEO Status
+        run: node --test tests/test_vercel_ceo_status_bundle.mjs
 
       - name: Uji proyeksi publik dan perlindungan privasi
         run: node --test tests/test_public_office.mjs
