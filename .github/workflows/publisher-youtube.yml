@@ -180,7 +180,7 @@ jobs:
       - name: Perbarui status dashboard
         run: |
           set -euo pipefail
-          python tools/refresh_status.py \
+          python -m tools.refresh_status \
             --manifests state/manifests \
             --config config/drive.json \
             --out private/status.json
