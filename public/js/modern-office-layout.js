@@ -136,6 +136,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   });
   const PR=Array.from({length:avatarCount},(_,i)=>[MX-1+(i%6)*.75,-5+Math.floor(i/6)*1.2]);
   const IMAM=[MX-2.2,-5];
-  const meetingSeats=Array.from({length:13},(_,i)=>{const a=i/13*Math.PI*2;return [10.5+Math.cos(a)*4.1,1.2+Math.sin(a)*1.75,a+Math.PI]});\n  const RS=Object.fromEntries(Array.from({length:12},(_,i)=>[i,meetingSeats[i]]));
+  const meetingSeats=Array.from({length:13},(_,i)=>{const a=i/13*Math.PI*2;return [10.5+Math.cos(a)*4.1,1.2+Math.sin(a)*1.75,a+Math.PI]});
+  const RS=Object.fromEntries(Array.from({length:12},(_,i)=>[i,meetingSeats[i]]));
   return {MX,PR,IMAM,RS,WK,POS,SC,levels:floorY,roofY:roof};
 }
