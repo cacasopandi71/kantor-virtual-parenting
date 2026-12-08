@@ -16,7 +16,7 @@ def ask(chain, **kwargs):
 
 
 class LLMRouterRetryTests(unittest.TestCase):
-    def test_retries_groq_rate_limit_then_returns_primary(self):
+    def test_retries_groq_rate_limit_then_returns_provider(self):
         calls = []
         def groq(_system, _prompt):
             calls.append("groq")
@@ -41,18 +41,18 @@ class LLMRouterRetryTests(unittest.TestCase):
         self.assertEqual(result[1], "gemini")
         self.assertEqual(len(calls), 3)
 
-    def test_exhausted_transient_provider_falls_back_to_next_provider(self):
+    def test_gemini_quota_exhaustion_falls_back_to_groq(self):
         calls = []
-        def groq(_system, _prompt):
-            calls.append("groq")
-            raise http_error(429)
         def gemini(_system, _prompt):
             calls.append("gemini")
-            return "fallback result"
+            raise http_error(429)
+        def groq(_system, _prompt):
+            calls.append("groq")
+            return "groq fallback result"
         with patch("pipeline.llm_router.time.sleep"):
-            result = ask([("groq", groq), ("gemini", gemini)], retry_base_seconds=0)
-        self.assertEqual(result, ("fallback result", "gemini"))
-        self.assertEqual(calls, ["groq", "groq", "groq", "gemini"])
+            result = ask([("gemini", gemini), ("groq", groq)], retry_base_seconds=0)
+        self.assertEqual(result, ("groq fallback result", "groq"))
+        self.assertEqual(calls, ["gemini", "gemini", "gemini", "groq"])
 
     def test_honors_retry_after_header_with_cap(self):
         calls = []
