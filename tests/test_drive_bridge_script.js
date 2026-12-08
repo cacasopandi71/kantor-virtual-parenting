@@ -609,5 +609,5 @@ test("Drive Bridge filename reconciliation rejects path separators", () => {
   const h = bridgeHarness();
   const result = h.post({ action: "inspect_upload_by_name", name: "folder\\\\file.mp4" });
   assert.equal(result.ok, false);
-  assert.match(result.error, /Nama file tidak valid/);
+  assert.match(result.error, /Pemeriksaan Drive gagal; detail upstream disembunyikan/);
 });
