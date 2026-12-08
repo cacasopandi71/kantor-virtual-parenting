@@ -36,7 +36,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
       leaf.rotation.y=horizontal?0:0;
     }
   };
-  const floor=(y,color=0xe9e5dc)=>rounded(34,.22,24,color,0,y-.11,0);
+  const floor=(y,color=0xe9e5dc)=>rounded(34,.22,24,color,0,y-.11,0,scene,y>0?{transparent:true,opacity:.22,depthWrite:false,roughness:.72}:{});
   // Clean, open-front architectural cutaway: three furnished floors and an open rooftop.
   floor(floorY[0],0xd9e1dc); floor(floorY[1],0xe8e3d9); floor(floorY[2],0xe5e8e2);
   // The roof is a translucent architectural cutaway so the upper floor and the full interior remain visible.
@@ -151,7 +151,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     cyl(.055,.065,.16,0xc58d55,-.86,.99,.45,desk);
     for(let pen=0;pen<3;pen++)cyl(.009,.009,.18,[0x3f5c78,0x9b5d55,0x547d64][pen],-.9+pen*.035,1.16,.45,desk);
     const scr=new THREE.Mesh(new THREE.PlaneGeometry(.94,.54),mat([0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],{emissive:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissiveIntensity:.14}));
-    scr.position.set(0,1.55,.885);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr);
+    scr.position.set(0,1.55,.99);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr);
     const chairBase=new THREE.Group();chairBase.position.set(0,.08,-.62);desk.add(chairBase);
     for(let spoke=0;spoke<5;spoke++){const a=spoke/5*Math.PI*2;rounded(.28,.045,.055,0x64757b,Math.cos(a)*.24,0,Math.sin(a)*.24,chairBase);cyl(.045,.045,.075,0x303c42,Math.cos(a)*.48,.015,Math.sin(a)*.48,chairBase);}
     const seatOffset=new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot);
@@ -161,7 +161,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   });
   const PR=Array.from({length:avatarCount},(_,i)=>[MX-1+(i%6)*.75,-5+Math.floor(i/6)*1.2]);
   const IMAM=[MX-2.2,-5];
-  const meetingSeats=Array.from({length:13},(_,i)=>{const a=i/13*Math.PI*2;return [10.5+Math.cos(a)*4.1,1.2+Math.sin(a)*1.75,a+Math.PI]});
+  const meetingSeats=Array.from({length:13},(_,i)=>{const a=i/13*Math.PI*2;return [10.5+Math.cos(a)*4.1,1.2+Math.sin(a)*1.75,Math.atan2(-Math.cos(a),-Math.sin(a))]});
   const RS=Object.fromEntries(Array.from({length:12},(_,i)=>[i,meetingSeats[i]]));
   return {MX,PR,IMAM,RS,WK,POS,SC,levels:floorY,roofY:roof};
 }
