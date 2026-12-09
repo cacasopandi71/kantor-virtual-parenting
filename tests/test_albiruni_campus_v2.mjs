@@ -52,6 +52,10 @@ test("public stationary employees do not use an in-place walking stride", () => 
 test("both office views use the new Albiruni Human V3 character builder", () => {
   assert.match(engine, /function createHumanCharacterV3\(/);
   assert.match(engine, /characterVersion:"albiruni-human-v3"/);
+  assert.match(engine, /const torso=lathe\(hip,cloth,torsoProfile/);
+  assert.match(engine, /return \{group,hip,torso,arms,forearms,legs,eyes,pose/);
+  assert.match(publicPage, /c\.torso\.scale\.y=1\+Math\.sin\(t\*1\.7\+c\.phase\)\*\.006/);
+  assert.match(ceoPage, /a\.torso\.scale\.y=1\+Math\.sin\(s\*1\.7\+a\.ph\)\*\.006/);
   assert.match(engine, /createHumanCharacterV3,buildOfficeEnvironment/);
   assert.match(publicPage, /engine\.createHumanCharacterV3\(/);
   assert.match(ceoPage, /engine\.createHumanCharacterV3\(/);
