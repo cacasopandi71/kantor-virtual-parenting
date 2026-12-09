@@ -9,6 +9,7 @@ on:
       - security/footage-download-and-qc
       - fix/3d-office-local-threejs-and-webgl-guard
       - feat/exterior-asset-on-rebuild-v1
+      - feat/human-face-detail-prototype-v1
     paths:
       - "pipeline/**"
       - "tools/**"

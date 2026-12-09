@@ -107,6 +107,66 @@ def add_weighted_limb(name, bone_name, start, end, radius, collection, material)
     return obj
 
 
+def make_pbr_material(name, color, roughness=0.65, metallic=0.0):
+    """Create a Blender Principled material with explicit PBR parameters."""
+    material = bpy.data.materials.new(name)
+    material.diffuse_color = (*color, 1.0)
+    material.use_nodes = True
+    principled = material.node_tree.nodes.get("Principled BSDF")
+    if principled:
+        principled.inputs["Base Color"].default_value = (*color, 1.0)
+        principled.inputs["Roughness"].default_value = roughness
+        principled.inputs["Metallic"].default_value = metallic
+    return material
+
+
+def attach_head_detail(name, location, scale, material, collection, armature):
+    """Add a separate, head-bone-weighted facial/hair detail mesh."""
+    obj = add_weighted_sphere(name, "head", location, scale, collection, material)
+    modifier = obj.modifiers.new("Humanoid_Armature", "ARMATURE")
+    modifier.object = armature
+    modifier.use_vertex_groups = True
+    obj.parent = armature
+    obj["asset_stage"] = "facial-detail-prototype"
+    obj["production_ready"] = False
+    return obj
+
+
+def build_head_details(collection, armature):
+    """Build readable facial landmarks as independently shaded head-rigged meshes."""
+    skin = make_pbr_material("Face_Skin_PBR", (0.48, 0.27, 0.19), 0.78)
+    hair = make_pbr_material("Hair_Dark_PBR", (0.035, 0.022, 0.018), 0.88)
+    eye_white = make_pbr_material("Eye_White_PBR", (0.82, 0.78, 0.70), 0.32)
+    iris = make_pbr_material("Iris_Brown_PBR", (0.12, 0.055, 0.025), 0.38)
+    pupil = make_pbr_material("Pupil_PBR", (0.008, 0.006, 0.005), 0.2)
+    brow = make_pbr_material("Brow_PBR", (0.055, 0.032, 0.024), 0.9)
+
+    # Face looks toward negative Y, matching the office camera's front view.
+    for side, sign in (("L", -1), ("R", 1)):
+        x = sign * 0.057
+        attach_head_detail(f"Ear_{side}", (sign * 0.139, -0.005, 1.94),
+                           (0.025, 0.035, 0.055), skin, collection, armature)
+        attach_head_detail(f"EyeSocket_{side}", (x, -0.113, 1.982),
+                           (0.039, 0.021, 0.027), skin, collection, armature)
+        attach_head_detail(f"EyeWhite_{side}", (x, -0.132, 1.982),
+                           (0.027, 0.014, 0.017), eye_white, collection, armature)
+        attach_head_detail(f"Iris_{side}", (x, -0.145, 1.982),
+                           (0.012, 0.007, 0.013), iris, collection, armature)
+        attach_head_detail(f"Pupil_{side}", (x, -0.151, 1.982),
+                           (0.0055, 0.004, 0.007), pupil, collection, armature)
+        attach_head_detail(f"Eyebrow_{side}", (x, -0.121, 2.018),
+                           (0.035, 0.012, 0.009), brow, collection, armature)
+
+    attach_head_detail("Nose_Bridge", (0, -0.126, 1.951),
+                       (0.016, 0.025, 0.039), skin, collection, armature)
+    attach_head_detail("Nose_Tip", (0, -0.151, 1.934),
+                       (0.019, 0.019, 0.016), skin, collection, armature)
+    attach_head_detail("Hair_Cap", (0, 0.006, 2.075),
+                       (0.146, 0.139, 0.105), hair, collection, armature)
+    attach_head_detail("Hair_Frontline", (0, -0.108, 2.047),
+                       (0.116, 0.032, 0.043), hair, collection, armature)
+
+
 def build_character(collection, armature):
     skin = bpy.data.materials.new("Blockout_Skin")
     skin.diffuse_color = (0.48, 0.27, 0.19, 1)
@@ -159,6 +219,7 @@ def build_character(collection, armature):
     mesh["asset_stage"] = "continuous-surface-rig-blockout"
     mesh["weighting"] = "distance-blended-two-bone-prototype"
     mesh["production_ready"] = False
+    build_head_details(collection, armature)
     return mesh
 
 
