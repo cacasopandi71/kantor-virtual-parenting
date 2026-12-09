@@ -108,3 +108,14 @@ test("seated characters blend to standing gait while moving and return to seated
   assert.ok(page.includes("leg.restUpper*a.poseBlend+walkUpper*(1-a.poseBlend)"),
     "leg joints blend smoothly between seated rest and walking");
 });
+
+test("walking feet use articulated shoe pivots to keep soles level", () => {
+  const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+  assert.ok(engine.includes("const foot=new THREE.Group();foot.position.set(0,-.17,0)"),
+    "each lower leg has a dedicated foot pivot");
+  assert.ok(engine.includes("legs.push({upper,lower,foot,restUpper:0,restLower:0})"),
+    "the animation receives the articulated foot pivot");
+  assert.ok(page.includes("leg.foot.rotation.x"),
+    "walking animation counter-rotates the foot to keep the sole approximately level");
+});
