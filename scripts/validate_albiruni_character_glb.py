@@ -19,7 +19,8 @@ CLIP_PROFILES = {
         "Idle": ("Idle", "Idle_Standing"),
         "Walk": ("Walk",),
         "Sit": ("Sit", "Idle_Seated"),
-        "Type": ("Type", "Typing"),
+        "Typing": ("Typing", "Type"),
+        "Talk": ("Talk",),
         "StandToSit": ("StandToSit",),
         "SitToStand": ("SitToStand",),
     },
@@ -85,9 +86,9 @@ def validate_skinning(document: dict) -> None:
         mesh_index = node.get("mesh")
         if skin_index is None or mesh_index is None:
             continue
-        if not isinstance(skin_index, int) or skin_index >= len(skins):
+        if not isinstance(skin_index, int) or skin_index < 0 or skin_index >= len(skins):
             raise ValidationError("mesh node references an invalid skin")
-        if not isinstance(mesh_index, int) or mesh_index >= len(document["meshes"]):
+        if not isinstance(mesh_index, int) or mesh_index < 0 or mesh_index >= len(document["meshes"]):
             raise ValidationError("skinned node references an invalid mesh")
         skin = skins[skin_index]
         joints = skin.get("joints", [])
