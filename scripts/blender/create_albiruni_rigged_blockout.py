@@ -167,11 +167,77 @@ def create_preview_action(armature):
     bpy.context.scene.frame_set(1)
 
 
+def validate_generated_character(armature, mesh):
+    """Fail loudly if the generated rig/mesh/action contract is incomplete."""
+    if armature.type != "ARMATURE":
+        raise RuntimeError("Generated rig is not an armature")
+    if mesh.type != "MESH" or len(mesh.data.vertices) == 0:
+        raise RuntimeError("Generated character mesh is empty or invalid")
+
+    armature_modifiers = [
+        modifier for modifier in mesh.modifiers
+        if modifier.type == "ARMATURE" and modifier.object == armature
+    ]
+    if not armature_modifiers:
+        raise RuntimeError("Character mesh is missing its armature modifier")
+
+    bone_names = {bone.name for bone in armature.data.bones}
+    group_indices = {group.index: group.name for group in mesh.vertex_groups}
+    missing_groups = bone_names.intersection({
+        name for name in group_indices.values()
+        if name not in {group.name for group in mesh.vertex_groups}
+    })
+    if missing_groups:
+        raise RuntimeError("Unexpected vertex-group mapping failure")
+
+    # Every mesh vertex must have valid, normalized weights. The current
+    # prototype intentionally assigns one rigid influence per segment.
+    for vertex in mesh.data.vertices:
+        influences = [
+            assignment for assignment in vertex.groups
+            if assignment.group in group_indices and assignment.weight > 0.0
+        ]
+        if not influences:
+            raise RuntimeError(f"Vertex {vertex.index} has no skin weights")
+        if any(group_indices[item.group] not in bone_names for item in influences):
+            raise RuntimeError(f"Vertex {vertex.index} references a missing bone")
+        total = sum(item.weight for item in influences)
+        if not math.isclose(total, 1.0, rel_tol=1e-4, abs_tol=1e-4):
+            raise RuntimeError(
+                f"Vertex {vertex.index} weights are not normalized: {total}"
+            )
+
+    if not armature.animation_data or not armature.animation_data.action:
+        raise RuntimeError("Rig smoke-test action was not created")
+    action = armature.animation_data.action
+    if not action.fcurves:
+        raise RuntimeError("Rig smoke-test action contains no keyframes")
+
+    # Force dependency-graph evaluation to catch broken modifier references.
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_mesh = mesh.evaluated_get(depsgraph).to_mesh()
+    try:
+        if len(evaluated_mesh.vertices) != len(mesh.data.vertices):
+            raise RuntimeError("Evaluated mesh vertex count changed unexpectedly")
+        if not evaluated_mesh.vertices:
+            raise RuntimeError("Evaluated character mesh is empty")
+    finally:
+        mesh.evaluated_get(depsgraph).to_mesh_clear()
+
+    print(
+        "ALBIRUNI_BLOCKOUT_VALIDATED",
+        f"vertices={len(mesh.data.vertices)}",
+        f"bones={len(armature.data.bones)}",
+        f"action={action.name}",
+    )
+
 def main():
     collection = clear_collection()
     armature = create_armature(collection)
     mesh = build_character(collection, armature)
     create_preview_action(armature)
+    validate_generated_character(armature, mesh)
     bpy.context.scene.render.engine = "BLENDER_EEVEE"
     bpy.context.scene.render.resolution_x = 900
     bpy.context.scene.render.resolution_y = 900
