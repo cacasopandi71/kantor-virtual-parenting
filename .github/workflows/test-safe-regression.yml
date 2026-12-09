@@ -9,6 +9,7 @@ on:
       - security/footage-download-and-qc
       - fix/3d-office-local-threejs-and-webgl-guard
       - feat/exterior-asset-on-rebuild-v1
+      - fix/office-role-label-density-v1
     paths:
       - "pipeline/**"
       - "tools/**"
@@ -26,6 +27,7 @@ on:
       - ready_for_review
     branches:
       - main
+      - feat/exterior-asset-on-rebuild-v1
     paths:
       - "pipeline/**"
       - "tools/**"
