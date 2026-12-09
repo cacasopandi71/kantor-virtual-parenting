@@ -175,7 +175,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);box(.9,2,1,0x5c6bc0,-8.3,1,10.9);
   glassWall(-9,11.8,-.5,11.8,[[3.5,4.7]]);glassWall(-9,6.3,-9,11.8);glassWall(-.5,6.3,-.5,11.8);
   label("Ruang Server",null,-4.75,4,9.05,2.6);
-  // Apply a restrained modern-cartoon finish to opaque architectural materials.
+  // Apply a restrained material-led realistic finish to opaque architectural materials.
   // Transparent glass and textured surfaces retain their authored PBR appearance.
   const styledMaterials=new Set();
   scene.traverse(node=>{
@@ -185,9 +185,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
     if(styledMaterials.has(m)||!m.color||m.transparent||m.map||m.emissiveIntensity>0)return;
     styledMaterials.add(m);
     const hsl={};m.color.getHSL(hsl);
-    m.color.setHSL(hsl.h,Math.min(.92,hsl.s*1.16+.035),Math.min(.84,Math.max(.2,hsl.l+.025)));
-    if("roughness" in m)m.roughness=Math.max(.72,m.roughness??.78);
-    if("metalness" in m)m.metalness=Math.min(.18,m.metalness??0);
+    m.color.setHSL(hsl.h,Math.min(.88,hsl.s*.98+.008),Math.min(.84,Math.max(.2,hsl.l+.025)));
+    if("roughness" in m)m.roughness=Math.max(.48,m.roughness??.78);
+    if("metalness" in m)m.metalness=Math.min(.32,m.metalness??0);
     m.needsUpdate=true;
    });
   });
