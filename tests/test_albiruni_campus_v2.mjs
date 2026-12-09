@@ -37,6 +37,8 @@ test("public and CEO office views use the new campus renderer without legacy GLB
   assert.equal(publicPage.includes("/assets/avatars/grab3d/"), false);
   assert.equal(publicPage.includes("GLTFLoader-r128.js"), false);
   assert.equal(ceoPage.includes("GLTFLoader-r128.js"), false);
+  assert.equal(ceoPage.includes("loadDistinctCEOHuman("), false);
+  assert.equal(ceoPage.includes("/assets/avatars/grab3d/"), false);
   assert.equal(ceoPage.includes("gltfMixers"), false);
 });
 
