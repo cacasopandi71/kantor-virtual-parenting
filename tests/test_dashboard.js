@@ -17,7 +17,7 @@ await pg.route('**/*',r=>{const u=r.request().url();
  if(new URL(u).pathname.endsWith('/js/albiruni-campus-v2.js'))return r.fulfill({body:campus,contentType:'text/javascript'});
  if(u.endsWith('/ceo/status'))return body===null?r.fulfill({status:404,body:''}):r.fulfill({body,contentType:'application/json'});
  return r.fulfill({body:html.replaceAll('__CEO_APPROVAL_ENABLED__',String(approvalEnabled)),contentType:'text/html'})});
-const state=()=>pg.evaluate(()=>({badge:document.querySelector('#badge span').textContent,gemini:SVM.gemini.st,groq:SVM.groq.st,use:SVM.cerebras.use,vids:VIDS.length,rv:document.getElementById('rvb').textContent,links:Object.keys(LINKS).length,approval:!!document.querySelector('#ca button:not(:disabled)'),approvalDisabled:!!document.querySelector('#ca button:disabled')}));
+const state=async()=>{if(errs.length)throw new Error('Kesalahan modul dashboard sebelum hook global siap: '+errs.join(' | '));return pg.evaluate(()=>({badge:document.querySelector('#badge span').textContent,gemini:SVM.gemini.st,groq:SVM.groq.st,use:SVM.cerebras.use,vids:VIDS.length,rv:document.getElementById('rvb').textContent,links:Object.keys(LINKS).length,approval:!!document.querySelector('#ca button:not(:disabled)'),approvalDisabled:!!document.querySelector('#ca button:disabled')}));};
 const open=async(v,enabled=true)=>{approvalEnabled=enabled;body=v===null?null:typeof v==='string'?v:JSON.stringify(v);await pg.goto('http://dasbor.test/');await pg.waitForTimeout(400);return state()};
 const poll=async v=>{body=v===null?null:typeof v==='string'?v:JSON.stringify(v);await pg.evaluate(()=>pull());return state()};
 let s,n=0;const ok=(name,c)=>{assert(c,name+' '+JSON.stringify(s));n++;console.log('lulus:',name)};
