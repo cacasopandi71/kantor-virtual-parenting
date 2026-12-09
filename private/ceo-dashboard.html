@@ -424,7 +424,7 @@ else{a.walk=false;a.inLift=false;a.r+=da(a.r,g[2])*Math.min(1,dt*8)}
 let drop=a.walk||a.inLift?0:g[3],tilt=0,arm=a.walk?.12:(mode==="kerja"||(mode==="rapat"&&!RS[a.i]))?-1.2:(mode==="rapat"?-.5:.15);
 if(mode==="sholat"&&!a.walk){tilt=tl;drop+=dp;arm=-.9}
 if(mode==="istirahat"&&g[3]>.4&&g[3]<.5&&!a.walk)arm=-.4+Math.sin(s*2.4+a.ph)*.4;
-const st=agState(a.i),W=reduce?0:1;const blink=reduce?1:1-.92*Math.max(0,1-Math.abs(((s+a.ph)%4.8)-.12)/.12);a.eyes.forEach(e=>{e.sclera.scale.y=.038*blink;e.iris.scale.y=.031*blink;e.pupil.scale.y=.022*blink});if(a.torso)a.torso.scale.y=1+Math.sin(s*1.7+a.ph)*.006;
+const st=agState(a.i),W=reduce?0:1;const blink=reduce?1:1-.92*Math.max(0,1-Math.abs(((s+a.ph)%4.8)-.12)/.12);a.eyes.forEach(e=>{e.sclera.scale.y=.038*blink;e.iris.scale.y=.031*blink;e.pupil.scale.y=.022*blink;e.upperLid.scale.y=.001+.039*(1-blink)});if(a.torso)a.torso.scale.y=1+Math.sin(s*1.7+a.ph)*.006;
 if(mode==="kerja"&&!a.walk&&st){if(st==="working")arm=-1.2+Math.sin(s*14+a.ph)*.14*W;else if(st==="idle")arm=-.25;else if(st==="error")arm=-2.4+Math.sin(s*6)*.3*W;else arm=-.9}
 a.mk.visible=!!STC[st];if(STC[st]){a.mk.material.color.setHex(STC[st]);a.mk.scale.setScalar(1+(st==="error"?.35:.15)*Math.sin(s*(st==="error"?8:3))*W)}
 a.drop+=(drop-a.drop)*Math.min(1,dt*8);a.tilt+=(tilt-a.tilt)*Math.min(1,dt*8);a.arm+=(arm-a.arm)*Math.min(1,dt*8);
