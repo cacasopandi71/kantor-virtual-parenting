@@ -68,6 +68,16 @@ class AlbiruniGlbValidatorTests(unittest.TestCase):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
         }
         self.assertIn("validate_generated_character", calls)
+        validation_function = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "validate_generated_character"
+        )
+        validation_source = ast.get_source_segment(source, validation_function)
+        self.assertIn("math.isfinite", validation_source)
+        self.assertIn("orphan_groups", validation_source)
+        self.assertIn("weights are not normalized", validation_source)
+        self.assertIn("to_mesh_clear", validation_source)
 
     def test_accepts_structural_glb_with_production_clips_and_skinning(self):
         with tempfile.TemporaryDirectory() as directory:
