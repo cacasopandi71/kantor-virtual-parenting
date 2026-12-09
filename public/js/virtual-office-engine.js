@@ -456,10 +456,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   ell(hip,lip,0,1.365,.26,.052,.012,.012,16);
   // Scalp cap and individual swept locks; hairstyle variants alter silhouette.
   const cap=add(hip,new THREE.SphereGeometry(1,36,24,0,Math.PI*2,0,Math.PI*.53),hair,0,1.68,-.012);cap.scale.set(.305,.34,.28);
-  if(hairStyle%4===0){ell(hip,hair,0,1.79,.08,.25,.11,.19,24);}
-  if(hairStyle%4===1){ell(hip,hair,0,1.67,.19,.28,.12,.12,24);[-1,1].forEach(s=>ell(hip,hair,s*.29,1.48,0,.055,.18,.09,18));}
-  if(hairStyle%4===2){[-1,1].forEach(s=>ell(hip,hair,s*.29,1.45,-.01,.07,.22,.1,20));ell(hip,hair,0,1.8,-.13,.16,.13,.16,20);}
-  if(hairStyle%4===3){ell(hip,hair,0,1.82,-.12,.17,.16,.16,20);ell(hip,hair,0,1.7,.17,.27,.1,.12,20);}
+  if(hairStyle%5===0){ell(hip,hair,0,1.79,.08,.25,.11,.19,24);}
+  if(hairStyle%5===1){ell(hip,hair,0,1.67,.19,.28,.12,.12,24);[-1,1].forEach(s=>ell(hip,hair,s*.29,1.48,0,.055,.18,.09,18));}
+  if(hairStyle%5===2){[-1,1].forEach(s=>ell(hip,hair,s*.29,1.45,-.01,.07,.22,.1,20));ell(hip,hair,0,1.8,-.13,.16,.13,.16,20);}
+  if(hairStyle%5===3){ell(hip,hair,0,1.82,-.12,.17,.16,.16,20);ell(hip,hair,0,1.7,.17,.27,.1,.12,20);}
   for(let i=0;i<7;i++){const x=-.21+i*.07;const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,1.77,.08),new THREE.Vector3(x+.025,1.83,.14),new THREE.Vector3(x+.045,1.77,.22)]);add(hip,new THREE.TubeGeometry(curve,8,.006,5,false),hairSheen);}
   // Shoulder caps, upper arms and articulated forearms.
   const arms=[],forearms=[];
