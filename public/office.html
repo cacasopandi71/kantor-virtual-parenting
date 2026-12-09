@@ -55,7 +55,9 @@ const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.78,..
 function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function label(txt,x,y,z,w=2.7){const c=document.createElement("canvas");c.width=512;c.height=100;const g=c.getContext("2d");g.fillStyle="rgba(21,48,59,.88)";g.beginPath();g.roundRect(4,4,504,92,22);g.fill();g.fillStyle="#fff";g.textAlign="center";g.font="700 38px sans-serif";g.fillText(txt,256,63);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(w,w*.195,1);sp.position.set(x,y,z);scene.add(sp);return sp}
 const office=buildModernOffice({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x,y,z,w),avatarCount:roles.length});
-const seat=roles.map(([id],i)=>id==="ceo"?11:id==="publisher"?9:id==="analis"?10:id==="arsip"?8:i);
+// Explicit role-to-room mapping: research [0..2], production [3..6],
+// quality control [7..9], coordination [10], and CEO [11].
+const seat=[10,0,3,7,4,8,5,6,2,11,9,1];
 const {WK:wk,SC:screens}=office;
 // Character meshes: anonymous role avatars, no names or personal attributes.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:skinTones[i%skinTones.length],hairColor:hairTones[i%hairTones.length],hairStyle:i%5,pose:roles[i][0]==="ceo"||roles[i][0]==="manajer"?"standing":"seated"});
