@@ -159,3 +159,10 @@ test("public office shows an accessible fallback when its local Three.js bundle 
     } finally { await browser.close(); }
   });
 });
+
+test("public office suppresses distant role labels and restores them when focused", () => {
+  const source = fs.readFileSync(path.join(publicRoot, "office.html"), "utf8");
+  assert.match(source, /const roleLabel=label\(roles\[i\]\[1\]/, "each staff member must retain its own role label");
+  assert.match(source, /roleLabel,baseY:/, "role label must be stored with its character");
+  assert.match(source, /roleLabel\.visible=camera\.position\.distanceTo\(c\.group\.position\)<26/, "labels must be hidden at campus overview distance and shown again when zoomed in");
+});
