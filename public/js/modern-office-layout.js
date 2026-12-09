@@ -3,6 +3,19 @@
  * Shared by the public office and authenticated CEO dashboard.
  * Coordinates are world-space; each workstation tuple is [x, z, rotationY, floorY].
  */
+export const OFFICE_WORKSTATION_LAYOUT = Object.freeze([
+  // Riset & Pengembangan — west department suite.
+  [-14,-5,0,4.25],[-11,-5,0,4.25],[-8,-5,0,4.25],
+  // Studio Produksi — central department suite.
+  [-3,-5,0,4.25],[0,-5,0,4.25],[3,-5,0,4.25],
+  // Quality Control — east department suite.
+  [8,-5,0,4.25],[11,-5,0,4.25],[14,-5,0,4.25],
+  // Coordination and archive/analytics — upper floor.
+  [-12,4,Math.PI,8.5],[-7,4,Math.PI,8.5],
+  // CEO — separate executive suite on the upper floor.
+  [10,-4,Math.PI,8.5]
+].map((seat) => Object.freeze(seat)));
+
 export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 } = {}) {
   if (!THREE || !scene || !box || !label) throw new TypeError("Three.js scene adapters are required");
   const floorY = [0, 4.25, 8.5], MX = -13;
@@ -123,22 +136,9 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   tag("ROOFTOP GARDEN · OPEN AIR",0,roof+2.6,10.5,3.7);
   // Trees and planters stay outside the prayer hall.
   for(const [x,z] of [[-19,-10],[19,-10],[-19,10],[19,10]]){cyl(.18,.25,1.2,0x8b674c,x,.6,z);sphere(.9,0x5b8d58,x,1.8,z,scene,[1.1,1.2,1]);}
-  // Workstations follow the room plan: three per department on floor 2,
-  // two coordination/administration desks on floor 3, and the CEO desk in the
-  // separate executive suite on floor 3. Each tuple is [x, z, rotationY, floorY].
+  // Assign desks from the shared, testable room-aware layout contract.
   const WK=[],SC=[],POS=[];
-  const seats=[
-    // Riset & Pengembangan: west glass suite.
-    [-14,-5,0,f1],[-11,-5,0,f1],[-8,-5,0,f1],
-    // Studio Produksi: central glass suite.
-    [-3,-5,0,f1],[0,-5,0,f1],[3,-5,0,f1],
-    // Quality Control: east glass suite.
-    [8,-5,0,f1],[11,-5,0,f1],[14,-5,0,f1],
-    // Coordination and archive/analytics: upper floor, outside the CEO suite.
-    [-12,4,Math.PI,f2],[-7,4,Math.PI,f2],
-    // CEO: dedicated executive room on the upper floor.
-    [10,-4,Math.PI,f2]
-  ];
+  const seats=OFFICE_WORKSTATION_LAYOUT.slice(0,Math.min(avatarCount,12));
   const wood=mat(0xb38b66,{roughness:.58}),dark=mat(0x34444d,{roughness:.42}),screenMat=mat(0x1a2a33,{roughness:.25});
   seats.slice(0,Math.min(avatarCount,12)).forEach(([x,z,rot,y],i)=>{
     const desk=new THREE.Group();desk.position.set(x,y,z);desk.rotation.y=rot;scene.add(desk);
