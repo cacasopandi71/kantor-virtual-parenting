@@ -116,3 +116,28 @@ Record reviewer, Blender version, issues, and pass/fail evidence.
 5. Expand the approved family only after performance and visual acceptance.
 
 Until all gates pass, keep the existing procedural renderer as a clearly temporary fallback. Do not describe the result as photorealistic or production-ready, and do not merge or deploy this work without explicit approval.
+
+
+## Current Blender rig prototype
+
+A reproducible articulated blockout generator is available at
+`scripts/blender/create_albiruni_rigged_blockout.py`.
+
+Run it from the repository root with Blender 3.6 or newer:
+
+```bash
+blender --background --python scripts/blender/create_albiruni_rigged_blockout.py
+```
+
+The script creates a named humanoid armature, a joined character blockout mesh,
+per-segment vertex groups, an armature modifier, and a short keyed elbow smoke
+test. Its weights are intentionally rigid (one bone per body segment). This
+proves only that the Blender rig-to-mesh plumbing can be generated
+reproducibly; it is **not** the required smooth, connected production skin.
+The output must not be exported to the live office or described as realistic.
+
+Next Blender work must replace the rigid segment weighting with normalized
+multi-bone weights on a continuous deforming body surface, then add hand/finger
+detail, facial topology, clothing layers, and the required animation clips.
+Review the shoulder, elbow, hip, knee, and ankle at extreme poses before the
+asset can pass Gate B.
