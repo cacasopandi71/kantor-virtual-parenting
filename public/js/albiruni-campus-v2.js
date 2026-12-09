@@ -108,10 +108,17 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   tag("OPEN-AIR GARDEN",0,roofY+2.8,10.5,3.0);
   for(const [x,z] of [[-19,-10],[19,-10],[-19,10],[19,10]]){cyl(.18,.25,1.2,0x8b674c,x,.6,z);sphere(.9,0x5b8d58,x,1.8,z,[1.1,1.2,1]);}
   plant(-16,levels[0],7);plant(16,levels[0],7);plant(-16,y1,5);plant(16,y1,5);plant(15,y2,7);
-  // Twelve distinct workstation coordinates across department and executive wings.
+  // Room-aware employee desks: research (3), production (4), quality (3),
+  // coordination (1) and the separate CEO suite (1). Tuples: [x,z,rotationY,floorY].
   const seats=[
-    [-11,-5,0,y1],[-14,-5,0,y1],[-11,-1,0,y1],[-3,-5,0,y1],[0,-5,0,y1],[3,-5,0,y1],[8,-5,0,y1],[14,-5,0,y1],
-    [-13,5,Math.PI,y2],[-7,5,Math.PI,y2],[-10,8,Math.PI,y2],[10,-4,Math.PI,y2]
+    // Research & development: three desks in the west suite.
+    [-14,-5,0,y1],[-11,-5,0,y1],[-8,-5,0,y1],
+    // Production: four desks in the central suite.
+    [-3,-5,0,y1],[-1,-5,0,y1],[1,-5,0,y1],[3,-5,0,y1],
+    // Quality control: three desks in the east suite.
+    [8,-5,0,y1],[11,-5,0,y1],[14,-5,0,y1],
+    // Coordination on floor 3 and CEO in the independent executive suite.
+    [-10,5,Math.PI,y2],[10,-4,Math.PI,y2]
   ];
   const WK=[],POS=[],SC=[];
   const wood=mat(0x9b7659,{roughness:.56}),screen=mat(0x172b35,{roughness:.24});
