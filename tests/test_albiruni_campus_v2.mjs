@@ -55,9 +55,11 @@ test("both office views use the new Albiruni Human V3 character builder", () => 
   assert.match(engine, /const torso=lathe\(hip,cloth,torsoProfile/);
   assert.match(engine, /return \{group,hip,torso,arms,forearms,legs,eyes,pose/);
   assert.match(engine, /upperLid=add\(hip,new THREE\.SphereGeometry/);
+  assert.match(engine, /lowerLid=add\(hip,new THREE\.SphereGeometry/);
+  assert.match(engine, /upperLid,lowerLid/);
   assert.match(engine, /upperLid\}\);/);
-  assert.match(publicPage, /e\.upperLid\.scale\.y=\.001\+\.039\*\(1-blink\)/);
-  assert.match(ceoPage, /e\.upperLid\.scale\.y=\.001\+\.039\*\(1-blink\)/);
+  assert.match(publicPage, /e\.upperLid\.scale\.y=\.001\+\.039\*\(1-blink\);e\.lowerLid\.scale\.y=\.001\+\.039\*\(1-blink\)/);
+  assert.match(ceoPage, /e\.upperLid\.scale\.y=\.001\+\.039\*\(1-blink\);e\.lowerLid\.scale\.y=\.001\+\.039\*\(1-blink\)/);
   assert.match(publicPage, /c\.torso\.scale\.y=1\+Math\.sin\(t\*1\.7\+c\.phase\)\*\.006/);
   assert.match(ceoPage, /a\.torso\.scale\.y=1\+Math\.sin\(s\*1\.7\+a\.ph\)\*\.006/);
   assert.match(engine, /createHumanCharacterV3,buildOfficeEnvironment/);
