@@ -191,7 +191,7 @@ const BR=[
 const ST=[];
 function mkChar(e,sc,pose,hairStyle){const a=engine.createHumanCharacterV3({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc,pose,hairStyle});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms,legs:a.legs,pose:a.pose}}
 A.forEach((e,i)=>{const isC=i===N-1,o=mkChar(e,isC?1.1:1,isC||i===0?"standing":"seated",i%5);const w=isC?WK[N-1]:WK[i];
-const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk:false,ph:i*.9};
+const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk:false,poseBlend:o.pose==="seated"?1:0,ph:i*.9};
 o.g.position.set(s.x,s.y,s.z);o.g.rotation.y=s.r;
 const l=lab(e.n,e.r,0,2.65,0,2.6,1);o.g.remove(l);S.remove(l);l.position.set(0,2.8,0);l.scale.multiplyScalar(1/(isC?1.1:1));o.g.add(l);
 const mk=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x3ddc84}));mk.position.y=3.5;mk.visible=false;o.g.add(mk);s.mk=mk;o.g.traverse(m=>{m.userData.i=i});ST.push(s)});
@@ -428,11 +428,11 @@ const st=agState(a.i),W=reduce?0:1;
 if(mode==="kerja"&&!a.walk&&st){if(st==="working")arm=-1.2+Math.sin(s*14+a.ph)*.14*W;else if(st==="idle")arm=-.25;else if(st==="error")arm=-2.4+Math.sin(s*6)*.3*W;else arm=-.9}
 a.mk.visible=!!STC[st];if(STC[st]){a.mk.material.color.setHex(STC[st]);a.mk.scale.setScalar(1+(st==="error"?.35:.15)*Math.sin(s*(st==="error"?8:3))*W)}
 a.drop+=(drop-a.drop)*Math.min(1,dt*8);a.tilt+=(tilt-a.tilt)*Math.min(1,dt*8);a.arm+=(arm-a.arm)*Math.min(1,dt*8);
-const gait=a.walk&&!reduce,phase=s*7.5+a.ph,bob=reduce||a.inLift?0:(gait?Math.abs(Math.sin(phase*2))*.012:Math.sin(s*2+a.ph)*.012);
+const gait=a.walk&&!reduce,phase=s*7.5+a.ph,poseTarget=a.pose==="seated"&&!gait?1:0;a.poseBlend+=(poseTarget-a.poseBlend)*Math.min(1,dt*7);a.hip.position.y=.52-.10*a.poseBlend;const bob=reduce||a.inLift?0:(gait?Math.abs(Math.sin(phase*2))*.012:Math.sin(s*2+a.ph)*.012);
  a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;
  a.arms.forEach((m,j)=>{const side=j===0?-1:1,swing=gait?Math.sin(phase+j*Math.PI)*.22: a.arm;m.rotation.x+=(swing-m.rotation.x)*Math.min(1,dt*8);m.rotation.z+=((gait?side*.035:0)-m.rotation.z)*Math.min(1,dt*8)});
  a.forearms.forEach((m,j)=>{const bend=gait?-.12+Math.max(0,Math.sin(phase+j*Math.PI))*.18:a.arm*.32;m.rotation.x+=(bend-m.rotation.x)*Math.min(1,dt*8)});
- a.legs.forEach((leg,j)=>{if(gait){const cycle=phase+j*Math.PI,swing=Math.sin(cycle),lift=Math.max(0,swing);leg.upper.rotation.x=swing*.42;leg.lower.rotation.x=lift*.62;}else{leg.upper.rotation.x+=(leg.restUpper-leg.upper.rotation.x)*Math.min(1,dt*8);leg.lower.rotation.x+=(leg.restLower-leg.lower.rotation.x)*Math.min(1,dt*8);}});
+ a.legs.forEach((leg,j)=>{const cycle=phase+j*Math.PI,swing=Math.sin(cycle),walkUpper=swing*.42,walkLower=Math.max(0,swing)*.62;const upper=leg.restUpper*a.poseBlend+walkUpper*(1-a.poseBlend),lower=leg.restLower*a.poseBlend+walkLower*(1-a.poseBlend);leg.upper.rotation.x+=(upper-leg.upper.rotation.x)*Math.min(1,dt*9);leg.lower.rotation.x+=(lower-leg.lower.rotation.x)*Math.min(1,dt*9);});
 });
 SC.forEach((m,i)=>{const a=ST[i],home=Math.hypot(a.x-WK[i][0],a.z-WK[i][1])<.3;let c=(mode==="kerja"||mode==="rapat")&&home?A[i].c:0x2a3a44;const st=agState(i);
 if(home&&st==="idle")c=0x2a3a44;else if(home&&st==="error")c=reduce||Math.sin(s*8)>0?0xff5252:0x5a2a2a;else if(home&&st==="waiting")c=0xffb703;m.material.color.setHex(c)});
