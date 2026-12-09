@@ -96,3 +96,15 @@ test("CEO office walking uses alternating swing legs and counter-swing arms", ()
   assert.ok(page.includes("m.rotation.z"), "arms counter-swing with subtle shoulder roll");
   assert.ok(page.includes("const lift=Math.max(0,swing)"), "only the swing phase lifts the lower leg");
 });
+
+test("seated characters blend to standing gait while moving and return to seated pose", () => {
+  const page = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+  assert.ok(page.includes('poseBlend:o.pose==="seated"?1:0'),
+    "seated employees begin in their seated pose");
+  assert.ok(page.includes('poseTarget=a.pose==="seated"&&!gait?1:0'),
+    "movement transitions seated employees toward a standing gait");
+  assert.ok(page.includes("a.hip.position.y=.52-.10*a.poseBlend"),
+    "hip height follows the seated-to-standing transition");
+  assert.ok(page.includes("leg.restUpper*a.poseBlend+walkUpper*(1-a.poseBlend)"),
+    "leg joints blend smoothly between seated rest and walking");
+});
