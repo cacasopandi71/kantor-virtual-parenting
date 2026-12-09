@@ -112,6 +112,11 @@ jobs:
           set -euo pipefail
           node tests/test_dashboard.js
 
+      - name: Uji kontrak arsitektur kampus dan pemetaan karyawan baru
+        run: |
+          set -euo pipefail
+          node --test tests/test_albiruni_campus_v2.mjs
+
       - name: Uji endpoint dan proyeksi aktivitas publik
         run: |
           set -euo pipefail
