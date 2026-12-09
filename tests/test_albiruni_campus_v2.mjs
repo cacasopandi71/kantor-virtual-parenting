@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+const campus = fs.readFileSync(new URL("../public/js/albiruni-campus-v2.js", import.meta.url), "utf8");
+const publicPage = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
+const ceoPage = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+
+test("new campus renderer exports the three-level architectural scene", async () => {
+  const module = await import("data:text/javascript;base64," + Buffer.from(campus).toString("base64"));
+  assert.equal(typeof module.buildModernOffice, "function");
+  assert.match(campus, /const levels\s*=\s*\[0, 4\.4, 8\.8\]/);
+  assert.match(campus, /roofY\s*=\s*13\.2/);
+  for (const room of ["PENERIMAAN", "LOUNGE TAMU", "BOARDROOM · 13 KURSI", "MUSHOLLA", "WUDHU", "RUANG SERVER", "KAFE & PANTRY", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "KOORDINASI", "ARSIP & ANALITIK", "TANGGA TERBUKA", "ROOFTOP LOUNGE", "OPEN-AIR GARDEN"]) {
+    assert.ok(campus.includes(room), "missing campus area: " + room);
+  }
+});
+
+test("workstations are grouped by department and executive role on the intended floors", () => {
+  assert.match(campus, /const y1=levels\[1\]/);
+  assert.match(campus, /const y2=levels\[2\]/);
+  assert.match(campus, /const seats=\[/);
+  assert.match(campus, /\[-14,-5,0,y1\],\[-11,-5,0,y1\],\[-8,-5,0,y1\]/);
+  assert.match(campus, /\[-3,-5,0,y1\],\[-1,-5,0,y1\],\[1,-5,0,y1\],\[3,-5,0,y1\]/);
+  assert.match(campus, /\[8,-5,0,y1\],\[11,-5,0,y1\],\[14,-5,0,y1\]/);
+  assert.match(campus, /\[-10,5,Math\.PI,y2\],\[10,-4,Math\.PI,y2\]/);
+  assert.ok(campus.includes("seats.slice(0,Math.min(avatarCount,12))"));
+});
+
+test("public and CEO office views use the new campus renderer without legacy GLB overrides", () => {
+  assert.match(publicPage, /from "\/js\/albiruni-campus-v2\.js/);
+  assert.match(ceoPage, /from "\/js\/albiruni-campus-v2\.js/);
+  const roleMap = "const seat=[10,0,3,7,4,8,5,6,2,11,9,1]";
+  assert.ok(publicPage.includes(roleMap), "public employee seats map to the department and executive suites");
+  assert.ok(ceoPage.includes("Indeks 11 adalah CEO"), "CEO roster keeps the CEO at the documented index");
+  assert.equal(publicPage.includes("loadDistinctHuman("), false);
+  assert.equal(publicPage.includes("/assets/avatars/grab3d/"), false);
+  assert.equal(publicPage.includes("GLTFLoader-r128.js"), false);
+  assert.equal(ceoPage.includes("GLTFLoader-r128.js"), false);
+  assert.equal(ceoPage.includes("loadDistinctCEOHuman("), false);
+  assert.equal(ceoPage.includes("/assets/avatars/grab3d/"), false);
+  assert.equal(ceoPage.includes("gltfMixers"), false);
+});
+
+test("public stationary employees do not use an in-place walking stride", () => {
+  assert.ok(publicPage.includes("const stride=0"));
+  assert.ok(ceoPage.includes("const gait=a.walk&&!reduce"), "CEO view retains an explicit reduced-motion-aware walk state");
+  assert.ok(ceoPage.includes("const cycle=phase+j*Math.PI,swing=Math.sin(cycle)"), "CEO walking uses alternating leg cycles rather than idle leg sliding");
+});
+
+test("both office views use the new Albiruni Human V3 character builder", () => {
+  assert.match(engine, /function createHumanCharacterV3\(/);
+  assert.match(engine, /characterVersion:"albiruni-human-v3"/);
+  assert.match(engine, /const torso=lathe\(hip,cloth,torsoProfile/);
+  assert.match(engine, /return \{group,hip,torso,arms,forearms,legs,eyes,pose/);
+  assert.match(engine, /upperLid=add\(hip,new THREE\.SphereGeometry/);
+  assert.match(engine, /lowerLid=add\(hip,new THREE\.SphereGeometry/);
+  assert.match(engine, /upperLid,lowerLid/);
+  assert.match(engine, /upperLid,lowerLid\}\);/);
+  assert.match(publicPage, /e\.upperLid\.scale\.y=\.001\+\.039\*\(1-blink\);e\.lowerLid\.scale\.y=\.001\+\.039\*\(1-blink\)/);
+  assert.match(ceoPage, /e\.upperLid\.scale\.y=\.001\+\.039\*\(1-blink\);e\.lowerLid\.scale\.y=\.001\+\.039\*\(1-blink\)/);
+  assert.match(publicPage, /c\.torso\.scale\.y=1\+Math\.sin\(t\*1\.7\+c\.phase\)\*\.006/);
+  assert.match(ceoPage, /a\.torso\.scale\.y=1\+Math\.sin\(s\*1\.7\+a\.ph\)\*\.006/);
+  assert.match(engine, /createHumanCharacterV3,buildOfficeEnvironment/);
+  assert.match(publicPage, /engine\.createHumanCharacterV3\(/);
+  assert.match(ceoPage, /engine\.createHumanCharacterV3\(/);
+  assert.doesNotMatch(publicPage, /engine\.createAvatar\(/);
+  assert.doesNotMatch(ceoPage, /engine\.createAvatar\(/);
+  assert.match(publicPage, /virtual-office-engine\.js\?v=albiruni-human-blink-v1/);
+  assert.match(ceoPage, /virtual-office-engine\.js\?v=albiruni-human-blink-v1/);
+});

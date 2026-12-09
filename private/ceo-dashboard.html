@@ -79,9 +79,8 @@ body.review-queue-open #modes{pointer-events:none!important}
 <div id="modes"></div><div id="drawer" role="group" aria-label="Daftar tim dan status layanan"><div id="roster"></div><div id="leg"><b>Status layanan</b><br><i style="background:#3ddc84"></i>Normal<br><i style="background:#ffb703"></i>Terbatas<br><i style="background:#ff5252"></i>Gangguan<br><i style="background:#8fa3ad"></i>Tanpa kunci<br><i style="background:#c9a7ff"></i>Tidak diketahui<br><b>Paket video</b><br><i style="background:#ffd166"></i>Berjalan<br><i style="background:#9fd4e4"></i>Menunggu review<br><i style="background:#ff5252"></i>Gagal<br><i style="background:#2ec4b6"></i>Disetujui<br><i style="background:#b56576"></i>Ditolak<br><i style="background:#4895ef"></i>Terjadwal<br><i style="background:#3ddc84"></i>Tayang<br><i style="background:#c9a7ff"></i>Tidak diketahui<br><small>Titik di atas kepala: hijau bekerja, kuning menunggu, merah bermasalah</small></div></div>
 <div id="card" class="hide" role="region" aria-live="polite"><button id="x" aria-label="Tutup">×</button><h2 id="cn"></h2><div id="ct"></div><div id="cs"></div><p id="cd"></p><div id="ca"></div></div>
 <script src="/vendor/three-r128.min.js"></script>
-<script src="/vendor/GLTFLoader-r128.js"></script>
 <script type="module">
-import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=modern-cartoon-3d-6";
+import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js?v=albiruni-human-blink-v1";
 import { buildModernOffice } from "/js/albiruni-campus-v2.js?v=campus-v2-1";
 const APPROVAL_ENABLED=__CEO_APPROVAL_ENABLED__;
 // Urutan array menentukan posisi meja; urutan alur kerja ada di STAGE. Indeks 11 adalah CEO
@@ -190,32 +189,13 @@ const BR=[
 ];
 // karakter
 const ST=[];
-function mkChar(e,sc,pose,hairStyle){const a=engine.createAvatar({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc,pose,hairStyle});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms,legs:a.legs,pose:a.pose}}
+function mkChar(e,sc,pose,hairStyle){const a=engine.createHumanCharacterV3({bodyColor:e.c,skinColor:e.k,hairColor:e.h,scale:sc,pose,hairStyle});S.add(a.group);return {g:a.group,hip:a.hip,arms:a.arms,forearms:a.forearms,legs:a.legs,eyes:a.eyes,pose:a.pose}}
 A.forEach((e,i)=>{const isC=i===N-1,o=mkChar(e,isC?1.1:1,isC||i===0?"standing":"seated",i%5);const w=isC?WK[N-1]:WK[i];
-const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk:false,ph:i*.9};
+const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk:false,poseBlend:o.pose==="seated"?1:0,ph:i*.9};
 o.g.position.set(s.x,s.y,s.z);o.g.rotation.y=s.r;
 const l=lab(e.n,e.r,0,2.65,0,2.6,1);o.g.remove(l);S.remove(l);l.position.set(0,2.8,0);l.scale.multiplyScalar(1/(isC?1.1:1));o.g.add(l);
 const mk=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x3ddc84}));mk.position.y=3.5;mk.visible=false;o.g.add(mk);s.mk=mk;o.g.traverse(m=>{m.userData.i=i});ST.push(s)});
-// Validate the two supplied human assets on their assigned roles only; no repeated clone avatars.
-const gltfMixers=[];
-async function loadDistinctCEOHuman(index,url){
- if(!THREE.GLTFLoader||!engine.loadAvatarModel)return;
- const employee=ST[index];
- try{
-  const asset=await engine.loadAvatarModel({url,loader:new THREE.GLTFLoader(),height:2.85});
-  employee.g.traverse(node=>{if(node.isMesh&&node!==employee.mk)node.visible=false});
-  employee.g.add(asset.group);
-  const idle=Object.keys(asset.actions).find(name=>/idle|stand|breath|loop/i.test(name))||Object.keys(asset.actions)[0];
-  if(idle){asset.actions[idle].reset().fadeIn(.25).play();if(asset.mixer)gltfMixers.push(asset.mixer)}
-  employee.gltfGroup=asset.group;
- }catch(error){console.warn("CEO GLB avatar fallback for role",AID[index],error)}
-}
-if(innerWidth<700){
- loadDistinctCEOHuman(2,"/assets/avatars/grab3d/business-woman.glb");
-}else{
- loadDistinctCEOHuman(2,"/assets/avatars/grab3d/business-woman.glb");
- loadDistinctCEOHuman(6,"/assets/avatars/grab3d/man-in-t-shirt.glb");
-}
+// CEO and public views share the new procedural human character system; legacy GLB overrides are intentionally disabled.
 const pick=[];ST.forEach(s=>s.g.traverse(m=>{if(m.isMesh)pick.push(m)}));RKM.forEach(r=>pick.push(r.pl));
 // jalur video
 const PKG=new THREE.BoxGeometry(.32,.5,.06);
@@ -432,7 +412,7 @@ Object.defineProperties(window,{
  pull:{configurable:true,get:()=>pull},goReview:{configurable:true,get:()=>goReview},STAGE:{configurable:true,get:()=>STAGE},SAI:{configurable:true,get:()=>SAI}
 });
 sync();let last=0;
-function loop(t){requestAnimationFrame(loop);const s=t/1000,dt=Math.min(.05,s-last);last=s;gltfMixers.forEach(mixer=>mixer.update(dt));
+function loop(t){requestAnimationFrame(loop);const s=t/1000,dt=Math.min(.05,s-last);last=s;
 schedTick();
 const [tl,dp]=pose(s);
 RKM.forEach(r=>{r.lt.material.color.set(SC_[r.worst]);r.lt.scale.setScalar(1+.25*Math.sin(s*(r.worst==="ok"?2:7)))});
@@ -441,15 +421,18 @@ ST.forEach(a=>{const g=target(a);const v=a.via&&a.via[0];const tx=v?v[0]:g[0],tz
 if(v&&d<.2)a.via.shift();
 if(d>.05){const step=Math.min(d,3.2*dt);a.x+=dx/d*step;a.y+=dy/d*step;a.z+=dz/d*step;a.walk=Math.hypot(dx,dz)>.05;a.inLift=Math.abs(dy)>.05;if(a.walk)a.r+=da(a.r,Math.atan2(dx,dz))*Math.min(1,dt*10)}
 else{a.walk=false;a.inLift=false;a.r+=da(a.r,g[2])*Math.min(1,dt*8)}
-let drop=a.walk||a.inLift?0:g[3],tilt=0,arm=(mode==="kerja"||(mode==="rapat"&&!RS[a.i]))?-1.2:(mode==="rapat"?-.5:.15);
+let drop=a.walk||a.inLift?0:g[3],tilt=0,arm=a.walk?.12:(mode==="kerja"||(mode==="rapat"&&!RS[a.i]))?-1.2:(mode==="rapat"?-.5:.15);
 if(mode==="sholat"&&!a.walk){tilt=tl;drop+=dp;arm=-.9}
 if(mode==="istirahat"&&g[3]>.4&&g[3]<.5&&!a.walk)arm=-.4+Math.sin(s*2.4+a.ph)*.4;
-const st=agState(a.i),W=reduce?0:1;
+const st=agState(a.i),W=reduce?0:1;const blink=reduce?1:1-.92*Math.max(0,1-Math.abs(((s+a.ph)%4.8)-.12)/.12);a.eyes.forEach(e=>{e.sclera.scale.y=.038*blink;e.iris.scale.y=.031*blink;e.pupil.scale.y=.022*blink;e.upperLid.scale.y=.001+.039*(1-blink);e.lowerLid.scale.y=.001+.039*(1-blink)});if(a.torso)a.torso.scale.y=1+Math.sin(s*1.7+a.ph)*.006;
 if(mode==="kerja"&&!a.walk&&st){if(st==="working")arm=-1.2+Math.sin(s*14+a.ph)*.14*W;else if(st==="idle")arm=-.25;else if(st==="error")arm=-2.4+Math.sin(s*6)*.3*W;else arm=-.9}
 a.mk.visible=!!STC[st];if(STC[st]){a.mk.material.color.setHex(STC[st]);a.mk.scale.setScalar(1+(st==="error"?.35:.15)*Math.sin(s*(st==="error"?8:3))*W)}
 a.drop+=(drop-a.drop)*Math.min(1,dt*8);a.tilt+=(tilt-a.tilt)*Math.min(1,dt*8);a.arm+=(arm-a.arm)*Math.min(1,dt*8);
-const bob=reduce||a.inLift?0:(a.walk?Math.abs(Math.sin(s*9+a.ph))*.035:Math.sin(s*2+a.ph)*.012);
-a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;a.arms.forEach(m=>m.rotation.x=a.arm);a.forearms.forEach(m=>m.rotation.x=a.arm*.32);a.legs.forEach((leg,j)=>{const stride=a.walk&&!reduce?Math.sin(s*8+a.ph+j*Math.PI)*.5:0,baseUpper=a.walk&&a.pose==="seated"?0:leg.restUpper,baseLower=a.walk&&a.pose==="seated"?0:leg.restLower;leg.upper.rotation.x=baseUpper+stride;leg.lower.rotation.x=baseLower+Math.max(0,-stride)*.8;});
+const gait=a.walk&&!reduce,phase=s*7.5+a.ph,poseTarget=a.pose==="seated"&&!gait?1:0;a.poseBlend+=(poseTarget-a.poseBlend)*Math.min(1,dt*7);a.hip.position.y=.52-.10*a.poseBlend;const bob=reduce||a.inLift?0:(gait?Math.abs(Math.sin(phase*2))*.012:Math.sin(s*2+a.ph)*.012);
+ a.g.position.set(a.x,a.y+bob-a.drop,a.z);a.g.rotation.y=a.r;a.hip.rotation.x=a.tilt;
+ a.arms.forEach((m,j)=>{const side=j===0?-1:1,swing=gait?Math.sin(phase+j*Math.PI)*.22: a.arm;m.rotation.x+=(swing-m.rotation.x)*Math.min(1,dt*8);m.rotation.z+=((gait?side*.035:0)-m.rotation.z)*Math.min(1,dt*8)});
+ a.forearms.forEach((m,j)=>{const bend=gait?-.12+Math.max(0,Math.sin(phase+j*Math.PI))*.18:a.arm*.32;m.rotation.x+=(bend-m.rotation.x)*Math.min(1,dt*8)});
+ a.legs.forEach((leg,j)=>{const cycle=phase+j*Math.PI,swing=Math.sin(cycle),walkUpper=swing*.42,walkLower=Math.max(0,swing)*.62;const upper=leg.restUpper*a.poseBlend+walkUpper*(1-a.poseBlend),lower=leg.restLower*a.poseBlend+walkLower*(1-a.poseBlend);leg.upper.rotation.x+=(upper-leg.upper.rotation.x)*Math.min(1,dt*9);leg.lower.rotation.x+=(lower-leg.lower.rotation.x)*Math.min(1,dt*9);if(leg.foot)leg.foot.rotation.x+=((gait?-(leg.upper.rotation.x+leg.lower.rotation.x):0)-leg.foot.rotation.x)*Math.min(1,dt*10);});
 });
 SC.forEach((m,i)=>{const a=ST[i],home=Math.hypot(a.x-WK[i][0],a.z-WK[i][1])<.3;let c=(mode==="kerja"||mode==="rapat")&&home?A[i].c:0x2a3a44;const st=agState(i);
 if(home&&st==="idle")c=0x2a3a44;else if(home&&st==="error")c=reduce||Math.sin(s*8)>0?0xff5252:0x5a2a2a;else if(home&&st==="waiting")c=0xffb703;m.material.color.setHex(c)});

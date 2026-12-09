@@ -1,0 +1,325 @@
+"""Generate an articulated Albiruni human blockout in Blender.
+
+Run with:
+  blender --background --python scripts/blender/create_albiruni_rigged_blockout.py
+
+This is an anatomy/rig-validation prototype, NOT a production human asset.
+Overlapping body volumes are voxel-remeshed into one surface and assigned
+distance-blended two-bone weights. It does not provide realistic anatomy,
+final materials, or production animation.
+Requires Blender 3.6+.
+"""
+from __future__ import annotations
+
+import math
+import os
+import bpy
+from mathutils import Vector
+
+COLLECTION_NAME = "ALBIRUNI_RIGGED_BLOCKOUT"
+ARMATURE_NAME = "Albiruni_Humanoid_Rig"
+MESH_NAME = "Albiruni_Blockout_Mesh"
+
+
+def clear_collection():
+    collection = bpy.data.collections.get(COLLECTION_NAME)
+    if collection:
+        for obj in list(collection.objects):
+            bpy.data.objects.remove(obj, do_unlink=True)
+        bpy.data.collections.remove(collection)
+    collection = bpy.data.collections.new(COLLECTION_NAME)
+    bpy.context.scene.collection.children.link(collection)
+    return collection
+
+
+def link_only(obj, collection):
+    for owner in list(obj.users_collection):
+        owner.objects.unlink(obj)
+    collection.objects.link(obj)
+
+
+def create_armature(collection):
+    arm_data = bpy.data.armatures.new(ARMATURE_NAME)
+    arm_obj = bpy.data.objects.new(ARMATURE_NAME, arm_data)
+    collection.objects.link(arm_obj)
+    bpy.context.view_layer.objects.active = arm_obj
+    arm_obj.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+
+    bones = {}
+    specs = [
+        ("root", (0, 0, 0.05), (0, 0, 0.95), None),
+        ("pelvis", (0, 0, 0.88), (0, 0, 1.18), "root"),
+        ("spine", (0, 0, 1.08), (0, 0, 1.48), "pelvis"),
+        ("chest", (0, 0, 1.42), (0, 0, 1.72), "spine"),
+        ("neck", (0, 0, 1.68), (0, 0, 1.82), "chest"),
+        ("head", (0, 0, 1.78), (0, 0, 2.08), "neck"),
+    ]
+    for side, sign in (("L", 1), ("R", -1)):
+        specs.extend([
+            (f"upper_arm.{side}", (sign * .22, 0, 1.63), (sign * .48, 0, 1.38), "chest"),
+            (f"forearm.{side}", (sign * .48, 0, 1.38), (sign * .68, 0, 1.12), f"upper_arm.{side}"),
+            (f"hand.{side}", (sign * .68, 0, 1.12), (sign * .76, 0, 1.02), f"forearm.{side}"),
+            (f"thigh.{side}", (sign * .11, 0, .98), (sign * .13, 0, .55), "pelvis"),
+            (f"shin.{side}", (sign * .13, 0, .55), (sign * .13, 0, .12), f"thigh.{side}"),
+            (f"foot.{side}", (sign * .13, 0, .12), (sign * .13, -.22, .08), f"shin.{side}"),
+        ])
+
+    for name, head, tail, parent in specs:
+        bone = arm_data.edit_bones.new(name)
+        bone.head = head
+        bone.tail = tail
+        if parent:
+            bone.parent = arm_data.edit_bones[parent]
+            bone.use_connect = False
+        bones[name] = bone
+
+    bpy.ops.object.mode_set(mode="OBJECT")
+    arm_obj.show_in_front = True
+    arm_obj.select_set(False)
+    return arm_obj
+
+
+def add_weighted_sphere(name, bone_name, location, scale, collection, material):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(material)
+    group = obj.vertex_groups.new(name=bone_name)
+    group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    link_only(obj, collection)
+    return obj
+
+
+def add_weighted_limb(name, bone_name, start, end, radius, collection, material):
+    a, b = Vector(start), Vector(end)
+    midpoint = (a + b) * 0.5
+    direction = b - a
+    obj = add_weighted_sphere(
+        name, bone_name, midpoint,
+        (radius, radius, max(direction.length * 0.62, radius)),
+        collection, material,
+    )
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    return obj
+
+
+def build_character(collection, armature):
+    skin = bpy.data.materials.new("Blockout_Skin")
+    skin.diffuse_color = (0.48, 0.27, 0.19, 1)
+    fabric = bpy.data.materials.new("Blockout_Fabric")
+    fabric.diffuse_color = (0.10, 0.22, 0.30, 1)
+    dark = bpy.data.materials.new("Blockout_Dark")
+    dark.diffuse_color = (0.045, 0.055, 0.065, 1)
+
+    parts = []
+    parts.append(add_weighted_sphere("Pelvis", "pelvis", (0, 0, 1.02), (.22, .14, .19), collection, fabric))
+    parts.append(add_weighted_sphere("Torso", "spine", (0, 0, 1.43), (.28, .16, .39), collection, fabric))
+    parts.append(add_weighted_sphere("Chest", "chest", (0, 0, 1.60), (.30, .17, .22), collection, fabric))
+    parts.append(add_weighted_sphere("Neck", "neck", (0, 0, 1.77), (.085, .085, .13), collection, skin))
+    parts.append(add_weighted_sphere("Head", "head", (0, 0, 1.94), (.14, .13, .20), collection, skin))
+
+    for side, sign in (("L", 1), ("R", -1)):
+        parts.append(add_weighted_limb(f"UpperArm_{side}", f"upper_arm.{side}", (sign*.23, 0, 1.62), (sign*.48, 0, 1.38), .095, collection, fabric))
+        parts.append(add_weighted_limb(f"Forearm_{side}", f"forearm.{side}", (sign*.48, 0, 1.38), (sign*.68, 0, 1.12), .072, collection, fabric))
+        parts.append(add_weighted_sphere(f"Hand_{side}", f"hand.{side}", (sign*.73, -.01, 1.06), (.065, .045, .10), collection, skin))
+        parts.append(add_weighted_limb(f"Thigh_{side}", f"thigh.{side}", (sign*.11, 0, .98), (sign*.13, 0, .55), .115, collection, fabric))
+        parts.append(add_weighted_limb(f"Shin_{side}", f"shin.{side}", (sign*.13, 0, .55), (sign*.13, 0, .12), .075, collection, fabric))
+        parts.append(add_weighted_sphere(f"Shoe_{side}", f"foot.{side}", (sign*.13, -.09, .08), (.085, .16, .07), collection, dark))
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in parts:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    mesh = bpy.context.object
+    mesh.name = MESH_NAME
+
+    # The active source part can have a non-zero origin. Bake its transform
+    # before parenting so mesh vertices and armature bones share one space.
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+    # Fuse overlapping body volumes into one continuous surface. This remains
+    # a blockout surface, but removes the visibly disconnected ellipsoid seams.
+    remesh = mesh.modifiers.new("Continuous_Body_Voxel_Remesh", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = 0.035
+    remesh.use_smooth_shade = True
+    bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.modifier_apply(modifier=remesh.name)
+
+    assign_smooth_bone_weights(mesh, armature)
+    modifier = mesh.modifiers.new("Humanoid_Armature", "ARMATURE")
+    modifier.object = armature
+    modifier.use_vertex_groups = True
+    mesh.parent = armature
+    mesh["asset_stage"] = "continuous-surface-rig-blockout"
+    mesh["weighting"] = "distance-blended-two-bone-prototype"
+    mesh["production_ready"] = False
+    return mesh
+
+
+def point_segment_distance(point, start, end):
+    segment = end - start
+    length_squared = segment.length_squared
+    if length_squared <= 1e-12:
+        return (point - start).length
+    factor = max(0.0, min(1.0, (point - start).dot(segment) / length_squared))
+    projection = start + factor * segment
+    return (point - projection).length
+
+
+def assign_smooth_bone_weights(mesh, armature):
+    """Assign normalized two-bone distance weights to the remeshed surface."""
+    for group in list(mesh.vertex_groups):
+        mesh.vertex_groups.remove(group)
+
+    deform_bones = [
+        bone for bone in armature.data.bones
+        if bone.name != "root"
+    ]
+    if not deform_bones:
+        raise RuntimeError("No deform bones available for skin weighting")
+
+    groups = {
+        bone.name: mesh.vertex_groups.new(name=bone.name)
+        for bone in deform_bones
+    }
+    bone_segments = [
+        (bone.name, bone.head_local.copy(), bone.tail_local.copy())
+        for bone in deform_bones
+    ]
+
+    for vertex in mesh.data.vertices:
+        point = vertex.co
+        ranked = sorted(
+            (
+                (point_segment_distance(point, head, tail), name)
+                for name, head, tail in bone_segments
+            ),
+            key=lambda item: item[0],
+        )[:2]
+        raw = [
+            1.0 / ((distance + 0.035) ** 2)
+            for distance, _name in ranked
+        ]
+        total = sum(raw)
+        if total <= 0.0:
+            raise RuntimeError(f"Unable to calculate skin weights for vertex {vertex.index}")
+        for (_distance, name), weight in zip(ranked, raw):
+            groups[name].add([vertex.index], weight / total, "REPLACE")
+
+
+def create_preview_action(armature):
+    """Add a tiny keyed elbow/arm test to prove bone-driven deformation plumbing."""
+    bpy.context.view_layer.objects.active = armature
+    armature.select_set(True)
+    bpy.ops.object.mode_set(mode="POSE")
+    bone = armature.pose.bones.get("forearm.L")
+    if bone:
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler[1] = 0.0
+        bone.keyframe_insert(data_path="rotation_euler", frame=1, group="RigSmokeTest")
+        bone.rotation_euler[1] = math.radians(-24)
+        bone.keyframe_insert(data_path="rotation_euler", frame=12, group="RigSmokeTest")
+        bone.rotation_euler[1] = 0.0
+        bone.keyframe_insert(data_path="rotation_euler", frame=24, group="RigSmokeTest")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    armature.select_set(False)
+    bpy.context.scene.frame_start = 1
+    bpy.context.scene.frame_end = 24
+    bpy.context.scene.frame_set(1)
+
+
+def validate_generated_character(armature, mesh):
+    """Fail loudly if the generated rig/mesh/action contract is incomplete."""
+    if armature.type != "ARMATURE":
+        raise RuntimeError("Generated rig is not an armature")
+    if mesh.type != "MESH" or len(mesh.data.vertices) == 0:
+        raise RuntimeError("Generated character mesh is empty or invalid")
+
+    armature_modifiers = [
+        modifier for modifier in mesh.modifiers
+        if modifier.type == "ARMATURE" and modifier.object == armature
+    ]
+    if not armature_modifiers:
+        raise RuntimeError("Character mesh is missing its armature modifier")
+
+    bone_names = {bone.name for bone in armature.data.bones}
+    group_indices = {group.index: group.name for group in mesh.vertex_groups}
+    orphan_groups = set(group_indices.values()) - bone_names
+    if orphan_groups:
+        raise RuntimeError(
+            "Vertex groups without matching bones: " + ", ".join(sorted(orphan_groups))
+        )
+
+    # Every mesh vertex must have valid, normalized weights. The current
+    # prototype intentionally assigns one rigid influence per segment.
+    for vertex in mesh.data.vertices:
+        influences = list(vertex.groups)
+        if not influences:
+            raise RuntimeError(f"Vertex {vertex.index} has no skin weights")
+        for assignment in influences:
+            if assignment.group not in group_indices:
+                raise RuntimeError(f"Vertex {vertex.index} references an unknown group")
+            if not math.isfinite(assignment.weight) or assignment.weight < 0.0:
+                raise RuntimeError(f"Vertex {vertex.index} has an invalid skin weight")
+        active = [item for item in influences if item.weight > 0.0]
+        if not active:
+            raise RuntimeError(f"Vertex {vertex.index} has no positive skin influence")
+        total = sum(item.weight for item in active)
+        if not math.isclose(total, 1.0, rel_tol=1e-4, abs_tol=1e-4):
+            raise RuntimeError(
+                f"Vertex {vertex.index} weights are not normalized: {total}"
+            )
+
+    if not armature.animation_data or not armature.animation_data.action:
+        raise RuntimeError("Rig smoke-test action was not created")
+    action = armature.animation_data.action
+    # Blender 4.4+ stores F-curves in layered Action channel bags rather than
+    # exposing the legacy action.fcurves collection. frame_range is supported
+    # across both APIs and confirms the keyed smoke-test spans multiple frames.
+    frame_start, frame_end = action.frame_range
+    if frame_end <= frame_start:
+        raise RuntimeError("Rig smoke-test action contains no keyed frame range")
+
+    # Force dependency-graph evaluation to catch broken modifier references.
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_object = mesh.evaluated_get(depsgraph)
+    evaluated_mesh = evaluated_object.to_mesh()
+    try:
+        if len(evaluated_mesh.vertices) != len(mesh.data.vertices):
+            raise RuntimeError("Evaluated mesh vertex count changed unexpectedly")
+        if not evaluated_mesh.vertices:
+            raise RuntimeError("Evaluated character mesh is empty")
+    finally:
+        evaluated_object.to_mesh_clear()
+
+    print(
+        "ALBIRUNI_BLOCKOUT_VALIDATED",
+        f"vertices={len(mesh.data.vertices)}",
+        f"bones={len(armature.data.bones)}",
+        f"action={action.name}",
+    )
+
+def main():
+    collection = clear_collection()
+    armature = create_armature(collection)
+    mesh = build_character(collection, armature)
+    create_preview_action(armature)
+    validate_generated_character(armature, mesh)
+    bpy.context.scene.render.engine = "BLENDER_EEVEE"
+    bpy.context.scene.render.resolution_x = 900
+    bpy.context.scene.render.resolution_y = 900
+    bpy.context.scene.render.resolution_percentage = 100
+    output_path = os.path.abspath("albiruni-rigged-blockout.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=output_path)
+    print("ALBIRUNI_BLOCKOUT_CREATED", armature.name, mesh.name)
+
+
+if __name__ == "__main__":
+    main()
