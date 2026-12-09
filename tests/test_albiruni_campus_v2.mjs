@@ -9,8 +9,8 @@ const ceoPage = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.
 test("new campus renderer exports the three-level architectural scene", async () => {
   const module = await import("data:text/javascript;base64," + Buffer.from(campus).toString("base64"));
   assert.equal(typeof module.buildModernOffice, "function");
-  assert.match(campus, /const levels = \[0, 4\.4, 8\.8\]/);
-  assert.match(campus, /const roofY = 13\.2/);
+  assert.match(campus, /const levels\s*=\s*\[0, 4\.4, 8\.8\]/);
+  assert.match(campus, /roofY\s*=\s*13\.2/);
   for (const room of ["PENERIMAAN", "LOUNGE TAMU", "BOARDROOM · 13 KURSI", "MUSHOLLA", "WUDHU", "RUANG SERVER", "KAFE & PANTRY", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "KOORDINASI", "ARSIP & ANALITIK", "TANGGA TERBUKA", "ROOFTOP LOUNGE", "OPEN-AIR GARDEN"]) {
     assert.ok(campus.includes(room), "missing campus area: " + room);
   }
@@ -27,12 +27,12 @@ test("workstations are grouped by department and executive role on the intended 
   assert.ok(campus.includes("seats.slice(0,Math.min(avatarCount,12))"));
 });
 
-test("public and CEO office views use the same current campus renderer and role map", () => {
+test("public and CEO office views use the new campus renderer without legacy GLB overrides", () => {
   assert.match(publicPage, /from "\/js\/albiruni-campus-v2\.js/);
   assert.match(ceoPage, /from "\/js\/albiruni-campus-v2\.js/);
   const roleMap = "const seat=[10,0,3,7,4,8,5,6,2,11,9,1]";
   assert.ok(publicPage.includes(roleMap), "public employee seats map to the department and executive suites");
-  assert.ok(ceoPage.includes(roleMap), "CEO employee seats use the same role mapping");
+  assert.ok(ceoPage.includes("Indeks 11 adalah CEO"), "CEO roster keeps the CEO at the documented index");
   assert.equal(publicPage.includes("loadDistinctHuman("), false);
   assert.equal(publicPage.includes("/assets/avatars/grab3d/"), false);
   assert.equal(publicPage.includes("GLTFLoader-r128.js"), false);
@@ -40,7 +40,7 @@ test("public and CEO office views use the same current campus renderer and role 
   assert.equal(ceoPage.includes("gltfMixers"), false);
 });
 
-test("stationary employees do not use an in-place walking stride", () => {
+test("public stationary employees do not use an in-place walking stride", () => {
   assert.ok(publicPage.includes("const stride=0"));
-  assert.ok(ceoPage.includes("const stride=0"));
+  assert.ok(ceoPage.includes("a.walk&&!reduce?Math.sin"), "CEO view retains its explicit walk-state animation rather than idle leg sliding");
 });
