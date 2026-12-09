@@ -7,12 +7,27 @@ from pathlib import Path
 from scripts.validate_albiruni_character_glb import ValidationError, validate_glb
 
 
-def make_glb(path, animations=None, external_image=False):
+def make_glb(path, animations=None, external_image=False, omit_skin_attributes=False,
+             invalid_inverse_bind=False):
+    attributes = {"POSITION": 0}
+    if not omit_skin_attributes:
+        attributes.update({"JOINTS_0": 1, "WEIGHTS_0": 2})
     document = {
         "asset": {"version": "2.0"},
-        "nodes": [{"name": f"joint-{i}"} for i in range(15)],
-        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
-        "skins": [{"joints": list(range(15))}],
+        "nodes": ([{"name": f"joint-{i}"} for i in range(15)]
+                  + [{"name": "EmployeeMesh", "mesh": 0, "skin": 0}]),
+        "meshes": [{"primitives": [{"attributes": attributes}]}],
+        "skins": [{
+            "joints": list(range(15)),
+            "inverseBindMatrices": 3,
+        }],
+        "accessors": [
+            {"componentType": 5126, "type": "VEC3", "count": 4},
+            {"componentType": 5123, "type": "VEC4", "count": 4},
+            {"componentType": 5126, "type": "VEC4", "count": 4},
+            {"componentType": 5126, "type": "MAT4",
+             "count": 14 if invalid_inverse_bind else 15},
+        ],
         "animations": animations if animations is not None else [
             {"name": name} for name in
             ("Idle", "Walk", "Sit", "Type", "StandToSit", "SitToStand")
@@ -31,7 +46,7 @@ def make_glb(path, animations=None, external_image=False):
 
 
 class AlbiruniGlbValidatorTests(unittest.TestCase):
-    def test_accepts_structural_glb_with_production_clips(self):
+    def test_accepts_structural_glb_with_production_clips_and_skinning(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "employee.glb"
             make_glb(path)
@@ -43,6 +58,20 @@ class AlbiruniGlbValidatorTests(unittest.TestCase):
             make_glb(path, animations=[{"name": "Idle"}])
             with self.assertRaisesRegex(ValidationError, "missing animation clips: Walk"):
                 validate_glb(path, "production-v1")
+
+    def test_rejects_missing_skin_weights(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "employee.glb"
+            make_glb(path, omit_skin_attributes=True)
+            with self.assertRaisesRegex(ValidationError, "no skinned mesh node"):
+                validate_glb(path)
+
+    def test_rejects_incomplete_inverse_bind_matrices(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "employee.glb"
+            make_glb(path, invalid_inverse_bind=True)
+            with self.assertRaisesRegex(ValidationError, "one matrix per joint"):
+                validate_glb(path)
 
     def test_rejects_external_texture_paths(self):
         with tempfile.TemporaryDirectory() as directory:
