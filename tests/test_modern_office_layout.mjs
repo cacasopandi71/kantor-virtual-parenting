@@ -119,3 +119,16 @@ test("walking feet use articulated shoe pivots to keep soles level", () => {
   assert.ok(page.includes("leg.foot.rotation.x"),
     "walking animation counter-rotates the foot to keep the sole approximately level");
 });
+test("both office views animate subtle eye blinks from the shared Human V3 meshes", () => {
+  const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+  const publicPage = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
+  const ceoPage = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+  assert.ok(engine.includes("eyes.push({sclera,iris:irisMesh,pupil:pupilMesh})"),
+    "Human V3 exposes both eye components");
+  assert.ok(engine.includes("legs,eyes,pose,characterVersion"),
+    "Human V3 returns eye references to both views");
+  assert.ok(publicPage.includes("e.sclera.scale.y=.038*blink"),
+    "public office view animates eye closure");
+  assert.ok(ceoPage.includes("e.sclera.scale.y=.038*blink"),
+    "CEO office view animates eye closure");
+});
