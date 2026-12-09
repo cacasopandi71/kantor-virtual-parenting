@@ -137,3 +137,34 @@ jobs:
             /tmp/albiruni-office-mobile.png
           if-no-files-found: ignore
           retention-days: 7
+
+  blender-character-blockout:
+    name: Generate and validate Albiruni humanoid blockout
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Generate and validate rigged character
+        run: |
+          set -euo pipefail
+          blender --background --python-exit-code 1 --python scripts/blender/create_albiruni_rigged_blockout.py
+          test -s albiruni-rigged-blockout.blend
+
+      - name: Upload Blender blockout artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: albiruni-rigged-blockout-blend
+          path: albiruni-rigged-blockout.blend
+          if-no-files-found: warn
+          retention-days: 7
