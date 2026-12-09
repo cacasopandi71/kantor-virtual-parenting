@@ -399,6 +399,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  function createHumanCharacterV3({bodyColor=0x536b78,skinColor=0xc98f70,hairColor=0x211b19,scale=1,pose="standing",hairStyle=0,gender="neutral"}={}){
   const group=new THREE.Group();group.scale.setScalar(scale);
   const hip=new THREE.Group();hip.position.y=pose==="seated"?.42:.52;group.add(hip);
+  // Gender is an optional silhouette hint, not an identity classifier. Neutral remains the default.
+  const bodyShape=gender==="female"?{shoulders:.94,waist:.88,hips:1.08}:gender==="male"?{shoulders:1.07,waist:1.0,hips:.98}:{shoulders:1,waist:1,hips:1};
+  const shoulderSpan=.39*bodyShape.shoulders;
   const mat=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const cloth=mat(bodyColor,.92),clothDark=mat(new THREE.Color(bodyColor).multiplyScalar(.72),.96);
   const skin=mat(skinColor,.9),skinLight=mat(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.13),.86);
@@ -422,8 +425,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   });
   if(pose==="seated")legs.forEach(l=>{l.restUpper=-1.03;l.restLower=1.1;l.upper.rotation.x=l.restUpper;l.lower.rotation.x=l.restLower;});
   // Tailored torso built as a continuous lathed silhouette with shaped shoulder and waist transitions.
-  lathe(hip,cloth,[[0,.12],[.22,.14],[.29,.24],[.34,.43],[.39,.72],[.37,.91],[.29,1.04],[.18,1.08],[0,1.08]],0,.25,0,36);
-  ell(hip,clothDark,0,.34,0,.29,.14,.23,28);
+  const torsoProfile=[[0,.12],[.22,.14],[.29,.24],[.34,.43],[.39,.72],[.37,.91],[.29,1.04],[.18,1.08],[0,1.08]].map(([radius,y])=>[radius*(y<.3?bodyShape.hips:y<.55?bodyShape.waist:y>.68?bodyShape.shoulders:1),y]);
+  lathe(hip,cloth,torsoProfile,0,.25,0,36);
+  ell(hip,clothDark,0,.34,0,.29*bodyShape.hips,.14,.23,28);
   // Collar, shirt opening, buttons and subtle seams.
   ell(hip,skin,0,1.35,0,.105,.13,.105,22);
   const collarL=add(hip,new THREE.ConeGeometry(.095,.17,4),clothDark,-.085,1.13,.19);collarL.rotation.z=.2;
@@ -460,7 +464,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   // Shoulder caps, upper arms and articulated forearms.
   const arms=[],forearms=[];
   [-1,1].forEach(side=>{
-   const arm=new THREE.Group();arm.position.set(side*.39,1.04,0);hip.add(arm);
+   const arm=new THREE.Group();arm.position.set(side*shoulderSpan,1.04,0);hip.add(arm);
    ell(arm,cloth,0,-.07,0,.135,.16,.14,22);
    lathe(arm,cloth,[[0,0],[.075,.02],[.105,.13],[.115,.29],[.09,.43],[.065,.48],[0,.48]],0,-.5,0,22);
    ell(arm,skin,0,-.5,0,.075,.075,.075,18);
