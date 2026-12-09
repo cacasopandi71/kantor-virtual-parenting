@@ -78,6 +78,11 @@ class AlbiruniGlbValidatorTests(unittest.TestCase):
         self.assertIn("orphan_groups", validation_source)
         self.assertIn("weights are not normalized", validation_source)
         self.assertIn("to_mesh_clear", validation_source)
+        self.assertIn("assign_smooth_bone_weights", source)
+        self.assertIn('remesh.mode = "VOXEL"', source)
+        self.assertIn("remesh.voxel_size = 0.035", source)
+        self.assertIn("transform_apply(location=True, rotation=True, scale=True)", source)
+        self.assertIn('"distance-blended-two-bone-prototype"', source)
 
     def test_accepts_structural_glb_with_production_clips_and_skinning(self):
         with tempfile.TemporaryDirectory() as directory:
