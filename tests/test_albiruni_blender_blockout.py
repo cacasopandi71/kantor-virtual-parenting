@@ -35,6 +35,18 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('"asset_stage"] = "facial-detail-prototype"', SOURCE)
         self.assertIn('"production_ready"] = False', SOURCE)
 
+    def test_body_skin_fabric_and_shoes_use_principled_pbr_materials(self):
+        self.assertIn('make_pbr_material("Blockout_Skin_PBR"', SOURCE)
+        self.assertIn('make_pbr_material("Blockout_Fabric_PBR"', SOURCE)
+        self.assertIn('make_pbr_material("Blockout_Dark_PBR"', SOURCE)
+
+    def test_runtime_validation_checks_every_facial_detail_rig_attachment(self):
+        self.assertIn('detail.get("asset_stage") == "facial-detail-prototype"', SOURCE)
+        self.assertIn('detail.parent != armature', SOURCE)
+        self.assertIn('"head" not in detail.vertex_groups', SOURCE)
+        self.assertIn('modifier.object == armature', SOURCE)
+        self.assertIn('detail.get("production_ready") is not False', SOURCE)
+
 
 if __name__ == "__main__":
     unittest.main()
