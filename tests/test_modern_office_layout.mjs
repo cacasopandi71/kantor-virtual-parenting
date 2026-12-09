@@ -44,3 +44,22 @@ test("layout provides 12 floor-aware workstations and screens", () => {
   assert.ok(source.includes("scr.position.set(0,1.55,.99);scr.rotation.y=Math.PI;desk.add(scr);SC.push(scr)"), "workflow screens face the employee and remain attached to the desk");
   assert.ok(source.includes("return {MX,PR,IMAM,RS,WK,POS,SC,levels:floorY,roofY:roof}"));
 });
+
+test("public office uses the exterior-reference campus renderer", () => {
+  const campus = fs.readFileSync(new URL("../public/js/albiruni-campus-v2.js", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
+  assert.match(page, /from "\/js\/albiruni-campus-v2\.js/);
+  assert.ok(campus.includes("public/assets/exterior/exterior.jpg"),
+    "the facade implementation must identify its uploaded architectural reference");
+  assert.ok(campus.includes("ALBIRUNI STUDIO"));
+  assert.ok(campus.includes("13.18"), "the glazed street-facing elevation must be present");
+  assert.ok(campus.includes("for(let i=0;i<13;i++)"),
+    "timber fins should repeat along the west facade");
+  assert.ok(page.includes("const seat=[10,0,3,7,4,8,5,6,2,11,9,1]"),
+    "employee roles must be assigned to their correct department or executive room");
+  assert.ok(campus.includes("[-3,-5,0,y1],[ -1,-5,0,y1]") === false,
+    "guard against accidental malformed workstation tuples");
+  assert.ok(campus.includes("[ -1,-5,0,y1]") === false);
+  assert.ok(campus.includes("[-3,-5,0,y1],[-1,-5,0,y1],[1,-5,0,y1],[3,-5,0,y1]"),
+    "four production workstations must fit inside the central suite");
+});
