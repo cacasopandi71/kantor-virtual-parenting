@@ -57,6 +57,6 @@ test("both office views use the new Albiruni Human V3 character builder", () => 
   assert.match(ceoPage, /engine\.createHumanCharacterV3\(/);
   assert.doesNotMatch(publicPage, /engine\.createAvatar\(/);
   assert.doesNotMatch(ceoPage, /engine\.createAvatar\(/);
-  assert.match(publicPage, /virtual-office-engine\.js\?v=albiruni-pbr-materials-1/);
-  assert.match(ceoPage, /virtual-office-engine\.js\?v=albiruni-pbr-materials-1/);
+  assert.match(publicPage, /virtual-office-engine\.js\?v=albiruni-human-blink-v1/);
+  assert.match(ceoPage, /virtual-office-engine\.js\?v=albiruni-human-blink-v1/);
 });
