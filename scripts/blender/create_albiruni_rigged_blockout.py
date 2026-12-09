@@ -1,0 +1,184 @@
+"""Generate an articulated Albiruni human blockout in Blender.
+
+Run with:
+  blender --background --python scripts/blender/create_albiruni_rigged_blockout.py
+
+This is a rig-validation prototype, NOT a production human asset. Body segments
+are separate islands joined into one mesh and assigned rigid per-part weights.
+It verifies armature/vertex-group plumbing; it does not provide smooth skin
+deformation, realistic anatomy, final materials, or production animation.
+Requires Blender 3.6+.
+"""
+from __future__ import annotations
+
+import math
+import bpy
+from mathutils import Vector
+
+COLLECTION_NAME = "ALBIRUNI_RIGGED_BLOCKOUT"
+ARMATURE_NAME = "Albiruni_Humanoid_Rig"
+MESH_NAME = "Albiruni_Blockout_Mesh"
+
+
+def clear_collection():
+    collection = bpy.data.collections.get(COLLECTION_NAME)
+    if collection:
+        for obj in list(collection.objects):
+            bpy.data.objects.remove(obj, do_unlink=True)
+        bpy.data.collections.remove(collection)
+    collection = bpy.data.collections.new(COLLECTION_NAME)
+    bpy.context.scene.collection.children.link(collection)
+    return collection
+
+
+def link_only(obj, collection):
+    for owner in list(obj.users_collection):
+        owner.objects.unlink(obj)
+    collection.objects.link(obj)
+
+
+def create_armature(collection):
+    arm_data = bpy.data.armatures.new(ARMATURE_NAME)
+    arm_obj = bpy.data.objects.new(ARMATURE_NAME, arm_data)
+    collection.objects.link(arm_obj)
+    bpy.context.view_layer.objects.active = arm_obj
+    arm_obj.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+
+    bones = {}
+    specs = [
+        ("root", (0, 0, 0.05), (0, 0, 0.95), None),
+        ("pelvis", (0, 0, 0.88), (0, 0, 1.18), "root"),
+        ("spine", (0, 0, 1.08), (0, 0, 1.48), "pelvis"),
+        ("chest", (0, 0, 1.42), (0, 0, 1.72), "spine"),
+        ("neck", (0, 0, 1.68), (0, 0, 1.82), "chest"),
+        ("head", (0, 0, 1.78), (0, 0, 2.08), "neck"),
+    ]
+    for side, sign in (("L", 1), ("R", -1)):
+        specs.extend([
+            (f"upper_arm.{side}", (sign * .22, 0, 1.63), (sign * .48, 0, 1.38), "chest"),
+            (f"forearm.{side}", (sign * .48, 0, 1.38), (sign * .68, 0, 1.12), f"upper_arm.{side}"),
+            (f"hand.{side}", (sign * .68, 0, 1.12), (sign * .76, 0, 1.02), f"forearm.{side}"),
+            (f"thigh.{side}", (sign * .11, 0, .98), (sign * .13, 0, .55), "pelvis"),
+            (f"shin.{side}", (sign * .13, 0, .55), (sign * .13, 0, .12), f"thigh.{side}"),
+            (f"foot.{side}", (sign * .13, 0, .12), (sign * .13, -.22, .08), f"shin.{side}"),
+        ])
+
+    for name, head, tail, parent in specs:
+        bone = arm_data.edit_bones.new(name)
+        bone.head = head
+        bone.tail = tail
+        if parent:
+            bone.parent = arm_data.edit_bones[parent]
+            bone.use_connect = False
+        bones[name] = bone
+
+    bpy.ops.object.mode_set(mode="OBJECT")
+    arm_obj.show_in_front = True
+    arm_obj.select_set(False)
+    return arm_obj
+
+
+def add_weighted_sphere(name, bone_name, location, scale, collection, material):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(material)
+    group = obj.vertex_groups.new(name=bone_name)
+    group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    link_only(obj, collection)
+    return obj
+
+
+def add_weighted_limb(name, bone_name, start, end, radius, collection, material):
+    a, b = Vector(start), Vector(end)
+    midpoint = (a + b) * 0.5
+    direction = b - a
+    obj = add_weighted_sphere(
+        name, bone_name, midpoint,
+        (radius, radius, max(direction.length * 0.62, radius)),
+        collection, material,
+    )
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    return obj
+
+
+def build_character(collection, armature):
+    skin = bpy.data.materials.new("Blockout_Skin")
+    skin.diffuse_color = (0.48, 0.27, 0.19, 1)
+    fabric = bpy.data.materials.new("Blockout_Fabric")
+    fabric.diffuse_color = (0.10, 0.22, 0.30, 1)
+    dark = bpy.data.materials.new("Blockout_Dark")
+    dark.diffuse_color = (0.045, 0.055, 0.065, 1)
+
+    parts = []
+    parts.append(add_weighted_sphere("Pelvis", "pelvis", (0, 0, 1.02), (.22, .14, .19), collection, fabric))
+    parts.append(add_weighted_sphere("Torso", "spine", (0, 0, 1.43), (.28, .16, .39), collection, fabric))
+    parts.append(add_weighted_sphere("Chest", "chest", (0, 0, 1.60), (.30, .17, .22), collection, fabric))
+    parts.append(add_weighted_sphere("Neck", "neck", (0, 0, 1.77), (.085, .085, .13), collection, skin))
+    parts.append(add_weighted_sphere("Head", "head", (0, 0, 1.94), (.14, .13, .20), collection, skin))
+
+    for side, sign in (("L", 1), ("R", -1)):
+        parts.append(add_weighted_limb(f"UpperArm_{side}", f"upper_arm.{side}", (sign*.23, 0, 1.62), (sign*.48, 0, 1.38), .095, collection, fabric))
+        parts.append(add_weighted_limb(f"Forearm_{side}", f"forearm.{side}", (sign*.48, 0, 1.38), (sign*.68, 0, 1.12), .072, collection, fabric))
+        parts.append(add_weighted_sphere(f"Hand_{side}", f"hand.{side}", (sign*.73, -.01, 1.06), (.065, .045, .10), collection, skin))
+        parts.append(add_weighted_limb(f"Thigh_{side}", f"thigh.{side}", (sign*.11, 0, .98), (sign*.13, 0, .55), .115, collection, fabric))
+        parts.append(add_weighted_limb(f"Shin_{side}", f"shin.{side}", (sign*.13, 0, .55), (sign*.13, 0, .12), .075, collection, fabric))
+        parts.append(add_weighted_sphere(f"Shoe_{side}", f"foot.{side}", (sign*.13, -.09, .08), (.085, .16, .07), collection, dark))
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in parts:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    mesh = bpy.context.object
+    mesh.name = MESH_NAME
+    modifier = mesh.modifiers.new("Humanoid_Armature", "ARMATURE")
+    modifier.object = armature
+    modifier.use_vertex_groups = True
+    mesh.parent = armature
+    mesh["asset_stage"] = "articulated-blockout"
+    mesh["weighting"] = "rigid-per-segment-prototype"
+    mesh["production_ready"] = False
+    return mesh
+
+
+def create_preview_action(armature):
+    """Add a tiny keyed elbow/arm test to prove bone-driven deformation plumbing."""
+    bpy.context.view_layer.objects.active = armature
+    armature.select_set(True)
+    bpy.ops.object.mode_set(mode="POSE")
+    bone = armature.pose.bones.get("forearm.L")
+    if bone:
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler[1] = 0.0
+        bone.keyframe_insert(data_path="rotation_euler", frame=1, group="RigSmokeTest")
+        bone.rotation_euler[1] = math.radians(-24)
+        bone.keyframe_insert(data_path="rotation_euler", frame=12, group="RigSmokeTest")
+        bone.rotation_euler[1] = 0.0
+        bone.keyframe_insert(data_path="rotation_euler", frame=24, group="RigSmokeTest")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    armature.select_set(False)
+    bpy.context.scene.frame_start = 1
+    bpy.context.scene.frame_end = 24
+    bpy.context.scene.frame_set(1)
+
+
+def main():
+    collection = clear_collection()
+    armature = create_armature(collection)
+    mesh = build_character(collection, armature)
+    create_preview_action(armature)
+    bpy.context.scene.render.engine = "BLENDER_EEVEE"
+    bpy.context.scene.render.resolution_x = 900
+    bpy.context.scene.render.resolution_y = 900
+    bpy.context.scene.render.resolution_percentage = 100
+    bpy.ops.wm.save_as_mainfile(filepath="//albiruni-rigged-blockout.blend")
+    print("ALBIRUNI_BLOCKOUT_CREATED", armature.name, mesh.name)
+
+
+if __name__ == "__main__":
+    main()
