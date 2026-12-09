@@ -12,7 +12,7 @@ const errs=[];pg.on('pageerror',e=>errs.push(e.message));
 let body=null,approvalEnabled=true;
 await pg.clock.install({time:new Date('2026-11-29T07:43:00+07:00')});
 await pg.route('**/*',r=>{const u=r.request().url();
- if(u.includes('three.min.js'))return r.fulfill({body:stub,contentType:'text/javascript'});
+ if(new URL(u).pathname.endsWith('/vendor/three-r128.min.js'))return r.fulfill({body:stub,contentType:'text/javascript'});
   if(new URL(u).pathname.endsWith('/js/virtual-office-engine.js'))return r.fulfill({body:engine,contentType:'text/javascript'});
  if(new URL(u).pathname.endsWith('/js/albiruni-campus-v2.js'))return r.fulfill({body:campus,contentType:'text/javascript'});
  if(u.endsWith('/ceo/status'))return body===null?r.fulfill({status:404,body:''}):r.fulfill({body,contentType:'application/json'});
