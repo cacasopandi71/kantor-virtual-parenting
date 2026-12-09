@@ -30,7 +30,7 @@ def make_glb(path, animations=None, external_image=False, omit_skin_attributes=F
         ],
         "animations": animations if animations is not None else [
             {"name": name} for name in
-            ("Idle", "Walk", "Sit", "Type", "StandToSit", "SitToStand")
+            ("Idle", "Walk", "Sit", "Typing", "Talk", "StandToSit", "SitToStand")
         ],
         "materials": [{"pbrMetallicRoughness": {"roughnessFactor": 0.7}}],
         "images": [{"uri": "textures/skin.png"}] if external_image else [],
@@ -57,6 +57,16 @@ class AlbiruniGlbValidatorTests(unittest.TestCase):
             path = Path(directory) / "employee.glb"
             make_glb(path, animations=[{"name": "Idle"}])
             with self.assertRaisesRegex(ValidationError, "missing animation clips: Walk"):
+                validate_glb(path, "production-v1")
+
+    def test_rejects_missing_talk_clip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "employee.glb"
+            make_glb(path, animations=[
+                {"name": name} for name in
+                ("Idle", "Walk", "Sit", "Typing", "StandToSit", "SitToStand")
+            ])
+            with self.assertRaisesRegex(ValidationError, "missing animation clips: Talk"):
                 validate_glb(path, "production-v1")
 
     def test_rejects_missing_skin_weights(self):
