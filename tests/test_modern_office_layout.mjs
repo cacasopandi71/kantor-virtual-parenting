@@ -75,5 +75,7 @@ test("human V3 supports explicit male/female silhouette variation without guessi
   assert.ok(engine.includes("hairStyle%5===3"), "all hairstyle variants use the same five-style selector");
   assert.ok(engine.includes("Palm, four separated fingers"), "hands must include a palm and separated fingers");
   assert.ok(engine.includes("const thumb=ell(fore,skin"), "hands must include a thumb form");
+  assert.ok(engine.includes("Ear rims and inner folds"), "the face must include shaped ears");
+  assert.ok(engine.includes("Separate upper and lower lip volumes"), "the face must define distinct lip volumes");
 });
 
