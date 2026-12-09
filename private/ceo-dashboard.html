@@ -195,26 +195,7 @@ const s={e,i,isC,...o,x:w[0],z:w[1],r:w[2],y:w[3]||0,drop:0,tilt:0,arm:-1.1,walk
 o.g.position.set(s.x,s.y,s.z);o.g.rotation.y=s.r;
 const l=lab(e.n,e.r,0,2.65,0,2.6,1);o.g.remove(l);S.remove(l);l.position.set(0,2.8,0);l.scale.multiplyScalar(1/(isC?1.1:1));o.g.add(l);
 const mk=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x3ddc84}));mk.position.y=3.5;mk.visible=false;o.g.add(mk);s.mk=mk;o.g.traverse(m=>{m.userData.i=i});ST.push(s)});
-// Validate the two supplied human assets on their assigned roles only; no repeated clone avatars.
-const gltfMixers=[];
-async function loadDistinctCEOHuman(index,url){
- if(!THREE.GLTFLoader||!engine.loadAvatarModel)return;
- const employee=ST[index];
- try{
-  const asset=await engine.loadAvatarModel({url,loader:new THREE.GLTFLoader(),height:2.85});
-  employee.g.traverse(node=>{if(node.isMesh&&node!==employee.mk)node.visible=false});
-  employee.g.add(asset.group);
-  const idle=Object.keys(asset.actions).find(name=>/idle|stand|breath|loop/i.test(name))||Object.keys(asset.actions)[0];
-  if(idle){asset.actions[idle].reset().fadeIn(.25).play();if(asset.mixer)gltfMixers.push(asset.mixer)}
-  employee.gltfGroup=asset.group;
- }catch(error){console.warn("CEO GLB avatar fallback for role",AID[index],error)}
-}
-if(innerWidth<700){
- loadDistinctCEOHuman(2,"/assets/avatars/grab3d/business-woman.glb");
-}else{
- loadDistinctCEOHuman(2,"/assets/avatars/grab3d/business-woman.glb");
- loadDistinctCEOHuman(6,"/assets/avatars/grab3d/man-in-t-shirt.glb");
-}
+// CEO and public views share the new procedural human character system; legacy GLB overrides are intentionally disabled.
 const pick=[];ST.forEach(s=>s.g.traverse(m=>{if(m.isMesh)pick.push(m)}));RKM.forEach(r=>pick.push(r.pl));
 // jalur video
 const PKG=new THREE.BoxGeometry(.32,.5,.06);
@@ -431,7 +412,7 @@ Object.defineProperties(window,{
  pull:{configurable:true,get:()=>pull},goReview:{configurable:true,get:()=>goReview},STAGE:{configurable:true,get:()=>STAGE},SAI:{configurable:true,get:()=>SAI}
 });
 sync();let last=0;
-function loop(t){requestAnimationFrame(loop);const s=t/1000,dt=Math.min(.05,s-last);last=s;gltfMixers.forEach(mixer=>mixer.update(dt));
+function loop(t){requestAnimationFrame(loop);const s=t/1000,dt=Math.min(.05,s-last);last=s;
 schedTick();
 const [tl,dp]=pose(s);
 RKM.forEach(r=>{r.lt.material.color.set(SC_[r.worst]);r.lt.scale.setScalar(1+.25*Math.sin(s*(r.worst==="ok"?2:7)))});
