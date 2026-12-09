@@ -183,13 +183,6 @@ def validate_generated_character(armature, mesh):
 
     bone_names = {bone.name for bone in armature.data.bones}
     group_indices = {group.index: group.name for group in mesh.vertex_groups}
-    missing_groups = bone_names.intersection({
-        name for name in group_indices.values()
-        if name not in {group.name for group in mesh.vertex_groups}
-    })
-    if missing_groups:
-        raise RuntimeError("Unexpected vertex-group mapping failure")
-
     # Every mesh vertex must have valid, normalized weights. The current
     # prototype intentionally assigns one rigid influence per segment.
     for vertex in mesh.data.vertices:
