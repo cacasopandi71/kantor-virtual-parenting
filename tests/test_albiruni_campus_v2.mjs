@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
+const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
 const campus = fs.readFileSync(new URL("../public/js/albiruni-campus-v2.js", import.meta.url), "utf8");
 const publicPage = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
 const ceoPage = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
@@ -45,4 +46,16 @@ test("public and CEO office views use the new campus renderer without legacy GLB
 test("public stationary employees do not use an in-place walking stride", () => {
   assert.ok(publicPage.includes("const stride=0"));
   assert.ok(ceoPage.includes("a.walk&&!reduce?Math.sin"), "CEO view retains its explicit walk-state animation rather than idle leg sliding");
+});
+
+test("both office views use the new Albiruni Human V3 character builder", () => {
+  assert.match(engine, /function createHumanCharacterV3\(/);
+  assert.match(engine, /characterVersion:"albiruni-human-v3"/);
+  assert.match(engine, /createHumanCharacterV3,buildOfficeEnvironment/);
+  assert.match(publicPage, /engine\.createHumanCharacterV3\(/);
+  assert.match(ceoPage, /engine\.createHumanCharacterV3\(/);
+  assert.doesNotMatch(publicPage, /engine\.createAvatar\(/);
+  assert.doesNotMatch(ceoPage, /engine\.createAvatar\(/);
+  assert.match(publicPage, /virtual-office-engine\.js\?v=albiruni-human-v3-1/);
+  assert.match(ceoPage, /virtual-office-engine\.js\?v=albiruni-human-v3-1/);
 });
