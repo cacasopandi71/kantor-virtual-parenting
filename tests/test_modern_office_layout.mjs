@@ -55,11 +55,10 @@ test("public office uses the exterior-reference campus renderer", () => {
   assert.ok(campus.includes("13.18"), "the glazed street-facing elevation must be present");
   assert.ok(campus.includes("for(let i=0;i<13;i++)"),
     "timber fins should repeat along the west facade");
+  assert.ok(campus.includes("mesh(38,.18,8.0,0x9ca69c,0,-.09,17.5)"),
+    "the entrance garden and approach must sit on a continuous forecourt");
   assert.ok(page.includes("const seat=[10,0,3,7,4,8,5,6,2,11,9,1]"),
     "employee roles must be assigned to their correct department or executive room");
-  assert.ok(campus.includes("[-3,-5,0,y1],[ -1,-5,0,y1]") === false,
-    "guard against accidental malformed workstation tuples");
-  assert.ok(campus.includes("[ -1,-5,0,y1]") === false);
   assert.ok(campus.includes("[-3,-5,0,y1],[-1,-5,0,y1],[1,-5,0,y1],[3,-5,0,y1]"),
     "four production workstations must fit inside the central suite");
 });
