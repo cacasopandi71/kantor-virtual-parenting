@@ -168,12 +168,11 @@ def build_head_details(collection, armature):
 
 
 def build_character(collection, armature):
-    skin = bpy.data.materials.new("Blockout_Skin")
-    skin.diffuse_color = (0.48, 0.27, 0.19, 1)
-    fabric = bpy.data.materials.new("Blockout_Fabric")
-    fabric.diffuse_color = (0.10, 0.22, 0.30, 1)
-    dark = bpy.data.materials.new("Blockout_Dark")
-    dark.diffuse_color = (0.045, 0.055, 0.065, 1)
+    # Apply a consistent Principled PBR baseline to the complete body,
+    # not only the separately authored facial landmarks.
+    skin = make_pbr_material("Blockout_Skin_PBR", (0.48, 0.27, 0.19), 0.78)
+    fabric = make_pbr_material("Blockout_Fabric_PBR", (0.10, 0.22, 0.30), 0.86)
+    dark = make_pbr_material("Blockout_Dark_PBR", (0.045, 0.055, 0.065), 0.72)
 
     parts = []
     parts.append(add_weighted_sphere("Pelvis", "pelvis", (0, 0, 1.02), (.22, .14, .19), collection, fabric))
@@ -308,6 +307,26 @@ def validate_generated_character(armature, mesh):
     ]
     if not armature_modifiers:
         raise RuntimeError("Character mesh is missing its armature modifier")
+
+    # Every detached facial/hair element must remain attached to the head rig.
+    detail_objects = [
+        obj for obj in bpy.data.objects
+        if obj.get("asset_stage") == "facial-detail-prototype"
+    ]
+    if len(detail_objects) < 10:
+        raise RuntimeError("Facial detail prototype is incomplete")
+    for detail in detail_objects:
+        if detail.type != "MESH" or detail.parent != armature:
+            raise RuntimeError(f"Facial detail {detail.name} is not parented to the rig")
+        if detail.get("production_ready") is not False:
+            raise RuntimeError(f"Facial detail {detail.name} must remain marked prototype")
+        if "head" not in detail.vertex_groups:
+            raise RuntimeError(f"Facial detail {detail.name} is missing its head weight group")
+        if not any(
+            modifier.type == "ARMATURE" and modifier.object == armature
+            for modifier in detail.modifiers
+        ):
+            raise RuntimeError(f"Facial detail {detail.name} is missing its armature modifier")
 
     bone_names = {bone.name for bone in armature.data.bones}
     group_indices = {group.index: group.name for group in mesh.vertex_groups}
