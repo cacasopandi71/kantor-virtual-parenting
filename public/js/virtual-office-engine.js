@@ -413,11 +413,11 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   const legs=[];
   [-1,1].forEach(side=>{
    const upper=new THREE.Group();upper.position.set(side*.17,.51,0);group.add(upper);
-   lathe(upper,trouser,limbProfile.map(([r,y])=>[r*(1.08-y*.4),y]),0,-.52,0,22);
+   lathe(upper,trouser,limbProfile.map(([r,y])=>[r*(1.08-y*.4),y]),0,-.18,0,22);
    ell(upper,trouser,0,-.52,0,.105,.11,.11,20);
-   const lower=new THREE.Group();lower.position.set(0,-.52,0);upper.add(lower);
-   lathe(lower,trouser,[[0,0],[.075,.02],[.09,.12],[.09,.28],[.075,.42],[.06,.48],[0,.49]],0,-.47,0,22);
-   ell(lower,shoe,0,-.49,.09,.125,.075,.23,24);ell(lower,sole,0,-.54,.105,.13,.027,.235,20);
+   const lower=new THREE.Group();lower.position.set(0,-.4,0);upper.add(lower);
+   lathe(lower,trouser,[[0,0],[.075,.02],[.09,.12],[.09,.28],[.075,.42],[.06,.48],[0,.49]],0,-.17,0,22);
+   ell(lower,shoe,0,-.045,.09,.125,.075,.23,24);ell(lower,sole,0,-.10,.105,.13,.027,.235,20);
    legs.push({upper,lower,restUpper:0,restLower:0});
   });
   if(pose==="seated")legs.forEach(l=>{l.restUpper=-1.03;l.restLower=1.1;l.upper.rotation.x=l.restUpper;l.lower.rotation.x=l.restLower;});
