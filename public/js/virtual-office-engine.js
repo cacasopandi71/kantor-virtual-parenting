@@ -460,7 +460,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    const sclera=ell(hip,white,x,1.61,.263,.055,.038,.02,20);
    const irisMesh=ell(hip,iris,x,1.61,.282,.027,.031,.012,16);
    const pupilMesh=ell(hip,pupil,x,1.61,.292,.013,.022,.008,14);
-   eyes.push({sclera,iris:irisMesh,pupil:pupilMesh});
+   const upperLid=add(hip,new THREE.SphereGeometry(1,20,12,0,Math.PI,0,Math.PI*.52),skin,x,1.61,.277);upperLid.scale.set(.058,.001,.015);
+   eyes.push({sclera,iris:irisMesh,pupil:pupilMesh,upperLid});
    ell(hip,skinLight,x,1.65,.265,.058,.009,.012,14);
    const brow=add(hip,new THREE.BoxGeometry(.018,.075,.018),hair,x,1.69,.254);brow.rotation.z=x<0?-.13:.13;
   });
