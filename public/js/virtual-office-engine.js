@@ -427,7 +427,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   if(pose==="seated")legs.forEach(l=>{l.restUpper=-1.03;l.restLower=1.1;l.upper.rotation.x=l.restUpper;l.lower.rotation.x=l.restLower;});
   // Tailored torso built as a continuous lathed silhouette with shaped shoulder and waist transitions.
   const torsoProfile=[[0,.12],[.22,.14],[.29,.24],[.34,.43],[.39,.72],[.37,.91],[.29,1.04],[.18,1.08],[0,1.08]].map(([radius,y])=>[radius*(y<.3?bodyShape.hips:y<.55?bodyShape.waist:y>.68?bodyShape.shoulders:1),y]);
-  lathe(hip,cloth,torsoProfile,0,.25,0,36);
+  const torso=lathe(hip,cloth,torsoProfile,0,.25,0,36);
   ell(hip,clothDark,0,.34,0,.29*bodyShape.hips,.14,.23,28);
   // Collar, shirt opening, buttons and subtle seams.
   ell(hip,skin,0,1.35,0,.105,.13,.105,22);
@@ -497,7 +497,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    arms.push(arm);forearms.push(fore);
   });
   if(pose==="seated")arms.forEach(a=>{a.rotation.x=-.68;});
-  return {group,hip,arms,forearms,legs,eyes,pose,characterVersion:"albiruni-human-v3"};
+  return {group,hip,torso,arms,forearms,legs,eyes,pose,characterVersion:"albiruni-human-v3"};
  }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
   if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
