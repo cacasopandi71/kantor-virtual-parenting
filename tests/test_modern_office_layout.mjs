@@ -62,3 +62,14 @@ test("public office uses the exterior-reference campus renderer", () => {
   assert.ok(campus.includes("[-3,-5,0,y1],[-1,-5,0,y1],[1,-5,0,y1],[3,-5,0,y1]"),
     "four production workstations must fit inside the central suite");
 });
+
+
+test("human V3 supports explicit male/female silhouette variation without guessing identity", () => {
+  const engine = fs.readFileSync(new URL("../public/js/virtual-office-engine.js", import.meta.url), "utf8");
+  assert.match(engine, /gender==="female"\?\{shoulders:\.94,waist:\.88,hips:1\.08\}/);
+  assert.match(engine, /gender==="male"\?\{shoulders:1\.07,waist:1\.0,hips:\.98\}/);
+  assert.ok(engine.includes('gender="neutral"'), "neutral silhouette remains the default");
+  assert.ok(engine.includes("const torsoProfile="), "body silhouette is shaped at the torso, not only by clothing color");
+  assert.ok(engine.includes("arm.position.set(side*shoulderSpan"), "shoulder placement follows the selected silhouette");
+});
+
