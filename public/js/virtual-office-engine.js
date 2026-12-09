@@ -439,9 +439,17 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   ell(hip,skin,0,1.58,0,.295,.355,.27,40);
   ell(hip,skinShadow,0,1.39,.055,.205,.13,.205,28);
   ell(hip,skinLight,0,1.32,.205,.105,.055,.075,20);
-  [-.285,.285].forEach(x=>{ell(hip,skin,x,1.55,0,.052,.085,.06,20);ell(hip,skinShadow,x,1.55,.045,.022,.045,.014,14);});
+  // Ear rims and inner folds complete the head side profile.
+  [-1,1].forEach(side=>{
+   ell(hip,skin,side*.285,1.55,.005,.064,.092,.052,22);
+   ell(hip,skinShadow,side*.302,1.55,.047,.026,.052,.018,16);
+   ell(hip,skinLight,side*.298,1.585,.052,.012,.022,.009,12);
+  });
   // Cheeks, bridge, nose tip and nostrils.
-  [-1,1].forEach(side=>ell(hip,skinLight,side*.145,1.49,.19,.085,.07,.055,20));
+  [-1,1].forEach(side=>{
+   ell(hip,skinLight,side*.145,1.49,.19,.085,.07,.055,20);
+   ell(hip,skinShadow,side*.065,1.405,.215,.036,.022,.018,14);
+  });
   ell(hip,skinLight,0,1.51,.255,.027,.09,.04,18);ell(hip,skin,0,1.46,.284,.043,.035,.045,18);
   [-.028,.028].forEach(x=>ell(hip,skinShadow,x,1.445,.31,.009,.006,.006,10));
   // Eye sockets, eyelids, iris and brows are placed on the front facial plane.
@@ -453,7 +461,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    ell(hip,skinLight,x,1.65,.265,.058,.009,.012,14);
    const brow=add(hip,new THREE.BoxGeometry(.018,.075,.018),hair,x,1.69,.254);brow.rotation.z=x<0?-.13:.13;
   });
-  ell(hip,lip,0,1.365,.26,.052,.012,.012,16);
+  // Separate upper and lower lip volumes plus a soft chin transition.
+  ell(hip,skinShadow,0,1.385,.247,.061,.012,.012,18);
+  ell(hip,lip,0,1.372,.258,.052,.012,.014,18);
+  ell(hip,skinLight,0,1.345,.238,.045,.008,.008,16);
   // Scalp cap and individual swept locks; hairstyle variants alter silhouette.
   const cap=add(hip,new THREE.SphereGeometry(1,36,24,0,Math.PI*2,0,Math.PI*.53),hair,0,1.68,-.012);cap.scale.set(.305,.34,.28);
   if(hairStyle%5===0){ell(hip,hair,0,1.79,.08,.25,.11,.19,24);}
