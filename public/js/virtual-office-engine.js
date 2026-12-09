@@ -470,8 +470,16 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    ell(arm,skin,0,-.5,0,.075,.075,.075,18);
    const fore=new THREE.Group();fore.position.set(0,-.5,0);arm.add(fore);
    lathe(fore,cloth,[[0,0],[.06,.02],[.085,.13],[.09,.26],[.07,.38],[.055,.42],[0,.42]],0,-.4,0,22);
-   ell(fore,skin,0,-.47,.025,.07,.085,.06,18);
-   for(let f=0;f<4;f++)ell(fore,skin,(-1.5+f)*.026,-.53,.065,.012,.045,.012,12);
+   ell(fore,clothDark,0,-.395,.012,.078,.035,.075,18);
+    // Palm, four separated fingers and a shaped thumb replace the former fingertip dots.
+    ell(fore,skin,0,-.485,.035,.078,.09,.052,22);
+    for(let f=0;f<4;f++){
+     const fx=(-1.5+f)*.034, length=[.052,.064,.061,.049][f];
+     ell(fore,skin,fx,-.555,.055,.014,length,.016,16);
+     ell(fore,skinLight,fx,-.555-length*.72,.068,.008,.012,.004,12);
+    }
+    const thumb=ell(fore,skin,.083,-.49,.035,.021,.058,.022,18);thumb.rotation.z=-.55;
+   // Finger geometry is defined above as individual tapered forms.
    arms.push(arm);forearms.push(fore);
   });
   if(pose==="seated")arms.forEach(a=>{a.rotation.x=-.68;});
