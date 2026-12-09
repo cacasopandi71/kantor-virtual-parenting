@@ -123,11 +123,21 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   tag("ROOFTOP GARDEN · OPEN AIR",0,roof+2.6,10.5,3.7);
   // Trees and planters stay outside the prayer hall.
   for(const [x,z] of [[-19,-10],[19,-10],[-19,10],[19,10]]){cyl(.18,.25,1.2,0x8b674c,x,.6,z);sphere(.9,0x5b8d58,x,1.8,z,scene,[1.1,1.2,1]);}
-  // 12 workstations: 9 on the department floor, 2 in the upper analytics/coordination suite, CEO in own room.
+  // Workstations follow the room plan: three per department on floor 2,
+  // two coordination/administration desks on floor 3, and the CEO desk in the
+  // separate executive suite on floor 3. Each tuple is [x, z, rotationY, floorY].
   const WK=[],SC=[],POS=[];
   const seats=[
-    [-11,4,Math.PI,f2],[-14,-6,0,f1],[-11,-6,0,f1],[14,-6,0,f1],[-3,-6,0,f1],[0,-6,0,f1],[3,-6,0,f1],
-    [8,-6,0,f1],[-7,4,Math.PI,f2],[-14,4,Math.PI,f2],[-7,7,Math.PI,f2],[10,-4,Math.PI,f2]
+    // Riset & Pengembangan: west glass suite.
+    [-14,-5,0,f1],[-11,-5,0,f1],[-8,-5,0,f1],
+    // Studio Produksi: central glass suite.
+    [-3,-5,0,f1],[0,-5,0,f1],[3,-5,0,f1],
+    // Quality Control: east glass suite.
+    [8,-5,0,f1],[11,-5,0,f1],[14,-5,0,f1],
+    // Coordination and archive/analytics: upper floor, outside the CEO suite.
+    [-12,4,Math.PI,f2],[-7,4,Math.PI,f2],
+    // CEO: dedicated executive room on the upper floor.
+    [10,-4,Math.PI,f2]
   ];
   const wood=mat(0xb38b66,{roughness:.58}),dark=mat(0x34444d,{roughness:.42}),screenMat=mat(0x1a2a33,{roughness:.25});
   seats.slice(0,Math.min(avatarCount,12)).forEach(([x,z,rot,y],i)=>{
