@@ -393,6 +393,86 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   if(seated)arms.forEach(arm=>{arm.rotation.x=-.68});
   return {group,hip,arms,forearms,legs,pose};
  }
+
+ // New Albiruni Human V3: sculpted, proportion-led character meshes.
+ // Kept independent from the legacy avatar builder so both public and CEO views can migrate together.
+ function createHumanCharacterV3({bodyColor=0x536b78,skinColor=0xc98f70,hairColor=0x211b19,scale=1,pose="standing",hairStyle=0,gender="neutral"}={}){
+  const group=new THREE.Group();group.scale.setScalar(scale);
+  const hip=new THREE.Group();hip.position.y=pose==="seated"?.42:.52;group.add(hip);
+  const mat=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const cloth=mat(bodyColor,.92),clothDark=mat(new THREE.Color(bodyColor).multiplyScalar(.72),.96);
+  const skin=mat(skinColor,.9),skinLight=mat(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.13),.86);
+  const skinShadow=mat(new THREE.Color(skinColor).multiplyScalar(.78),.94),hair=mat(hairColor,.94);
+  const hairSheen=mat(new THREE.Color(hairColor).lerp(new THREE.Color(0xffffff),.16),.88);
+  const trouser=mat(0x34434b,.95),shoe=mat(0x202a30,.76),sole=mat(0x10171c,.96);
+  const white=mat(0xf5f2eb,.48),iris=mat(0x60483b,.42),pupil=mat(0x171412,.35),lip=mat(0x925c55,.86);
+  const add=(parent,geo,material,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+  const ell=(parent,material,x,y,z,sx,sy,sz,seg=28)=>{const m=add(parent,new THREE.SphereGeometry(1,seg,Math.max(16,Math.floor(seg*.7))),material,x,y,z);m.scale.set(sx,sy,sz);return m;};
+  const lathe=(parent,material,profile,x,y,z,segments=24)=>add(parent,new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(p[0],p[1])),segments),material,x,y,z);
+  const limbProfile=[[0,0],[.075,.015],[.105,.08],[.12,.22],[.115,.36],[.09,.48],[.075,.53],[0,.54]];
+  const legs=[];
+  [-1,1].forEach(side=>{
+   const upper=new THREE.Group();upper.position.set(side*.17,.51,0);group.add(upper);
+   lathe(upper,trouser,limbProfile.map(([r,y])=>[r*(1.08-y*.4),y]),0,-.52,0,22);
+   ell(upper,trouser,0,-.52,0,.105,.11,.11,20);
+   const lower=new THREE.Group();lower.position.set(0,-.52,0);upper.add(lower);
+   lathe(lower,trouser,[[0,0],[.075,.02],[.09,.12],[.09,.28],[.075,.42],[.06,.48],[0,.49]],0,-.47,0,22);
+   ell(lower,shoe,0,-.49,.09,.125,.075,.23,24);ell(lower,sole,0,-.54,.105,.13,.027,.235,20);
+   legs.push({upper,lower,restUpper:0,restLower:0});
+  });
+  if(pose==="seated")legs.forEach(l=>{l.restUpper=-1.03;l.restLower=1.1;l.upper.rotation.x=l.restUpper;l.lower.rotation.x=l.restLower;});
+  // Tailored torso built as a continuous lathed silhouette with shaped shoulder and waist transitions.
+  lathe(hip,cloth,[[0,.12],[.22,.14],[.29,.24],[.34,.43],[.39,.72],[.37,.91],[.29,1.04],[.18,1.08],[0,1.08]],0,.25,0,36);
+  ell(hip,clothDark,0,.34,0,.29,.14,.23,28);
+  // Collar, shirt opening, buttons and subtle seams.
+  ell(hip,skin,0,1.35,0,.105,.13,.105,22);
+  const collarL=add(hip,new THREE.ConeGeometry(.095,.17,4),clothDark,-.085,1.13,.19);collarL.rotation.z=.2;
+  const collarR=add(hip,new THREE.ConeGeometry(.095,.17,4),clothDark,.085,1.13,.19);collarR.rotation.z=-.2;
+  const placket=add(hip,new THREE.BoxGeometry(.018,.31,.012),clothDark,0,.83,.355);
+  for(let y=.72;y<.99;y+=.09)ell(hip,skinLight,0,y,.366,.009,.009,.006,10);
+  ell(hip,clothDark,.23,.81,.315,.075,.1,.018,18);
+  // Head and jaw: oval cranium, lower jaw and chin use separate shaded volumes.
+  ell(hip,skin,0,1.58,0,.295,.355,.27,40);
+  ell(hip,skinShadow,0,1.39,.055,.205,.13,.205,28);
+  ell(hip,skinLight,0,1.32,.205,.105,.055,.075,20);
+  [-.285,.285].forEach(x=>{ell(hip,skin,x,1.55,0,.052,.085,.06,20);ell(hip,skinShadow,x,1.55,.045,.022,.045,.014,14);});
+  // Cheeks, bridge, nose tip and nostrils.
+  [-1,1].forEach(side=>ell(hip,skinLight,side*.145,1.49,.19,.085,.07,.055,20));
+  ell(hip,skinLight,0,1.51,.255,.027,.09,.04,18);ell(hip,skin,0,1.46,.284,.043,.035,.045,18);
+  [-.028,.028].forEach(x=>ell(hip,skinShadow,x,1.445,.31,.009,.006,.006,10));
+  // Eye sockets, eyelids, iris and brows are placed on the front facial plane.
+  [-.102,.102].forEach(x=>{
+   ell(hip,skinShadow,x,1.61,.245,.066,.052,.026,18);
+   ell(hip,white,x,1.61,.263,.055,.038,.02,20);
+   ell(hip,iris,x,1.61,.282,.027,.031,.012,16);
+   ell(hip,pupil,x,1.61,.292,.013,.022,.008,14);
+   ell(hip,skinLight,x,1.65,.265,.058,.009,.012,14);
+   const brow=add(hip,new THREE.CapsuleGeometry?.(.012,.07,3,8)||new THREE.BoxGeometry(.018,.075,.018),hair,x,1.69,.254);brow.rotation.z=x<0?-.13:.13;
+  });
+  ell(hip,lip,0,1.365,.26,.052,.012,.012,16);
+  // Scalp cap and individual swept locks; hairstyle variants alter silhouette.
+  const cap=add(hip,new THREE.SphereGeometry(1,36,24,0,Math.PI*2,0,Math.PI*.53),hair,0,1.68,-.012);cap.scale.set(.305,.34,.28);
+  if(hairStyle%4===0){ell(hip,hair,0,1.79,.08,.25,.11,.19,24);}
+  if(hairStyle%4===1){ell(hip,hair,0,1.67,.19,.28,.12,.12,24);[-1,1].forEach(s=>ell(hip,hair,s*.29,1.48,0,.055,.18,.09,18));}
+  if(hairStyle%4===2){[-1,1].forEach(s=>ell(hip,hair,s*.29,1.45,-.01,.07,.22,.1,20));ell(hip,hair,0,1.8,-.13,.16,.13,.16,20);}
+  if(hairStyle%4===3){ell(hip,hair,0,1.82,-.12,.17,.16,.16,20);ell(hip,hair,0,1.7,.17,.27,.1,.12,20);}
+  for(let i=0;i<7;i++){const x=-.21+i*.07;const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,1.77,.08),new THREE.Vector3(x+.025,1.83,.14),new THREE.Vector3(x+.045,1.77,.22)]);add(hip,new THREE.TubeGeometry(curve,8,.006,5,false),hairSheen);}
+  // Shoulder caps, upper arms and articulated forearms.
+  const arms=[],forearms=[];
+  [-1,1].forEach(side=>{
+   const arm=new THREE.Group();arm.position.set(side*.39,1.04,0);hip.add(arm);
+   ell(arm,cloth,0,-.07,0,.135,.16,.14,22);
+   lathe(arm,cloth,[[0,0],[.075,.02],[.105,.13],[.115,.29],[.09,.43],[.065,.48],[0,.48]],0,-.5,0,22);
+   ell(arm,skin,0,-.5,0,.075,.075,.075,18);
+   const fore=new THREE.Group();fore.position.set(0,-.5,0);arm.add(fore);
+   lathe(fore,cloth,[[0,0],[.06,.02],[.085,.13],[.09,.26],[.07,.38],[.055,.42],[0,.42]],0,-.4,0,22);
+   ell(fore,skin,0,-.47,.025,.07,.085,.06,18);
+   for(let f=0;f<4;f++)ell(fore,skin,(-1.5+f)*.026,-.53,.065,.012,.045,.012,12);
+   arms.push(arm);forearms.push(fore);
+  });
+  if(pose==="seated")arms.forEach(a=>{a.rotation.x=-.68;});
+  return {group,hip,arms,forearms,legs,pose,characterVersion:"albiruni-human-v3"};
+ }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
   if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
   if(!loader||typeof loader.load!=="function")throw new TypeError("A compatible GLTFLoader instance is required");
@@ -426,5 +506,5 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   if(mixer)gltf.animations.forEach(clip=>{actions[clip.name]=mixer.clipAction(clip)});
   return {group,model,mixer,actions,clips,sourceUrl:url,normalizedHeight:height};
  }
- return {renderer,scene,camera,createAvatar,buildOfficeEnvironment,buildWorkstations,loadAvatarModel};
+ return {renderer,scene,camera,createAvatar,createHumanCharacterV3,buildOfficeEnvironment,buildWorkstations,loadAvatarModel};
 }
