@@ -110,6 +110,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   mesh(.12,2.72,.16,0x80583d,-13.05,1.42,13.18);
   mesh(.12,2.72,.16,0x80583d,-8.95,1.42,13.18);
   tag("ALBIRUNI STUDIO",-11,2.25,13.34,3.8);
+  // A continuous forecourt supports the approach, planting beds and entrance path.
+  mesh(38,.18,8.0,0x9ca69c,0,-.09,17.5);
   // Front garden beds and a pedestrian approach connect the entrance to the site.
   mesh(9,.08,2.0,0x879b78,-11,.05,15.1);
   for(let i=0;i<7;i++){
