@@ -88,7 +88,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     }
     for(const x of [-12,-6,6,12])roomLight(x,y+3.3,-3);
   }
-  // Front elevation follows the uploaded cutaway reference:
+  // Front elevation follows the uploaded cutaway reference at public/assets/exterior/exterior.jpg:
   // full-height glazing, a clear public entrance, warm timber fins and a readable studio sign.
   // Keep the glass translucent so the open-front 3D cutaway remains inspectable on mobile.
   for(const y of levels){
