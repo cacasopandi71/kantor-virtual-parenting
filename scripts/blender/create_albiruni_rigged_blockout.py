@@ -183,18 +183,27 @@ def validate_generated_character(armature, mesh):
 
     bone_names = {bone.name for bone in armature.data.bones}
     group_indices = {group.index: group.name for group in mesh.vertex_groups}
+    orphan_groups = set(group_indices.values()) - bone_names
+    if orphan_groups:
+        raise RuntimeError(
+            "Vertex groups without matching bones: " + ", ".join(sorted(orphan_groups))
+        )
+
     # Every mesh vertex must have valid, normalized weights. The current
     # prototype intentionally assigns one rigid influence per segment.
     for vertex in mesh.data.vertices:
-        influences = [
-            assignment for assignment in vertex.groups
-            if assignment.group in group_indices and assignment.weight > 0.0
-        ]
+        influences = list(vertex.groups)
         if not influences:
             raise RuntimeError(f"Vertex {vertex.index} has no skin weights")
-        if any(group_indices[item.group] not in bone_names for item in influences):
-            raise RuntimeError(f"Vertex {vertex.index} references a missing bone")
-        total = sum(item.weight for item in influences)
+        for assignment in influences:
+            if assignment.group not in group_indices:
+                raise RuntimeError(f"Vertex {vertex.index} references an unknown group")
+            if not math.isfinite(assignment.weight) or assignment.weight < 0.0:
+                raise RuntimeError(f"Vertex {vertex.index} has an invalid skin weight")
+        active = [item for item in influences if item.weight > 0.0]
+        if not active:
+            raise RuntimeError(f"Vertex {vertex.index} has no positive skin influence")
+        total = sum(item.weight for item in active)
         if not math.isclose(total, 1.0, rel_tol=1e-4, abs_tol=1e-4):
             raise RuntimeError(
                 f"Vertex {vertex.index} weights are not normalized: {total}"
@@ -209,14 +218,15 @@ def validate_generated_character(armature, mesh):
     # Force dependency-graph evaluation to catch broken modifier references.
     bpy.context.view_layer.update()
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    evaluated_mesh = mesh.evaluated_get(depsgraph).to_mesh()
+    evaluated_object = mesh.evaluated_get(depsgraph)
+    evaluated_mesh = evaluated_object.to_mesh()
     try:
         if len(evaluated_mesh.vertices) != len(mesh.data.vertices):
             raise RuntimeError("Evaluated mesh vertex count changed unexpectedly")
         if not evaluated_mesh.vertices:
             raise RuntimeError("Evaluated character mesh is empty")
     finally:
-        mesh.evaluated_get(depsgraph).to_mesh_clear()
+        evaluated_object.to_mesh_clear()
 
     print(
         "ALBIRUNI_BLOCKOUT_VALIDATED",
