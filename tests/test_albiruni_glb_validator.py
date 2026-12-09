@@ -1,3 +1,4 @@
+import ast
 import json
 import struct
 import tempfile
@@ -46,6 +47,28 @@ def make_glb(path, animations=None, external_image=False, omit_skin_attributes=F
 
 
 class AlbiruniGlbValidatorTests(unittest.TestCase):
+    def test_blender_blockout_generator_has_syntax_and_validation_gate(self):
+        generator = (
+            Path(__file__).resolve().parents[1]
+            / "scripts" / "blender" / "create_albiruni_rigged_blockout.py"
+        )
+        source = generator.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=str(generator))
+        function_names = {
+            node.name for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        self.assertIn("validate_generated_character", function_names)
+        main_function = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "main"
+        )
+        calls = {
+            node.func.id for node in ast.walk(main_function)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        self.assertIn("validate_generated_character", calls)
+
     def test_accepts_structural_glb_with_production_clips_and_skinning(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "employee.glb"
