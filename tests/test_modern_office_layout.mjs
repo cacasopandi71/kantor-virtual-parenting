@@ -88,3 +88,11 @@ test("seated employee activity animates coordinated typing arms and wrists", () 
   assert.ok(page.includes("const side=j===0?-1:1"),
     "typing arm roll should be mirrored across left and right arms");
 });
+
+test("CEO office walking uses alternating swing legs and counter-swing arms", () => {
+  const page = fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8");
+  assert.ok(page.includes("const gait=a.walk&&!reduce"), "walking gait respects reduced motion");
+  assert.ok(page.includes("Math.sin(phase+j*Math.PI)"), "legs alternate their swing phase");
+  assert.ok(page.includes("m.rotation.z"), "arms counter-swing with subtle shoulder roll");
+  assert.ok(page.includes("const lift=Math.max(0,swing)"), "only the swing phase lifts the lower leg");
+});
