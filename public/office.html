@@ -29,22 +29,22 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <div id="activity" role="group" aria-live="polite" aria-label="Pilih peran untuk melihat area kerjanya"></div>
 <nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh kantor</button><button id="research" aria-pressed="false">Riset &amp; Pengembangan</button><button id="production" aria-pressed="false">Studio Produksi</button><button id="quality" aria-pressed="false">Quality Control</button><button id="lobby" aria-pressed="false">Lobi &amp; Resepsionis</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button></nav>
 <section id="tour" role="group" aria-label="Tur kamera kantor"><button id="tourPrev" type="button" aria-label="Ruang sebelumnya">‹</button><button id="tourToggle" type="button" aria-pressed="false">Mulai tur</button><button id="tourNext" type="button" aria-label="Ruang berikutnya">›</button><span id="tourStatus" role="status" aria-live="polite">Tur kamera siap</span></section>
-<div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
+<div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label menampilkan identitas karyawan bila tersedia</div>
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
 <script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
+import { EMPLOYEE_ROSTER, resolveEmployeeIdentity } from "/js/employee-identity-roster.mjs";
 (()=>{
 "use strict";
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
 try {
 if(!window.THREE)throw new Error("Library Three.js lokal tidak berhasil dimuat.");
 const $=id=>document.getElementById(id), reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const roles=[
-["manajer","Koordinasi"],["peneliti","Riset"],["penulis","Penulis"],["penjaga","Quality & Fakta"],
-["sutradara","Visual"],["lisensi","Lisensi"],["pengisi_suara","Audio"],["editor","Editor"],
-["arsip","Arsip & Review"],["ceo","Editorial"],["publisher","Publikasi"],["analis","Analitik"]
-];
+// One canonical roster drives role IDs, labels and avatar identity.
+const identities=EMPLOYEE_ROSTER.map(entry=>resolveEmployeeIdentity(entry.id));
+const roles=identities.map(identity=>[identity.id,identity.role]);
+const identityByRole=new Map(identities.map(identity=>[identity.id,identity]));
 const colors=[0x3d5a80,0xe76f51,0x2a9d8f,0x264653,0xf4a261,0x588157,0xb5838d,0x6d6875,0x8ab17d,0x1d3557,0xe9c46a,0x9d4edd];
 const engine=createVirtualOfficeEngine({THREE,canvas:$("scene"),alpha:false,background:0xdcebf0,fog:true,shadows:true});
 const {scene,camera,renderer}=engine;
@@ -58,7 +58,7 @@ const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskCo
 // Character meshes: anonymous role avatars, no names or personal attributes.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
 const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
-const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
+const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(identityByRole.get(roles[i][0])?.displayName || roles[i][1],p[0],3.05,p[1],2.3);
 return {group,hip,arms,forearms,indicator,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
