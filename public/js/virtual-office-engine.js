@@ -447,7 +447,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    ell(hip,iris,x,1.61,.282,.027,.031,.012,16);
    ell(hip,pupil,x,1.61,.292,.013,.022,.008,14);
    ell(hip,skinLight,x,1.65,.265,.058,.009,.012,14);
-   const brow=add(hip,new THREE.CapsuleGeometry?.(.012,.07,3,8)||new THREE.BoxGeometry(.018,.075,.018),hair,x,1.69,.254);brow.rotation.z=x<0?-.13:.13;
+   const brow=add(hip,new THREE.BoxGeometry(.018,.075,.018),hair,x,1.69,.254);brow.rotation.z=x<0?-.13:.13;
   });
   ell(hip,lip,0,1.365,.26,.052,.012,.012,16);
   // Scalp cap and individual swept locks; hairstyle variants alter silhouette.
