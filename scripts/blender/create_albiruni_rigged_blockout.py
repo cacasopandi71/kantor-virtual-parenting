@@ -136,14 +136,80 @@ def build_character(collection, armature):
     bpy.ops.object.join()
     mesh = bpy.context.object
     mesh.name = MESH_NAME
+
+    # The active source part can have a non-zero origin. Bake its transform
+    # before parenting so mesh vertices and armature bones share one space.
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+    # Fuse overlapping body volumes into one continuous surface. This remains
+    # a blockout surface, but removes the visibly disconnected ellipsoid seams.
+    remesh = mesh.modifiers.new("Continuous_Body_Voxel_Remesh", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = 0.035
+    remesh.use_smooth_shade = True
+    bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.modifier_apply(modifier=remesh.name)
+
+    assign_smooth_bone_weights(mesh, armature)
     modifier = mesh.modifiers.new("Humanoid_Armature", "ARMATURE")
     modifier.object = armature
     modifier.use_vertex_groups = True
     mesh.parent = armature
-    mesh["asset_stage"] = "articulated-blockout"
-    mesh["weighting"] = "rigid-per-segment-prototype"
+    mesh["asset_stage"] = "continuous-surface-rig-blockout"
+    mesh["weighting"] = "distance-blended-two-bone-prototype"
     mesh["production_ready"] = False
     return mesh
+
+
+def point_segment_distance(point, start, end):
+    segment = end - start
+    length_squared = segment.length_squared
+    if length_squared <= 1e-12:
+        return (point - start).length
+    factor = max(0.0, min(1.0, (point - start).dot(segment) / length_squared))
+    projection = start + factor * segment
+    return (point - projection).length
+
+
+def assign_smooth_bone_weights(mesh, armature):
+    """Assign normalized two-bone distance weights to the remeshed surface."""
+    for group in list(mesh.vertex_groups):
+        mesh.vertex_groups.remove(group)
+
+    deform_bones = [
+        bone for bone in armature.data.bones
+        if bone.name != "root"
+    ]
+    if not deform_bones:
+        raise RuntimeError("No deform bones available for skin weighting")
+
+    groups = {
+        bone.name: mesh.vertex_groups.new(name=bone.name)
+        for bone in deform_bones
+    }
+    bone_segments = [
+        (bone.name, bone.head_local.copy(), bone.tail_local.copy())
+        for bone in deform_bones
+    ]
+
+    for vertex in mesh.data.vertices:
+        point = vertex.co
+        ranked = sorted(
+            (
+                (point_segment_distance(point, head, tail), name)
+                for name, head, tail in bone_segments
+            ),
+            key=lambda item: item[0],
+        )[:2]
+        raw = [
+            1.0 / ((distance + 0.035) ** 2)
+            for distance, _name in ranked
+        ]
+        total = sum(raw)
+        if total <= 0.0:
+            raise RuntimeError(f"Unable to calculate skin weights for vertex {vertex.index}")
+        for (_distance, name), weight in zip(ranked, raw):
+            groups[name].add([vertex.index], weight / total, "REPLACE")
 
 
 def create_preview_action(armature):
