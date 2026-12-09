@@ -159,3 +159,13 @@ test("public office shows an accessible fallback when its local Three.js bundle 
     } finally { await browser.close(); }
   });
 });
+
+test("mobile office camera keeps the campus larger in portrait view and staff labels clear", async () => {
+  const office = fs.readFileSync(path.join(publicRoot, "office.html"), "utf8");
+  assert.match(office, /dist=innerWidth<700\?56:43/);
+  assert.match(office, /target=new THREE\.Vector3\(0,innerWidth<700\?5\.4:6,0\)/);
+  assert.match(office, /camera\.fov=innerWidth<700\?56:45/);
+  assert.match(office, /if\(innerWidth<700\)dist=Math\.max\(dist,56\)/);
+  assert.match(office, /group\.scale\.setScalar\(1\.1\)/);
+  assert.match(office, /\(p\[3\]\|\|0\)\+3\.65/);
+});
