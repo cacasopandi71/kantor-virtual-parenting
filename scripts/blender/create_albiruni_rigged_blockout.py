@@ -12,6 +12,7 @@ Requires Blender 3.6+.
 from __future__ import annotations
 
 import math
+import os
 import bpy
 from mathutils import Vector
 
@@ -315,7 +316,8 @@ def main():
     bpy.context.scene.render.resolution_x = 900
     bpy.context.scene.render.resolution_y = 900
     bpy.context.scene.render.resolution_percentage = 100
-    bpy.ops.wm.save_as_mainfile(filepath="//albiruni-rigged-blockout.blend")
+    output_path = os.path.abspath("albiruni-rigged-blockout.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=output_path)
     print("ALBIRUNI_BLOCKOUT_CREATED", armature.name, mesh.name)
 
 
