@@ -88,6 +88,37 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     }
     for(const x of [-12,-6,6,12])roomLight(x,y+3.3,-3);
   }
+  // Front elevation follows the uploaded cutaway reference:
+  // full-height glazing, a clear public entrance, warm timber fins and a readable studio sign.
+  // Keep the glass translucent so the open-front 3D cutaway remains inspectable on mobile.
+  for(const y of levels){
+    const facadeY=y+1.48;
+    mesh(4.0,2.72,.075,0x9ed1dc,-15,facadeY,13.18,scene,{transparent:true,opacity:.24,roughness:.16,metalness:.08,depthWrite:false});
+    mesh(26.0,2.72,.075,0x9ed1dc,4,facadeY,13.18,scene,{transparent:true,opacity:.24,roughness:.16,metalness:.08,depthWrite:false});
+    for(const x of [-17,-13,-9,-5,0,5,10,15,17]) mesh(.075,2.82,.11,0x718a8d,x,facadeY,13.16);
+    // Warm horizontal slab edge and subtle soffit make the three storeys legible.
+    mesh(34,.16,.22,0xd4d8d1,0,y+2.88,13.12);
+    // Vertical timber fins on the west-facing corner echo the reference image.
+    for(let i=0;i<13;i++){
+      const z=-7.2+i*1.48;
+      mesh(.13,2.68,.12,0x80583d,-17.22,y+1.43,z);
+    }
+  }
+  // A recessed entrance portal and studio identity anchor the street-facing elevation.
+  mesh(4.15,.16,.42,0x4c6268,-11,.08,13.28);
+  mesh(3.7,2.58,.07,0x8fc4cf,-11,1.32,13.2,scene,{transparent:true,opacity:.3,roughness:.16,depthWrite:false});
+  mesh(.12,2.72,.16,0x80583d,-13.05,1.42,13.18);
+  mesh(.12,2.72,.16,0x80583d,-8.95,1.42,13.18);
+  tag("ALBIRUNI STUDIO",-11,2.25,13.34,3.8);
+  // Front garden beds and a pedestrian approach connect the entrance to the site.
+  mesh(9,.08,2.0,0x879b78,-11,.05,15.1);
+  for(let i=0;i<7;i++){
+    const x=-14+i;
+    cyl(.22,.18,.28,0x9b765d,x,.18,15.1);
+    sphere(.18,i%3===0?0xe3a5b4:0x5b9865,x,.52,15.1,[.8,1.25,.8]);
+  }
+  mesh(3.0,.08,2.2,0xc5c8c0,-11,.04,17.1);
+
   // Floor 1: three independent teams in staggered wings, each with a glazed entrance.
   const y1=levels[1];
   const suites=[{x:-11,z:-5,w:10,name:"RISET & PENGEMBANGAN",color:0xb8cbbd},{x:0,z:-5,w:10,name:"STUDIO PRODUKSI",color:0xcbbca8},{x:11,z:-5,w:10,name:"QUALITY CONTROL",color:0xb5cbd0}];
