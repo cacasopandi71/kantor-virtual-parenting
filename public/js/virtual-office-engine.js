@@ -420,8 +420,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    ell(upper,trouser,0,-.52,0,.105,.11,.11,20);
    const lower=new THREE.Group();lower.position.set(0,-.4,0);upper.add(lower);
    lathe(lower,trouser,[[0,0],[.075,.02],[.09,.12],[.09,.28],[.075,.42],[.06,.48],[0,.49]],0,-.17,0,22);
-   ell(lower,shoe,0,-.045,.09,.125,.075,.23,24);ell(lower,sole,0,-.10,.105,.13,.027,.235,20);
-   legs.push({upper,lower,restUpper:0,restLower:0});
+   const foot=new THREE.Group();foot.position.set(0,-.17,0);lower.add(foot);
+   ell(foot,shoe,0,.125,.09,.125,.075,.23,24);ell(foot,sole,0,.07,.105,.13,.027,.235,20);
+   legs.push({upper,lower,foot,restUpper:0,restLower:0});
   });
   if(pose==="seated")legs.forEach(l=>{l.restUpper=-1.03;l.restLower=1.1;l.upper.rotation.x=l.restUpper;l.lower.rotation.x=l.restLower;});
   // Tailored torso built as a continuous lathed silhouette with shaped shoulder and waist transitions.
