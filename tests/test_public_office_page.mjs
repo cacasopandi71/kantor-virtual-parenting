@@ -166,10 +166,13 @@ test("public workstations reflect only the received role activity state", () => 
   assert.ok(html.includes('screen.material.color.setHex(state==="unknown"?0x37474f:statusColors[state])'));
 });
 
-test("public workstation status mapping follows the same anonymous role-to-desk assignment", () => {
-  assert.ok(html.includes('const seat=roles.map(([id],i)=>id==="ceo"?11:id==="publisher"?9:id==="analis"?10:id==="arsip"?8:i)'));
+test("public workstation mapping keeps each employee in the matching department or executive room", () => {
+  assert.ok(html.includes("const seat=[10,0,3,7,4,8,5,6,2,11,9,1]"));
   assert.ok(html.includes("const screen=screens[seat[i]]"));
   assert.ok(html.includes('state==="unknown"?0x37474f:statusColors[state]'));
+  assert.equal(html.includes("loadDistinctHuman("), false, "public employees must not be replaced by the uploaded legacy GLB models");
+  assert.equal(html.includes("/assets/avatars/grab3d/"), false, "legacy GLB paths must not be used by the new procedural character set");
+  assert.equal(html.includes("GLTFLoader-r128.js"), false, "public office does not need to load the legacy GLTF runtime");
 });
 
 test("public office offers an accessible visitor-controlled camera tour", () => {
@@ -282,4 +285,9 @@ test("modern office layout contains the complete multi-floor architectural plan"
   assert.ok(officeLayout.includes("const RS=Object.fromEntries(Array.from({length:12}"));
   const module = await import("data:text/javascript;base64," + Buffer.from(officeLayout).toString("base64"));
   assert.equal(typeof module.buildModernOffice, "function");
+});
+test("public office keeps every procedural employee grounded instead of swinging legs in place", () => {
+  assert.ok(html.includes("const stride=0"), "stationary desk and standing poses must not fake walking by sliding feet");
+  assert.ok(html.includes("c.group.position.y=c.baseY"), "employees return to their exact floor height");
+  assert.equal(html.includes("gltfMixers"), false, "the active public scene does not animate legacy GLB overrides");
 });
