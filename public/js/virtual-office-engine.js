@@ -453,12 +453,14 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   });
   ell(hip,skinLight,0,1.51,.255,.027,.09,.04,18);ell(hip,skin,0,1.46,.284,.043,.035,.045,18);
   [-.028,.028].forEach(x=>ell(hip,skinShadow,x,1.445,.31,.009,.006,.006,10));
-  // Eye sockets, eyelids, iris and brows are placed on the front facial plane.
+  // Eye components are exposed for subtle, synchronized blink animation.
+  const eyes=[];
   [-.102,.102].forEach(x=>{
    ell(hip,skinShadow,x,1.61,.245,.066,.052,.026,18);
-   ell(hip,white,x,1.61,.263,.055,.038,.02,20);
-   ell(hip,iris,x,1.61,.282,.027,.031,.012,16);
-   ell(hip,pupil,x,1.61,.292,.013,.022,.008,14);
+   const sclera=ell(hip,white,x,1.61,.263,.055,.038,.02,20);
+   const irisMesh=ell(hip,iris,x,1.61,.282,.027,.031,.012,16);
+   const pupilMesh=ell(hip,pupil,x,1.61,.292,.013,.022,.008,14);
+   eyes.push({sclera,iris:irisMesh,pupil:pupilMesh});
    ell(hip,skinLight,x,1.65,.265,.058,.009,.012,14);
    const brow=add(hip,new THREE.BoxGeometry(.018,.075,.018),hair,x,1.69,.254);brow.rotation.z=x<0?-.13:.13;
   });
@@ -495,7 +497,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    arms.push(arm);forearms.push(fore);
   });
   if(pose==="seated")arms.forEach(a=>{a.rotation.x=-.68;});
-  return {group,hip,arms,forearms,legs,pose,characterVersion:"albiruni-human-v3"};
+  return {group,hip,arms,forearms,legs,eyes,pose,characterVersion:"albiruni-human-v3"};
  }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
   if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
