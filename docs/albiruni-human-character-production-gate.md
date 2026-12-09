@@ -120,24 +120,16 @@ Until all gates pass, keep the existing procedural renderer as a clearly tempora
 
 ## Current Blender rig prototype
 
-A reproducible articulated blockout generator is available at
-`scripts/blender/create_albiruni_rigged_blockout.py`.
+The Blender generator now includes an improved continuous-surface blockout stage:
 
-Run it from the repository root with Blender 3.6 or newer:
+- Applies the joined source object's transform before binding, keeping mesh vertices and armature bones in a shared coordinate space.
+- Uses a voxel remesh to fuse overlapping body volumes into one continuous surface.
+- Rebuilds vertex groups after remeshing and assigns normalized, distance-blended weights across the two nearest deform bones.
+- Validates that every vertex has positive normalized influences, every group maps to a bone, and the evaluated armature mesh is non-empty.
+
+This is still an anatomy blockout, not a production character. The voxel-remeshed silhouette and two-bone distance weights require Blender pose review and manual refinement; the generator does not yet provide realistic facial topology, clothing detail, corrective shapes, or polished animation. Run it with:
 
 ```bash
 blender --background --python scripts/blender/create_albiruni_rigged_blockout.py
 ```
 
-The script creates a named humanoid armature, a joined character blockout mesh,
-per-segment vertex groups, an armature modifier, and a short keyed elbow smoke
-test. Its weights are intentionally rigid (one bone per body segment). This
-proves only that the Blender rig-to-mesh plumbing can be generated
-reproducibly; it is **not** the required smooth, connected production skin.
-The output must not be exported to the live office or described as realistic.
-
-Next Blender work must replace the rigid segment weighting with normalized
-multi-bone weights on a continuous deforming body surface, then add hand/finger
-detail, facial topology, clothing layers, and the required animation clips.
-Review the shoulder, elbow, hip, knee, and ankle at extreme poses before the
-asset can pass Gate B.
