@@ -3,10 +3,10 @@
 Run with:
   blender --background --python scripts/blender/create_albiruni_rigged_blockout.py
 
-This is a rig-validation prototype, NOT a production human asset. Body segments
-are separate islands joined into one mesh and assigned rigid per-part weights.
-It verifies armature/vertex-group plumbing; it does not provide smooth skin
-deformation, realistic anatomy, final materials, or production animation.
+This is an anatomy/rig-validation prototype, NOT a production human asset.
+Overlapping body volumes are voxel-remeshed into one surface and assigned
+distance-blended two-bone weights. It does not provide realistic anatomy,
+final materials, or production animation.
 Requires Blender 3.6+.
 """
 from __future__ import annotations
@@ -278,8 +278,12 @@ def validate_generated_character(armature, mesh):
     if not armature.animation_data or not armature.animation_data.action:
         raise RuntimeError("Rig smoke-test action was not created")
     action = armature.animation_data.action
-    if not action.fcurves:
-        raise RuntimeError("Rig smoke-test action contains no keyframes")
+    # Blender 4.4+ stores F-curves in layered Action channel bags rather than
+    # exposing the legacy action.fcurves collection. frame_range is supported
+    # across both APIs and confirms the keyed smoke-test spans multiple frames.
+    frame_start, frame_end = action.frame_range
+    if frame_end <= frame_start:
+        raise RuntimeError("Rig smoke-test action contains no keyed frame range")
 
     # Force dependency-graph evaluation to catch broken modifier references.
     bpy.context.view_layer.update()
