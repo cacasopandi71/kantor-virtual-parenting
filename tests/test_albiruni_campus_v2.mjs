@@ -45,7 +45,8 @@ test("public and CEO office views use the new campus renderer without legacy GLB
 
 test("public stationary employees do not use an in-place walking stride", () => {
   assert.ok(publicPage.includes("const stride=0"));
-  assert.ok(ceoPage.includes("a.walk&&!reduce?Math.sin"), "CEO view retains its explicit walk-state animation rather than idle leg sliding");
+  assert.ok(ceoPage.includes("const gait=a.walk&&!reduce"), "CEO view retains an explicit reduced-motion-aware walk state");
+  assert.ok(ceoPage.includes("const cycle=phase+j*Math.PI,swing=Math.sin(cycle)"), "CEO walking uses alternating leg cycles rather than idle leg sliding");
 });
 
 test("both office views use the new Albiruni Human V3 character builder", () => {
