@@ -79,3 +79,12 @@ test("human V3 supports explicit male/female silhouette variation without guessi
   assert.ok(engine.includes("Separate upper and lower lip volumes"), "the face must define distinct lip volumes");
 });
 
+test("seated employee activity animates coordinated typing arms and wrists", () => {
+  const page = fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8");
+  assert.ok(page.includes('c.pose==="seated"?-1.02:-.9'),
+    "working seated employees should reach toward the keyboard");
+  assert.ok(page.includes("const wrist=active&&c.pose===\"seated\""),
+    "typing should include subtle wrist articulation");
+  assert.ok(page.includes("const side=j===0?-1:1"),
+    "typing arm roll should be mirrored across left and right arms");
+});
