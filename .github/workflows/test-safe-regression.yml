@@ -8,6 +8,7 @@ on:
       - fix/publisher-publication-sync
       - security/footage-download-and-qc
       - fix/3d-office-local-threejs-and-webgl-guard
+      - feat/exterior-asset-on-rebuild-v1
     paths:
       - "pipeline/**"
       - "tools/**"
