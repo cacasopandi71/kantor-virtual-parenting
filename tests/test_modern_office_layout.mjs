@@ -11,6 +11,21 @@ test("modern office is a three-floor cutaway with an open rooftop", async () => 
   assert.ok(source.includes("for(const y of floorY)"));
   const module = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
   assert.equal(typeof module.buildModernOffice, "function");
+  assert.ok(Object.isFrozen(module.OFFICE_WORKSTATION_LAYOUT));
+  assert.equal(module.OFFICE_WORKSTATION_LAYOUT.length, 12);
+  const seats = module.OFFICE_WORKSTATION_LAYOUT;
+  assert.deepEqual(seats.slice(0, 9).map((seat) => seat[3]), Array(9).fill(4.25),
+    "all nine department workstations must be on the department floor");
+  assert.deepEqual(seats.slice(9).map((seat) => seat[3]), [8.5, 8.5, 8.5],
+    "coordination, archive/analytics and CEO workstations must be on the upper floor");
+  assert.deepEqual(seats.slice(0, 3).map((seat) => seat[0]), [-14, -11, -8],
+    "research desks must stay inside the west suite");
+  assert.deepEqual(seats.slice(3, 6).map((seat) => seat[0]), [-3, 0, 3],
+    "production desks must stay inside the central suite");
+  assert.deepEqual(seats.slice(6, 9).map((seat) => seat[0]), [8, 11, 14],
+    "quality-control desks must stay inside the east suite");
+  assert.deepEqual(seats[11], [10, -4, Math.PI, 8.5],
+    "the CEO workstation must remain in the separate executive suite");
 });
 
 test("essential rooms and circulation are separated by floor", () => {
