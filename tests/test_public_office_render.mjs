@@ -94,6 +94,14 @@ test("public office renders a real WebGL frame using the checked-in Three.js bun
   });
 });
 
+test("mobile overview camera keeps the building readable without forcing an excessive zoom-out", async () => {
+  const source = fs.readFileSync(path.join(publicRoot, "office.html"), "utf8");
+  assert.match(source, /dist=innerWidth<700\?48:43/, "mobile overview distance should be reduced");
+  assert.match(source, /innerWidth<700\?48:43,innerWidth<700\?\.02:\.5/, "home navigation should restore the improved mobile framing");
+  assert.match(source, /camera\.fov=innerWidth<700\?54:45/, "mobile field of view should frame the campus more tightly");
+  assert.match(source, /if\(innerWidth<700\)dist=Math\.min\(dist,48\)/, "resize must not force the mobile camera farther away");
+});
+
 test("public office remains usable at common mobile viewport widths", async () => {
   await withServer(async base => {
     const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-dev-shm-usage"] });
