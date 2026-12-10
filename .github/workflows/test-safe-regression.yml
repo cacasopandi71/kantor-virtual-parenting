@@ -14,6 +14,7 @@ on:
       - feat/humanoid-face-contours-v1
       - feat/humanoid-garment-detail-v1
       - feat/humanoid-pose-deformation-validation-v1
+      - feat/humanoid-foot-ground-contact-validation-v1
     paths:
       - "pipeline/**"
       - "tools/**"
