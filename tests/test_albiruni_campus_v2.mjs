@@ -43,8 +43,11 @@ test("public and CEO office views use the new campus renderer without legacy GLB
   assert.equal(ceoPage.includes("gltfMixers"), false);
 });
 
-test("public stationary employees do not use an in-place walking stride", () => {
-  assert.ok(publicPage.includes("const stride=0"));
+test("public office walking is opt-in and excludes seated employees", () => {
+  assert.ok(publicPage.includes('walking=state==="walking"&&c.pose!=="seated"&&!reduce'), "public view only walks standing employees explicitly marked walking");
+  assert.ok(publicPage.includes("gait=walking?Math.sin(t*6.2+c.phase+j*Math.PI):0"), "public gait alternates left and right legs and remains zero while stationary");
+  assert.ok(publicPage.includes("swing=walking?gait*.34:0"), "public stride is zero outside the walking state");
+  assert.ok(publicPage.includes("knee=walking?Math.max(0,-gait)*.58:0"), "public knee flexion is gated by walking state");
   assert.ok(ceoPage.includes("const gait=a.walk&&!reduce"), "CEO view retains an explicit reduced-motion-aware walk state");
   assert.ok(ceoPage.includes("const cycle=phase+j*Math.PI,swing=Math.sin(cycle)"), "CEO walking uses alternating leg cycles rather than idle leg sliding");
 });
