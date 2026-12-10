@@ -89,7 +89,7 @@ chars.forEach((c,i)=>{c.indicator.material.color.setHex(statusColors.unknown);c.
 async function refresh(){try{const res=await fetch("/api/public-office",{cache:"no-store"});if(!res.ok)throw Error("unavailable");renderData(await res.json())}catch{$("fresh").dataset.state="unavailable";$("freshText").textContent="Data aktivitas sementara tidak tersedia";markUnavailable()}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},10000);
 // Camera orbit, zoom and touch pinch. No employee detail drawer is exposed publicly.
-let theta=innerWidth<700?.02:.5,phi=innerWidth<700?1.12:1.22,dist=innerWidth<700?60:43,target=new THREE.Vector3(0,4.8,0),pointer=null,pinch=0,camGoal=null;
+let theta=innerWidth<700?.02:.5,phi=innerWidth<700?1.02:1.22,dist=innerWidth<700?60:43,target=new THREE.Vector3(0,3.6,0),pointer=null,pinch=0,camGoal=null;
 const tourStops=[["home","Seluruh kantor"],["lobby","Lobi"],["research","Riset"],["production","Produksi"],["quality","Quality Control"],["meeting","Ruang rapat"],["prayer","Musholla"],["garden","Taman"],["server","Ruang server"],["cafe","Kafe"]];let tourIndex=-1,tourActive=false,tourTimer=0,tourDriving=false;
 function stopTour(message="Tur dijeda"){if(tourTimer)clearTimeout(tourTimer);tourTimer=0;tourActive=false;$("tourToggle").textContent="Lanjutkan tur";$("tourToggle").setAttribute("aria-pressed","false");$("tourStatus").textContent=message}
 function showTourStop(index){tourIndex=Math.max(0,Math.min(tourStops.length-1,index));const [id,name]=tourStops[tourIndex];tourDriving=true;$(id).click();tourDriving=false;$("tourStatus").textContent=(tourIndex+1)+"/"+tourStops.length+" · "+name}
@@ -109,7 +109,7 @@ canvas.addEventListener("wheel",e=>{e.preventDefault();stopTour("Tur dihentikan 
 function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),dist:d,theta:th,phi:ph};$("toolbar").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.id===activeId)));$("activity").querySelectorAll("button[data-role]").forEach(b=>b.setAttribute("aria-pressed","false"))}
 function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,c.baseY+1.35,p.z],8,theta,1.42);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
-$("home").onclick=()=>view([0,4.8,0],innerWidth<700?60:43,innerWidth<700?.02:.5,innerWidth<700?1.12:1.22,"home");
+$("home").onclick=()=>view([0,3.6,0],innerWidth<700?60:43,innerWidth<700?.02:.5,innerWidth<700?1.02:1.22,"home");
 $("research").onclick=()=>view([-11,5.5,-5],innerWidth<700?22:14,.5,1.42,"research");
 $("production").onclick=()=>view([0,5.5,-5],innerWidth<700?22:14,.5,1.42,"production");
 $("quality").onclick=()=>view([11,5.5,-5],innerWidth<700?22:14,.5,1.42,"quality");
