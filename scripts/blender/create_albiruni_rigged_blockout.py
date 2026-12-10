@@ -140,6 +140,7 @@ def build_head_details(collection, armature):
     iris = make_pbr_material("Iris_Brown_PBR", (0.12, 0.055, 0.025), 0.38)
     pupil = make_pbr_material("Pupil_PBR", (0.008, 0.006, 0.005), 0.2)
     brow = make_pbr_material("Brow_PBR", (0.055, 0.032, 0.024), 0.9)
+    lips = make_pbr_material("Natural_Lips_PBR", (0.30, 0.105, 0.085), 0.72)
 
     # Face looks toward negative Y, matching the office camera's front view.
     for side, sign in (("L", -1), ("R", 1)):
@@ -161,6 +162,16 @@ def build_head_details(collection, armature):
                        (0.016, 0.025, 0.039), skin, collection, armature)
     attach_head_detail("Nose_Tip", (0, -0.151, 1.934),
                        (0.019, 0.019, 0.016), skin, collection, armature)
+    # Subtle cheek, jaw and lip volumes soften the spherical blockout face.
+    for side, sign in (("L", -1), ("R", 1)):
+        attach_head_detail(f"Cheek_{side}", (sign * 0.078, -0.105, 1.925),
+                           (0.052, 0.027, 0.045), skin, collection, armature)
+    attach_head_detail("Jaw_Transition", (0, -0.075, 1.875),
+                       (0.092, 0.071, 0.065), skin, collection, armature)
+    attach_head_detail("Upper_Lip", (0, -0.151, 1.895),
+                       (0.032, 0.012, 0.008), lips, collection, armature)
+    attach_head_detail("Lower_Lip", (0, -0.149, 1.882),
+                       (0.028, 0.011, 0.007), lips, collection, armature)
     attach_head_detail("Hair_Cap", (0, 0.006, 2.075),
                        (0.146, 0.139, 0.105), hair, collection, armature)
     attach_head_detail("Hair_Frontline", (0, -0.108, 2.047),
