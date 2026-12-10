@@ -59,6 +59,15 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('scene.frame_set(12)', SOURCE)
         self.assertIn('max_delta <= 1e-4', SOURCE)
         self.assertIn('ALBIRUNI_POSE_DEFORMATION_VALIDATED', SOURCE)
+    def test_runtime_validation_checks_both_feet_against_world_ground(self):
+        self.assertIn("def validate_foot_ground_contact(mesh):", SOURCE)
+        self.assertIn('mesh.vertex_groups.get(f"foot.{side}")', SOURCE)
+        self.assertIn('("L", 1), ("R", -1)', SOURCE)
+        self.assertIn("point.z <= 0.20", SOURCE)
+        self.assertIn("not -0.02 <= sole_min_z <= 0.035", SOURCE)
+        self.assertIn("ALBIRUNI_FOOT_GROUND_CONTACT_VALIDATED", SOURCE)
+        self.assertIn("validate_foot_ground_contact(mesh)", SOURCE)
+
     def test_runtime_validation_checks_every_facial_detail_rig_attachment(self):
         self.assertIn('obj.get("asset_stage") == "facial-detail-prototype"', SOURCE)
         self.assertIn('detail.parent != armature', SOURCE)
