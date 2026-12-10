@@ -77,7 +77,14 @@ class AlbiruniGlbValidatorTests(unittest.TestCase):
         self.assertIn("math.isfinite", validation_source)
         self.assertIn("orphan_groups", validation_source)
         self.assertIn("weights are not normalized", validation_source)
-        self.assertIn("to_mesh_clear", validation_source)
+        self.assertIn("evaluated_vertex_positions(mesh)", validation_source)
+        evaluated_function = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "evaluated_vertex_positions"
+        )
+        evaluated_source = ast.get_source_segment(source, evaluated_function)
+        self.assertIn("to_mesh_clear", evaluated_source)
         self.assertIn("os.path.abspath(\"albiruni-rigged-blockout.blend\")", source)
         self.assertIn("assign_smooth_bone_weights", source)
         self.assertIn('remesh.mode = "VOXEL"', source)
