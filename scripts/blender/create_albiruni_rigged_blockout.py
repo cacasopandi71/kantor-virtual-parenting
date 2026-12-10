@@ -339,6 +339,17 @@ def create_preview_action(armature):
     bpy.context.scene.frame_set(1)
 
 
+def evaluated_vertex_positions(mesh):
+    """Return armature-deformed vertex coordinates from the evaluated dependency graph."""
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_object = mesh.evaluated_get(depsgraph)
+    evaluated_mesh = evaluated_object.to_mesh()
+    try:
+        return [vertex.co.copy() for vertex in evaluated_mesh.vertices]
+    finally:
+        evaluated_object.to_mesh_clear()
+
 def validate_generated_character(armature, mesh):
     """Fail loudly if the generated rig/mesh/action contract is incomplete."""
     if armature.type != "ARMATURE":
@@ -449,19 +460,27 @@ def validate_generated_character(armature, mesh):
     if frame_end <= frame_start:
         raise RuntimeError("Rig smoke-test action contains no keyed frame range")
 
-    # Force dependency-graph evaluation to catch broken modifier references.
-    bpy.context.view_layer.update()
-    depsgraph = bpy.context.evaluated_depsgraph_get()
-    evaluated_object = mesh.evaluated_get(depsgraph)
-    evaluated_mesh = evaluated_object.to_mesh()
-    try:
-        if len(evaluated_mesh.vertices) != len(mesh.data.vertices):
-            raise RuntimeError("Evaluated mesh vertex count changed unexpectedly")
-        if not evaluated_mesh.vertices:
-            raise RuntimeError("Evaluated character mesh is empty")
-    finally:
-        evaluated_object.to_mesh_clear()
-
+    # Verify that the keyed forearm action actually deforms its weighted vertices.
+    forearm = armature.data.bones.get("forearm.L")
+    forearm_group = mesh.vertex_groups.get("forearm.L")
+    if forearm is None or forearm_group is None:
+        raise RuntimeError("Rig smoke-test forearm bone or vertex group is missing")
+    group_index = forearm_group.index
+    influenced = [v.index for v in mesh.data.vertices if any(a.group == group_index and a.weight > 1e-5 for a in v.groups)]
+    if not influenced:
+        raise RuntimeError("No mesh vertices are weighted to the smoke-test forearm")
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    rest = evaluated_vertex_positions(mesh)
+    scene.frame_set(12)
+    posed = evaluated_vertex_positions(mesh)
+    if len(rest) != len(mesh.data.vertices) or len(posed) != len(mesh.data.vertices):
+        raise RuntimeError("Evaluated mesh vertex count changed unexpectedly")
+    max_delta = max((rest[i] - posed[i]).length for i in influenced)
+    if not math.isfinite(max_delta) or max_delta <= 1e-4:
+        raise RuntimeError("Rig smoke-test action did not deform forearm-weighted vertices")
+    print("ALBIRUNI_POSE_DEFORMATION_VALIDATED", f"max_delta={max_delta:.6f}")
+    scene.frame_set(1)
     print(
         "ALBIRUNI_BLOCKOUT_VALIDATED",
         f"vertices={len(mesh.data.vertices)}",
