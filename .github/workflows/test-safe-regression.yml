@@ -11,6 +11,7 @@ on:
       - feat/exterior-asset-on-rebuild-v1
       - feat/human-face-detail-prototype-v1
       - feat/humanoid-pbr-material-pass-v1
+      - feat/humanoid-face-contours-v1
     paths:
       - "pipeline/**"
       - "tools/**"
