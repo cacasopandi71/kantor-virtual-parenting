@@ -44,10 +44,10 @@ test("public and CEO office views use the new campus renderer without legacy GLB
 });
 
 test("mobile overview camera uses a closer, more vertical composition", () => {
-  assert.ok(publicPage.includes("phi=innerWidth<700?1.12:1.22"), "mobile camera tilts closer to the building elevation");
+  assert.ok(publicPage.includes("phi=innerWidth<700?1.02:1.22"), "mobile camera tilts closer to the building elevation");
   assert.ok(publicPage.includes("dist=innerWidth<700?60:43"), "mobile overview reduces excessive camera distance");
   assert.ok(publicPage.includes("camera.fov=innerWidth<700?58:45"), "mobile field of view is tuned for portrait framing");
-  assert.ok(publicPage.includes("view([0,4.8,0],innerWidth<700?60:43"), "home tour stop matches the initial mobile camera");
+  assert.ok(publicPage.includes("view([0,3.6,0],innerWidth<700?60:43"), "home tour stop matches the initial mobile camera");
 });
 
 test("public office walking is opt-in and excludes seated employees", () => {
