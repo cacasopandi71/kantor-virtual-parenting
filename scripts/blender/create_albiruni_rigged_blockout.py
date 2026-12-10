@@ -373,6 +373,44 @@ def validate_generated_character(armature, mesh):
         ):
             raise RuntimeError(f"Facial detail {detail.name} is missing its armature modifier")
 
+    # Validate all garment accents as rigged objects too; a successful build
+    # must not silently leave collars, cuffs, or buttons detached from the rig.
+    expected_garment_bones = {
+        "Shirt_Collar_L": "chest",
+        "Shirt_Collar_R": "chest",
+        "Shirt_Cuff_L": "forearm.L",
+        "Shirt_Cuff_R": "forearm.R",
+        "Shirt_Button_1": "spine",
+        "Shirt_Button_2": "spine",
+        "Shirt_Button_3": "spine",
+    }
+    garment_objects = {
+        obj.name: obj for obj in bpy.data.objects
+        if obj.get("asset_stage") == "garment-detail-prototype"
+    }
+    if set(garment_objects) != set(expected_garment_bones):
+        missing = set(expected_garment_bones) - set(garment_objects)
+        unexpected = set(garment_objects) - set(expected_garment_bones)
+        raise RuntimeError(
+            "Garment detail inventory mismatch; "
+            f"missing={sorted(missing)}, unexpected={sorted(unexpected)}"
+        )
+    for name, bone_name in expected_garment_bones.items():
+        detail = garment_objects[name]
+        if detail.type != "MESH" or detail.parent != armature:
+            raise RuntimeError(f"Garment detail {name} is not parented to the rig")
+        if detail.get("production_ready") is not False:
+            raise RuntimeError(f"Garment detail {name} must remain marked prototype")
+        if bone_name not in detail.vertex_groups:
+            raise RuntimeError(
+                f"Garment detail {name} is missing its {bone_name} weight group"
+            )
+        if not any(
+            modifier.type == "ARMATURE" and modifier.object == armature
+            for modifier in detail.modifiers
+        ):
+            raise RuntimeError(f"Garment detail {name} is missing its armature modifier")
+
     bone_names = {bone.name for bone in armature.data.bones}
     group_indices = {group.index: group.name for group in mesh.vertex_groups}
     orphan_groups = set(group_indices.values()) - bone_names
