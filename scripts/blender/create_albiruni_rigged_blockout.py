@@ -132,6 +132,18 @@ def attach_head_detail(name, location, scale, material, collection, armature):
     return obj
 
 
+def attach_rig_detail(name, bone_name, location, scale, material, collection, armature, stage):
+    """Add a small garment detail weighted to its supporting body bone."""
+    obj = add_weighted_sphere(name, bone_name, location, scale, collection, material)
+    modifier = obj.modifiers.new("Humanoid_Armature", "ARMATURE")
+    modifier.object = armature
+    modifier.use_vertex_groups = True
+    obj.parent = armature
+    obj["asset_stage"] = stage
+    obj["production_ready"] = False
+    return obj
+
+
 def build_head_details(collection, armature):
     """Build readable facial landmarks as independently shaded head-rigged meshes."""
     skin = make_pbr_material("Face_Skin_PBR", (0.48, 0.27, 0.19), 0.78)
@@ -176,6 +188,27 @@ def build_head_details(collection, armature):
                        (0.146, 0.139, 0.105), hair, collection, armature)
     attach_head_detail("Hair_Frontline", (0, -0.108, 2.047),
                        (0.116, 0.032, 0.043), hair, collection, armature)
+
+
+def build_garment_details(collection, armature):
+    """Add restrained, rigged shirt details to the humanoid clothing blockout."""
+    trim = make_pbr_material("Garment_Trim_PBR", (0.19, 0.29, 0.34), 0.82)
+    button = make_pbr_material("Garment_Button_PBR", (0.72, 0.66, 0.52), 0.42)
+    # Collar tips sit on the front of the upper chest; the placket follows spine.
+    for side, sign in (("L", -1), ("R", 1)):
+        attach_rig_detail(f"Shirt_Collar_{side}", "chest",
+                          (sign * 0.075, -0.151, 1.685),
+                          (0.045, 0.014, 0.025), trim, collection, armature,
+                          "garment-detail-prototype")
+        attach_rig_detail(f"Shirt_Cuff_{side}", f"forearm.{side}",
+                          (sign * 0.635, -0.006, 1.175),
+                          (0.035, 0.073, 0.038), trim, collection, armature,
+                          "garment-detail-prototype")
+    for index, z in enumerate((1.59, 1.52, 1.45), start=1):
+        attach_rig_detail(f"Shirt_Button_{index}", "spine",
+                          (0, -0.164, z), (0.009, 0.008, 0.009),
+                          button, collection, armature,
+                          "garment-detail-prototype")
 
 
 def build_character(collection, armature):
@@ -230,6 +263,7 @@ def build_character(collection, armature):
     mesh["weighting"] = "distance-blended-two-bone-prototype"
     mesh["production_ready"] = False
     build_head_details(collection, armature)
+    build_garment_details(collection, armature)
     return mesh
 
 
@@ -338,6 +372,44 @@ def validate_generated_character(armature, mesh):
             for modifier in detail.modifiers
         ):
             raise RuntimeError(f"Facial detail {detail.name} is missing its armature modifier")
+
+    # Validate all garment accents as rigged objects too; a successful build
+    # must not silently leave collars, cuffs, or buttons detached from the rig.
+    expected_garment_bones = {
+        "Shirt_Collar_L": "chest",
+        "Shirt_Collar_R": "chest",
+        "Shirt_Cuff_L": "forearm.L",
+        "Shirt_Cuff_R": "forearm.R",
+        "Shirt_Button_1": "spine",
+        "Shirt_Button_2": "spine",
+        "Shirt_Button_3": "spine",
+    }
+    garment_objects = {
+        obj.name: obj for obj in bpy.data.objects
+        if obj.get("asset_stage") == "garment-detail-prototype"
+    }
+    if set(garment_objects) != set(expected_garment_bones):
+        missing = set(expected_garment_bones) - set(garment_objects)
+        unexpected = set(garment_objects) - set(expected_garment_bones)
+        raise RuntimeError(
+            "Garment detail inventory mismatch; "
+            f"missing={sorted(missing)}, unexpected={sorted(unexpected)}"
+        )
+    for name, bone_name in expected_garment_bones.items():
+        detail = garment_objects[name]
+        if detail.type != "MESH" or detail.parent != armature:
+            raise RuntimeError(f"Garment detail {name} is not parented to the rig")
+        if detail.get("production_ready") is not False:
+            raise RuntimeError(f"Garment detail {name} must remain marked prototype")
+        if bone_name not in detail.vertex_groups:
+            raise RuntimeError(
+                f"Garment detail {name} is missing its {bone_name} weight group"
+            )
+        if not any(
+            modifier.type == "ARMATURE" and modifier.object == armature
+            for modifier in detail.modifiers
+        ):
+            raise RuntimeError(f"Garment detail {name} is missing its armature modifier")
 
     bone_names = {bone.name for bone in armature.data.bones}
     group_indices = {group.index: group.name for group in mesh.vertex_groups}

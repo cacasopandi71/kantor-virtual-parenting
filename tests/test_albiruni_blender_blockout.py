@@ -39,6 +39,14 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('"asset_stage"] = "facial-detail-prototype"', SOURCE)
         self.assertIn('"production_ready"] = False', SOURCE)
 
+    def test_rigged_shirt_details_are_included_in_character_generation(self):
+        self.assertIn("def build_garment_details(collection, armature):", SOURCE)
+        self.assertIn('"Shirt_Collar_{side}"', SOURCE)
+        self.assertIn('"Shirt_Cuff_{side}"', SOURCE)
+        self.assertIn('f"Shirt_Button_{index}"', SOURCE)
+        self.assertIn('"garment-detail-prototype"', SOURCE)
+        self.assertIn("build_garment_details(collection, armature)", SOURCE)
+
     def test_body_skin_fabric_and_shoes_use_principled_pbr_materials(self):
         self.assertIn('make_pbr_material("Blockout_Skin_PBR"', SOURCE)
         self.assertIn('make_pbr_material("Blockout_Fabric_PBR"', SOURCE)
