@@ -52,6 +52,13 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('make_pbr_material("Blockout_Fabric_PBR"', SOURCE)
         self.assertIn('make_pbr_material("Blockout_Dark_PBR"', SOURCE)
 
+    def test_runtime_validation_requires_real_pose_deformation(self):
+        self.assertIn("def evaluated_vertex_positions(mesh):", SOURCE)
+        self.assertIn('armature.data.bones.get("forearm.L")', SOURCE)
+        self.assertIn('mesh.vertex_groups.get("forearm.L")', SOURCE)
+        self.assertIn('scene.frame_set(12)', SOURCE)
+        self.assertIn('max_delta <= 1e-4', SOURCE)
+        self.assertIn('ALBIRUNI_POSE_DEFORMATION_VALIDATED', SOURCE)
     def test_runtime_validation_checks_every_facial_detail_rig_attachment(self):
         self.assertIn('obj.get("asset_stage") == "facial-detail-prototype"', SOURCE)
         self.assertIn('detail.parent != armature', SOURCE)
