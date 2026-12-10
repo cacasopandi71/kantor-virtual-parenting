@@ -340,15 +340,51 @@ def create_preview_action(armature):
 
 
 def evaluated_vertex_positions(mesh):
-    """Return armature-deformed vertex coordinates from the evaluated dependency graph."""
+    """Return armature-deformed vertex coordinates in world space."""
     bpy.context.view_layer.update()
     depsgraph = bpy.context.evaluated_depsgraph_get()
     evaluated_object = mesh.evaluated_get(depsgraph)
     evaluated_mesh = evaluated_object.to_mesh()
     try:
-        return [vertex.co.copy() for vertex in evaluated_mesh.vertices]
+        return [
+            evaluated_object.matrix_world @ vertex.co
+            for vertex in evaluated_mesh.vertices
+        ]
     finally:
         evaluated_object.to_mesh_clear()
+
+
+def validate_foot_ground_contact(mesh):
+    """Require both shoe soles to rest close to the world ground plane."""
+    bpy.context.scene.frame_set(1)
+    positions = evaluated_vertex_positions(mesh)
+    for side, sign in (("L", 1), ("R", -1)):
+        group = mesh.vertex_groups.get(f"foot.{side}")
+        if group is None:
+            raise RuntimeError(f"Foot ground-contact group foot.{side} is missing")
+        candidates = []
+        for vertex in mesh.data.vertices:
+            if not any(
+                assignment.group == group.index and assignment.weight > 0.15
+                for assignment in vertex.groups
+            ):
+                continue
+            point = positions[vertex.index]
+            if point.z <= 0.20 and point.x * sign > 0.035:
+                candidates.append(point.z)
+        if not candidates:
+            raise RuntimeError(f"No weighted sole vertices found for foot.{side}")
+        sole_min_z = min(candidates)
+        if not math.isfinite(sole_min_z) or not -0.02 <= sole_min_z <= 0.035:
+            raise RuntimeError(
+                f"Foot {side} is not grounded: sole_min_z={sole_min_z:.5f}"
+            )
+        print(
+            "ALBIRUNI_FOOT_GROUND_CONTACT_VALIDATED",
+            f"side={side}",
+            f"sole_min_z={sole_min_z:.5f}",
+        )
+
 
 def validate_generated_character(armature, mesh):
     """Fail loudly if the generated rig/mesh/action contract is incomplete."""
