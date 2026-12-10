@@ -517,6 +517,7 @@ def validate_generated_character(armature, mesh):
         raise RuntimeError("Rig smoke-test action did not deform forearm-weighted vertices")
     print("ALBIRUNI_POSE_DEFORMATION_VALIDATED", f"max_delta={max_delta:.6f}")
     scene.frame_set(1)
+    validate_foot_ground_contact(mesh)
     print(
         "ALBIRUNI_BLOCKOUT_VALIDATED",
         f"vertices={len(mesh.data.vertices)}",
