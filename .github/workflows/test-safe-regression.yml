@@ -16,6 +16,7 @@ on:
       - feat/humanoid-pose-deformation-validation-v1
       - feat/humanoid-foot-ground-contact-validation-v1
       - feat/office-walk-cycle-state-v1
+      - feat/mobile-office-framing-refinement-v1
     paths:
       - "pipeline/**"
       - "tools/**"
