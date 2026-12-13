@@ -117,6 +117,8 @@ test("public office remains usable at common mobile viewport widths", async () =
             document: document.documentElement.scrollWidth,
             canvasWidth: document.querySelector("#scene").getBoundingClientRect().width,
             canvasHeight: document.querySelector("#scene").getBoundingClientRect().height,
+            canvasTop: document.querySelector("#scene").getBoundingClientRect().top,
+            canvasBottom: document.querySelector("#scene").getBoundingClientRect().bottom,
             header: rect("header"),
             summary: rect("#summary"),
             activity: rect("#activity"),
@@ -125,7 +127,8 @@ test("public office remains usable at common mobile viewport widths", async () =
           };
         });
         assert.ok(layout.document <= layout.viewport, "mobile layout must not overflow horizontally at " + width + "px: " + JSON.stringify(layout));
-        assert.ok(layout.canvasWidth >= width - 1 && layout.canvasHeight >= 700, "3D canvas must fill the mobile viewport: " + JSON.stringify(layout));
+        assert.ok(layout.canvasWidth >= width - 1 && layout.canvasHeight >= 400, "3D canvas must retain a substantial mobile rendering area: " + JSON.stringify(layout));
+        assert.ok(layout.canvasTop >= layout.summary.bottom && layout.canvasBottom <= layout.tour.top, "mobile 3D viewport must stay between dashboard metrics and navigation controls: " + JSON.stringify(layout));
         assert.ok(layout.toolbar.left >= 0 && layout.toolbar.right <= width, "room controls must remain within the viewport: " + JSON.stringify(layout));
         assert.ok(layout.tour.left >= 0 && layout.tour.right <= width, "tour controls must remain within the viewport: " + JSON.stringify(layout));
         assert.ok(layout.header.bottom < layout.summary.top, "summary must not cover the header: " + JSON.stringify(layout));
