@@ -237,6 +237,44 @@ def build_garment_details(collection, armature):
                           "garment-detail-prototype")
 
 
+def build_hand_finger_details(collection, armature):
+    """Create independently weighted finger segments attached to the hand rig."""
+    skin = make_pbr_material("Finger_Skin_PBR", (0.48, 0.27, 0.19), 0.78)
+    finger_offsets = {
+        "thumb": (0.055, 0.015, 1.055, 0.10),
+        "index": (0.035, -0.045, 1.075, 0.025),
+        "middle": (0.010, -0.05, 1.065, 0.008),
+        "ring": (-0.018, -0.045, 1.055, -0.012),
+        "pinky": (-0.043, -0.025, 1.045, -0.035),
+    }
+    for side, sign in (("L", 1), ("R", -1)):
+        for finger, (offset_x, y, z, spread) in finger_offsets.items():
+            x = sign * offset_x
+            start = (sign * .73 + x, y, z)
+            if finger == "thumb":
+                points = [start, (start[0] + sign * spread * .42, y - .045, z - .012),
+                          (start[0] + sign * spread * .78, y - .085, z - .025),
+                          (start[0] + sign * spread, y - .12, z - .035)]
+            else:
+                points = [start, (start[0] + sign * spread * .35, y - .045, z),
+                          (start[0] + sign * spread * .7, y - .09, z - .004),
+                          (start[0] + sign * spread, y - .135, z - .008)]
+            for segment in range(3):
+                bone_name = f"finger.{finger}.{segment + 1:02d}.{side}"
+                obj = add_weighted_limb(
+                    f"FingerMesh_{finger}_{segment + 1:02d}_{side}",
+                    bone_name, points[segment], points[segment + 1],
+                    .018 if finger != "thumb" else .022,
+                    collection, skin,
+                )
+                modifier = obj.modifiers.new("Humanoid_Armature", "ARMATURE")
+                modifier.object = armature
+                modifier.use_vertex_groups = True
+                obj.parent = armature
+                obj["asset_stage"] = "finger-deformation-prototype"
+                obj["production_ready"] = False
+
+
 def build_character(collection, armature):
     # Apply a consistent Principled PBR baseline to the complete body,
     # not only the separately authored facial landmarks.
@@ -290,6 +328,7 @@ def build_character(collection, armature):
     mesh["production_ready"] = False
     build_head_details(collection, armature)
     build_garment_details(collection, armature)
+    build_hand_finger_details(collection, armature)
     return mesh
 
 
