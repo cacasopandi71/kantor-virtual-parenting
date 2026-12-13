@@ -917,7 +917,7 @@ def validate_foot_ground_contact(mesh):
         )
 
 
-def validate_generated_character(armature, mesh):
+def validate_generated_character(armature, mesh, seated_leg_targets):
     """Fail loudly if the generated rig/mesh/action contract is incomplete."""
     if armature.type != "ARMATURE":
         raise RuntimeError("Generated rig is not an armature")
@@ -1068,7 +1068,7 @@ def main():
     mesh = build_character(collection, armature)
     seated_leg_targets = apply_seated_leg_ik(armature)
     create_preview_action(armature)
-    validate_generated_character(armature, mesh)
+    validate_generated_character(armature, mesh, seated_leg_targets)
     bpy.context.scene.render.engine = "BLENDER_EEVEE"
     bpy.context.scene.render.resolution_x = 900
     bpy.context.scene.render.resolution_y = 900
