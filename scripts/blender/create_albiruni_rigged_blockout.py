@@ -564,6 +564,71 @@ def solve_two_link_elbow(shoulder, wrist, upper_length, forearm_length, bend_dir
     return elbow
 
 
+def apply_keyboard_ik_targets(armature):
+    """Apply two-bone Blender IK constraints and validate both wrist targets."""
+    scene = bpy.context.scene
+    collection = bpy.data.collections.get(COLLECTION_NAME)
+    if collection is None:
+        raise RuntimeError("Humanoid collection is missing for IK targets")
+
+    targets = (("L", Vector((0.38, -0.12, 1.02))),
+               ("R", Vector((-0.38, -0.12, 1.02))))
+    for side, target_local in targets:
+        upper = armature.data.bones[f"upper_arm.{side}"]
+        forearm = armature.data.bones[f"forearm.{side}"]
+        shoulder_world = armature.matrix_world @ upper.head_local
+        wrist_world = armature.matrix_world @ target_local
+        upper_length = (upper.tail_local - upper.head_local).length
+        forearm_length = (forearm.tail_local - forearm.head_local).length
+        elbow_world = solve_two_link_elbow(
+            shoulder_world, wrist_world, upper_length, forearm_length,
+            Vector((0.0, -1.0, 0.0)),
+        )
+
+        target = bpy.data.objects.new(f"Keyboard_IK_Target_{side}", None)
+        target.empty_display_type = "SPHERE"
+        target.empty_display_size = 0.025
+        target.location = wrist_world
+        target.hide_render = True
+        collection.objects.link(target)
+
+        pole = bpy.data.objects.new(f"Keyboard_IK_Pole_{side}", None)
+        pole.empty_display_type = "SPHERE"
+        pole.empty_display_size = 0.018
+        pole.location = elbow_world
+        pole.hide_render = True
+        collection.objects.link(pole)
+
+        pose_forearm = armature.pose.bones[f"forearm.{side}"]
+        constraint = pose_forearm.constraints.new("IK")
+        constraint.name = f"Keyboard_Two_Bone_IK_{side}"
+        constraint.target = target
+        constraint.pole_target = pole
+        constraint.chain_count = 2
+        constraint.use_stretch = False
+        constraint.iterations = 128
+        constraint.pole_angle = 0.0
+
+    scene.frame_set(scene.frame_current)
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_armature = armature.evaluated_get(depsgraph)
+    for side, target_local in targets:
+        target_world = armature.matrix_world @ target_local
+        evaluated_forearm = evaluated_armature.pose.bones[f"forearm.{side}"]
+        wrist_world = evaluated_armature.matrix_world @ evaluated_forearm.tail
+        error = (wrist_world - target_world).length
+        if not math.isfinite(error) or error > 0.035:
+            raise RuntimeError(
+                f"Blender IK wrist target missed for {side}: error={error:.5f}"
+            )
+        print(
+            "ALBIRUNI_KEYBOARD_IK_POSE_VALIDATED",
+            f"side={side}",
+            f"wrist_error={error:.5f}",
+        )
+
+
 def validate_keyboard_reach_envelope(armature):
     """Check both wrist targets lie inside a conservative two-link desk reach envelope.
 
@@ -619,6 +684,7 @@ def validate_keyboard_reach_envelope(armature):
             f"distance={distance:.4f}",
             f"max_reach={maximum:.4f}",
         )
+    apply_keyboard_ik_targets(armature)
 
 
 def validate_coordinated_finger_curl(armature):
