@@ -67,6 +67,11 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('f"upper_arm.{side}"', SOURCE)
         self.assertIn('f"hand.{side}"', SOURCE)
 
+    def test_palm_blockout_has_wider_flatter_hand_proportions(self):
+        self.assertIn('(.092, .047, .066), collection, skin)', SOURCE)
+        self.assertIn('f"Hand_{side}"', SOURCE)
+        self.assertIn('f"hand.{side}"', SOURCE)
+
     def test_finger_mesh_segments_are_weighted_to_individual_finger_bones(self):
         self.assertIn("def build_hand_finger_details(collection, armature):", SOURCE)
         self.assertIn('"finger-deformation-prototype"', SOURCE)
