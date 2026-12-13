@@ -20,6 +20,7 @@ on:
       - feat/mobile-camera-viewport-fit-v2
       - feat/humanoid-clavicle-finger-rig-v1
       - feat/humanoid-all-finger-deformation-validation-v1
+      - feat/humanoid-palm-proportion-v1
     paths:
       - "pipeline/**"
       - "tools/**"
