@@ -67,6 +67,12 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('f"upper_arm.{side}"', SOURCE)
         self.assertIn('f"hand.{side}"', SOURCE)
 
+    def test_runtime_validates_keyboard_reach_envelope_for_both_arms(self):
+        self.assertIn("def validate_keyboard_reach_envelope(armature):", SOURCE)
+        self.assertIn("ALBIRUNI_KEYBOARD_REACH_ENVELOPE_VALIDATED", SOURCE)
+        self.assertIn("validate_keyboard_reach_envelope(armature)", SOURCE)
+        self.assertIn('"half_width": 0.54', SOURCE)
+
     def test_runtime_validates_coordinated_curl_for_all_ten_fingers(self):
         self.assertIn("def validate_coordinated_finger_curl(armature):", SOURCE)
         self.assertIn("zip(bones, (12, 18, 12))", SOURCE)
