@@ -67,6 +67,14 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('f"upper_arm.{side}"', SOURCE)
         self.assertIn('f"hand.{side}"', SOURCE)
 
+    def test_runtime_proves_both_palms_move_with_hand_bones(self):
+        self.assertIn("def validate_palm_motion(mesh, armature):", SOURCE)
+        self.assertIn('bone_name = f"hand.{side}"', SOURCE)
+        self.assertIn("best_axis = None", SOURCE)
+        self.assertIn("math.radians(20)", SOURCE)
+        self.assertIn("ALBIRUNI_PALM_MOTION_VALIDATED", SOURCE)
+        self.assertIn("validate_palm_motion(mesh, armature)", SOURCE)
+
     def test_runtime_validates_both_palm_regions_are_rig_weighted(self):
         self.assertIn("def validate_palm_rig_influence(mesh, armature):", SOURCE)
         self.assertIn('group_name = f"hand.{side}"', SOURCE)

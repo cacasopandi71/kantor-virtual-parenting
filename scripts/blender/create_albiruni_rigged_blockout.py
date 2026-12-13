@@ -472,6 +472,56 @@ def validate_palm_rig_influence(mesh, armature):
         )
 
 
+def validate_palm_motion(mesh, armature):
+    """Prove both unified palm regions move when their hand bones rotate."""
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    for side in ("L", "R"):
+        bone_name = f"hand.{side}"
+        bone = armature.pose.bones.get(bone_name)
+        group = mesh.vertex_groups.get(bone_name)
+        if bone is None or group is None:
+            raise RuntimeError(f"Palm motion rig is incomplete for {bone_name}")
+        influenced = [
+            vertex.index for vertex in mesh.data.vertices
+            if any(
+                assignment.group == group.index and assignment.weight > 0.20
+                for assignment in vertex.groups
+            )
+        ]
+        if not influenced:
+            raise RuntimeError(f"No palm vertices are meaningfully weighted to {bone_name}")
+
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler = (0.0, 0.0, 0.0)
+        rest = evaluated_vertex_positions(mesh)
+        best_delta = 0.0
+        best_axis = None
+        for axis in range(3):
+            rotation = [0.0, 0.0, 0.0]
+            rotation[axis] = math.radians(20)
+            bone.rotation_euler = rotation
+            posed = evaluated_vertex_positions(mesh)
+            delta = max((rest[index] - posed[index]).length for index in influenced)
+            if delta > best_delta:
+                best_delta = delta
+                best_axis = axis
+            bone.rotation_euler = (0.0, 0.0, 0.0)
+            scene.frame_set(1)
+
+        if not math.isfinite(best_delta) or best_delta <= 1e-4:
+            raise RuntimeError(
+                f"Palm did not move with {bone_name}: max_delta={best_delta:.6f}"
+            )
+        print(
+            "ALBIRUNI_PALM_MOTION_VALIDATED",
+            f"side={side}",
+            f"axis={best_axis}",
+            f"max_delta={best_delta:.6f}",
+            f"influenced_vertices={len(influenced)}",
+        )
+
+
 def validate_finger_deformation(armature):
     """Prove every segment on all ten fingers responds to its own rig bone."""
     scene = bpy.context.scene
@@ -707,6 +757,7 @@ def validate_generated_character(armature, mesh):
         raise RuntimeError("Rig smoke-test action did not deform forearm-weighted vertices")
     print("ALBIRUNI_POSE_DEFORMATION_VALIDATED", f"max_delta={max_delta:.6f}")
     validate_palm_rig_influence(mesh, armature)
+    validate_palm_motion(mesh, armature)
     validate_finger_deformation(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
