@@ -18,6 +18,7 @@ on:
       - feat/office-walk-cycle-state-v1
       - feat/mobile-office-framing-refinement-v1
       - feat/mobile-camera-viewport-fit-v2
+      - feat/humanoid-clavicle-finger-rig-v1
     paths:
       - "pipeline/**"
       - "tools/**"
