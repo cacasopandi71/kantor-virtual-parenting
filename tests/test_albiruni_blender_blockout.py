@@ -59,6 +59,14 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('scene.frame_set(12)', SOURCE)
         self.assertIn('max_delta <= 1e-4', SOURCE)
         self.assertIn('ALBIRUNI_POSE_DEFORMATION_VALIDATED', SOURCE)
+    def test_armature_has_clavicle_and_five_three_segment_finger_chains(self):
+        self.assertIn('f"clavicle.{side}"', SOURCE)
+        self.assertIn('f"finger.{finger}.{segment + 1:02d}.{side}"', SOURCE)
+        for finger in ("thumb", "index", "middle", "ring", "pinky"):
+            self.assertIn(f'"{finger}":', SOURCE)
+        self.assertIn('f"upper_arm.{side}"', SOURCE)
+        self.assertIn('f"hand.{side}"', SOURCE)
+
     def test_runtime_validation_checks_both_feet_against_world_ground(self):
         self.assertIn("def validate_foot_ground_contact(mesh):", SOURCE)
         self.assertIn('mesh.vertex_groups.get(f"foot.{side}")', SOURCE)
