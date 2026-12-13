@@ -67,6 +67,13 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('f"upper_arm.{side}"', SOURCE)
         self.assertIn('f"hand.{side}"', SOURCE)
 
+    def test_finger_mesh_segments_are_weighted_to_individual_finger_bones(self):
+        self.assertIn("def build_hand_finger_details(collection, armature):", SOURCE)
+        self.assertIn('"finger-deformation-prototype"', SOURCE)
+        self.assertIn('bone_name, points[segment], points[segment + 1]', SOURCE)
+        self.assertIn('obj.modifiers.new("Humanoid_Armature", "ARMATURE")', SOURCE)
+        self.assertIn("build_hand_finger_details(collection, armature)", SOURCE)
+
     def test_runtime_validation_checks_both_feet_against_world_ground(self):
         self.assertIn("def validate_foot_ground_contact(mesh):", SOURCE)
         self.assertIn('mesh.vertex_groups.get(f"foot.{side}")', SOURCE)
