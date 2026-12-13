@@ -531,10 +531,10 @@ def validate_keyboard_reach_envelope(armature):
     bpy.context.view_layer.update()
     depsgraph = bpy.context.evaluated_depsgraph_get()
     evaluated_armature = armature.evaluated_get(depsgraph)
-    targets = {"L": Vector((0.38, -0.48, 0.94)),
-               "R": Vector((-0.38, -0.48, 0.94))}
+    targets = {"L": Vector((0.38, -0.12, 1.02)),
+               "R": Vector((-0.38, -0.12, 1.02))}
     keyboard = {
-        "center": Vector((0.0, -0.48, 0.94)),
+        "center": Vector((0.0, -0.12, 1.02)),
         "half_width": 0.54,
         "half_depth": 0.14,
     }
