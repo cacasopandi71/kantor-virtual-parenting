@@ -400,14 +400,17 @@ def apply_seated_leg_ik(armature):
         pole.location = (sign * 0.13, -0.85, 0.55)
         collection.objects.link(pole)
 
-        shin = armature.pose.bones.get(f"shin.{side}")
-        if shin is None:
-            raise RuntimeError(f"Missing shin bone for seated pose: {side}")
-        constraint = shin.constraints.new("IK")
+        foot = armature.pose.bones.get(f"foot.{side}")
+        if foot is None:
+            raise RuntimeError(f"Missing foot bone for seated pose: {side}")
+        # Put IK on the foot bone so the solver controls the complete chain:
+        # foot -> shin -> thigh. The target represents the toe-end of the foot,
+        # allowing the shoe to remain attached and the sole to be grounded.
+        constraint = foot.constraints.new("IK")
         constraint.name = f"Seated_Leg_IK_{side}"
         constraint.target = target
         constraint.pole_target = pole
-        constraint.chain_count = 2
+        constraint.chain_count = 3
         constraint.use_stretch = False
         constraint.iterations = 128
         targets[side] = target
@@ -425,14 +428,14 @@ def validate_seated_leg_pose(armature, targets):
     bpy.context.view_layer.update()
     for side in ("L", "R"):
         thigh = armature.pose.bones.get(f"thigh.{side}")
-        shin = armature.pose.bones.get(f"shin.{side}")
-        if thigh is None or shin is None:
-            raise RuntimeError(f"Seated pose is missing leg bones: {side}")
+        foot = armature.pose.bones.get(f"foot.{side}")
+        if thigh is None or foot is None:
+            raise RuntimeError(f"Seated pose is missing leg/foot bones: {side}")
         knee = armature.matrix_world @ thigh.tail
         hip = armature.matrix_world @ thigh.head
-        ankle = armature.matrix_world @ shin.tail
+        foot_end = armature.matrix_world @ foot.tail
         target = targets[side].matrix_world.translation
-        ankle_error = (ankle - target).length
+        ankle_error = (foot_end - target).length
         if knee.y >= hip.y - 0.12:
             raise RuntimeError(
                 f"Seated knee did not flex forward for {side}: "
@@ -447,7 +450,7 @@ def validate_seated_leg_pose(armature, targets):
             "ALBIRUNI_SEATED_LEG_IK_VALIDATED",
             f"side={side}",
             f"knee_forward={hip.y - knee.y:.4f}",
-            f"ankle_error={ankle_error:.5f}",
+            f"foot_target_error={ankle_error:.5f}",
         )
 
 
