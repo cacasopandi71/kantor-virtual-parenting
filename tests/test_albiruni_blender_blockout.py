@@ -67,6 +67,13 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('f"upper_arm.{side}"', SOURCE)
         self.assertIn('f"hand.{side}"', SOURCE)
 
+    def test_two_link_elbow_solver_checks_triangle_geometry(self):
+        self.assertIn("def solve_two_link_elbow(", SOURCE)
+        self.assertIn("ALBIRUNI_KEYBOARD_ELBOW_SOLUTION_VALIDATED", SOURCE)
+        self.assertIn("upper_error", SOURCE)
+        self.assertIn("forearm_error", SOURCE)
+        self.assertIn("solve_two_link_elbow(", SOURCE)
+
     def test_runtime_validates_keyboard_reach_envelope_for_both_arms(self):
         self.assertIn("def validate_keyboard_reach_envelope(armature):", SOURCE)
         self.assertIn("ALBIRUNI_KEYBOARD_REACH_ENVELOPE_VALIDATED", SOURCE)

@@ -25,6 +25,7 @@ on:
       - feat/humanoid-palm-motion-validation-v1
       - feat/humanoid-coordinated-finger-curl-v1
       - feat/humanoid-keyboard-reach-validation-v1
+      - feat/humanoid-two-link-elbow-solution-v1
     paths:
       - "pipeline/**"
       - "tools/**"
