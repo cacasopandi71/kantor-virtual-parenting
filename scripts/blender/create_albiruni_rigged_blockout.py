@@ -419,6 +419,68 @@ def evaluated_vertex_positions(mesh):
         evaluated_object.to_mesh_clear()
 
 
+def evaluated_object_vertex_positions(obj):
+    """Return evaluated mesh vertices in world space for a rigged detail object."""
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_object = obj.evaluated_get(depsgraph)
+    evaluated_mesh = evaluated_object.to_mesh()
+    try:
+        return [
+            evaluated_object.matrix_world @ vertex.co
+            for vertex in evaluated_mesh.vertices
+        ]
+    finally:
+        evaluated_object.to_mesh_clear()
+
+
+def validate_finger_deformation(armature):
+    """Prove a finger segment mesh responds to its own finger bone rotation."""
+    side = "L"
+    finger = "index"
+    bone_name = f"finger.{finger}.01.{side}"
+    object_name = f"FingerMesh_{finger}_01_{side}"
+    obj = bpy.data.objects.get(object_name)
+    bone = armature.pose.bones.get(bone_name)
+    if obj is None or bone is None:
+        raise RuntimeError("Index finger mesh or first-segment bone is missing")
+    if obj.parent != armature:
+        raise RuntimeError(f"{object_name} is not parented to the humanoid rig")
+    if bone_name not in obj.vertex_groups:
+        raise RuntimeError(f"{object_name} is not weighted to {bone_name}")
+    if not any(
+        modifier.type == "ARMATURE" and modifier.object == armature
+        for modifier in obj.modifiers
+    ):
+        raise RuntimeError(f"{object_name} is missing its armature modifier")
+    group = obj.vertex_groups[bone_name]
+    if not any(
+        any(assignment.group == group.index and assignment.weight > 0.99
+            for assignment in vertex.groups)
+        for vertex in obj.data.vertices
+    ):
+        raise RuntimeError(f"{object_name} has no vertices weighted to {bone_name}")
+
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bone.rotation_mode = "XYZ"
+    bone.rotation_euler = (0.0, 0.0, 0.0)
+    rest = evaluated_object_vertex_positions(obj)
+    bone.rotation_euler[0] = math.radians(28)
+    posed = evaluated_object_vertex_positions(obj)
+    if len(rest) != len(posed) or not rest:
+        raise RuntimeError("Finger evaluated mesh changed unexpectedly")
+    max_delta = max((a - b).length for a, b in zip(rest, posed))
+    bone.rotation_euler = (0.0, 0.0, 0.0)
+    scene.frame_set(1)
+    if not math.isfinite(max_delta) or max_delta <= 1e-4:
+        raise RuntimeError(
+            f"Finger mesh did not deform with {bone_name}: max_delta={max_delta:.6f}"
+        )
+    print("ALBIRUNI_FINGER_DEFORMATION_VALIDATED",
+          f"bone={bone_name}", f"max_delta={max_delta:.6f}")
+
+
 def validate_foot_ground_contact(mesh):
     """Require both shoe soles to rest close to the world ground plane."""
     bpy.context.scene.frame_set(1)
@@ -581,6 +643,7 @@ def validate_generated_character(armature, mesh):
     if not math.isfinite(max_delta) or max_delta <= 1e-4:
         raise RuntimeError("Rig smoke-test action did not deform forearm-weighted vertices")
     print("ALBIRUNI_POSE_DEFORMATION_VALIDATED", f"max_delta={max_delta:.6f}")
+    validate_finger_deformation(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
     print(
