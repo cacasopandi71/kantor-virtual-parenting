@@ -67,6 +67,14 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('f"upper_arm.{side}"', SOURCE)
         self.assertIn('f"hand.{side}"', SOURCE)
 
+    def test_runtime_validates_both_palm_regions_are_rig_weighted(self):
+        self.assertIn("def validate_palm_rig_influence(mesh, armature):", SOURCE)
+        self.assertIn('group_name = f"hand.{side}"', SOURCE)
+        self.assertIn("nearest = min(", SOURCE)
+        self.assertIn("assignments[0] <= 0.20", SOURCE)
+        self.assertIn("ALBIRUNI_PALM_RIG_WEIGHT_VALIDATED", SOURCE)
+        self.assertIn("validate_palm_rig_influence(mesh, armature)", SOURCE)
+
     def test_palm_blockout_has_wider_flatter_hand_proportions(self):
         self.assertIn('(.092, .047, .066), collection, skin)', SOURCE)
         self.assertIn('f"Hand_{side}"', SOURCE)

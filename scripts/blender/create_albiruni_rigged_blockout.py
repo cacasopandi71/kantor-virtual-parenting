@@ -434,6 +434,44 @@ def evaluated_object_vertex_positions(obj):
         evaluated_object.to_mesh_clear()
 
 
+def validate_palm_rig_influence(mesh, armature):
+    """Ensure both palm regions are present in the unified, armature-weighted body."""
+    if mesh.parent != armature:
+        raise RuntimeError("Unified humanoid mesh is not parented to its armature")
+    if not any(
+        modifier.type == "ARMATURE" and modifier.object == armature
+        for modifier in mesh.modifiers
+    ):
+        raise RuntimeError("Unified humanoid mesh is missing its armature modifier")
+
+    for side, sign in (("L", 1), ("R", -1)):
+        group_name = f"hand.{side}"
+        group = mesh.vertex_groups.get(group_name)
+        if group is None:
+            raise RuntimeError(f"Unified mesh is missing palm vertex group {group_name}")
+        center = Vector((sign * .73, -.01, 1.06))
+        nearest = min(
+            mesh.data.vertices,
+            key=lambda vertex: (vertex.co - center).length,
+        )
+        assignments = [
+            assignment.weight
+            for assignment in nearest.groups
+            if assignment.group == group.index
+        ]
+        if not assignments or assignments[0] <= 0.20:
+            raise RuntimeError(
+                f"Palm surface is not meaningfully weighted to {group_name}: "
+                f"{assignments}"
+            )
+        print(
+            "ALBIRUNI_PALM_RIG_WEIGHT_VALIDATED",
+            f"side={side}",
+            f"nearest_vertex={nearest.index}",
+            f"hand_weight={assignments[0]:.6f}",
+        )
+
+
 def validate_finger_deformation(armature):
     """Prove every segment on all ten fingers responds to its own rig bone."""
     scene = bpy.context.scene
@@ -668,6 +706,7 @@ def validate_generated_character(armature, mesh):
     if not math.isfinite(max_delta) or max_delta <= 1e-4:
         raise RuntimeError("Rig smoke-test action did not deform forearm-weighted vertices")
     print("ALBIRUNI_POSE_DEFORMATION_VALIDATED", f"max_delta={max_delta:.6f}")
+    validate_palm_rig_influence(mesh, armature)
     validate_finger_deformation(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
