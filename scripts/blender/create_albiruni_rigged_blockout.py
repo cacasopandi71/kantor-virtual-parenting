@@ -801,32 +801,44 @@ def validate_fingertip_keyboard_envelope(armature):
         "max_surface_gap": 0.18,
     }
     tested = 0
+    failures = []
     for side in ("L", "R"):
         for finger in ("thumb", "index", "middle", "ring", "pinky"):
             bone_name = f"finger.{finger}.03.{side}"
             bone = evaluated_armature.pose.bones.get(bone_name)
             if bone is None:
-                raise RuntimeError(f"Missing evaluated fingertip bone: {bone_name}")
+                failures.append(f"missing:{bone_name}")
+                continue
             tip = evaluated_armature.matrix_world @ bone.tail
             surface_gap = abs(tip.z - keyboard["surface_z"])
-            if (not all(math.isfinite(value) for value in tip)
-                    or abs(tip.x - keyboard["center"].x) > keyboard["half_width"]
-                    or not keyboard["front_y"] <= tip.y <= keyboard["back_y"]
-                    or surface_gap > keyboard["max_surface_gap"]):
-                raise RuntimeError(
-                    f"Fingertip outside keyboard envelope: {bone_name}, "
-                    f"tip=({tip.x:.4f},{tip.y:.4f},{tip.z:.4f}), "
-                    f"surface_gap={surface_gap:.4f}"
-                )
-            tested += 1
+            finite = all(math.isfinite(value) for value in tip)
+            in_x = finite and abs(tip.x - keyboard["center"].x) <= keyboard["half_width"]
+            in_y = finite and keyboard["front_y"] <= tip.y <= keyboard["back_y"]
+            in_z = finite and surface_gap <= keyboard["max_surface_gap"]
             print(
-                "ALBIRUNI_FINGERTIP_KEYBOARD_ENVELOPE_VALIDATED",
+                "ALBIRUNI_FINGERTIP_KEYBOARD_MEASURED",
                 f"finger={finger}.{side}",
                 f"tip=({tip.x:.4f},{tip.y:.4f},{tip.z:.4f})",
                 f"surface_gap={surface_gap:.4f}",
+                f"in_x={in_x}",
+                f"in_y={in_y}",
+                f"in_z={in_z}",
             )
+            if not (finite and in_x and in_y and in_z):
+                failures.append(
+                    f"{bone_name}:tip=({tip.x:.4f},{tip.y:.4f},{tip.z:.4f}),"
+                    f"surface_gap={surface_gap:.4f}"
+                )
+            else:
+                print(
+                    "ALBIRUNI_FINGERTIP_KEYBOARD_ENVELOPE_VALIDATED",
+                    f"finger={finger}.{side}",
+                )
+            tested += 1
     if tested != 10:
-        raise RuntimeError(f"Expected 10 keyboard fingertip checks, validated {tested}")
+        raise RuntimeError(f"Expected 10 keyboard fingertip checks, measured {tested}")
+    if failures:
+        raise RuntimeError("Fingertips outside keyboard envelope: " + "; ".join(failures))
     print("ALBIRUNI_ALL_FINGERTIPS_KEYBOARD_ENVELOPE_VALIDATED", f"fingers={tested}")
 
 
