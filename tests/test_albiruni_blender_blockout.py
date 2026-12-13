@@ -155,6 +155,12 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn("apply_seated_leg_ik(armature)", SOURCE)
         self.assertIn("validate_seated_leg_pose(armature, seated_leg_targets)", SOURCE)
 
+    def test_seated_torso_forward_lean_pose_is_applied(self):
+        self.assertIn("def apply_seated_torso_pose(armature):", SOURCE)
+        self.assertIn('("pelvis", 3.0), ("spine", 5.0), ("chest", 2.0)', SOURCE)
+        self.assertIn('armature["torso_pose_profile"] = "seated-forward-lean-prototype"', SOURCE)
+        self.assertIn("apply_seated_torso_pose(armature)", SOURCE)
+
     def test_keyboard_reach_uses_real_blender_two_bone_ik(self):
         self.assertIn("def apply_keyboard_ik_targets(armature):", SOURCE)
         self.assertIn('pose_forearm.constraints.new("IK")', SOURCE)
