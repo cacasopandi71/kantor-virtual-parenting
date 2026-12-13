@@ -145,6 +145,15 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('detail.get("production_ready") is not False', SOURCE)
 
 
+    def test_seated_leg_ik_is_applied_and_runtime_validated(self):
+        self.assertIn("def apply_seated_leg_ik(armature):", SOURCE)
+        self.assertIn('constraint.name = f"Seated_Leg_IK_{side}"', SOURCE)
+        self.assertIn('constraint.chain_count = 2', SOURCE)
+        self.assertIn("def validate_seated_leg_pose(armature, targets):", SOURCE)
+        self.assertIn("ALBIRUNI_SEATED_LEG_IK_VALIDATED", SOURCE)
+        self.assertIn("apply_seated_leg_ik(armature)", SOURCE)
+        self.assertIn("validate_seated_leg_pose(armature, seated_leg_targets)", SOURCE)
+
     def test_keyboard_reach_uses_real_blender_two_bone_ik(self):
         self.assertIn("def apply_keyboard_ik_targets(armature):", SOURCE)
         self.assertIn('pose_forearm.constraints.new("IK")', SOURCE)
