@@ -147,3 +147,11 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_keyboard_reach_uses_real_blender_two_bone_ik(self):
+        self.assertIn("def apply_keyboard_ik_targets(armature):", SOURCE)
+        self.assertIn('pose_forearm.constraints.new("IK")', SOURCE)
+        self.assertIn("constraint.chain_count = 2", SOURCE)
+        self.assertIn("constraint.pole_target = pole", SOURCE)
+        self.assertIn("ALBIRUNI_KEYBOARD_IK_POSE_VALIDATED", SOURCE)
+        self.assertIn("apply_keyboard_ik_targets(armature)", SOURCE)
