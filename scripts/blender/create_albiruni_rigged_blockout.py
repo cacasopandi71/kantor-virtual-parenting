@@ -391,7 +391,7 @@ def apply_seated_leg_ik(armature):
         target = bpy.data.objects.new(f"Seated_Ankle_Target_{side}", None)
         target.empty_display_type = "SPHERE"
         target.empty_display_size = 0.045
-        target.location = (sign * 0.13, -0.42, 0.12)
+        target.location = (sign * 0.13, -0.42, 0.018)
         collection.objects.link(target)
 
         pole = bpy.data.objects.new(f"Seated_Knee_Pole_{side}", None)
