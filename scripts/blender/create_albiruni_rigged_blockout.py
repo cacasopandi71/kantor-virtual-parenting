@@ -522,6 +522,49 @@ def validate_palm_motion(mesh, armature):
         )
 
 
+def validate_keyboard_reach_envelope(armature):
+    """Check both wrist targets lie inside a conservative two-link desk reach envelope.
+
+    Character-local coordinates use Z-up; forward is negative Y. This is a
+    reachability preflight only and does not claim an IK-generated typing pose.
+    """
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_armature = armature.evaluated_get(depsgraph)
+    targets = {"L": Vector((0.38, -0.48, 0.94)),
+               "R": Vector((-0.38, -0.48, 0.94))}
+    keyboard = {
+        "center": Vector((0.0, -0.48, 0.94)),
+        "half_width": 0.54,
+        "half_depth": 0.14,
+    }
+    for side in ("L", "R"):
+        shoulder = evaluated_armature.matrix_world @ armature.data.bones[f"upper_arm.{side}"].head_local
+        upper = armature.data.bones[f"upper_arm.{side}"]
+        forearm = armature.data.bones[f"forearm.{side}"]
+        upper_length = (upper.tail_local - upper.head_local).length
+        forearm_length = (forearm.tail_local - forearm.head_local).length
+        target = targets[side]
+        dx = abs(target.x - keyboard["center"].x)
+        dy = abs(target.y - keyboard["center"].y)
+        if dx > keyboard["half_width"] or dy > keyboard["half_depth"]:
+            raise RuntimeError(f"Keyboard target outside key field for {side}")
+        distance = (target - shoulder).length
+        maximum = upper_length + forearm_length
+        minimum = abs(upper_length - forearm_length)
+        if not math.isfinite(distance) or distance > maximum or distance < minimum:
+            raise RuntimeError(
+                f"Keyboard target outside arm reach for {side}: "
+                f"distance={distance:.4f}, envelope={minimum:.4f}..{maximum:.4f}"
+            )
+        print(
+            "ALBIRUNI_KEYBOARD_REACH_ENVELOPE_VALIDATED",
+            f"side={side}",
+            f"distance={distance:.4f}",
+            f"max_reach={maximum:.4f}",
+        )
+
+
 def validate_coordinated_finger_curl(armature):
     """Validate a simple coordinated curl across all three joints of each finger."""
     scene = bpy.context.scene
@@ -818,6 +861,7 @@ def validate_generated_character(armature, mesh):
     validate_palm_motion(mesh, armature)
     validate_finger_deformation(armature)
     validate_coordinated_finger_curl(armature)
+    validate_keyboard_reach_envelope(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
     print(
