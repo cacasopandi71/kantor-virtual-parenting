@@ -67,6 +67,13 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('f"upper_arm.{side}"', SOURCE)
         self.assertIn('f"hand.{side}"', SOURCE)
 
+    def test_runtime_validates_coordinated_curl_for_all_ten_fingers(self):
+        self.assertIn("def validate_coordinated_finger_curl(armature):", SOURCE)
+        self.assertIn("zip(bones, (12, 18, 12))", SOURCE)
+        self.assertIn("tested != 10", SOURCE)
+        self.assertIn("ALBIRUNI_COORDINATED_FINGER_CURL_VALIDATED", SOURCE)
+        self.assertIn("validate_coordinated_finger_curl(armature)", SOURCE)
+
     def test_runtime_proves_both_palms_move_with_hand_bones(self):
         self.assertIn("def validate_palm_motion(mesh, armature):", SOURCE)
         self.assertIn('bone_name = f"hand.{side}"', SOURCE)
