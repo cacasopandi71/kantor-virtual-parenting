@@ -522,6 +522,48 @@ def validate_palm_motion(mesh, armature):
         )
 
 
+def solve_two_link_elbow(shoulder, wrist, upper_length, forearm_length, bend_direction):
+    """Return a geometrically valid elbow point for a two-link arm target.
+
+    This analytic pole-point calculation is a planning primitive only; it does
+    not rotate Blender pose bones or claim a finished IK typing animation.
+    """
+    delta = wrist - shoulder
+    distance = delta.length
+    minimum = abs(upper_length - forearm_length)
+    maximum = upper_length + forearm_length
+    if (not math.isfinite(distance) or distance <= 1e-8
+            or distance < minimum - 1e-6 or distance > maximum + 1e-6):
+        raise RuntimeError(
+            f"Two-link target is unreachable: distance={distance:.6f}, "
+            f"envelope={minimum:.6f}..{maximum:.6f}"
+        )
+    axis = delta.normalized()
+    along = (
+        upper_length * upper_length
+        - forearm_length * forearm_length
+        + distance * distance
+    ) / (2.0 * distance)
+    height_squared = upper_length * upper_length - along * along
+    if height_squared < -1e-6:
+        raise RuntimeError(f"Invalid elbow triangle height: {height_squared:.8f}")
+    pole = bend_direction - axis * bend_direction.dot(axis)
+    if pole.length <= 1e-8:
+        fallback = Vector((0.0, 0.0, 1.0))
+        if abs(axis.dot(fallback)) > 0.95:
+            fallback = Vector((1.0, 0.0, 0.0))
+        pole = fallback - axis * fallback.dot(axis)
+    elbow = shoulder + axis * along + pole.normalized() * math.sqrt(max(0.0, height_squared))
+    upper_error = abs((elbow - shoulder).length - upper_length)
+    forearm_error = abs((wrist - elbow).length - forearm_length)
+    if max(upper_error, forearm_error) > 1e-4:
+        raise RuntimeError(
+            f"Elbow solution failed segment lengths: upper={upper_error:.6f}, "
+            f"forearm={forearm_error:.6f}"
+        )
+    return elbow
+
+
 def validate_keyboard_reach_envelope(armature):
     """Check both wrist targets lie inside a conservative two-link desk reach envelope.
 
@@ -549,7 +591,9 @@ def validate_keyboard_reach_envelope(armature):
         dy = abs(target.y - keyboard["center"].y)
         if dx > keyboard["half_width"] or dy > keyboard["half_depth"]:
             raise RuntimeError(f"Keyboard target outside key field for {side}")
-        distance = (target - shoulder).length
+        shoulder_world = evaluated_armature.matrix_world @ armature.data.bones[f"upper_arm.{side}"].head_local
+        target_world = evaluated_armature.matrix_world @ target
+        distance = (target_world - shoulder_world).length
         maximum = upper_length + forearm_length
         minimum = abs(upper_length - forearm_length)
         if not math.isfinite(distance) or distance > maximum or distance < minimum:
@@ -557,6 +601,18 @@ def validate_keyboard_reach_envelope(armature):
                 f"Keyboard target outside arm reach for {side}: "
                 f"distance={distance:.4f}, envelope={minimum:.4f}..{maximum:.4f}"
             )
+        elbow = solve_two_link_elbow(
+            shoulder_world, target_world, upper_length, forearm_length,
+            Vector((0.0, -1.0, 0.0)),
+        )
+        print(
+            "ALBIRUNI_KEYBOARD_ELBOW_SOLUTION_VALIDATED",
+            f"side={side}",
+            f"distance={distance:.4f}",
+            f"elbow={tuple(round(value, 4) for value in elbow)}",
+            f"upper_length={upper_length:.4f}",
+            f"forearm_length={forearm_length:.4f}",
+        )
         print(
             "ALBIRUNI_KEYBOARD_REACH_ENVELOPE_VALIDATED",
             f"side={side}",
