@@ -782,6 +782,52 @@ def validate_keyboard_reach_envelope(armature):
             f"max_reach={maximum:.4f}",
         )
     apply_keyboard_ik_targets(armature)
+    validate_fingertip_keyboard_envelope(armature)
+
+
+def validate_fingertip_keyboard_envelope(armature):
+    """Check all ten evaluated fingertip bones reach the keyboard key field."""
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_armature = armature.evaluated_get(depsgraph)
+    keyboard = {
+        "center": Vector((0.0, -0.12, 1.02)),
+        "half_width": 0.54,
+        "front_y": -0.30,
+        "back_y": 0.06,
+        "surface_z": 1.02,
+        "max_surface_gap": 0.18,
+    }
+    tested = 0
+    for side in ("L", "R"):
+        for finger in ("thumb", "index", "middle", "ring", "pinky"):
+            bone_name = f"finger.{finger}.03.{side}"
+            bone = evaluated_armature.pose.bones.get(bone_name)
+            if bone is None:
+                raise RuntimeError(f"Missing evaluated fingertip bone: {bone_name}")
+            tip = evaluated_armature.matrix_world @ bone.tail
+            surface_gap = abs(tip.z - keyboard["surface_z"])
+            if (not all(math.isfinite(value) for value in tip)
+                    or abs(tip.x - keyboard["center"].x) > keyboard["half_width"]
+                    or not keyboard["front_y"] <= tip.y <= keyboard["back_y"]
+                    or surface_gap > keyboard["max_surface_gap"]):
+                raise RuntimeError(
+                    f"Fingertip outside keyboard envelope: {bone_name}, "
+                    f"tip=({tip.x:.4f},{tip.y:.4f},{tip.z:.4f}), "
+                    f"surface_gap={surface_gap:.4f}"
+                )
+            tested += 1
+            print(
+                "ALBIRUNI_FINGERTIP_KEYBOARD_ENVELOPE_VALIDATED",
+                f"finger={finger}.{side}",
+                f"tip=({tip.x:.4f},{tip.y:.4f},{tip.z:.4f})",
+                f"surface_gap={surface_gap:.4f}",
+            )
+    if tested != 10:
+        raise RuntimeError(f"Expected 10 keyboard fingertip checks, validated {tested}")
+    print("ALBIRUNI_ALL_FINGERTIPS_KEYBOARD_ENVELOPE_VALIDATED", f"fingers={tested}")
 
 
 def validate_coordinated_finger_curl(armature):
