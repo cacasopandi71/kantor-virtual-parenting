@@ -435,50 +435,75 @@ def evaluated_object_vertex_positions(obj):
 
 
 def validate_finger_deformation(armature):
-    """Prove a finger segment mesh responds to its own finger bone rotation."""
-    side = "L"
-    finger = "index"
-    bone_name = f"finger.{finger}.01.{side}"
-    object_name = f"FingerMesh_{finger}_01_{side}"
-    obj = bpy.data.objects.get(object_name)
-    bone = armature.pose.bones.get(bone_name)
-    if obj is None or bone is None:
-        raise RuntimeError("Index finger mesh or first-segment bone is missing")
-    if obj.parent != armature:
-        raise RuntimeError(f"{object_name} is not parented to the humanoid rig")
-    if bone_name not in obj.vertex_groups:
-        raise RuntimeError(f"{object_name} is not weighted to {bone_name}")
-    if not any(
-        modifier.type == "ARMATURE" and modifier.object == armature
-        for modifier in obj.modifiers
-    ):
-        raise RuntimeError(f"{object_name} is missing its armature modifier")
-    group = obj.vertex_groups[bone_name]
-    if not any(
-        any(assignment.group == group.index and assignment.weight > 0.99
-            for assignment in vertex.groups)
-        for vertex in obj.data.vertices
-    ):
-        raise RuntimeError(f"{object_name} has no vertices weighted to {bone_name}")
-
+    """Prove every segment on all ten fingers responds to its own rig bone."""
     scene = bpy.context.scene
     scene.frame_set(1)
-    bone.rotation_mode = "XYZ"
-    bone.rotation_euler = (0.0, 0.0, 0.0)
-    rest = evaluated_object_vertex_positions(obj)
-    bone.rotation_euler[0] = math.radians(28)
-    posed = evaluated_object_vertex_positions(obj)
-    if len(rest) != len(posed) or not rest:
-        raise RuntimeError("Finger evaluated mesh changed unexpectedly")
-    max_delta = max((a - b).length for a, b in zip(rest, posed))
-    bone.rotation_euler = (0.0, 0.0, 0.0)
-    scene.frame_set(1)
-    if not math.isfinite(max_delta) or max_delta <= 1e-4:
-        raise RuntimeError(
-            f"Finger mesh did not deform with {bone_name}: max_delta={max_delta:.6f}"
-        )
-    print("ALBIRUNI_FINGER_DEFORMATION_VALIDATED",
-          f"bone={bone_name}", f"max_delta={max_delta:.6f}")
+    tested_segments = 0
+    weakest_delta = float("inf")
+    finger_names = ("thumb", "index", "middle", "ring", "pinky")
+
+    for side in ("L", "R"):
+        for finger in finger_names:
+            for segment in range(1, 4):
+                bone_name = f"finger.{finger}.{segment:02d}.{side}"
+                object_name = f"FingerMesh_{finger}_{segment:02d}_{side}"
+                obj = bpy.data.objects.get(object_name)
+                bone = armature.pose.bones.get(bone_name)
+                if obj is None or bone is None:
+                    raise RuntimeError(
+                        f"Finger segment inventory incomplete: {object_name} / {bone_name}"
+                    )
+                if obj.parent != armature:
+                    raise RuntimeError(f"{object_name} is not parented to the humanoid rig")
+                if bone_name not in obj.vertex_groups:
+                    raise RuntimeError(f"{object_name} is not weighted to {bone_name}")
+                if not any(
+                    modifier.type == "ARMATURE" and modifier.object == armature
+                    for modifier in obj.modifiers
+                ):
+                    raise RuntimeError(f"{object_name} is missing its armature modifier")
+
+                group = obj.vertex_groups[bone_name]
+                if not any(
+                    any(
+                        assignment.group == group.index and assignment.weight > 0.99
+                        for assignment in vertex.groups
+                    )
+                    for vertex in obj.data.vertices
+                ):
+                    raise RuntimeError(f"{object_name} has no vertices weighted to {bone_name}")
+
+                bone.rotation_mode = "XYZ"
+                bone.rotation_euler = (0.0, 0.0, 0.0)
+                rest = evaluated_object_vertex_positions(obj)
+                bone.rotation_euler[0] = math.radians(28)
+                posed = evaluated_object_vertex_positions(obj)
+                if len(rest) != len(posed) or not rest:
+                    raise RuntimeError(f"Evaluated mesh changed unexpectedly for {object_name}")
+                max_delta = max((a - b).length for a, b in zip(rest, posed))
+                bone.rotation_euler = (0.0, 0.0, 0.0)
+                scene.frame_set(1)
+
+                if not math.isfinite(max_delta) or max_delta <= 1e-4:
+                    raise RuntimeError(
+                        f"Finger segment did not deform: {bone_name}, "
+                        f"max_delta={max_delta:.6f}"
+                    )
+                tested_segments += 1
+                weakest_delta = min(weakest_delta, max_delta)
+                print(
+                    "ALBIRUNI_FINGER_SEGMENT_DEFORMATION_VALIDATED",
+                    f"bone={bone_name}",
+                    f"max_delta={max_delta:.6f}",
+                )
+
+    if tested_segments != 30:
+        raise RuntimeError(f"Expected 30 finger segments, validated {tested_segments}")
+    print(
+        "ALBIRUNI_ALL_FINGERS_DEFORMATION_VALIDATED",
+        f"segments={tested_segments}",
+        f"weakest_delta={weakest_delta:.6f}",
+    )
 
 
 def validate_foot_ground_contact(mesh):
