@@ -383,6 +383,74 @@ def assign_smooth_bone_weights(mesh, armature):
             groups[name].add([vertex.index], weight / total, "REPLACE")
 
 
+def apply_seated_leg_ik(armature):
+    """Create a seated lower-body pose with both knees flexed toward the desk."""
+    collection = armature.users_collection[0]
+    targets = {}
+    for side, sign in (("L", 1), ("R", -1)):
+        target = bpy.data.objects.new(f"Seated_Ankle_Target_{side}", None)
+        target.empty_display_type = "SPHERE"
+        target.empty_display_size = 0.045
+        target.location = (sign * 0.13, -0.42, 0.12)
+        collection.objects.link(target)
+
+        pole = bpy.data.objects.new(f"Seated_Knee_Pole_{side}", None)
+        pole.empty_display_type = "CIRCLE"
+        pole.empty_display_size = 0.06
+        pole.location = (sign * 0.13, -0.85, 0.55)
+        collection.objects.link(pole)
+
+        shin = armature.pose.bones.get(f"shin.{side}")
+        if shin is None:
+            raise RuntimeError(f"Missing shin bone for seated pose: {side}")
+        constraint = shin.constraints.new("IK")
+        constraint.name = f"Seated_Leg_IK_{side}"
+        constraint.target = target
+        constraint.pole_target = pole
+        constraint.chain_count = 2
+        constraint.use_stretch = False
+        constraint.iterations = 128
+        targets[side] = target
+
+    armature["pose_profile"] = "seated-lower-body-ik-prototype"
+    armature["pose_profile_production_ready"] = False
+    bpy.context.view_layer.update()
+    return targets
+
+
+def validate_seated_leg_pose(armature, targets):
+    """Check knee bend direction and ankle IK convergence for both legs."""
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+    for side in ("L", "R"):
+        thigh = armature.pose.bones.get(f"thigh.{side}")
+        shin = armature.pose.bones.get(f"shin.{side}")
+        if thigh is None or shin is None:
+            raise RuntimeError(f"Seated pose is missing leg bones: {side}")
+        knee = armature.matrix_world @ thigh.tail
+        hip = armature.matrix_world @ thigh.head
+        ankle = armature.matrix_world @ shin.tail
+        target = targets[side].matrix_world.translation
+        ankle_error = (ankle - target).length
+        if knee.y >= hip.y - 0.12:
+            raise RuntimeError(
+                f"Seated knee did not flex forward for {side}: "
+                f"hip_y={hip.y:.4f}, knee_y={knee.y:.4f}"
+            )
+        if not math.isfinite(ankle_error) or ankle_error > 0.025:
+            raise RuntimeError(
+                f"Seated ankle IK did not converge for {side}: "
+                f"error={ankle_error:.5f}"
+            )
+        print(
+            "ALBIRUNI_SEATED_LEG_IK_VALIDATED",
+            f"side={side}",
+            f"knee_forward={hip.y - knee.y:.4f}",
+            f"ankle_error={ankle_error:.5f}",
+        )
+
+
 def create_preview_action(armature):
     """Add a tiny keyed elbow/arm test to prove bone-driven deformation plumbing."""
     bpy.context.view_layer.objects.active = armature
@@ -986,6 +1054,7 @@ def validate_generated_character(armature, mesh):
     validate_keyboard_reach_envelope(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
+    validate_seated_leg_pose(armature, seated_leg_targets)
     print(
         "ALBIRUNI_BLOCKOUT_VALIDATED",
         f"vertices={len(mesh.data.vertices)}",
@@ -997,6 +1066,7 @@ def main():
     collection = clear_collection()
     armature = create_armature(collection)
     mesh = build_character(collection, armature)
+    seated_leg_targets = apply_seated_leg_ik(armature)
     create_preview_action(armature)
     validate_generated_character(armature, mesh)
     bpy.context.scene.render.engine = "BLENDER_EEVEE"
