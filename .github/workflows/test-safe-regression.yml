@@ -23,6 +23,7 @@ on:
       - feat/humanoid-palm-proportion-v1
       - feat/humanoid-palm-rig-weight-validation-v1
       - feat/humanoid-palm-motion-validation-v1
+      - feat/humanoid-coordinated-finger-curl-v1
     paths:
       - "pipeline/**"
       - "tools/**"

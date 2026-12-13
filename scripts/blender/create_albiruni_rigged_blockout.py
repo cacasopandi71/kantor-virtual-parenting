@@ -522,6 +522,64 @@ def validate_palm_motion(mesh, armature):
         )
 
 
+def validate_coordinated_finger_curl(armature):
+    """Validate a simple coordinated curl across all three joints of each finger."""
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    finger_names = ("thumb", "index", "middle", "ring", "pinky")
+    tested = 0
+    for side in ("L", "R"):
+        for finger in finger_names:
+            objects = []
+            bones = []
+            for segment in range(1, 4):
+                bone_name = f"finger.{finger}.{segment:02d}.{side}"
+                object_name = f"FingerMesh_{finger}_{segment:02d}_{side}"
+                bone = armature.pose.bones.get(bone_name)
+                obj = bpy.data.objects.get(object_name)
+                if bone is None or obj is None:
+                    raise RuntimeError(f"Finger curl inventory incomplete: {bone_name}")
+                bones.append(bone)
+                objects.append(obj)
+
+            for bone in bones:
+                bone.rotation_mode = "XYZ"
+                bone.rotation_euler = (0.0, 0.0, 0.0)
+            rest = [evaluated_object_vertex_positions(obj) for obj in objects]
+
+            for bone, degrees in zip(bones, (12, 18, 12)):
+                bone.rotation_euler[0] = math.radians(degrees)
+            scene.frame_set(1)
+            posed = [evaluated_object_vertex_positions(obj) for obj in objects]
+
+            deltas = []
+            for rest_points, posed_points in zip(rest, posed):
+                if len(rest_points) != len(posed_points) or not rest_points:
+                    raise RuntimeError(f"Finger curl changed mesh topology for {finger}.{side}")
+                deltas.append(max(
+                    (before - after).length
+                    for before, after in zip(rest_points, posed_points)
+                ))
+            for bone in bones:
+                bone.rotation_euler = (0.0, 0.0, 0.0)
+            scene.frame_set(1)
+
+            if any(not math.isfinite(delta) or delta <= 1e-4 for delta in deltas):
+                raise RuntimeError(
+                    f"Coordinated finger curl failed for {finger}.{side}: {deltas}"
+                )
+            tested += 1
+            print(
+                "ALBIRUNI_COORDINATED_FINGER_CURL_VALIDATED",
+                f"finger={finger}.{side}",
+                f"segment_deltas={[round(delta, 6) for delta in deltas]}",
+            )
+
+    if tested != 10:
+        raise RuntimeError(f"Expected 10 coordinated finger curls, validated {tested}")
+    print("ALBIRUNI_ALL_COORDINATED_FINGER_CURLS_VALIDATED", f"fingers={tested}")
+
+
 def validate_finger_deformation(armature):
     """Prove every segment on all ten fingers responds to its own rig bone."""
     scene = bpy.context.scene
@@ -759,6 +817,7 @@ def validate_generated_character(armature, mesh):
     validate_palm_rig_influence(mesh, armature)
     validate_palm_motion(mesh, armature)
     validate_finger_deformation(armature)
+    validate_coordinated_finger_curl(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
     print(
