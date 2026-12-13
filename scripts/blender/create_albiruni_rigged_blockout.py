@@ -421,6 +421,32 @@ def apply_seated_leg_ik(armature):
     return targets
 
 
+def apply_seated_torso_pose(armature):
+    """Add a restrained forward working lean to the seated torso prototype."""
+    bpy.context.view_layer.objects.active = armature
+    armature.select_set(True)
+    bpy.ops.object.mode_set(mode="POSE")
+    pose = armature.pose.bones
+    # The armature is Z-up and faces -Y. Positive local X rotation on these
+    # upright torso bones creates a small forward lean without changing the
+    # desk targets; arm and leg IK are solved after this pose is applied.
+    for name, degrees in (("pelvis", 3.0), ("spine", 5.0), ("chest", 2.0)):
+        bone = pose.get(name)
+        if bone is None:
+            raise RuntimeError(f"Missing torso bone for seated pose: {name}")
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler[0] = math.radians(degrees)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    armature.select_set(False)
+    bpy.context.view_layer.update()
+    armature["torso_pose_profile"] = "seated-forward-lean-prototype"
+    armature["torso_pose_production_ready"] = False
+    print(
+        "ALBIRUNI_SEATED_TORSO_POSE_APPLIED",
+        "pelvis_deg=3.0 spine_deg=5.0 chest_deg=2.0",
+    )
+
+
 def validate_seated_leg_pose(armature, targets):
     """Check knee bend direction and ankle IK convergence for both legs."""
     scene = bpy.context.scene
@@ -1070,6 +1096,7 @@ def main():
     armature = create_armature(collection)
     mesh = build_character(collection, armature)
     seated_leg_targets = apply_seated_leg_ik(armature)
+    apply_seated_torso_pose(armature)
     create_preview_action(armature)
     validate_generated_character(armature, mesh, seated_leg_targets)
     bpy.context.scene.render.engine = "BLENDER_EEVEE"
