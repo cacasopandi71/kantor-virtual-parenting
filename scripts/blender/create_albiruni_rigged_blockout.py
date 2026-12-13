@@ -56,14 +56,40 @@ def create_armature(collection):
         ("head", (0, 0, 1.78), (0, 0, 2.08), "neck"),
     ]
     for side, sign in (("L", 1), ("R", -1)):
+        # Clavicles create a shoulder pivot instead of attaching the arm directly
+        # to the chest. Finger chains are structural rig controls for later hand
+        # meshes; the current blockout palm is not yet finger-deformed.
         specs.extend([
-            (f"upper_arm.{side}", (sign * .22, 0, 1.63), (sign * .48, 0, 1.38), "chest"),
+            (f"clavicle.{side}", (sign * .08, 0, 1.66), (sign * .25, 0, 1.63), "chest"),
+            (f"upper_arm.{side}", (sign * .22, 0, 1.63), (sign * .48, 0, 1.38), f"clavicle.{side}"),
             (f"forearm.{side}", (sign * .48, 0, 1.38), (sign * .68, 0, 1.12), f"upper_arm.{side}"),
             (f"hand.{side}", (sign * .68, 0, 1.12), (sign * .76, 0, 1.02), f"forearm.{side}"),
             (f"thigh.{side}", (sign * .11, 0, .98), (sign * .13, 0, .55), "pelvis"),
             (f"shin.{side}", (sign * .13, 0, .55), (sign * .13, 0, .12), f"thigh.{side}"),
             (f"foot.{side}", (sign * .13, 0, .12), (sign * .13, -.22, .08), f"shin.{side}"),
         ])
+        finger_offsets = {
+            "thumb": (sign * .055, .015, 1.055, sign * .10),
+            "index": (sign * .035, -.045, 1.075, sign * .025),
+            "middle": (sign * .010, -.05, 1.065, sign * .008),
+            "ring": (sign * -.018, -.045, 1.055, -sign * .012),
+            "pinky": (sign * -.043, -.025, 1.045, -sign * .035),
+        }
+        for finger, (x, y, z, spread) in finger_offsets.items():
+            start = (sign * .73 + x, y, z)
+            if finger == "thumb":
+                points = [start, (start[0] + spread * .42, y - .045, z - .012),
+                          (start[0] + spread * .78, y - .085, z - .025),
+                          (start[0] + spread, y - .12, z - .035)]
+            else:
+                points = [start, (start[0] + spread * .35, y - .045, z),
+                          (start[0] + spread * .7, y - .09, z - .004),
+                          (start[0] + spread, y - .135, z - .008)]
+            parent = f"hand.{side}"
+            for segment in range(3):
+                name = f"finger.{finger}.{segment + 1:02d}.{side}"
+                specs.append((name, points[segment], points[segment + 1], parent))
+                parent = name
 
     for name, head, tail, parent in specs:
         bone = arm_data.edit_bones.new(name)
