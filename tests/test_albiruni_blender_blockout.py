@@ -59,6 +59,30 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('scene.frame_set(12)', SOURCE)
         self.assertIn('max_delta <= 1e-4', SOURCE)
         self.assertIn('ALBIRUNI_POSE_DEFORMATION_VALIDATED', SOURCE)
+    def test_armature_has_clavicle_and_five_three_segment_finger_chains(self):
+        self.assertIn('f"clavicle.{side}"', SOURCE)
+        self.assertIn('f"finger.{finger}.{segment + 1:02d}.{side}"', SOURCE)
+        for finger in ("thumb", "index", "middle", "ring", "pinky"):
+            self.assertIn(f'"{finger}":', SOURCE)
+        self.assertIn('f"upper_arm.{side}"', SOURCE)
+        self.assertIn('f"hand.{side}"', SOURCE)
+
+    def test_finger_mesh_segments_are_weighted_to_individual_finger_bones(self):
+        self.assertIn("def build_hand_finger_details(collection, armature):", SOURCE)
+        self.assertIn('"finger-deformation-prototype"', SOURCE)
+        self.assertIn('bone_name, points[segment], points[segment + 1]', SOURCE)
+        self.assertIn('obj.modifiers.new("Humanoid_Armature", "ARMATURE")', SOURCE)
+        self.assertIn("build_hand_finger_details(collection, armature)", SOURCE)
+
+    def test_runtime_validation_proves_finger_mesh_deformation(self):
+        self.assertIn("def evaluated_object_vertex_positions(obj):", SOURCE)
+        self.assertIn("def validate_finger_deformation(armature):", SOURCE)
+        self.assertIn('bone_name = f"finger.{finger}.01.{side}"', SOURCE)
+        self.assertIn("bone.rotation_euler[0] = math.radians(28)", SOURCE)
+        self.assertIn("max_delta <= 1e-4", SOURCE)
+        self.assertIn("ALBIRUNI_FINGER_DEFORMATION_VALIDATED", SOURCE)
+        self.assertIn("validate_finger_deformation(armature)", SOURCE)
+
     def test_runtime_validation_checks_both_feet_against_world_ground(self):
         self.assertIn("def validate_foot_ground_contact(mesh):", SOURCE)
         self.assertIn('mesh.vertex_groups.get(f"foot.{side}")', SOURCE)

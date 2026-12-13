@@ -56,14 +56,40 @@ def create_armature(collection):
         ("head", (0, 0, 1.78), (0, 0, 2.08), "neck"),
     ]
     for side, sign in (("L", 1), ("R", -1)):
+        # Clavicles create a shoulder pivot instead of attaching the arm directly
+        # to the chest. Finger chains are structural rig controls for later hand
+        # meshes; the current blockout palm is not yet finger-deformed.
         specs.extend([
-            (f"upper_arm.{side}", (sign * .22, 0, 1.63), (sign * .48, 0, 1.38), "chest"),
+            (f"clavicle.{side}", (sign * .08, 0, 1.66), (sign * .25, 0, 1.63), "chest"),
+            (f"upper_arm.{side}", (sign * .22, 0, 1.63), (sign * .48, 0, 1.38), f"clavicle.{side}"),
             (f"forearm.{side}", (sign * .48, 0, 1.38), (sign * .68, 0, 1.12), f"upper_arm.{side}"),
             (f"hand.{side}", (sign * .68, 0, 1.12), (sign * .76, 0, 1.02), f"forearm.{side}"),
             (f"thigh.{side}", (sign * .11, 0, .98), (sign * .13, 0, .55), "pelvis"),
             (f"shin.{side}", (sign * .13, 0, .55), (sign * .13, 0, .12), f"thigh.{side}"),
             (f"foot.{side}", (sign * .13, 0, .12), (sign * .13, -.22, .08), f"shin.{side}"),
         ])
+        finger_offsets = {
+            "thumb": (sign * .055, .015, 1.055, sign * .10),
+            "index": (sign * .035, -.045, 1.075, sign * .025),
+            "middle": (sign * .010, -.05, 1.065, sign * .008),
+            "ring": (sign * -.018, -.045, 1.055, -sign * .012),
+            "pinky": (sign * -.043, -.025, 1.045, -sign * .035),
+        }
+        for finger, (x, y, z, spread) in finger_offsets.items():
+            start = (sign * .73 + x, y, z)
+            if finger == "thumb":
+                points = [start, (start[0] + spread * .42, y - .045, z - .012),
+                          (start[0] + spread * .78, y - .085, z - .025),
+                          (start[0] + spread, y - .12, z - .035)]
+            else:
+                points = [start, (start[0] + spread * .35, y - .045, z),
+                          (start[0] + spread * .7, y - .09, z - .004),
+                          (start[0] + spread, y - .135, z - .008)]
+            parent = f"hand.{side}"
+            for segment in range(3):
+                name = f"finger.{finger}.{segment + 1:02d}.{side}"
+                specs.append((name, points[segment], points[segment + 1], parent))
+                parent = name
 
     for name, head, tail, parent in specs:
         bone = arm_data.edit_bones.new(name)
@@ -211,6 +237,44 @@ def build_garment_details(collection, armature):
                           "garment-detail-prototype")
 
 
+def build_hand_finger_details(collection, armature):
+    """Create independently weighted finger segments attached to the hand rig."""
+    skin = make_pbr_material("Finger_Skin_PBR", (0.48, 0.27, 0.19), 0.78)
+    finger_offsets = {
+        "thumb": (0.055, 0.015, 1.055, 0.10),
+        "index": (0.035, -0.045, 1.075, 0.025),
+        "middle": (0.010, -0.05, 1.065, 0.008),
+        "ring": (-0.018, -0.045, 1.055, -0.012),
+        "pinky": (-0.043, -0.025, 1.045, -0.035),
+    }
+    for side, sign in (("L", 1), ("R", -1)):
+        for finger, (offset_x, y, z, spread) in finger_offsets.items():
+            x = sign * offset_x
+            start = (sign * .73 + x, y, z)
+            if finger == "thumb":
+                points = [start, (start[0] + sign * spread * .42, y - .045, z - .012),
+                          (start[0] + sign * spread * .78, y - .085, z - .025),
+                          (start[0] + sign * spread, y - .12, z - .035)]
+            else:
+                points = [start, (start[0] + sign * spread * .35, y - .045, z),
+                          (start[0] + sign * spread * .7, y - .09, z - .004),
+                          (start[0] + sign * spread, y - .135, z - .008)]
+            for segment in range(3):
+                bone_name = f"finger.{finger}.{segment + 1:02d}.{side}"
+                obj = add_weighted_limb(
+                    f"FingerMesh_{finger}_{segment + 1:02d}_{side}",
+                    bone_name, points[segment], points[segment + 1],
+                    .018 if finger != "thumb" else .022,
+                    collection, skin,
+                )
+                modifier = obj.modifiers.new("Humanoid_Armature", "ARMATURE")
+                modifier.object = armature
+                modifier.use_vertex_groups = True
+                obj.parent = armature
+                obj["asset_stage"] = "finger-deformation-prototype"
+                obj["production_ready"] = False
+
+
 def build_character(collection, armature):
     # Apply a consistent Principled PBR baseline to the complete body,
     # not only the separately authored facial landmarks.
@@ -264,6 +328,7 @@ def build_character(collection, armature):
     mesh["production_ready"] = False
     build_head_details(collection, armature)
     build_garment_details(collection, armature)
+    build_hand_finger_details(collection, armature)
     return mesh
 
 
@@ -352,6 +417,68 @@ def evaluated_vertex_positions(mesh):
         ]
     finally:
         evaluated_object.to_mesh_clear()
+
+
+def evaluated_object_vertex_positions(obj):
+    """Return evaluated mesh vertices in world space for a rigged detail object."""
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_object = obj.evaluated_get(depsgraph)
+    evaluated_mesh = evaluated_object.to_mesh()
+    try:
+        return [
+            evaluated_object.matrix_world @ vertex.co
+            for vertex in evaluated_mesh.vertices
+        ]
+    finally:
+        evaluated_object.to_mesh_clear()
+
+
+def validate_finger_deformation(armature):
+    """Prove a finger segment mesh responds to its own finger bone rotation."""
+    side = "L"
+    finger = "index"
+    bone_name = f"finger.{finger}.01.{side}"
+    object_name = f"FingerMesh_{finger}_01_{side}"
+    obj = bpy.data.objects.get(object_name)
+    bone = armature.pose.bones.get(bone_name)
+    if obj is None or bone is None:
+        raise RuntimeError("Index finger mesh or first-segment bone is missing")
+    if obj.parent != armature:
+        raise RuntimeError(f"{object_name} is not parented to the humanoid rig")
+    if bone_name not in obj.vertex_groups:
+        raise RuntimeError(f"{object_name} is not weighted to {bone_name}")
+    if not any(
+        modifier.type == "ARMATURE" and modifier.object == armature
+        for modifier in obj.modifiers
+    ):
+        raise RuntimeError(f"{object_name} is missing its armature modifier")
+    group = obj.vertex_groups[bone_name]
+    if not any(
+        any(assignment.group == group.index and assignment.weight > 0.99
+            for assignment in vertex.groups)
+        for vertex in obj.data.vertices
+    ):
+        raise RuntimeError(f"{object_name} has no vertices weighted to {bone_name}")
+
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bone.rotation_mode = "XYZ"
+    bone.rotation_euler = (0.0, 0.0, 0.0)
+    rest = evaluated_object_vertex_positions(obj)
+    bone.rotation_euler[0] = math.radians(28)
+    posed = evaluated_object_vertex_positions(obj)
+    if len(rest) != len(posed) or not rest:
+        raise RuntimeError("Finger evaluated mesh changed unexpectedly")
+    max_delta = max((a - b).length for a, b in zip(rest, posed))
+    bone.rotation_euler = (0.0, 0.0, 0.0)
+    scene.frame_set(1)
+    if not math.isfinite(max_delta) or max_delta <= 1e-4:
+        raise RuntimeError(
+            f"Finger mesh did not deform with {bone_name}: max_delta={max_delta:.6f}"
+        )
+    print("ALBIRUNI_FINGER_DEFORMATION_VALIDATED",
+          f"bone={bone_name}", f"max_delta={max_delta:.6f}")
 
 
 def validate_foot_ground_contact(mesh):
@@ -516,6 +643,7 @@ def validate_generated_character(armature, mesh):
     if not math.isfinite(max_delta) or max_delta <= 1e-4:
         raise RuntimeError("Rig smoke-test action did not deform forearm-weighted vertices")
     print("ALBIRUNI_POSE_DEFORMATION_VALIDATED", f"max_delta={max_delta:.6f}")
+    validate_finger_deformation(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
     print(
