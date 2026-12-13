@@ -292,7 +292,7 @@ def build_character(collection, armature):
     for side, sign in (("L", 1), ("R", -1)):
         parts.append(add_weighted_limb(f"UpperArm_{side}", f"upper_arm.{side}", (sign*.23, 0, 1.62), (sign*.48, 0, 1.38), .095, collection, fabric))
         parts.append(add_weighted_limb(f"Forearm_{side}", f"forearm.{side}", (sign*.48, 0, 1.38), (sign*.68, 0, 1.12), .072, collection, fabric))
-        parts.append(add_weighted_sphere(f"Hand_{side}", f"hand.{side}", (sign*.73, -.01, 1.06), (.065, .045, .10), collection, skin))
+        parts.append(add_weighted_sphere(f"Hand_{side}", f"hand.{side}", (sign*.73, -.01, 1.06), (.092, .047, .066), collection, skin))
         parts.append(add_weighted_limb(f"Thigh_{side}", f"thigh.{side}", (sign*.11, 0, .98), (sign*.13, 0, .55), .115, collection, fabric))
         parts.append(add_weighted_limb(f"Shin_{side}", f"shin.{side}", (sign*.13, 0, .55), (sign*.13, 0, .12), .075, collection, fabric))
         parts.append(add_weighted_sphere(f"Shoe_{side}", f"foot.{side}", (sign*.13, -.09, .08), (.085, .16, .07), collection, dark))
