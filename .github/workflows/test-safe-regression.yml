@@ -27,6 +27,7 @@ on:
       - feat/humanoid-keyboard-reach-validation-v1
       - feat/humanoid-two-link-elbow-solution-v1
       - feat/humanoid-keyboard-ik-pose-v1
+      - feat/albiruni-mobile-camera-framing-v2
     paths:
       - "pipeline/**"
       - "tools/**"
