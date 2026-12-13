@@ -161,6 +161,14 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('armature["torso_pose_profile"] = "seated-forward-lean-prototype"', SOURCE)
         self.assertIn("apply_seated_torso_pose(armature)", SOURCE)
 
+    def test_all_ten_fingertips_are_checked_against_keyboard_envelope(self):
+        self.assertIn("def validate_fingertip_keyboard_envelope(armature):", SOURCE)
+        self.assertIn('f"finger.{finger}.03.{side}"', SOURCE)
+        self.assertIn("ALBIRUNI_FINGERTIP_KEYBOARD_ENVELOPE_VALIDATED", SOURCE)
+        self.assertIn("ALBIRUNI_ALL_FINGERTIPS_KEYBOARD_ENVELOPE_VALIDATED", SOURCE)
+        self.assertIn("validate_fingertip_keyboard_envelope(armature)", SOURCE)
+        self.assertIn('"max_surface_gap": 0.18', SOURCE)
+
     def test_keyboard_reach_uses_real_blender_two_bone_ik(self):
         self.assertIn("def apply_keyboard_ik_targets(armature):", SOURCE)
         self.assertIn('pose_forearm.constraints.new("IK")', SOURCE)
