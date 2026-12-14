@@ -669,7 +669,7 @@ def apply_keyboard_ik_targets(armature):
         raise RuntimeError("Humanoid collection is missing for IK targets")
 
     targets = (("L", Vector((0.38, -0.12, 1.02))),
-               ("R", Vector((-0.38, -0.12, 1.02))))
+               ("R", Vector((-0.36, -0.12, 1.02))))
     for side, target_local in targets:
         upper = armature.data.bones[f"upper_arm.{side}"]
         forearm = armature.data.bones[f"forearm.{side}"]
