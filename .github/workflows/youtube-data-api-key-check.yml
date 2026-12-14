@@ -1,0 +1,68 @@
+name: YouTube Data API Key Read-only Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: "Kata kunci pencarian video publik"
+        required: true
+        default: "parenting anak"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: youtube-data-api-key-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-api-key:
+    name: Verify YouTube Data API v3 key (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check secret is configured
+        env:
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+        run: |
+          if [ -z "$YOUTUBE_DATA_API_KEY" ]; then
+            echo "::error::Secret YOUTUBE_DATA_API_KEY belum tersedia pada repository atau environment ini."
+            exit 1
+          fi
+          echo "PASS: Secret tersedia (nilainya tidak ditampilkan)."
+
+      - name: Make one read-only public video search
+        env:
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+          YOUTUBE_RESEARCH_QUERY: ${{ inputs.query }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          from pipeline.youtube_research import YouTubeResearchError, search_public_videos
+
+          try:
+              results = search_public_videos(
+                  os.environ["YOUTUBE_RESEARCH_QUERY"],
+                  max_results=1,
+                  region_code="ID",
+              )
+          except (YouTubeResearchError, ValueError) as exc:
+              print(f"FAIL: {exc}")
+              sys.exit(1)
+
+          print("PASS: YouTube Data API v3 menerima permintaan baca publik.")
+          print(f"Jumlah hasil video publik: {len(results)}")
+          print("Tidak ada data kanal privat yang diakses.")
+          print("Tidak ada video yang diunggah, diubah, atau dihapus.")
+          PY
