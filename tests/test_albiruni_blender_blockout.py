@@ -145,6 +145,30 @@ class AlbiruniBlenderFaceDetailTests(unittest.TestCase):
         self.assertIn('detail.get("production_ready") is not False', SOURCE)
 
 
+    def test_seated_leg_ik_is_applied_and_runtime_validated(self):
+        self.assertIn("def apply_seated_leg_ik(armature):", SOURCE)
+        self.assertIn('constraint.name = f"Seated_Leg_IK_{side}"', SOURCE)
+        self.assertIn('foot.constraints.new("IK")', SOURCE)
+        self.assertIn('constraint.chain_count = 3', SOURCE)
+        self.assertIn("def validate_seated_leg_pose(armature, targets):", SOURCE)
+        self.assertIn("ALBIRUNI_SEATED_LEG_IK_VALIDATED", SOURCE)
+        self.assertIn("apply_seated_leg_ik(armature)", SOURCE)
+        self.assertIn("validate_seated_leg_pose(armature, seated_leg_targets)", SOURCE)
+
+    def test_seated_torso_forward_lean_pose_is_applied(self):
+        self.assertIn("def apply_seated_torso_pose(armature):", SOURCE)
+        self.assertIn('("pelvis", 3.0), ("spine", 5.0), ("chest", 2.0)', SOURCE)
+        self.assertIn('armature["torso_pose_profile"] = "seated-forward-lean-prototype"', SOURCE)
+        self.assertIn("apply_seated_torso_pose(armature)", SOURCE)
+
+    def test_all_ten_fingertips_are_checked_against_keyboard_envelope(self):
+        self.assertIn("def validate_fingertip_keyboard_envelope(armature):", SOURCE)
+        self.assertIn('f"finger.{finger}.03.{side}"', SOURCE)
+        self.assertIn("ALBIRUNI_FINGERTIP_KEYBOARD_ENVELOPE_VALIDATED", SOURCE)
+        self.assertIn("ALBIRUNI_ALL_FINGERTIPS_KEYBOARD_ENVELOPE_VALIDATED", SOURCE)
+        self.assertIn("validate_fingertip_keyboard_envelope(armature)", SOURCE)
+        self.assertIn('"max_surface_gap": 0.18', SOURCE)
+
     def test_keyboard_reach_uses_real_blender_two_bone_ik(self):
         self.assertIn("def apply_keyboard_ik_targets(armature):", SOURCE)
         self.assertIn('pose_forearm.constraints.new("IK")', SOURCE)

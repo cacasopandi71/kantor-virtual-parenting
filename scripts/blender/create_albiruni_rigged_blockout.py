@@ -69,7 +69,7 @@ def create_armature(collection):
             (f"foot.{side}", (sign * .13, 0, .12), (sign * .13, -.22, .08), f"shin.{side}"),
         ])
         finger_offsets = {
-            "thumb": (sign * .055, .015, 1.055, sign * .10),
+            "thumb": (sign * .055, .015, 1.205, sign * .10),
             "index": (sign * .035, -.045, 1.075, sign * .025),
             "middle": (sign * .010, -.05, 1.065, sign * .008),
             "ring": (sign * -.018, -.045, 1.055, -sign * .012),
@@ -241,7 +241,7 @@ def build_hand_finger_details(collection, armature):
     """Create independently weighted finger segments attached to the hand rig."""
     skin = make_pbr_material("Finger_Skin_PBR", (0.48, 0.27, 0.19), 0.78)
     finger_offsets = {
-        "thumb": (0.055, 0.015, 1.055, 0.10),
+        "thumb": (0.055, 0.015, 1.205, 0.10),
         "index": (0.035, -0.045, 1.075, 0.025),
         "middle": (0.010, -0.05, 1.065, 0.008),
         "ring": (-0.018, -0.045, 1.055, -0.012),
@@ -381,6 +381,103 @@ def assign_smooth_bone_weights(mesh, armature):
             raise RuntimeError(f"Unable to calculate skin weights for vertex {vertex.index}")
         for (_distance, name), weight in zip(ranked, raw):
             groups[name].add([vertex.index], weight / total, "REPLACE")
+
+
+def apply_seated_leg_ik(armature):
+    """Create a seated lower-body pose with both knees flexed toward the desk."""
+    collection = armature.users_collection[0]
+    targets = {}
+    for side, sign in (("L", 1), ("R", -1)):
+        target = bpy.data.objects.new(f"Seated_Ankle_Target_{side}", None)
+        target.empty_display_type = "SPHERE"
+        target.empty_display_size = 0.045
+        target.location = (sign * 0.13, -0.42, 0.018)
+        collection.objects.link(target)
+
+        pole = bpy.data.objects.new(f"Seated_Knee_Pole_{side}", None)
+        pole.empty_display_type = "CIRCLE"
+        pole.empty_display_size = 0.06
+        pole.location = (sign * 0.13, -0.85, 0.55)
+        collection.objects.link(pole)
+
+        foot = armature.pose.bones.get(f"foot.{side}")
+        if foot is None:
+            raise RuntimeError(f"Missing foot bone for seated pose: {side}")
+        # Put IK on the foot bone so the solver controls the complete chain:
+        # foot -> shin -> thigh. The target represents the toe-end of the foot,
+        # allowing the shoe to remain attached and the sole to be grounded.
+        constraint = foot.constraints.new("IK")
+        constraint.name = f"Seated_Leg_IK_{side}"
+        constraint.target = target
+        constraint.pole_target = pole
+        constraint.chain_count = 3
+        constraint.use_stretch = False
+        constraint.iterations = 128
+        targets[side] = target
+
+    armature["pose_profile"] = "seated-lower-body-ik-prototype"
+    armature["pose_profile_production_ready"] = False
+    bpy.context.view_layer.update()
+    return targets
+
+
+def apply_seated_torso_pose(armature):
+    """Add a restrained forward working lean to the seated torso prototype."""
+    bpy.context.view_layer.objects.active = armature
+    armature.select_set(True)
+    bpy.ops.object.mode_set(mode="POSE")
+    pose = armature.pose.bones
+    # The armature is Z-up and faces -Y. Positive local X rotation on these
+    # upright torso bones creates a small forward lean without changing the
+    # desk targets; arm and leg IK are solved after this pose is applied.
+    for name, degrees in (("pelvis", 3.0), ("spine", 5.0), ("chest", 2.0)):
+        bone = pose.get(name)
+        if bone is None:
+            raise RuntimeError(f"Missing torso bone for seated pose: {name}")
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler[0] = math.radians(degrees)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    armature.select_set(False)
+    bpy.context.view_layer.update()
+    armature["torso_pose_profile"] = "seated-forward-lean-prototype"
+    armature["torso_pose_production_ready"] = False
+    print(
+        "ALBIRUNI_SEATED_TORSO_POSE_APPLIED",
+        "pelvis_deg=3.0 spine_deg=5.0 chest_deg=2.0",
+    )
+
+
+def validate_seated_leg_pose(armature, targets):
+    """Check knee bend direction and ankle IK convergence for both legs."""
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+    for side in ("L", "R"):
+        thigh = armature.pose.bones.get(f"thigh.{side}")
+        foot = armature.pose.bones.get(f"foot.{side}")
+        if thigh is None or foot is None:
+            raise RuntimeError(f"Seated pose is missing leg/foot bones: {side}")
+        knee = armature.matrix_world @ thigh.tail
+        hip = armature.matrix_world @ thigh.head
+        foot_end = armature.matrix_world @ foot.tail
+        target = targets[side].matrix_world.translation
+        ankle_error = (foot_end - target).length
+        if knee.y >= hip.y - 0.12:
+            raise RuntimeError(
+                f"Seated knee did not flex forward for {side}: "
+                f"hip_y={hip.y:.4f}, knee_y={knee.y:.4f}"
+            )
+        if not math.isfinite(ankle_error) or ankle_error > 0.025:
+            raise RuntimeError(
+                f"Seated ankle IK did not converge for {side}: "
+                f"error={ankle_error:.5f}"
+            )
+        print(
+            "ALBIRUNI_SEATED_LEG_IK_VALIDATED",
+            f"side={side}",
+            f"knee_forward={hip.y - knee.y:.4f}",
+            f"foot_target_error={ankle_error:.5f}",
+        )
 
 
 def create_preview_action(armature):
@@ -572,7 +669,7 @@ def apply_keyboard_ik_targets(armature):
         raise RuntimeError("Humanoid collection is missing for IK targets")
 
     targets = (("L", Vector((0.38, -0.12, 1.02))),
-               ("R", Vector((-0.38, -0.12, 1.02))))
+               ("R", Vector((-0.36, -0.12, 1.02))))
     for side, target_local in targets:
         upper = armature.data.bones[f"upper_arm.{side}"]
         forearm = armature.data.bones[f"forearm.{side}"]
@@ -685,6 +782,64 @@ def validate_keyboard_reach_envelope(armature):
             f"max_reach={maximum:.4f}",
         )
     apply_keyboard_ik_targets(armature)
+    validate_fingertip_keyboard_envelope(armature)
+
+
+def validate_fingertip_keyboard_envelope(armature):
+    """Check all ten evaluated fingertip bones reach the keyboard key field."""
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated_armature = armature.evaluated_get(depsgraph)
+    keyboard = {
+        "center": Vector((0.0, -0.12, 1.02)),
+        "half_width": 0.54,
+        "front_y": -0.30,
+        "back_y": 0.06,
+        "surface_z": 1.02,
+        "max_surface_gap": 0.18,
+    }
+    tested = 0
+    failures = []
+    for side in ("L", "R"):
+        for finger in ("thumb", "index", "middle", "ring", "pinky"):
+            bone_name = f"finger.{finger}.03.{side}"
+            bone = evaluated_armature.pose.bones.get(bone_name)
+            if bone is None:
+                failures.append(f"missing:{bone_name}")
+                continue
+            tip = evaluated_armature.matrix_world @ bone.tail
+            surface_gap = abs(tip.z - keyboard["surface_z"])
+            finite = all(math.isfinite(value) for value in tip)
+            in_x = finite and abs(tip.x - keyboard["center"].x) <= keyboard["half_width"]
+            in_y = finite and keyboard["front_y"] <= tip.y <= keyboard["back_y"]
+            in_z = finite and surface_gap <= keyboard["max_surface_gap"]
+            print(
+                "ALBIRUNI_FINGERTIP_KEYBOARD_MEASURED",
+                f"finger={finger}.{side}",
+                f"tip=({tip.x:.4f},{tip.y:.4f},{tip.z:.4f})",
+                f"surface_gap={surface_gap:.4f}",
+                f"in_x={in_x}",
+                f"in_y={in_y}",
+                f"in_z={in_z}",
+            )
+            if not (finite and in_x and in_y and in_z):
+                failures.append(
+                    f"{bone_name}:tip=({tip.x:.4f},{tip.y:.4f},{tip.z:.4f}),"
+                    f"surface_gap={surface_gap:.4f}"
+                )
+            else:
+                print(
+                    "ALBIRUNI_FINGERTIP_KEYBOARD_ENVELOPE_VALIDATED",
+                    f"finger={finger}.{side}",
+                )
+            tested += 1
+    if tested != 10:
+        raise RuntimeError(f"Expected 10 keyboard fingertip checks, measured {tested}")
+    if failures:
+        raise RuntimeError("Fingertips outside keyboard envelope: " + "; ".join(failures))
+    print("ALBIRUNI_ALL_FINGERTIPS_KEYBOARD_ENVELOPE_VALIDATED", f"fingers={tested}")
 
 
 def validate_coordinated_finger_curl(armature):
@@ -849,7 +1004,7 @@ def validate_foot_ground_contact(mesh):
         )
 
 
-def validate_generated_character(armature, mesh):
+def validate_generated_character(armature, mesh, seated_leg_targets):
     """Fail loudly if the generated rig/mesh/action contract is incomplete."""
     if armature.type != "ARMATURE":
         raise RuntimeError("Generated rig is not an armature")
@@ -986,6 +1141,7 @@ def validate_generated_character(armature, mesh):
     validate_keyboard_reach_envelope(armature)
     scene.frame_set(1)
     validate_foot_ground_contact(mesh)
+    validate_seated_leg_pose(armature, seated_leg_targets)
     print(
         "ALBIRUNI_BLOCKOUT_VALIDATED",
         f"vertices={len(mesh.data.vertices)}",
@@ -997,8 +1153,10 @@ def main():
     collection = clear_collection()
     armature = create_armature(collection)
     mesh = build_character(collection, armature)
+    seated_leg_targets = apply_seated_leg_ik(armature)
+    apply_seated_torso_pose(armature)
     create_preview_action(armature)
-    validate_generated_character(armature, mesh)
+    validate_generated_character(armature, mesh, seated_leg_targets)
     bpy.context.scene.render.engine = "BLENDER_EEVEE"
     bpy.context.scene.render.resolution_x = 900
     bpy.context.scene.render.resolution_y = 900
