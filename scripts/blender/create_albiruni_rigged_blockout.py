@@ -318,6 +318,11 @@ def build_character(collection, armature):
     bpy.context.view_layer.objects.active = mesh
     bpy.ops.object.modifier_apply(modifier=remesh.name)
 
+    # Preserve the voxel-remeshed surface coordinates for stable hand/palm
+    # vertex weighting; use smooth polygon shading without moving the mesh.
+    for polygon in mesh.data.polygons:
+        polygon.use_smooth = True
+
     assign_smooth_bone_weights(mesh, armature)
     modifier = mesh.modifiers.new("Humanoid_Armature", "ARMATURE")
     modifier.object = armature
