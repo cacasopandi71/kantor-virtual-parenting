@@ -69,7 +69,7 @@ def create_armature(collection):
             (f"foot.{side}", (sign * .13, 0, .12), (sign * .13, -.22, .08), f"shin.{side}"),
         ])
         finger_offsets = {
-            "thumb": (sign * .055, .015, 1.055, sign * .10),
+            "thumb": (sign * .055, .015, 1.205, sign * .10),
             "index": (sign * .035, -.045, 1.075, sign * .025),
             "middle": (sign * .010, -.05, 1.065, sign * .008),
             "ring": (sign * -.018, -.045, 1.055, -sign * .012),
@@ -241,7 +241,7 @@ def build_hand_finger_details(collection, armature):
     """Create independently weighted finger segments attached to the hand rig."""
     skin = make_pbr_material("Finger_Skin_PBR", (0.48, 0.27, 0.19), 0.78)
     finger_offsets = {
-        "thumb": (0.055, 0.015, 1.055, 0.10),
+        "thumb": (0.055, 0.015, 1.205, 0.10),
         "index": (0.035, -0.045, 1.075, 0.025),
         "middle": (0.010, -0.05, 1.065, 0.008),
         "ring": (-0.018, -0.045, 1.055, -0.012),
