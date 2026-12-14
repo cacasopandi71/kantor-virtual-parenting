@@ -30,6 +30,7 @@ on:
       - feat/albiruni-mobile-camera-framing-v2
       - feat/albiruni-mobile-camera-framing-v3
       - feat/humanoid-seated-leg-ik-v1
+      - feat/humanoid-silhouette-smoothing-v1
     paths:
       - "pipeline/**"
       - "tools/**"
