@@ -318,6 +318,17 @@ def build_character(collection, armature):
     bpy.context.view_layer.objects.active = mesh
     bpy.ops.object.modifier_apply(modifier=remesh.name)
 
+    # Voxel fusion can leave a slightly faceted silhouette at limb and torso
+    # transitions. Apply a restrained smoothing pass before weights are built,
+    # so the continuous surface keeps clean deformation groups and avoids
+    # smoothing the separately rigged fingers, face, or garment details.
+    silhouette = mesh.modifiers.new("Silhouette_Transition_Soften", "SMOOTH")
+    silhouette.factor = 0.35
+    silhouette.iterations = 2
+    bpy.ops.object.modifier_apply(modifier=silhouette.name)
+    for polygon in mesh.data.polygons:
+        polygon.use_smooth = True
+
     assign_smooth_bone_weights(mesh, armature)
     modifier = mesh.modifiers.new("Humanoid_Armature", "ARMATURE")
     modifier.object = armature
