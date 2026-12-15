@@ -66,6 +66,18 @@ test("office labels are more compact and mobile viewport uses more vertical spac
   assert.ok(publicPage.includes("dist=innerWidth<700?62:43"), "mobile overview camera uses a cautious zoom adjustment");
 });
 
+
+test("3D room labels use an overview hierarchy and local focus radius", () => {
+  assert.match(publicPage, /const officeLabels=\[\]/);
+  assert.match(publicPage, /officeLabels\.push\(\{sprite:sp,text:txt,position:new THREE\.Vector3\(x,y,z\)\}\)/);
+  assert.match(publicPage, /const overviewLabels=new Set\(\[/);
+  assert.match(publicPage, /sprite\.visible=dist>30\?overviewLabels\.has\(text\):\(dx\*dx\+dy\*dy\+dz\*dz\)<localRadius\*localRadius/);
+  assert.match(publicPage, /const localRadius=Math\.max\(8,dist\*\.78\)/);
+  for (const room of ["PENERIMAAN", "BOARDROOM · 13 KURSI", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "OPEN-AIR GARDEN"]) {
+    assert.ok(publicPage.includes(room), "overview keeps key room label: " + room);
+  }
+});
+
 test("public office walking is opt-in and excludes seated employees", () => {
   assert.ok(publicPage.includes('walking=state==="walking"&&c.pose!=="seated"&&!reduce'), "public view only walks standing employees explicitly marked walking");
   assert.ok(publicPage.includes("gait=walking?Math.sin(t*6.2+c.phase+j*Math.PI):0"), "public gait alternates left and right legs and remains zero while stationary");
