@@ -34,6 +34,7 @@ on:
       - feat/albiruni-mobile-label-clarity-v1
       - feat/albiruni-contextual-labels-v1
       - feat/albiruni-workstation-detail-v1
+      - feat/albiruni-ergonomic-chair-detail-v1
     paths:
       - "pipeline/**"
       - "tools/**"
