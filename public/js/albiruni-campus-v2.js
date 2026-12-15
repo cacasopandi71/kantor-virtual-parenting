@@ -164,6 +164,17 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     // Ergonomic chair and a restrained accessory cluster.
     mesh(.76,.16,.66,0x425a66,0,.47,-.62,desk);mesh(.74,.72,.14,0x526b78,0,.86,-.9,desk);
     mesh(.07,.38,.07,0x89979b,0,.2,-.62,desk);
+    // Five-spoke rolling base, paired arm supports and padded arm caps improve chair ergonomics.
+    for(let spoke=0;spoke<5;spoke++){
+      const angle=spoke*Math.PI*2/5;
+      const leg=mesh(.46,.055,.075,0x89979b,Math.sin(angle)*.22,.075,-.62+Math.cos(angle)*.22,desk);
+      leg.rotation.y=-angle;
+      mesh(.11,.085,.11,0x263942,Math.sin(angle)*.43,.045,-.62+Math.cos(angle)*.43,desk);
+    }
+    for(const side of [-1,1]){
+      mesh(.055,.34,.055,0x89979b,side*.43,.65,-.68,desk);
+      mesh(.16,.055,.34,0x425a66,side*.43,.82,-.68,desk);
+    }
     mesh(.36,.035,.24,0xe5dccb,-.64,.97,.16,desk);
     mesh(.4,.035,.25,0x34444d,.5,.97,.16,desk);
     // A compact keyboard, under-desk drawer and warm task lamp make each station read as a usable workspace.
