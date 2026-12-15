@@ -112,7 +112,7 @@ function view(t,d,th,ph,activeId=null){camGoal={target:new THREE.Vector3(...t),d
 function focusRole(index){stopTour("Tur dihentikan · fokus peran");const c=chars[index],p=c.group.position;view([p.x,c.baseY+1.35,p.z],8,theta,1.42);const b=$("activity").querySelector('button[data-role="'+roles[index][0]+'"]');if(b)b.setAttribute("aria-pressed","true")}
 $("activity").addEventListener("click",e=>{const b=e.target.closest("button[data-role]");if(!b)return;const i=roles.findIndex(r=>r[0]===b.dataset.role);if(i>=0)focusRole(i)});
 $("home").onclick=()=>view([0,innerWidth<700?-1.35:3.6,0],innerWidth<700?72:43,innerWidth<700?.42:.5,innerWidth<700?1.18:1.22,"home");
-$("floor1").onclick=()=>view([0,1.9,0],innerWidth<700?27:16,.42,1.18,"floor1");$("floor2").onclick=()=>view([0,6.2,0],innerWidth<700?25:15,.42,1.18,"floor2");$("floor3").onclick=()=>view([0,10.6,0],innerWidth<700?25:15,.42,1.18,"floor3");
+$("floor1").onclick=()=>view([0,1.9,0],innerWidth<700?27:16,.42,1.48,"floor1");$("floor2").onclick=()=>view([0,6.2,0],innerWidth<700?25:15,.42,1.48,"floor2");$("floor3").onclick=()=>view([0,10.6,0],innerWidth<700?25:15,.42,1.48,"floor3");
 $("research").onclick=()=>view([-11,5.5,-5],innerWidth<700?22:14,.5,1.42,"research");
 $("production").onclick=()=>view([0,5.5,-5],innerWidth<700?22:14,.5,1.42,"production");
 $("quality").onclick=()=>view([11,5.5,-5],innerWidth<700?22:14,.5,1.42,"quality");
