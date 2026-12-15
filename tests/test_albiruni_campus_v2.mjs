@@ -134,9 +134,9 @@ test("public office exposes dedicated camera presets for all three building floo
     assert.match(publicPage, new RegExp(`<button id="${id}" aria-pressed="false">Lantai [123]</button>`));
     assert.match(publicPage, new RegExp(`\\$\\("${id}"\\)\\.onclick=\\(\\)=>\\{applyFloorIsolation\\(${id.slice(-1)}\\);view\\(`));
   }
-  assert.ok(publicPage.includes('view([0,1.9,0],innerWidth<700?26:22,.42,1.15,"floor1")'));
-  assert.ok(publicPage.includes('view([0,6.2,0],innerWidth<700?26:22,.42,1.15,"floor2")'));
-  assert.ok(publicPage.includes('view([0,10.6,0],innerWidth<700?30:22,.42,1.15,"floor3")'));
+  assert.ok(publicPage.includes('view([0,1.9,0],innerWidth<700?19:20,.42,.82,"floor1")'));
+  assert.ok(publicPage.includes('view([0,6.2,0],innerWidth<700?19:20,.42,.82,"floor2")'));
+  assert.ok(publicPage.includes('view([0,10.6,0],innerWidth<700?21:20,.42,.82,"floor3")'));
   assert.ok(publicPage.includes("if(!object.isMesh && !object.isSprite && !object.isPoints) return"), "floor isolation must not hide parent groups by their origin");
   assert.match(publicPage, /object\.visible=level===null\?floorIsolation\.original\.get\(object\):\(shared \|\| objectFloor===level\)/);
   assert.match(publicPage, /applyFloorIsolation\(null\);view\(\[0,innerWidth<700\?-1\.35:3\.6,0\]/);
