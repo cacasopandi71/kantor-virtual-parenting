@@ -29,6 +29,7 @@ on:
       - feat/humanoid-keyboard-ik-pose-v1
       - feat/albiruni-mobile-camera-framing-v2
       - feat/albiruni-mobile-camera-framing-v3
+      - feat/albiruni-mobile-portrait-composition-v4
     paths:
       - "pipeline/**"
       - "tools/**"
