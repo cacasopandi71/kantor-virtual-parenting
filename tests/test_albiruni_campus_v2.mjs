@@ -49,7 +49,7 @@ test("mobile overview camera uses a closer, more vertical composition", () => {
   assert.ok(publicPage.includes("theta=innerWidth<700?.42:.5"), "mobile overview rotates to a diagonal portrait-friendly building composition");
   assert.ok(publicPage.includes("target=new THREE.Vector3(0,innerWidth<700?-1.35:3.6,0)"), "mobile overview lowers the look-at target to lift the building within the dedicated viewport");
   assert.ok(publicPage.includes("camera.fov=innerWidth<700?58:45"), "mobile field of view is tuned for portrait framing");
-  assert.ok(publicPage.includes("#scene{top:150px;bottom:auto;height:calc(100% - 300px)}"), "mobile 3D viewport sits between dashboard metrics and navigation controls");
+  assert.ok(publicPage.includes("#scene{top:160px;bottom:auto;height:calc(100% - 372px)}"), "mobile 3D viewport sits between dashboard metrics and navigation controls");
   assert.ok(publicPage.includes("camera.aspect=canvas.clientWidth/canvas.clientHeight"), "camera aspect follows the actual 3D viewport rather than the full phone screen");
   assert.ok(publicPage.includes("view([0,innerWidth<700?-1.35:3.6,0],innerWidth<700?66:43,innerWidth<700?.42:.5,innerWidth<700?1.18:1.22"), "home tour stop matches the initial mobile camera");
 });
