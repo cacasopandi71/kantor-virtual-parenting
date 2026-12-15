@@ -78,6 +78,13 @@ test("3D room labels use an overview hierarchy and local focus radius", () => {
   }
 });
 
+test("workstations include practical desk accessories and warm task lighting", () => {
+  assert.ok(campus.includes("compact keyboard, under-desk drawer and warm task lamp"), "each station receives practical workspace details");
+  assert.ok(campus.includes("for(let key=0;key<8;key++)"), "keyboard has individually modeled keycaps");
+  assert.ok(campus.includes("0x6f6257,.68,.69,.46,desk"), "desk includes an under-desk drawer");
+  assert.ok(campus.includes("0xf4d89b,emissiveIntensity:.22"), "task lamp shade has a restrained warm emissive finish");
+});
+
 test("public office walking is opt-in and excludes seated employees", () => {
   assert.ok(publicPage.includes('walking=state==="walking"&&c.pose!=="seated"&&!reduce'), "public view only walks standing employees explicitly marked walking");
   assert.ok(publicPage.includes("gait=walking?Math.sin(t*6.2+c.phase+j*Math.PI):0"), "public gait alternates left and right legs and remains zero while stationary");
