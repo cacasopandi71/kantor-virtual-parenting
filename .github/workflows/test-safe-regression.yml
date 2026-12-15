@@ -32,6 +32,7 @@ on:
       - feat/albiruni-mobile-portrait-composition-v4
       - feat/albiruni-architectural-material-tuning-v1
       - feat/albiruni-mobile-label-clarity-v1
+      - feat/albiruni-contextual-labels-v1
     paths:
       - "pipeline/**"
       - "tools/**"
