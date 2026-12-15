@@ -127,3 +127,14 @@ test("public and CEO character views use a modest scale increase for overview re
   assert.match(fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8"), /hairStyle:i%5,scale:1\.14,pose:/);
   assert.match(fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8"), /mkChar\(e,isC\?1\.18:1\.14,/);
 });
+
+
+test("public office exposes dedicated camera presets for all three building floors", () => {
+  for (const id of ["floor1", "floor2", "floor3"]) {
+    assert.match(publicPage, new RegExp(`<button id="${id}" aria-pressed="false">Lantai [123]</button>`));
+    assert.match(publicPage, new RegExp(`\\$\\("${id}"\\)\\.onclick=\\(\\)=>view\\(`));
+  }
+  assert.match(publicPage, /view\(\[0,1\.9,0\],innerWidth<700\?31:19/);
+  assert.match(publicPage, /view\(\[0,6\.2,0\],innerWidth<700\?29:18/);
+  assert.match(publicPage, /view\(\[0,10\.6,0\],innerWidth<700\?29:18/);
+});
