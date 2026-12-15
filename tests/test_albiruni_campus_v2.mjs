@@ -137,7 +137,7 @@ test("public office exposes dedicated camera presets for all three building floo
   assert.match(publicPage, /view\(\[0,1\.9,0\],innerWidth<700\?27:16/);
   assert.match(publicPage, /view\(\[0,6\.2,0\],innerWidth<700\?25:15/);
   assert.match(publicPage, /view\(\[0,10\.6,0\],innerWidth<700\?25:15/);
-  assert.match(publicPage, /view\(\[0,1\.9,0\],innerWidth<700\?27:16,\.42,1\.48/);
-  assert.match(publicPage, /view\(\[0,6\.2,0\],innerWidth<700\?25:15,\.42,1\.48/);
-  assert.match(publicPage, /view\(\[0,10\.6,0\],innerWidth<700\?25:15,\.42,1\.48/);
+  assert.match(publicPage, /view\(\[0,1\.9,0\],innerWidth<700\?27:16,\.42,\.82/);
+  assert.match(publicPage, /view\(\[0,6\.2,0\],innerWidth<700\?25:15,\.42,\.82/);
+  assert.match(publicPage, /view\(\[0,10\.6,0\],innerWidth<700\?25:15,\.42,\.82/);
 });
