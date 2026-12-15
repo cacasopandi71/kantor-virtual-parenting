@@ -37,6 +37,7 @@ on:
       - feat/albiruni-ergonomic-chair-detail-v1
       - feat/albiruni-mobile-framing-fit-v1
       - feat/albiruni-character-scale-v1
+      - feat/albiruni-floor-camera-navigation-v1
     paths:
       - "pipeline/**"
       - "tools/**"
