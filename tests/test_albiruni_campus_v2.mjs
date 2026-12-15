@@ -78,6 +78,12 @@ test("3D room labels use an overview hierarchy and local focus radius", () => {
   }
 });
 
+test("workstation chairs include rolling bases and padded armrests", () => {
+  assert.ok(campus.includes("Five-spoke rolling base, paired arm supports and padded arm caps"), "chair includes an ergonomic rolling base and arm supports");
+  assert.ok(campus.includes("spoke<5"), "chair has a five-spoke base");
+  assert.ok(campus.includes("side*.43,.82,-.68"), "chair has paired padded arm caps");
+});
+
 test("workstations include practical desk accessories and warm task lighting", () => {
   assert.ok(campus.includes("compact keyboard, under-desk drawer and warm task lamp"), "each station receives practical workspace details");
   assert.ok(campus.includes("for(let key=0;key<8;key++)"), "keyboard has individually modeled keycaps");
