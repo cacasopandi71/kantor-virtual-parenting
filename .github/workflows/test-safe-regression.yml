@@ -30,6 +30,7 @@ on:
       - feat/albiruni-mobile-camera-framing-v2
       - feat/albiruni-mobile-camera-framing-v3
       - feat/albiruni-mobile-portrait-composition-v4
+      - feat/albiruni-architectural-material-tuning-v1
     paths:
       - "pipeline/**"
       - "tools/**"

@@ -17,6 +17,11 @@ test("new campus renderer exports the three-level architectural scene", async ()
   }
 });
 
+test("campus architecture uses tuned physically based surface materials", () => {
+  assert.ok(campus.includes("roughness: .64, metalness: .04"), "architectural surfaces use a consistent satin PBR response");
+  assert.ok(campus.includes("opacity:.32,roughness:.16,metalness:.06,depthWrite:false"), "glazed partitions remain translucent with controlled reflections");
+});
+
 test("workstations are grouped by department and executive role on the intended floors", () => {
   assert.match(campus, /const y1=levels\[1\]/);
   assert.match(campus, /const y2=levels\[2\]/);

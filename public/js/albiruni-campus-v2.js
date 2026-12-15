@@ -7,7 +7,7 @@
 export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 } = {}) {
   if (!THREE || !scene || !box || !label) throw new TypeError("Three.js scene adapters are required");
   const levels = [0, 4.4, 8.8], roofY = 13.2;
-  const mat = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: .72, ...options });
+  const mat = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: .64, metalness: .04, ...options });
   const mesh = (w,h,d,color,x,y,z,parent=scene,options={}) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,options));
     m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
@@ -21,7 +21,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
   };
   const tag=(name,x,y,z,w=2.8)=>label(name,null,x,y,z,w);
-  const glass=(w,h,d,x,y,z)=>mesh(w,h,d,0x9ed1dc,x,y,z,scene,{transparent:true,opacity:.25,roughness:.12,metalness:.08,depthWrite:false});
+  const glass=(w,h,d,x,y,z)=>mesh(w,h,d,0x9ed1dc,x,y,z,scene,{transparent:true,opacity:.32,roughness:.16,metalness:.06,depthWrite:false});
   const partition=(x1,z1,x2,z2,y,height=2.8,doorAt=null)=>{
     const horizontal=Math.abs(z2-z1)<.001,len=horizontal?Math.abs(x2-x1):Math.abs(z2-z1);
     const midX=(x1+x2)/2,midZ=(z1+z2)/2;
