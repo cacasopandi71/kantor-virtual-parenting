@@ -60,7 +60,7 @@ const office=buildModernOffice({THREE,scene,box,label:(t,sub,x,y,z,w)=>label(t,x
 const seat=[10,0,3,7,4,8,5,6,2,11,9,1];
 const {WK:wk,SC:screens}=office;
 // Character meshes: anonymous role avatars, no names or personal attributes.
-function character(i){const avatar=engine.createHumanCharacterV3({bodyColor:colors[i],skinColor:skinTones[i%skinTones.length],hairColor:hairTones[i%hairTones.length],hairStyle:i%5,pose:roles[i][0]==="ceo"||roles[i][0]==="manajer"?"standing":"seated"});
+function character(i){const avatar=engine.createHumanCharacterV3({bodyColor:colors[i],skinColor:skinTones[i%skinTones.length],hairColor:hairTones[i%hairTones.length],hairStyle:i%5,scale:1.14,pose:roles[i][0]==="ceo"||roles[i][0]==="manajer"?"standing":"seated"});
 const {group,hip,arms,forearms,legs,eyes}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
 const p=wk[seat[i]];group.position.set(p[0],p[3]||0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],(p[3]||0)+3.05,p[1],2.3);
 return {group,hip,arms,forearms,legs,eyes,pose:avatar.pose,indicator,baseY:p[3]||0,phase:i*.9};}

@@ -121,3 +121,9 @@ test("both office views use the new Albiruni Human V3 character builder", () => 
   assert.match(publicPage, /virtual-office-engine\.js\?v=albiruni-human-blink-v1/);
   assert.match(ceoPage, /virtual-office-engine\.js\?v=albiruni-human-blink-v1/);
 });
+
+
+test("public and CEO character views use a modest scale increase for overview readability", () => {
+  assert.match(fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8"), /hairStyle:i%5,scale:1\.14,pose:/);
+  assert.match(fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8"), /mkChar\(e,isC\?1\.18:1\.14,/);
+});
