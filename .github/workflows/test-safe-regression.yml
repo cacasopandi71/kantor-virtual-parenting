@@ -164,6 +164,12 @@ jobs:
           path: |
             /tmp/albiruni-office-webgl.png
             /tmp/albiruni-office-mobile.png
+            /tmp/albiruni-lantai1-desktop.png
+            /tmp/albiruni-lantai2-desktop.png
+            /tmp/albiruni-lantai3-desktop.png
+            /tmp/albiruni-lantai1-mobile.png
+            /tmp/albiruni-lantai2-mobile.png
+            /tmp/albiruni-lantai3-mobile.png
           if-no-files-found: ignore
           retention-days: 7
 
