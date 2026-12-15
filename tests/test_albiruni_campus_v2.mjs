@@ -134,7 +134,7 @@ test("public office exposes dedicated camera presets for all three building floo
     assert.match(publicPage, new RegExp(`<button id="${id}" aria-pressed="false">Lantai [123]</button>`));
     assert.match(publicPage, new RegExp(`\\$\\("${id}"\\)\\.onclick=\\(\\)=>view\\(`));
   }
-  assert.match(publicPage, /view\(\[0,1\.9,0\],innerWidth<700\?31:19/);
-  assert.match(publicPage, /view\(\[0,6\.2,0\],innerWidth<700\?29:18/);
-  assert.match(publicPage, /view\(\[0,10\.6,0\],innerWidth<700\?29:18/);
+  assert.match(publicPage, /view\(\[0,1\.9,0\],innerWidth<700\?27:16/);
+  assert.match(publicPage, /view\(\[0,6\.2,0\],innerWidth<700\?25:15/);
+  assert.match(publicPage, /view\(\[0,10\.6,0\],innerWidth<700\?25:15/);
 });
