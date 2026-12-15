@@ -166,6 +166,13 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     mesh(.07,.38,.07,0x89979b,0,.2,-.62,desk);
     mesh(.36,.035,.24,0xe5dccb,-.64,.97,.16,desk);
     mesh(.4,.035,.25,0x34444d,.5,.97,.16,desk);
+    // A compact keyboard, under-desk drawer and warm task lamp make each station read as a usable workspace.
+    mesh(.66,.035,.22,0x263942,0,.97,.48,desk);
+    for(let key=0;key<8;key++)mesh(.052,.018,.035,0xc4d0ce,-.27+(key%4)*.18,.995,.43+Math.floor(key/4)*.075,desk);
+    mesh(.48,.22,.42,0x6f6257,.68,.69,.46,desk);
+    mesh(.22,.035,.22,0x9b7659,-.72,.98,.34,desk);
+    mesh(.045,.34,.045,0x6d7e80,-.72,1.15,.34,desk);
+    mesh(.3,.12,.22,0xe8d8b7,-.72,1.37,.34,desk, {emissive:0xf4d89b,emissiveIntensity:.22,roughness:.38});
     const display=new THREE.Mesh(new THREE.PlaneGeometry(.9,.52),new THREE.MeshStandardMaterial({color:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissive:[0x6ec5d6,0xe8b96d,0x7fb59a,0x8f9ed0][i%4],emissiveIntensity:.13}));
     display.position.set(0,1.55,.99);display.rotation.y=Math.PI;desk.add(display);SC.push(display);
     const seatOffset=new THREE.Vector3(0,0,-.92).applyAxisAngle(new THREE.Vector3(0,1,0),rot);
