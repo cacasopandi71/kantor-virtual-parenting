@@ -50,13 +50,20 @@ test("public and CEO office views use the new campus renderer without legacy GLB
 
 test("mobile overview camera uses a closer, more vertical composition", () => {
   assert.ok(publicPage.includes("phi=innerWidth<700?1.18:1.22"), "mobile camera tilts closer to the building elevation");
-  assert.ok(publicPage.includes("dist=innerWidth<700?66:43"), "mobile overview uses a camera distance calibrated to the bounded viewport");
+  assert.ok(publicPage.includes("dist=innerWidth<700?62:43"), "mobile overview uses a camera distance calibrated to the bounded viewport");
   assert.ok(publicPage.includes("theta=innerWidth<700?.42:.5"), "mobile overview rotates to a diagonal portrait-friendly building composition");
   assert.ok(publicPage.includes("target=new THREE.Vector3(0,innerWidth<700?-1.35:3.6,0)"), "mobile overview lowers the look-at target to lift the building within the dedicated viewport");
   assert.ok(publicPage.includes("camera.fov=innerWidth<700?58:45"), "mobile field of view is tuned for portrait framing");
-  assert.ok(publicPage.includes("#scene{top:176px;bottom:auto;height:calc(100% - 388px)}"), "mobile 3D viewport sits between dashboard metrics and navigation controls");
+  assert.ok(publicPage.includes("#scene{top:176px;bottom:auto;height:calc(100% - 340px)}"), "mobile 3D viewport sits between dashboard metrics and navigation controls");
   assert.ok(publicPage.includes("camera.aspect=canvas.clientWidth/canvas.clientHeight"), "camera aspect follows the actual 3D viewport rather than the full phone screen");
-  assert.ok(publicPage.includes("view([0,innerWidth<700?-1.35:3.6,0],innerWidth<700?66:43,innerWidth<700?.42:.5,innerWidth<700?1.18:1.22"), "home tour stop matches the initial mobile camera");
+  assert.ok(publicPage.includes("view([0,innerWidth<700?-1.35:3.6,0],innerWidth<700?62:43,innerWidth<700?.42:.5,innerWidth<700?1.18:1.22"), "home tour stop matches the initial mobile camera");
+});
+
+test("office labels are more compact and mobile viewport uses more vertical space", () => {
+  assert.ok(publicPage.includes('const scale=compact?.70:.88;sp.scale.set(w*scale,w*.17*scale,1)'), "3D labels use a restrained footprint on desktop and portrait screens");
+  assert.ok(publicPage.includes('g.font=(compact?"700 30px":"700 34px")+" sans-serif"'), "label typography is reduced to limit visual crowding");
+  assert.ok(publicPage.includes("#scene{top:176px;bottom:auto;height:calc(100% - 340px)}"), "mobile canvas uses additional vertical space behind the floating controls");
+  assert.ok(publicPage.includes("dist=innerWidth<700?62:43"), "mobile overview camera uses a cautious zoom adjustment");
 });
 
 test("public office walking is opt-in and excludes seated employees", () => {
