@@ -29,8 +29,11 @@ test("workstations are grouped by department and executive role on the intended 
   assert.match(campus, /\[-14,-5,0,y1\],\[-11,-5,0,y1\],\[-8,-5,0,y1\]/);
   assert.match(campus, /\[-3,-5,0,y1\],\[-1,-5,0,y1\],\[1,-5,0,y1\],\[3,-5,0,y1\]/);
   assert.match(campus, /\[8,-5,0,y1\],\[11,-5,0,y1\],\[14,-5,0,y1\]/);
-  assert.match(campus, /\[-10,5,Math\.PI,y2\],\[10,-4,Math\.PI,y2\]/);
+  assert.match(campus, /\[-10,-5,Math\.PI,y2\],\[10,-4,Math\.PI,y2\]/);
   assert.ok(campus.includes("seats.slice(0,Math.min(avatarCount,12))"));
+  assert.ok(campus.includes("Archive and analytics: labelled storage cabinets"), "archive room has visible storage furniture");
+  assert.ok(campus.includes("Coordination suite: a shared collaboration table"), "coordination room has a collaboration zone");
+  assert.ok(campus.includes("Executive suite: CEO workstation, guest seating"), "CEO suite has executive guest seating");
 });
 
 test("public and CEO office views use the new campus renderer without legacy GLB overrides", () => {
