@@ -132,12 +132,12 @@ test("public and CEO character views use a modest scale increase for overview re
 });
 
 
-test("public office exposes dedicated camera presets for all three building floors", () => {
+test("public office exposes dedicated camera presets with a lower-angle ground-floor view", () => {
   for (const id of ["floor1", "floor2", "floor3"]) {
     assert.match(publicPage, new RegExp(`<button id="${id}" aria-pressed="false">Lantai [123]</button>`));
     assert.match(publicPage, new RegExp(`\\$\\("${id}"\\)\\.onclick=\\(\\)=>\\{applyFloorIsolation\\(${id.slice(-1)}\\);view\\(`));
   }
-  assert.ok(publicPage.includes('view([0,1.9,0],innerWidth<700?19:20,.42,.82,"floor1")'));
+  assert.ok(publicPage.includes('view([0,1.7,0],innerWidth<700?18:19,.42,1.05,"floor1")'));
   assert.ok(publicPage.includes('view([0,6.2,0],innerWidth<700?19:20,.42,.82,"floor2")'));
   assert.ok(publicPage.includes('view([0,10.6,0],innerWidth<700?21:20,.42,.82,"floor3")'));
   assert.ok(publicPage.includes("if(!object.isMesh && !object.isSprite && !object.isPoints) return"), "floor isolation must not hide parent groups by their origin");
