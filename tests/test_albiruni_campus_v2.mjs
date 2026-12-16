@@ -74,7 +74,7 @@ test("3D room labels use an overview hierarchy and local focus radius", () => {
   assert.match(publicPage, /const officeLabels=\[\]/);
   assert.match(publicPage, /officeLabels\.push\(\{sprite:sp,text:txt,position:new THREE\.Vector3\(x,y,z\)\}\)/);
   assert.match(publicPage, /const overviewLabels=new Set\(\[/);
-  assert.match(publicPage, /sprite\.visible=dist>30\?overviewLabels\.has\(text\):\(dx\*dx\+dy\*dy\+dz\*dz\)<localRadius\*localRadius/);
+  assert.ok(publicPage.includes("sprite.visible=onActiveFloor&&(dist>30?overviewLabels.has(text)"), "overview and local label visibility respect floor isolation");
   assert.match(publicPage, /const localRadius=Math\.max\(8,dist\*\.78\)/);
   assert.ok(publicPage.includes("const labelFloor=position.y<4.0?1:position.y<8.25?2:position.y<12.0?3:4"), "room labels are classified by their actual floor");
   assert.ok(publicPage.includes("const onActiveFloor=floorIsolation.active===null||labelFloor===floorIsolation.active"), "floor isolation state filters labels as well as geometry");
