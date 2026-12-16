@@ -148,3 +148,12 @@ test("public office exposes dedicated camera presets with a lower-angle ground-f
   assert.match(publicPage, /object\.visible=level===null\?floorIsolation\.original\.get\(object\):\(shared \|\| objectFloor===level\)/);
   assert.match(publicPage, /applyFloorIsolation\(null\);view\(\[0,innerWidth<700\?-1\.35:3\.6,0\]/);
 });
+
+test("room partitions overlap at corners and stair uses a complete switchback flight", () => {
+  assert.ok(campus.includes("const cornerLap=.12,len=rawLen+cornerLap"), "partition ends overlap at perpendicular wall junctions");
+  assert.ok(campus.includes("const y=levels[level],stairX=5.65,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
+  assert.ok(campus.includes("stairX-flightWidth/2,y+.10+i*rise,-2.35+i*tread"), "first stair flight rises toward the intermediate landing");
+  assert.ok(campus.includes("stairX+flightWidth/2,y+2.30+i*rise,.95-i*tread"), "second stair flight returns toward the upper landing");
+  assert.ok(campus.includes("mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,-.70)"), "stair includes a mid-landing");
+  assert.ok(campus.includes("mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,-.70)"), "stair includes an upper landing");
+});
