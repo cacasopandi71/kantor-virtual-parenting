@@ -23,14 +23,15 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   const tag=(name,x,y,z,w=2.8)=>label(name,null,x,y,z,w);
   const glass=(w,h,d,x,y,z)=>mesh(w,h,d,0x9ed1dc,x,y,z,scene,{transparent:true,opacity:.32,roughness:.16,metalness:.06,depthWrite:false});
   const partition=(x1,z1,x2,z2,y,height=2.8,doorAt=null)=>{
-    const horizontal=Math.abs(z2-z1)<.001,len=horizontal?Math.abs(x2-x1):Math.abs(z2-z1);
-    const midX=(x1+x2)/2,midZ=(z1+z2)/2;
-    const frame=0x526a73, gap=doorAt==null?0:1.35;
-    if(gap && gap<len){
-      const side=(len-gap)/2;
-      if(horizontal){mesh(side,height,.12,frame,midX-(gap+side)/2,y+height/2,z1);mesh(side,height,.12,frame,midX+(gap+side)/2,y+height/2,z1);glass(side-.08,height-.12,.045,midX-(gap+side)/2,y+height/2,z1);}
-      else{mesh(.12,height,side,frame,x1,y+height/2,midZ-(gap+side)/2);mesh(.12,height,side,frame,x1,y+height/2,midZ+(gap+side)/2);glass(.045,height-.12,side-.08,x1,y+height/2,midZ-(gap+side)/2);}
-      const door=mesh(horizontal?gap: .075,height-.12,horizontal?.075:gap,0x8fc4cf,horizontal?midX:x1,y+(height-.12)/2,horizontal?z1:midZ,scene,{transparent:true,opacity:.3,roughness:.16});
+    const horizontal=Math.abs(z2-z1)<.001,rawLen=horizontal?Math.abs(x2-x1):Math.abs(z2-z1);
+    // Lap wall ends by half a wall thickness so perpendicular partitions meet without visible gaps.
+    const cornerLap=.12,len=rawLen+cornerLap,midX=(x1+x2)/2,midZ=(z1+z2)/2;
+    const frame=0x526a73,gap=doorAt==null?0:1.35;
+    if(gap&&gap<rawLen){
+      const side=(rawLen-gap)/2+cornerLap/2;
+      if(horizontal){mesh(side,height,.12,frame,midX-(gap+side)/2,y+height/2,z1);mesh(side,height,.12,frame,midX+(gap+side)/2,y+height/2,z1);glass(side-.08,height-.12,.045,midX-(gap+side)/2,y+height/2,z1);glass(side-.08,height-.12,.045,midX+(gap+side)/2,y+height/2,z1);}
+      else{mesh(.12,height,side,frame,x1,y+height/2,midZ-(gap+side)/2);mesh(.12,height,side,frame,x1,y+height/2,midZ+(gap+side)/2);glass(.045,height-.12,side-.08,x1,y+height/2,midZ-(gap+side)/2);glass(.045,height-.12,side-.08,x1,y+height/2,midZ+(gap+side)/2);}
+      const door=mesh(horizontal?gap:.075,height-.12,horizontal?.075:gap,0x8fc4cf,horizontal?midX:x1,y+(height-.12)/2,horizontal?z1:midZ,scene,{transparent:true,opacity:.3,roughness:.16});
       door.material.side=THREE.DoubleSide;
     }else if(horizontal){mesh(len,height,.12,frame,midX,y+height/2,z1);glass(len-.08,height-.12,.045,midX,y+height/2,z1);}
     else{mesh(.12,height,len,frame,x1,y+height/2,midZ);glass(.045,height-.12,len-.08,x1,y+height/2,midZ);}
@@ -75,7 +76,21 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   partition(0,4,4.5,4,levels[0],2.65,1.1);mesh(3.8,1,.85,0x9b7659,2.1,.5,8.3);mesh(3.9,.1,.9,0xf0e4d5,2.1,1.05,8.3);tag("KAFE & PANTRY",2.1,3.0,10.1,2.7);
   // A lift core and a sculptural open stair are aligned vertically.
   for(const y of levels){mesh(2.8,3.45,.18,0x506b75,3.5,y+1.72,-1.2);glass(1.8,2.9,.06,3.5,y+1.72,-1.1);tag("LIFT",3.5,y+3.15,-1.1,1.2);}
-  for(let level=0;level<3;level++){const y=levels[level];for(let s=0;s<16;s++){const z=-2.4+s*.32;mesh(2.65,.16,.36,0xc4c7bf,-.35,y+.13+s*.21,z);}tag("TANGGA TERBUKA",-.35,y+3.0,2.8,2.4);}
+  // Switchback stair beside the lift, with two flights, a mid-landing and a top landing.
+  for(let level=0;level<3;level++){
+    const y=levels[level],stairX=5.65,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11;
+    for(let i=0;i<flightSteps;i++){
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX-flightWidth/2,y+.10+i*rise,-2.35+i*tread);
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX+flightWidth/2,y+2.30+i*rise,.95-i*tread);
+    }
+    mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,-.70);
+    mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,-.70);
+    for(const side of [-1,1]){
+      mesh(.055,1.0,3.35,0x718e96,stairX+side*.72,y+1.0,-.72);
+      mesh(.055,1.0,3.35,0x718e96,stairX+side*.72,y+3.15,-.72);
+    }
+    tag("TANGGA TERBUKA",stairX,y+3.0,2.8,2.4);
+  }
   // Upper floor slabs, shifted wings, floor-to-ceiling glass and acoustic ceiling rafts.
   for(let level=1;level<3;level++){
     const y=levels[level];floor(y,level===1?0xe4e2db:0xdcded8);
