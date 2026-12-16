@@ -76,6 +76,9 @@ test("3D room labels use an overview hierarchy and local focus radius", () => {
   assert.match(publicPage, /const overviewLabels=new Set\(\[/);
   assert.match(publicPage, /sprite\.visible=dist>30\?overviewLabels\.has\(text\):\(dx\*dx\+dy\*dy\+dz\*dz\)<localRadius\*localRadius/);
   assert.match(publicPage, /const localRadius=Math\.max\(8,dist\*\.78\)/);
+  assert.ok(publicPage.includes("const labelFloor=position.y<4.0?1:position.y<8.25?2:position.y<12.0?3:4"), "room labels are classified by their actual floor");
+  assert.ok(publicPage.includes("const onActiveFloor=floorIsolation.active===null||labelFloor===floorIsolation.active"), "floor isolation state filters labels as well as geometry");
+  assert.ok(publicPage.includes("sprite.visible=onActiveFloor&&"), "animation loop must not re-enable labels from hidden floors");
   for (const room of ["PENERIMAAN", "BOARDROOM · 13 KURSI", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "OPEN-AIR GARDEN"]) {
     assert.ok(publicPage.includes(room), "overview keeps key room label: " + room);
   }
