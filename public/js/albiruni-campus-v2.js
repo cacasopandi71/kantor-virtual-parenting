@@ -131,7 +131,26 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   partition(3,-10,17,-10,y2,2.8,1.6);partition(3,-10,3,2,y2,2.8,1.6);partition(17,-10,17,2,y2,2.8,1.6);
   mesh(13,.045,11.5,0xd6c5b2,10,y2+.04,-4);tag("RUANG CEO",10,y2+3.2,-8.6,2.8);
   tag("KOORDINASI",-10,y2+3.2,-8.6,2.8);tag("ARSIP & ANALITIK",-10,y2+3.2,8.2,3.0);
+  // Executive suite: CEO workstation, guest seating and a compact credenza.
   mesh(4.5,.12,1.6,0x75543e,10,y2+.95,-4.6);mesh(2,1.1,.08,0x1a2a33,10,y2+2.1,-8.8);
+  mesh(1.35,.48,.72,0x6c7d7c,7.3,y2+.25,-1.1);mesh(1.35,.48,.72,0x6c7d7c,12.7,y2+.25,-1.1);
+  mesh(2.7,.12,1.0,0x9b7659,10,y2+.52,-1.1);
+  mesh(3.8,.9,.55,0x765b49,14.4,y2+.48,-7.7);mesh(3.5,.08,.48,0xc7ad8b,14.4,y2+.96,-7.7);
+  // Coordination suite: a shared collaboration table and wall display.
+  mesh(4.8,.12,2.0,0x9b7659,-10,y2+.82,-5.8);
+  for(const x of [-11.6,-8.4])for(const z of [-7.0,-4.6])mesh(.62,.82,.62,0x526b78,x,y2+.41,z);
+  mesh(3.2,1.65,.08,0x1a2a33,-10,y2+2.05,-10.5);
+  // Archive and analytics: labelled storage cabinets, filing drawers and a sorting counter.
+  for(let i=0;i<5;i++){
+    const x=-16+i*2.45;
+    mesh(1.9,2.25,.62,0x647b7d,x,y2+1.125,10.0);
+    for(let row=0;row<3;row++){
+      mesh(1.65,.035,.04,0xc3b49a,x,y2+.55+row*.58,9.66);
+      mesh(.14,.12,.045,0xd7c8ad,x+.62,y2+.55+row*.58,9.60);
+    }
+  }
+  mesh(5.8,.12,1.4,0x9b7659,-10,y2+.82,4.2);
+  mesh(2.8,.8,.08,0x253b43,-10,y2+1.7,2.6);
   // Rooftop is open sky, with a reflecting pool, garden beds and shaded seating.
   mesh(8,.24,5.8,0x55b6c9,8,roofY,-4.5,scene,{transparent:true,opacity:.7,roughness:.2});
   mesh(10,.18,1.2,0x9eaa9b,-9,roofY-.05,7);
@@ -151,7 +170,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     // Quality control: three desks in the east suite.
     [8,-5,0,y1],[11,-5,0,y1],[14,-5,0,y1],
     // Coordination on floor 3 and CEO in the independent executive suite.
-    [-10,5,Math.PI,y2],[10,-4,Math.PI,y2]
+    [-10,-5,Math.PI,y2],[10,-4,Math.PI,y2]
   ];
   const WK=[],POS=[],SC=[];
   const wood=mat(0x9b7659,{roughness:.56}),screen=mat(0x172b35,{roughness:.24});
