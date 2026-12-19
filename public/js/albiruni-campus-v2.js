@@ -143,7 +143,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // Floor 2: executive suite, quiet collaboration and an archive/analytics studio.
   const y2=levels[2];
   partition(-17,-1,-3,-1,y2,2.8,1.6);partition(-3,-1,-3,11,y2,2.8,1.6);
-  partition(3,-10,17,-10,y2,2.8,1.6);partition(3,-10,3,2,y2,2.8,1.6);partition(17,-10,17,2,y2,2.8,1.6);
+  partition(3,-10,17,-10,y2,2.8,1.6);partition(3,-10,3,2,y2,2.8,1.6);partition(17,-10,17,2,y2,2.8,1.6);partition(3,2,17,2,y2,2.8,1.6);
   mesh(13,.045,11.5,0xd6c5b2,10,y2+.04,-4);tag("RUANG CEO",10,y2+3.2,-8.6,2.8);
   tag("KOORDINASI",-10,y2+3.2,-8.6,2.8);tag("ARSIP & ANALITIK",-10,y2+3.2,8.2,3.0);
   // Executive suite: CEO workstation, guest seating and a compact credenza.
