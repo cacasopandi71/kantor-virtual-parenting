@@ -25,6 +25,9 @@ test("campus architecture uses tuned physically based surface materials", () => 
 test("workstations are grouped by department and executive role on the intended floors", () => {
   assert.match(campus, /const y1=levels\[1\]/);
   assert.match(campus, /const y2=levels\[2\]/);
+  assert.ok(campus.includes('w:11,name:"RISET & PENGEMBANGAN"') && campus.includes('w:11,name:"STUDIO PRODUKSI"') && campus.includes('w:11,name:"QUALITY CONTROL"'), "department suites use contiguous 11-unit widths with shared wall boundaries");
+  assert.ok(campus.includes("partition(left,back,right,back,y1,2.8,1.6)"), "each department suite closes its rear wall with a deliberate doorway");
+  assert.match(campus, /const left=s\.x-s\.w\/2,right=s\.x\+s\.w\/2,front=s\.z\+6,back=s\.z-6/);
   assert.match(campus, /const seats=\[/);
   assert.match(campus, /\[-14,-5,0,y1\],\[-11,-5,0,y1\],\[-8,-5,0,y1\]/);
   assert.match(campus, /\[-3,-5,0,y1\],\[-1,-5,0,y1\],\[1,-5,0,y1\],\[3,-5,0,y1\]/);
