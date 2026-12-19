@@ -80,14 +80,14 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   for(let level=0;level<3;level++){
     const y=levels[level],stairX=8.55,stairZ=0,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11;
     for(let i=0;i<flightSteps;i++){
-      mesh(flightWidth,.16,.34,0xc4c7bf,stairX-flightWidth/2,y+.10+i*rise,stairZ-1.5+i*tread);
-      mesh(flightWidth,.16,.34,0xc4c7bf,stairX+flightWidth/2,y+2.30+i*rise,stairZ+1.5-i*tread);
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX-.78,y+.10+i*rise,stairZ-1.5+i*tread);
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX+.78,y+2.30+i*rise,stairZ+1.5-i*tread);
     }
     mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5);
     mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5);
-    for(const side of [-1,1]){
-      mesh(.055,1.0,3.35,0x718e96,stairX+side*.72,y+1.0,stairZ);
-      mesh(.055,1.0,3.35,0x718e96,stairX+side*.72,y+3.15,stairZ);
+    for(const side of [-1.5,0,1.5]){
+      mesh(.055,1.0,3.35,0x718e96,stairX+side,y+1.0,stairZ);
+      mesh(.055,1.0,3.35,0x718e96,stairX+side,y+3.15,stairZ);
     }
     tag("TANGGA TERBUKA",stairX,y+3.0,stairZ+2.5,2.4);
   }
