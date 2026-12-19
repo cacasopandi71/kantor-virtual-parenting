@@ -172,6 +172,7 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes("Steel stringers carry both flights and visually connect the landings"), "both stair flights have structural stringers");
   assert.ok(campus.includes("beam.rotation.x=-.588") && campus.includes("beam.rotation.x=.588"), "stair stringers follow opposing flight slopes");
   assert.ok(campus.includes("mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5)"), "stair includes a mid-landing");
+  assert.ok(campus.includes("mesh(4.0,.22,.22,0x71868a,stairX,y+2.04,stairZ+1.5)"), "intermediate landing is structurally tied across the atrium slab edges");
   assert.ok(campus.includes("mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5)"), "stair includes an upper landing");
   assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the incline of each stair flight");
   assert.ok(campus.includes("for(const x of [stairX-1.38,stairX-.18])rail(x,y+1.92,stairZ,-.588)"), "first flight has slim open handrails on both sides");
