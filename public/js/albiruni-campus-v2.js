@@ -119,8 +119,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
       const beam=mesh(.16,.22,3.55,0x71868a,x,y+3.25,stairZ,scene);
       beam.rotation.x=.588;
     }
-    mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5);
-    mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5);
+    mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5);
+    mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5);
     // Slim metal handrails follow each flight slope; spaced balusters keep the stair void visually open.
     const rail=(x,cy,cz,angle)=>{
       const top=mesh(.075,.075,3.65,0x526b75,x,cy,cz);
