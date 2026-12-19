@@ -163,6 +163,10 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes("partition(3,2,17,2,y2,2.8,1.6)"), "CEO suite perimeter closes at the atrium-facing side with a dedicated doorway");
   assert.ok(campus.includes("stairX-.78,y+.10+i*rise,stairZ-1.5+i*tread"), "first stair flight rises toward the intermediate landing");
   assert.ok(campus.includes("stairX+.78,y+2.30+i*rise,stairZ+1.5-i*tread"), "second stair flight returns toward the upper landing");
+  assert.ok(campus.includes("Closed risers prevent the stair from reading as a stack of floating slabs"), "each stair flight has closed riser faces");
+  assert.ok(campus.includes("mesh(flightWidth,rise,.07,0xaeb6b2"), "stair risers bridge the vertical step intervals");
+  assert.ok(campus.includes("Steel stringers carry both flights and visually connect the landings"), "both stair flights have structural stringers");
+  assert.ok(campus.includes("beam.rotation.x=-.588") && campus.includes("beam.rotation.x=.588"), "stair stringers follow opposing flight slopes");
   assert.ok(campus.includes("mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5)"), "stair includes a mid-landing");
   assert.ok(campus.includes("mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5)"), "stair includes an upper landing");
   assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the incline of each stair flight");
