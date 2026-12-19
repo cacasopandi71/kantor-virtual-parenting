@@ -155,6 +155,7 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
   assert.ok(campus.includes("const y=levels[level],stairX=0,stairZ=4,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
   assert.ok(campus.includes("stairX=0,stairZ=4"), "stairwell is centered in the atrium and kept clear of the quality-control and CEO room footprints");
+  assert.ok(campus.includes("partition(3,2,17,2,y2,2.8,1.6)"), "CEO suite perimeter closes at the atrium-facing side with a dedicated doorway");
   assert.ok(campus.includes("stairX-.78,y+.10+i*rise,stairZ-1.5+i*tread"), "first stair flight rises toward the intermediate landing");
   assert.ok(campus.includes("stairX+.78,y+2.30+i*rise,stairZ+1.5-i*tread"), "second stair flight returns toward the upper landing");
   assert.ok(campus.includes("mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5)"), "stair includes a mid-landing");
