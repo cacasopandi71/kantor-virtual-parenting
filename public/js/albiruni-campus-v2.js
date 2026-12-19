@@ -120,6 +120,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
       beam.rotation.x=.588;
     }
     mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5);
+    // A transverse steel beam ties the intermediate landing into both atrium slab edges.
+    mesh(4.0,.22,.22,0x71868a,stairX,y+2.04,stairZ+1.5);
     mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5);
     // Slim metal handrails follow each flight slope; spaced balusters keep the stair void visually open.
     const rail=(x,cy,cz,angle)=>{
