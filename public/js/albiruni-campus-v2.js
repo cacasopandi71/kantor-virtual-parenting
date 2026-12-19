@@ -95,8 +95,24 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   for(let level=0;level<3;level++){
     const y=levels[level],stairX=0,stairZ=4,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11;
     for(let i=0;i<flightSteps;i++){
-      mesh(flightWidth,.16,.34,0xc4c7bf,stairX-.78,y+.10+i*rise,stairZ-1.5+i*tread);
-      mesh(flightWidth,.16,.34,0xc4c7bf,stairX+.78,y+2.30+i*rise,stairZ+1.5-i*tread);
+      const lowerY=y+.10+i*rise,lowerZ=stairZ-1.5+i*tread;
+      const upperY=y+2.30+i*rise,upperZ=stairZ+1.5-i*tread;
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX-.78,lowerY,lowerZ);
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX+.78,upperY,upperZ);
+      // Closed risers prevent the stair from reading as a stack of floating slabs.
+      if(i<flightSteps-1){
+        mesh(flightWidth,rise,.07,0xaeb6b2,stairX-.78,lowerY+rise/2,lowerZ+tread/2);
+        mesh(flightWidth,rise,.07,0xaeb6b2,stairX+.78,upperY+rise/2,upperZ-tread/2);
+      }
+    }
+    // Steel stringers carry both flights and visually connect the landings.
+    for(const x of [stairX-1.43,stairX-.13]){
+      const beam=mesh(.16,.22,3.55,0x71868a,x,y+1.05,stairZ,scene);
+      beam.rotation.x=-.588;
+    }
+    for(const x of [stairX+.13,stairX+1.43]){
+      const beam=mesh(.16,.22,3.55,0x71868a,x,y+3.25,stairZ,scene);
+      beam.rotation.x=.588;
     }
     mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5);
     mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5);
