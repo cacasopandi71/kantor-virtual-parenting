@@ -85,10 +85,17 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     }
     mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5);
     mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5);
-    for(const side of [-1.5,0,1.5]){
-      mesh(.055,1.0,3.35,0x718e96,stairX+side,y+1.0,stairZ);
-      mesh(.055,1.0,3.35,0x718e96,stairX+side,y+3.15,stairZ);
-    }
+    // Slim metal handrails follow each flight slope; spaced balusters keep the stair void visually open.
+    const rail=(x,cy,cz,angle)=>{
+      const top=mesh(.075,.075,3.65,0x526b75,x,cy,cz);
+      top.rotation.x=angle;
+      for(let i=0;i<=6;i++){
+        const z=cz-1.5+i*.5,yy=cy-Math.sin(angle)*(z-cz);
+        mesh(.045,.72,.045,0x78939a,x,yy-.36,z);
+      }
+    };
+    for(const x of [stairX-1.38,stairX-.18])rail(x,y+1.92,stairZ,-.588);
+    for(const x of [stairX+.18,stairX+1.38])rail(x,y+4.12,stairZ,.588);
     tag("TANGGA TERBUKA",stairX,y+3.0,stairZ+2.5,2.4);
   }
   // Upper floor slabs, shifted wings, floor-to-ceiling glass and acoustic ceiling rafts.
