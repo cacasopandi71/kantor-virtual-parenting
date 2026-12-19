@@ -150,6 +150,7 @@ test("public office exposes dedicated camera presets with a lower-angle ground-f
 });
 
 test("room partitions overlap at corners and stair uses a complete switchback flight", () => {
+  assert.ok(campus.includes("mesh(17,.22,27,color,-10.5,y-.13,0); mesh(17,.22,27,color,10.5,y-.13,0)"), "upper-floor wings extend inward to reduce the oversized atrium void while supporting room boundaries");
   assert.ok(campus.includes("const cornerLap=.12,len=rawLen+cornerLap"), "partition ends overlap at perpendicular wall junctions");
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
   assert.ok(campus.includes("const y=levels[level],stairX=8.55,stairZ=0,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
