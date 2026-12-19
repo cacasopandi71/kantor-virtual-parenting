@@ -104,9 +104,10 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     mesh(37,.14,.22,0x657d84,0,y+3.0,-13);mesh(37,.14,.22,0x657d84,0,y+3.0,13);
     for(let x=-16;x<=16;x+=4){glass(3.7,2.5,.06,x,y+1.65,-12.8);mesh(.055,2.65,.09,0x91a6a9,x+1.85,y+1.65,-12.75);}
     // Glass balustrades frame the atrium edge while preserving the open vertical void.
+    // Align the atrium guardrails with the actual slab edges (the void is 4 units wide).
     for(const side of [-1,1]){
-      mesh(.08,1.05,7,0x8eb8bf,side*7.35,y+.55,0,scene,{transparent:true,opacity:.42,roughness:.16});
-      mesh(.08,.08,7,0x718e96,side*7.35,y+1.08,0);
+      mesh(.08,1.05,7,0x8eb8bf,side*1.95,y+.55,0,scene,{transparent:true,opacity:.42,roughness:.16});
+      mesh(.08,.08,7,0x718e96,side*1.95,y+1.08,0);
     }
     for(const x of [-12,-6,6,12])roomLight(x,y+3.3,-3);
   }
