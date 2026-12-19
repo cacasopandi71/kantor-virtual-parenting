@@ -142,7 +142,7 @@ test("public office exposes dedicated camera presets with a lower-angle ground-f
   }
   assert.ok(publicPage.includes('view([0,1.7,0],innerWidth<700?18:19,.42,1.05,"floor1")'));
   assert.ok(publicPage.includes('view([0,6.2,0],innerWidth<700?19:20,.42,.82,"floor2")'));
-  assert.ok(publicPage.includes('view([0,10.6,0],innerWidth<700?17:18,.42,.82,"floor3")'));
+  assert.ok(publicPage.includes('view([0,10.6,-5],innerWidth<700?15:17,.42,.82,"floor3")'));
   assert.ok(publicPage.includes("if(!object.isMesh && !object.isSprite && !object.isPoints) return"), "floor isolation must not hide parent groups by their origin");
   assert.ok(publicPage.includes("const objectFloor=y<4.0?1:y<8.25?2:y<12.0?3:4;"), "inter-floor slabs must belong to the upper floor, not obscure the lower-floor cutaway");
   assert.match(publicPage, /object\.visible=level===null\?floorIsolation\.original\.get\(object\):\(shared \|\| objectFloor===level\)/);
