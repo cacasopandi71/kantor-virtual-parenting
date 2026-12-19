@@ -38,7 +38,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   };
   const floor=(y,color=0xe8e6df)=>{
     if(y===levels[0]) mesh(38,.22,27,color,0,y-.13,0);
-    else { mesh(14.8,.22,27,color,-11.6,y-.13,0); mesh(14.8,.22,27,color,11.6,y-.13,0); }
+    else { mesh(17,.22,27,color,-10.5,y-.13,0); mesh(17,.22,27,color,10.5,y-.13,0); }
   };
   const roomLight=(x,y,z)=>{mesh(2.2,.08,.42,0xf4ead1,x,y,z,scene,{emissive:0xf4d8a0,emissiveIntensity:.18});};
   const plant=(x,y,z)=>{cyl(.28,.22,.48,0x9b765d,x,y+.24,z);cyl(.19,.19,.035,0x493a30,x,y+.49,z);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.18,0x4f8b62,x+Math.cos(a)*.18,y+.83+(i%2)*.08,z+Math.sin(a)*.18,[.7,1.6,.7]);}};
