@@ -160,5 +160,8 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes("stairX+.78,y+2.30+i*rise,stairZ+1.5-i*tread"), "second stair flight returns toward the upper landing");
   assert.ok(campus.includes("mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5)"), "stair includes a mid-landing");
   assert.ok(campus.includes("mesh(2.75,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5)"), "stair includes an upper landing");
-  assert.ok(campus.includes("for(const side of [-1.5,0,1.5])"), "parallel flights have outer and center guardrails");
+  assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the incline of each stair flight");
+  assert.ok(campus.includes("for(const x of [stairX-1.38,stairX-.18])rail(x,y+1.92,stairZ,-.588)"), "first flight has slim open handrails on both sides");
+  assert.ok(campus.includes("for(const x of [stairX+.18,stairX+1.38])rail(x,y+4.12,stairZ,.588)"), "return flight has matching sloped handrails");
+  assert.ok(campus.includes("mesh(.045,.72,.045,0x78939a"), "stair handrails use spaced metal balusters instead of solid wall panels");
 });
