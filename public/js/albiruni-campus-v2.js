@@ -45,8 +45,13 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     };
     if(gap&&gap<rawLen){
       const side=(rawLen-gap)/2+cornerLap/2;
-      wallPiece(side,midX-(gap+side)/2,midZ);
-      wallPiece(side,midX+(gap+side)/2,midZ);
+      if(horizontal){
+        wallPiece(side,midX-(gap+side)/2,z1);
+        wallPiece(side,midX+(gap+side)/2,z1);
+      }else{
+        wallPiece(side,x1,midZ-(gap+side)/2);
+        wallPiece(side,x1,midZ+(gap+side)/2);
+      }
       const door=mesh(horizontal?gap:.075,height-.12,horizontal?.075:gap,0x8fc4cf,horizontal?midX:x1,y+(height-.12)/2,horizontal?z1:midZ,scene,{transparent:true,opacity:.3,roughness:.16});
       door.material.side=THREE.DoubleSide;
     }else wallPiece(len,midX,midZ);
