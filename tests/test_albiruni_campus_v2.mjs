@@ -163,8 +163,10 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes("const y=levels[level],stairX=0,stairZ=4,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
   assert.ok(campus.includes("stairX=0,stairZ=4"), "stairwell is centered in the atrium and kept clear of the quality-control and CEO room footprints");
   assert.ok(campus.includes("partition(3,2,17,2,y2,2.8,1.6)"), "CEO suite perimeter closes at the atrium-facing side with a dedicated doorway");
-  assert.ok(campus.includes("stairX-.78,y+.10+i*rise,stairZ-1.5+i*tread"), "first stair flight rises toward the intermediate landing");
-  assert.ok(campus.includes("stairX+.78,y+2.30+i*rise,stairZ+1.5-i*tread"), "second stair flight returns toward the upper landing");
+  assert.ok(campus.includes("const lowerY=y+.10+i*rise,lowerZ=stairZ-1.5+i*tread;"), "first stair flight computes its ascending tread positions");
+  assert.ok(campus.includes("mesh(flightWidth,.16,.34,0xc4c7bf,stairX-.78,lowerY,lowerZ);"), "first stair flight places each tread on the ascending path");
+  assert.ok(campus.includes("const upperY=y+2.30+i*rise,upperZ=stairZ+1.5-i*tread;"), "return flight computes its ascending tread positions");
+  assert.ok(campus.includes("mesh(flightWidth,.16,.34,0xc4c7bf,stairX+.78,upperY,upperZ);"), "return flight places each tread toward the upper landing");
   assert.ok(campus.includes("Closed risers prevent the stair from reading as a stack of floating slabs"), "each stair flight has closed riser faces");
   assert.ok(campus.includes("mesh(flightWidth,rise,.07,0xaeb6b2"), "stair risers bridge the vertical step intervals");
   assert.ok(campus.includes("Steel stringers carry both flights and visually connect the landings"), "both stair flights have structural stringers");
