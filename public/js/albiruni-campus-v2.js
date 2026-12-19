@@ -23,21 +23,42 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   const tag=(name,x,y,z,w=2.8)=>label(name,null,x,y,z,w);
   const glass=(w,h,d,x,y,z)=>mesh(w,h,d,0x9ed1dc,x,y,z,scene,{transparent:true,opacity:.32,roughness:.16,metalness:.06,depthWrite:false});
   const partition=(x1,z1,x2,z2,y,height=2.8,doorAt=null)=>{
-    const horizontal=Math.abs(z2-z1)<.001,len=horizontal?Math.abs(x2-x1):Math.abs(z2-z1);
-    const midX=(x1+x2)/2,midZ=(z1+z2)/2;
-    const frame=0x526a73, gap=doorAt==null?0:1.35;
-    if(gap && gap<len){
-      const side=(len-gap)/2;
-      if(horizontal){mesh(side,height,.12,frame,midX-(gap+side)/2,y+height/2,z1);mesh(side,height,.12,frame,midX+(gap+side)/2,y+height/2,z1);glass(side-.08,height-.12,.045,midX-(gap+side)/2,y+height/2,z1);}
-      else{mesh(.12,height,side,frame,x1,y+height/2,midZ-(gap+side)/2);mesh(.12,height,side,frame,x1,y+height/2,midZ+(gap+side)/2);glass(.045,height-.12,side-.08,x1,y+height/2,midZ-(gap+side)/2);}
-      const door=mesh(horizontal?gap: .075,height-.12,horizontal?.075:gap,0x8fc4cf,horizontal?midX:x1,y+(height-.12)/2,horizontal?z1:midZ,scene,{transparent:true,opacity:.3,roughness:.16});
+    const horizontal=Math.abs(z2-z1)<.001,rawLen=horizontal?Math.abs(x2-x1):Math.abs(z2-z1);
+    // Lap wall ends by half a wall thickness so perpendicular partitions meet without visible gaps.
+    const cornerLap=.12,len=rawLen+cornerLap,midX=(x1+x2)/2,midZ=(z1+z2)/2;
+    const frame=0x526a73,gap=doorAt==null?0:1.35;
+    // Continuous partition: a durable opaque lower panel with clear upper glazing.
+    // Every segment laps at corners; door openings remain deliberate, not accidental gaps.
+    const wallPiece=(span,cx,cz)=>{
+      const baseH=.92,upperH=height-baseH,post=.10;
+      if(horizontal){
+        mesh(span,baseH,.14,frame,cx,y+baseH/2,cz);
+        glass(Math.max(.1,span-.06),upperH-.08,.045,cx,y+baseH+upperH/2,cz);
+        mesh(span,.10,.16,frame,cx,y+height-.05,cz);
+        for(const end of [-1,1])mesh(post,upperH,.15,frame,cx+end*(span/2-post/2),y+baseH+upperH/2,cz);
+      }else{
+        mesh(.14,baseH,span,frame,cx,y+baseH/2,cz);
+        glass(.045,upperH-.08,Math.max(.1,span-.06),cx,y+baseH+upperH/2,cz);
+        mesh(.16,.10,span,frame,cx,y+height-.05,cz);
+        for(const end of [-1,1])mesh(.15,upperH,post,frame,cx,y+baseH+upperH/2,cz+end*(span/2-post/2));
+      }
+    };
+    if(gap&&gap<rawLen){
+      const side=(rawLen-gap)/2+cornerLap/2;
+      if(horizontal){
+        wallPiece(side,midX-(gap+side)/2,z1);
+        wallPiece(side,midX+(gap+side)/2,z1);
+      }else{
+        wallPiece(side,x1,midZ-(gap+side)/2);
+        wallPiece(side,x1,midZ+(gap+side)/2);
+      }
+      const door=mesh(horizontal?gap:.075,height-.12,horizontal?.075:gap,0x8fc4cf,horizontal?midX:x1,y+(height-.12)/2,horizontal?z1:midZ,scene,{transparent:true,opacity:.3,roughness:.16});
       door.material.side=THREE.DoubleSide;
-    }else if(horizontal){mesh(len,height,.12,frame,midX,y+height/2,z1);glass(len-.08,height-.12,.045,midX,y+height/2,z1);}
-    else{mesh(.12,height,len,frame,x1,y+height/2,midZ);glass(.045,height-.12,len-.08,x1,y+height/2,midZ);}
+    }else wallPiece(len,midX,midZ);
   };
   const floor=(y,color=0xe8e6df)=>{
     if(y===levels[0]) mesh(38,.22,27,color,0,y-.13,0);
-    else { mesh(14.8,.22,27,color,-11.6,y-.13,0); mesh(14.8,.22,27,color,11.6,y-.13,0); }
+    else { mesh(17,.22,27,color,-10.5,y-.13,0); mesh(17,.22,27,color,10.5,y-.13,0); }
   };
   const roomLight=(x,y,z)=>{mesh(2.2,.08,.42,0xf4ead1,x,y,z,scene,{emissive:0xf4d8a0,emissiveIntensity:.18});};
   const plant=(x,y,z)=>{cyl(.28,.22,.48,0x9b765d,x,y+.24,z);cyl(.19,.19,.035,0x493a30,x,y+.49,z);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(.18,0x4f8b62,x+Math.cos(a)*.18,y+.83+(i%2)*.08,z+Math.sin(a)*.18,[.7,1.6,.7]);}};
@@ -74,17 +95,57 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   tag("RUANG SERVER",-5,3.0,10.1,2.5);
   partition(0,4,4.5,4,levels[0],2.65,1.1);mesh(3.8,1,.85,0x9b7659,2.1,.5,8.3);mesh(3.9,.1,.9,0xf0e4d5,2.1,1.05,8.3);tag("KAFE & PANTRY",2.1,3.0,10.1,2.7);
   // A lift core and a sculptural open stair are aligned vertically.
-  for(const y of levels){mesh(2.8,3.45,.18,0x506b75,3.5,y+1.72,-1.2);glass(1.8,2.9,.06,3.5,y+1.72,-1.1);tag("LIFT",3.5,y+3.15,-1.1,1.2);}
-  for(let level=0;level<3;level++){const y=levels[level];for(let s=0;s<16;s++){const z=-2.4+s*.32;mesh(2.65,.16,.36,0xc4c7bf,-.35,y+.13+s*.21,z);}tag("TANGGA TERBUKA",-.35,y+3.0,2.8,2.4);}
+  for(const y of levels){mesh(2.8,3.45,.18,0x506b75,5.65,y+1.72,4.5);glass(1.8,2.9,.06,5.65,y+1.72,4.6);tag("LIFT",5.65,y+3.15,4.6,1.2);}
+  // Switchback stair beside the lift, with two flights, a mid-landing and a top landing.
+  for(let level=0;level<3;level++){
+    const y=levels[level],stairX=0,stairZ=4,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11;
+    for(let i=0;i<flightSteps;i++){
+      const lowerY=y+.10+i*rise,lowerZ=stairZ-1.5+i*tread;
+      const upperY=y+2.30+i*rise,upperZ=stairZ+1.5-i*tread;
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX-.78,lowerY,lowerZ);
+      mesh(flightWidth,.16,.34,0xc4c7bf,stairX+.78,upperY,upperZ);
+      // Closed risers prevent the stair from reading as a stack of floating slabs.
+      if(i<flightSteps-1){
+        mesh(flightWidth,rise,.07,0xaeb6b2,stairX-.78,lowerY+rise/2,lowerZ+tread/2);
+        mesh(flightWidth,rise,.07,0xaeb6b2,stairX+.78,upperY+rise/2,upperZ-tread/2);
+      }
+    }
+    // Steel stringers carry both flights and visually connect the landings.
+    for(const x of [stairX-1.43,stairX-.13]){
+      const beam=mesh(.16,.22,3.55,0x71868a,x,y+1.05,stairZ,scene);
+      beam.rotation.x=-.588;
+    }
+    for(const x of [stairX+.13,stairX+1.43]){
+      const beam=mesh(.16,.22,3.55,0x71868a,x,y+3.25,stairZ,scene);
+      beam.rotation.x=.588;
+    }
+    mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5);
+    // A transverse steel beam ties the intermediate landing into both atrium slab edges.
+    mesh(4.0,.22,.22,0x71868a,stairX,y+2.04,stairZ+1.5);
+    mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5);
+    // Slim metal handrails follow each flight slope; spaced balusters keep the stair void visually open.
+    const rail=(x,cy,cz,angle)=>{
+      const top=mesh(.075,.075,3.65,0x526b75,x,cy,cz);
+      top.rotation.x=angle;
+      for(let i=0;i<=6;i++){
+        const z=cz-1.5+i*.5,yy=cy-Math.sin(angle)*(z-cz);
+        mesh(.045,.72,.045,0x78939a,x,yy-.36,z);
+      }
+    };
+    for(const x of [stairX-1.38,stairX-.18])rail(x,y+1.92,stairZ,-.588);
+    for(const x of [stairX+.18,stairX+1.38])rail(x,y+4.12,stairZ,.588);
+    tag("TANGGA TERBUKA",stairX,y+3.0,stairZ+2.5,2.4);
+  }
   // Upper floor slabs, shifted wings, floor-to-ceiling glass and acoustic ceiling rafts.
   for(let level=1;level<3;level++){
     const y=levels[level];floor(y,level===1?0xe4e2db:0xdcded8);
     mesh(37,.14,.22,0x657d84,0,y+3.0,-13);mesh(37,.14,.22,0x657d84,0,y+3.0,13);
     for(let x=-16;x<=16;x+=4){glass(3.7,2.5,.06,x,y+1.65,-12.8);mesh(.055,2.65,.09,0x91a6a9,x+1.85,y+1.65,-12.75);}
     // Glass balustrades frame the atrium edge while preserving the open vertical void.
+    // Align the atrium guardrails with the actual slab edges (the void is 4 units wide).
     for(const side of [-1,1]){
-      mesh(.08,1.05,7,0x8eb8bf,side*7.35,y+.55,0,scene,{transparent:true,opacity:.42,roughness:.16});
-      mesh(.08,.08,7,0x718e96,side*7.35,y+1.08,0);
+      mesh(.08,1.05,7,0x8eb8bf,side*1.95,y+.55,0,scene,{transparent:true,opacity:.42,roughness:.16});
+      mesh(.08,.08,7,0x718e96,side*1.95,y+1.08,0);
     }
     for(const x of [-12,-6,6,12])roomLight(x,y+3.3,-3);
   }
@@ -123,15 +184,46 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
 
   // Floor 1: three independent teams in staggered wings, each with a glazed entrance.
   const y1=levels[1];
-  const suites=[{x:-11,z:-5,w:10,name:"RISET & PENGEMBANGAN",color:0xb8cbbd},{x:0,z:-5,w:10,name:"STUDIO PRODUKSI",color:0xcbbca8},{x:11,z:-5,w:10,name:"QUALITY CONTROL",color:0xb5cbd0}];
-  suites.forEach(s=>{partition(s.x-s.w/2,s.z+6,s.x+s.w/2,s.z+6,y1,2.8,1.6);partition(s.x-s.w/2,s.z-6,s.x-s.w/2,s.z+6,y1,2.8,1.5);partition(s.x+s.w/2,s.z-6,s.x+s.w/2,s.z+6,y1,2.8,1.5);mesh(s.w-.3,.045,11.5,s.color,s.x,y1+.04,s.z);tag(s.name,s.x,y1+3.15,s.z+4.6,3.7);});
+  // Three department suites share exact boundary coordinates: no one-unit wall gaps.
+  // Each suite has a rear partition and a deliberate doorway; side walls meet at x=-5.5 and x=5.5.
+  const suites=[{x:-11,z:-5,w:11,name:"RISET & PENGEMBANGAN",color:0xb8cbbd},{x:0,z:-5,w:11,name:"STUDIO PRODUKSI",color:0xcbbca8},{x:11,z:-5,w:11,name:"QUALITY CONTROL",color:0xb5cbd0}];
+  suites.forEach(s=>{
+    const left=s.x-s.w/2,right=s.x+s.w/2,front=s.z+6,back=s.z-6;
+    partition(left,front,right,front,y1,2.8,1.6);
+    partition(left,back,left,front,y1,2.8,1.5);
+    partition(right,back,right,front,y1,2.8,1.5);
+    partition(left,back,right,back,y1,2.8,1.6);
+    mesh(s.w-.3,.045,11.5,s.color,s.x,y1+.04,s.z);
+    tag(s.name,s.x,y1+3.15,s.z+4.6,3.7);
+  });
   // Floor 2: executive suite, quiet collaboration and an archive/analytics studio.
   const y2=levels[2];
   partition(-17,-1,-3,-1,y2,2.8,1.6);partition(-3,-1,-3,11,y2,2.8,1.6);
-  partition(3,-10,17,-10,y2,2.8,1.6);partition(3,-10,3,2,y2,2.8,1.6);partition(17,-10,17,2,y2,2.8,1.6);
+  // A full-height divider gives archive/analytics its own enclosed zone while preserving a deliberate doorway to coordination.
+  partition(-17,5.5,-3,5.5,y2,2.8,1.6);
+  partition(3,-10,17,-10,y2,2.8,1.6);partition(3,-10,3,2,y2,2.8,1.6);partition(17,-10,17,2,y2,2.8,1.6);partition(3,2,17,2,y2,2.8,1.6);
   mesh(13,.045,11.5,0xd6c5b2,10,y2+.04,-4);tag("RUANG CEO",10,y2+3.2,-8.6,2.8);
   tag("KOORDINASI",-10,y2+3.2,-8.6,2.8);tag("ARSIP & ANALITIK",-10,y2+3.2,8.2,3.0);
+  // Executive suite: CEO workstation, guest seating and a compact credenza.
   mesh(4.5,.12,1.6,0x75543e,10,y2+.95,-4.6);mesh(2,1.1,.08,0x1a2a33,10,y2+2.1,-8.8);
+  mesh(1.35,.48,.72,0x6c7d7c,7.3,y2+.25,-1.1);mesh(1.35,.48,.72,0x6c7d7c,12.7,y2+.25,-1.1);
+  mesh(2.7,.12,1.0,0x9b7659,10,y2+.52,-1.1);
+  mesh(3.8,.9,.55,0x765b49,14.4,y2+.48,-7.7);mesh(3.5,.08,.48,0xc7ad8b,14.4,y2+.96,-7.7);
+  // Coordination suite: a shared collaboration table and wall display.
+  mesh(4.8,.12,2.0,0x9b7659,-10,y2+.82,-5.8);
+  for(const x of [-11.6,-8.4])for(const z of [-7.0,-4.6])mesh(.62,.82,.62,0x526b78,x,y2+.41,z);
+  mesh(3.2,1.65,.08,0x1a2a33,-10,y2+2.05,-10.5);
+  // Archive and analytics: labelled storage cabinets, filing drawers and a sorting counter.
+  for(let i=0;i<5;i++){
+    const x=-16+i*2.45;
+    mesh(1.9,2.25,.62,0x647b7d,x,y2+1.125,10.0);
+    for(let row=0;row<3;row++){
+      mesh(1.65,.035,.04,0xc3b49a,x,y2+.55+row*.58,9.66);
+      mesh(.14,.12,.045,0xd7c8ad,x+.62,y2+.55+row*.58,9.60);
+    }
+  }
+  mesh(5.8,.12,1.4,0x9b7659,-10,y2+.82,4.2);
+  mesh(2.8,.8,.08,0x253b43,-10,y2+1.7,2.6);
   // Rooftop is open sky, with a reflecting pool, garden beds and shaded seating.
   mesh(8,.24,5.8,0x55b6c9,8,roofY,-4.5,scene,{transparent:true,opacity:.7,roughness:.2});
   mesh(10,.18,1.2,0x9eaa9b,-9,roofY-.05,7);
@@ -151,7 +243,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     // Quality control: three desks in the east suite.
     [8,-5,0,y1],[11,-5,0,y1],[14,-5,0,y1],
     // Coordination on floor 3 and CEO in the independent executive suite.
-    [-10,5,Math.PI,y2],[10,-4,Math.PI,y2]
+    [-10,-5,Math.PI,y2],[10,-4,Math.PI,y2]
   ];
   const WK=[],POS=[],SC=[];
   const wood=mat(0x9b7659,{roughness:.56}),screen=mat(0x172b35,{roughness:.24});

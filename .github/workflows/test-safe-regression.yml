@@ -37,6 +37,7 @@ on:
       - feat/albiruni-ergonomic-chair-detail-v1
       - feat/albiruni-mobile-framing-fit-v1
       - feat/albiruni-character-scale-v1
+      - feat/albiruni-floor-camera-navigation-v1
     paths:
       - "pipeline/**"
       - "tools/**"
@@ -163,6 +164,12 @@ jobs:
           path: |
             /tmp/albiruni-office-webgl.png
             /tmp/albiruni-office-mobile.png
+            /tmp/albiruni-lantai1-desktop.png
+            /tmp/albiruni-lantai2-desktop.png
+            /tmp/albiruni-lantai3-desktop.png
+            /tmp/albiruni-lantai1-mobile.png
+            /tmp/albiruni-lantai2-mobile.png
+            /tmp/albiruni-lantai3-mobile.png
           if-no-files-found: ignore
           retention-days: 7
 
