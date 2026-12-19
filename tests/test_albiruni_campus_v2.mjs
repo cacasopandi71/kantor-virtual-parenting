@@ -35,6 +35,7 @@ test("workstations are grouped by department and executive role on the intended 
   assert.match(campus, /\[-10,-5,Math\.PI,y2\],\[10,-4,Math\.PI,y2\]/);
   assert.ok(campus.includes("seats.slice(0,Math.min(avatarCount,12))"));
   assert.ok(campus.includes("Archive and analytics: labelled storage cabinets"), "archive room has visible storage furniture");
+  assert.ok(campus.includes("partition(-17,5.5,-3,5.5,y2,2.8,1.6)"), "floor-three archive and analytics zone is enclosed with a deliberate doorway");
   assert.ok(campus.includes("Coordination suite: a shared collaboration table"), "coordination room has a collaboration zone");
   assert.ok(campus.includes("Executive suite: CEO workstation, guest seating"), "CEO suite has executive guest seating");
 });
