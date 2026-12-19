@@ -184,8 +184,18 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
 
   // Floor 1: three independent teams in staggered wings, each with a glazed entrance.
   const y1=levels[1];
-  const suites=[{x:-11,z:-5,w:10,name:"RISET & PENGEMBANGAN",color:0xb8cbbd},{x:0,z:-5,w:10,name:"STUDIO PRODUKSI",color:0xcbbca8},{x:11,z:-5,w:10,name:"QUALITY CONTROL",color:0xb5cbd0}];
-  suites.forEach(s=>{partition(s.x-s.w/2,s.z+6,s.x+s.w/2,s.z+6,y1,2.8,1.6);partition(s.x-s.w/2,s.z-6,s.x-s.w/2,s.z+6,y1,2.8,1.5);partition(s.x+s.w/2,s.z-6,s.x+s.w/2,s.z+6,y1,2.8,1.5);mesh(s.w-.3,.045,11.5,s.color,s.x,y1+.04,s.z);tag(s.name,s.x,y1+3.15,s.z+4.6,3.7);});
+  // Three department suites share exact boundary coordinates: no one-unit wall gaps.
+  // Each suite has a rear partition and a deliberate doorway; side walls meet at x=-5.5 and x=5.5.
+  const suites=[{x:-11,z:-5,w:11,name:"RISET & PENGEMBANGAN",color:0xb8cbbd},{x:0,z:-5,w:11,name:"STUDIO PRODUKSI",color:0xcbbca8},{x:11,z:-5,w:11,name:"QUALITY CONTROL",color:0xb5cbd0}];
+  suites.forEach(s=>{
+    const left=s.x-s.w/2,right=s.x+s.w/2,front=s.z+6,back=s.z-6;
+    partition(left,front,right,front,y1,2.8,1.6);
+    partition(left,back,left,front,y1,2.8,1.5);
+    partition(right,back,right,front,y1,2.8,1.5);
+    partition(left,back,right,back,y1,2.8,1.6);
+    mesh(s.w-.3,.045,11.5,s.color,s.x,y1+.04,s.z);
+    tag(s.name,s.x,y1+3.15,s.z+4.6,3.7);
+  });
   // Floor 2: executive suite, quiet collaboration and an archive/analytics studio.
   const y2=levels[2];
   partition(-17,-1,-3,-1,y2,2.8,1.6);partition(-3,-1,-3,11,y2,2.8,1.6);
