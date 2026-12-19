@@ -27,14 +27,29 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     // Lap wall ends by half a wall thickness so perpendicular partitions meet without visible gaps.
     const cornerLap=.12,len=rawLen+cornerLap,midX=(x1+x2)/2,midZ=(z1+z2)/2;
     const frame=0x526a73,gap=doorAt==null?0:1.35;
+    // Continuous partition: a durable opaque lower panel with clear upper glazing.
+    // Every segment laps at corners; door openings remain deliberate, not accidental gaps.
+    const wallPiece=(span,cx,cz)=>{
+      const baseH=.92,upperH=height-baseH,post=.10;
+      if(horizontal){
+        mesh(span,baseH,.14,frame,cx,y+baseH/2,cz);
+        glass(Math.max(.1,span-.06),upperH-.08,.045,cx,y+baseH+upperH/2,cz);
+        mesh(span,.10,.16,frame,cx,y+height-.05,cz);
+        for(const end of [-1,1])mesh(post,upperH,.15,frame,cx+end*(span/2-post/2),y+baseH+upperH/2,cz);
+      }else{
+        mesh(.14,baseH,span,frame,cx,y+baseH/2,cz);
+        glass(.045,upperH-.08,Math.max(.1,span-.06),cx,y+baseH+upperH/2,cz);
+        mesh(.16,.10,span,frame,cx,y+height-.05,cz);
+        for(const end of [-1,1])mesh(.15,upperH,post,frame,cx,y+baseH+upperH/2,cz+end*(span/2-post/2));
+      }
+    };
     if(gap&&gap<rawLen){
       const side=(rawLen-gap)/2+cornerLap/2;
-      if(horizontal){mesh(side,height,.12,frame,midX-(gap+side)/2,y+height/2,z1);mesh(side,height,.12,frame,midX+(gap+side)/2,y+height/2,z1);glass(side-.08,height-.12,.045,midX-(gap+side)/2,y+height/2,z1);glass(side-.08,height-.12,.045,midX+(gap+side)/2,y+height/2,z1);}
-      else{mesh(.12,height,side,frame,x1,y+height/2,midZ-(gap+side)/2);mesh(.12,height,side,frame,x1,y+height/2,midZ+(gap+side)/2);glass(.045,height-.12,side-.08,x1,y+height/2,midZ-(gap+side)/2);glass(.045,height-.12,side-.08,x1,y+height/2,midZ+(gap+side)/2);}
+      wallPiece(side,midX-(gap+side)/2,midZ);
+      wallPiece(side,midX+(gap+side)/2,midZ);
       const door=mesh(horizontal?gap:.075,height-.12,horizontal?.075:gap,0x8fc4cf,horizontal?midX:x1,y+(height-.12)/2,horizontal?z1:midZ,scene,{transparent:true,opacity:.3,roughness:.16});
       door.material.side=THREE.DoubleSide;
-    }else if(horizontal){mesh(len,height,.12,frame,midX,y+height/2,z1);glass(len-.08,height-.12,.045,midX,y+height/2,z1);}
-    else{mesh(.12,height,len,frame,x1,y+height/2,midZ);glass(.045,height-.12,len-.08,x1,y+height/2,midZ);}
+    }else wallPiece(len,midX,midZ);
   };
   const floor=(y,color=0xe8e6df)=>{
     if(y===levels[0]) mesh(38,.22,27,color,0,y-.13,0);
