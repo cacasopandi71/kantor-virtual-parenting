@@ -156,7 +156,9 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes("const baseH=.92,upperH=height-baseH,post=.10"), "room partitions use a solid lower panel with clear upper glazing");
   assert.ok(campus.includes("glass(Math.max(.1,span-.06),upperH-.08,.045"), "upper glazing spans each wall segment without leaving accidental gaps");
   assert.ok(campus.includes("mesh(span,.10,.16,frame,cx,y+height-.05,cz)"), "partition segments have a continuous top rail");
-  assert.ok(campus.includes("wallPiece(side,midX-(gap+side)/2,midZ)"), "door openings are explicit and the wall segments terminate at their jambs");
+  assert.ok(campus.includes("wallPiece(side,midX-(gap+side)/2,z1)"), "horizontal partition door segments retain their original wall axis");
+  assert.ok(campus.includes("wallPiece(side,x1,midZ-(gap+side)/2)"), "vertical partition door segments retain their original wall axis");
+  assert.ok(campus.includes("wallPiece(side,x1,midZ+(gap+side)/2)"), "vertical partition second jamb remains aligned");
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
   assert.ok(campus.includes("const y=levels[level],stairX=0,stairZ=4,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
   assert.ok(campus.includes("stairX=0,stairZ=4"), "stairwell is centered in the atrium and kept clear of the quality-control and CEO room footprints");
