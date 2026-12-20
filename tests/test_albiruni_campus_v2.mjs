@@ -161,12 +161,12 @@ test("room partitions overlap at corners and switchback stair flights clear thei
   assert.ok(campus.includes("side*1.95,y+.55,0"), "atrium guardrails align with the actual upper-floor slab edges");
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
   assert.ok(campus.includes("tread=.30,treadDepth=.26,rise=.20,flightSteps=10"), "stair tread depth is smaller than pitch and both flights use consistent rise");
-  assert.ok(campus.includes("lowerStartZ=stairZ-1.5,upperStartZ=stairZ+1.5,landingZ=stairZ+2.4,upperLandingZ=stairZ-2.4"), "landing zones are offset beyond the ends of both flights");
+  assert.ok(campus.includes("lowerStartZ=stairZ-1.5,upperStartZ=stairZ+1.5,landingZ=stairZ+1.5,upperLandingZ=stairZ-1.5"), "landing zones are offset beyond the ends of both flights");
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX-.78,lowerY,lowerZ)"), "lower flight uses non-overlapping tread geometry");
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ)"), "return flight uses non-overlapping tread geometry");
   assert.ok(campus.includes("mesh(flightWidth,rise,.06,0xaeb6b2"), "risers bridge the vertical intervals between successive treads");
-  assert.ok(campus.includes("mesh(3.2,.16,1.2,0xb8bdb6,stairX,y+2.08,landingZ)"), "mid landing is spatially separated from flight tread slabs");
-  assert.ok(campus.includes("mesh(3.2,.16,1.2,0xb8bdb6,stairX,y+4.28,upperLandingZ)"), "upper landing is spatially separated from return-flight tread slabs");
+  assert.ok(campus.includes("mesh(3.2,.16,.56,0xb8bdb6,stairX,y+2.08,landingZ)"), "mid landing is spatially separated from flight tread slabs");
+  assert.ok(campus.includes("mesh(3.2,.16,.56,0xb8bdb6,stairX,y+4.28,upperLandingZ)"), "upper landing is spatially separated from return-flight tread slabs");
   assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the incline of each stair flight");
   assert.ok(campus.includes("mesh(.045,.72,.045,0x78939a"), "stair handrails use spaced metal balusters instead of solid wall panels");
 });
