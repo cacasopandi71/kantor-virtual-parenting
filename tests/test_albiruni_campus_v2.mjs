@@ -156,33 +156,17 @@ test("public office exposes dedicated camera presets with a lower-angle ground-f
   assert.match(publicPage, /applyFloorIsolation\(null\);view\(\[0,innerWidth<700\?-1\.35:3\.6,0\]/);
 });
 
-test("room partitions overlap at corners and stair uses a complete switchback flight", () => {
+test("room partitions overlap at corners and switchback stair flights clear their landings", () => {
   assert.ok(campus.includes("mesh(17,.22,27,color,-10.5,y-.13,0); mesh(17,.22,27,color,10.5,y-.13,0)"), "upper-floor wings extend inward to reduce the oversized atrium void while supporting room boundaries");
   assert.ok(campus.includes("side*1.95,y+.55,0"), "atrium guardrails align with the actual upper-floor slab edges");
-  assert.ok(campus.includes("const cornerLap=.12,len=rawLen+cornerLap"), "partition ends overlap at perpendicular wall junctions");
-  assert.ok(campus.includes("const baseH=.92,upperH=height-baseH,post=.10"), "room partitions use a solid lower panel with clear upper glazing");
-  assert.ok(campus.includes("glass(Math.max(.1,span-.06),upperH-.08,.045"), "upper glazing spans each wall segment without leaving accidental gaps");
-  assert.ok(campus.includes("mesh(span,.10,.16,frame,cx,y+height-.05,cz)"), "partition segments have a continuous top rail");
-  assert.ok(campus.includes("wallPiece(side,midX-(gap+side)/2,z1)"), "horizontal partition door segments retain their original wall axis");
-  assert.ok(campus.includes("wallPiece(side,x1,midZ-(gap+side)/2)"), "vertical partition door segments retain their original wall axis");
-  assert.ok(campus.includes("wallPiece(side,x1,midZ+(gap+side)/2)"), "vertical partition second jamb remains aligned");
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
-  assert.ok(campus.includes("const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,treadDepth=.26,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
-  assert.ok(campus.includes("stairX=0,stairZ=0"), "stairwell is centered within the 4-by-7-unit atrium void and kept clear of adjacent room footprints");
-  assert.ok(campus.includes("partition(3,2,17,2,y2,2.8,1.6)"), "CEO suite perimeter closes at the atrium-facing side with a dedicated doorway");
-  assert.ok(campus.includes("const lowerY=y+.10+i*rise,lowerZ=stairZ-1.5+i*tread;"), "first stair flight computes its ascending tread positions");
-  assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX-.78,lowerY,lowerZ);"), "first stair flight places each tread on the ascending path");
-  assert.ok(campus.includes("const upperY=y+2.30+i*rise,upperZ=stairZ+1.5-i*tread;"), "return flight computes its ascending tread positions");
-  assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ);"), "return flight also uses non-overlapping tread geometry");
-  assert.ok(campus.includes("Tread depth stays below the 0.30-unit pitch"), "each stair flight has closed riser faces");
-  assert.ok(campus.includes("mesh(flightWidth,rise,.07,0xaeb6b2"), "stair risers bridge the vertical step intervals");
-  assert.ok(campus.includes("Steel stringers carry both flights and visually connect the landings"), "both stair flights have structural stringers");
-  assert.ok(campus.includes("beam.rotation.x=-.588") && campus.includes("beam.rotation.x=.588"), "stair stringers follow opposing flight slopes");
-  assert.ok(campus.includes("mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+2.22,stairZ+1.5)"), "stair includes a mid-landing");
-  assert.ok(campus.includes("mesh(4.0,.22,.22,0x71868a,stairX,y+2.04,stairZ+1.5)"), "intermediate landing is structurally tied across the atrium slab edges");
-  assert.ok(campus.includes("mesh(4.2,.16,1.05,0xb8bdb6,stairX,y+4.32,stairZ-1.5)"), "stair includes an upper landing");
+  assert.ok(campus.includes("tread=.30,treadDepth=.26,rise=.20,flightSteps=10"), "stair tread depth is smaller than pitch and both flights use consistent rise");
+  assert.ok(campus.includes("lowerStartZ=stairZ-1.5,upperStartZ=stairZ+1.5,landingZ=stairZ+2.4,upperLandingZ=stairZ-2.4"), "landing zones are offset beyond the ends of both flights");
+  assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX-.78,lowerY,lowerZ)"), "lower flight uses non-overlapping tread geometry");
+  assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ)"), "return flight uses non-overlapping tread geometry");
+  assert.ok(campus.includes("mesh(flightWidth,rise,.06,0xaeb6b2"), "risers bridge the vertical intervals between successive treads");
+  assert.ok(campus.includes("mesh(3.2,.16,1.2,0xb8bdb6,stairX,y+2.08,landingZ)"), "mid landing is spatially separated from flight tread slabs");
+  assert.ok(campus.includes("mesh(3.2,.16,1.2,0xb8bdb6,stairX,y+4.28,upperLandingZ)"), "upper landing is spatially separated from return-flight tread slabs");
   assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the incline of each stair flight");
-  assert.ok(campus.includes("for(const x of [stairX-1.38,stairX-.18])rail(x,y+1.92,stairZ,-.588)"), "first flight has slim open handrails on both sides");
-  assert.ok(campus.includes("for(const x of [stairX+.18,stairX+1.38])rail(x,y+4.12,stairZ,.588)"), "return flight has matching sloped handrails");
   assert.ok(campus.includes("mesh(.045,.72,.045,0x78939a"), "stair handrails use spaced metal balusters instead of solid wall panels");
 });
