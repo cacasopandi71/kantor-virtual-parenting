@@ -39,6 +39,8 @@ test("workstations are grouped by department and executive role on the intended 
   assert.ok(campus.includes("mesh(5.8,.12,1.4,0x9b7659,-10,y2+.82,8.0)") && campus.includes("mesh(2.8,.8,.08,0x253b43,-10,y2+1.7,6.2)"), "archive furniture and analytics display stay inside the enclosed rear zone");
   assert.ok(campus.includes("Coordination suite: a shared collaboration table"), "coordination room has a collaboration zone");
   assert.ok(campus.includes("Executive suite: CEO workstation, guest seating"), "CEO suite has executive guest seating");
+  assert.ok(campus.includes("Executive visitor zone: rug, two additional lounge chairs, a coffee table and a low bookcase"), "CEO suite balances its open visitor area with coordinated lounge furniture");
+  assert.ok(campus.includes("mesh(2.0,.18,1.0,0x75543e,10,y2+.48,-1.95)"), "CEO visitor seating includes a centered coffee table");
 });
 
 test("public and CEO office views use the new campus renderer without legacy GLB overrides", () => {
