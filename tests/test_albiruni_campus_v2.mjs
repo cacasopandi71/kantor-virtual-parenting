@@ -36,6 +36,7 @@ test("workstations are grouped by department and executive role on the intended 
   assert.ok(campus.includes("seats.slice(0,Math.min(avatarCount,12))"));
   assert.ok(campus.includes("Archive and analytics: labelled storage cabinets"), "archive room has visible storage furniture");
   assert.ok(campus.includes("partition(-17,5.5,-3,5.5,y2,2.8,1.6)"), "floor-three archive and analytics zone is enclosed with a deliberate doorway");
+  assert.ok(campus.includes("mesh(5.8,.12,1.4,0x9b7659,-10,y2+.82,8.0)") && campus.includes("mesh(2.8,.8,.08,0x253b43,-10,y2+1.7,6.2)"), "archive furniture and analytics display stay inside the enclosed rear zone");
   assert.ok(campus.includes("Coordination suite: a shared collaboration table"), "coordination room has a collaboration zone");
   assert.ok(campus.includes("Executive suite: CEO workstation, guest seating"), "CEO suite has executive guest seating");
 });
