@@ -222,8 +222,9 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
       mesh(.14,.12,.045,0xd7c8ad,x+.62,y2+.55+row*.58,9.60);
     }
   }
-  mesh(5.8,.12,1.4,0x9b7659,-10,y2+.82,4.2);
-  mesh(2.8,.8,.08,0x253b43,-10,y2+1.7,2.6);
+  // Keep the archive sorting counter and analytics display inside the newly enclosed rear zone (z > 5.5).
+  mesh(5.8,.12,1.4,0x9b7659,-10,y2+.82,8.0);
+  mesh(2.8,.8,.08,0x253b43,-10,y2+1.7,6.2);
   // Rooftop is open sky, with a reflecting pool, garden beds and shaded seating.
   mesh(8,.24,5.8,0x55b6c9,8,roofY,-4.5,scene,{transparent:true,opacity:.7,roughness:.2});
   mesh(10,.18,1.2,0x9eaa9b,-9,roofY-.05,7);
