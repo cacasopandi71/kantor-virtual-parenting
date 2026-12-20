@@ -174,7 +174,7 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX-.78,lowerY,lowerZ);"), "first stair flight places each tread on the ascending path");
   assert.ok(campus.includes("const upperY=y+2.30+i*rise,upperZ=stairZ+1.5-i*tread;"), "return flight computes its ascending tread positions");
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ);"), "return flight also uses non-overlapping tread geometry");
-  assert.ok(campus.includes("Closed risers prevent the stair from reading as a stack of floating slabs"), "each stair flight has closed riser faces");
+  assert.ok(campus.includes("Tread depth stays below the 0.30-unit pitch"), "each stair flight has closed riser faces");
   assert.ok(campus.includes("mesh(flightWidth,rise,.07,0xaeb6b2"), "stair risers bridge the vertical step intervals");
   assert.ok(campus.includes("Steel stringers carry both flights and visually connect the landings"), "both stair flights have structural stringers");
   assert.ok(campus.includes("beam.rotation.x=-.588") && campus.includes("beam.rotation.x=.588"), "stair stringers follow opposing flight slopes");
