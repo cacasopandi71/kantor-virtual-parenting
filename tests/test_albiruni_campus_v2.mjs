@@ -161,7 +161,16 @@ test("room partitions overlap at corners and switchback stair flights clear thei
   assert.ok(campus.includes("side*1.95,y+.55,0"), "atrium guardrails align with the actual upper-floor slab edges");
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
   assert.ok(campus.includes("tread=.30,treadDepth=.26,rise=.20,flightSteps=10"), "stair tread depth is smaller than pitch and both flights use consistent rise");
-  assert.ok(campus.includes("lowerStartZ=stairZ-1.5,upperStartZ=stairZ+1.5,landingZ=stairZ+1.5,upperLandingZ=stairZ-1.5"), "landing zones are offset beyond the ends of both flights");
+  assert.ok(campus.includes("lowerStartZ=stairZ-1.28,upperStartZ=stairZ+2.28,landingZ=stairZ+1.85,upperLandingZ=stairZ-1.67"), "stair flight endpoints are offset from the mid and upper landing slabs");
+  const depth=.26,pitch=.30,landingDepth=.56,lowerStart=-1.28,upperStart=2.28,mid=1.85,upper=-1.67;
+  const span=(center,width)=>[center-width/2,center+width/2];
+  const lowerLast=span(lowerStart+9*pitch,depth),midSpan=span(mid,landingDepth);
+  const upperFirst=span(upperStart,depth),upperLast=span(upperStart-9*pitch,depth),upperSpan=span(upper,landingDepth);
+  const nextFloorFirst=span(lowerStart,depth);
+  assert.ok(lowerLast[1] < midSpan[0], "last lower tread clears the mid landing");
+  assert.ok(midSpan[1] < upperFirst[0], "first return tread clears the mid landing");
+  assert.ok(upperLast[1] < upperSpan[0], "last return tread clears the upper landing");
+  assert.ok(upperSpan[1] < nextFloorFirst[0], "upper landing clears the next-floor first tread");
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX-.78,lowerY,lowerZ)"), "lower flight uses non-overlapping tread geometry");
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ)"), "return flight uses non-overlapping tread geometry");
   assert.ok(campus.includes("mesh(flightWidth,rise,.06,0xaeb6b2"), "risers bridge the vertical intervals between successive treads");
