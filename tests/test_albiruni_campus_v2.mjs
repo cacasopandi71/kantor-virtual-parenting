@@ -165,8 +165,8 @@ test("room partitions overlap at corners and stair uses a complete switchback fl
   assert.ok(campus.includes("wallPiece(side,x1,midZ-(gap+side)/2)"), "vertical partition door segments retain their original wall axis");
   assert.ok(campus.includes("wallPiece(side,x1,midZ+(gap+side)/2)"), "vertical partition second jamb remains aligned");
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
-  assert.ok(campus.includes("const y=levels[level],stairX=0,stairZ=4,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
-  assert.ok(campus.includes("stairX=0,stairZ=4"), "stairwell is centered in the atrium and kept clear of the quality-control and CEO room footprints");
+  assert.ok(campus.includes("const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11"), "stair geometry is dimensioned as two consistent flights");
+  assert.ok(campus.includes("stairX=0,stairZ=0"), "stairwell is centered within the 4-by-7-unit atrium void and kept clear of adjacent room footprints");
   assert.ok(campus.includes("partition(3,2,17,2,y2,2.8,1.6)"), "CEO suite perimeter closes at the atrium-facing side with a dedicated doorway");
   assert.ok(campus.includes("const lowerY=y+.10+i*rise,lowerZ=stairZ-1.5+i*tread;"), "first stair flight computes its ascending tread positions");
   assert.ok(campus.includes("mesh(flightWidth,.16,.34,0xc4c7bf,stairX-.78,lowerY,lowerZ);"), "first stair flight places each tread on the ascending path");
