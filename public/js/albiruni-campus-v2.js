@@ -209,6 +209,11 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   mesh(1.35,.48,.72,0x6c7d7c,7.3,y2+.25,-1.1);mesh(1.35,.48,.72,0x6c7d7c,12.7,y2+.25,-1.1);
   mesh(2.7,.12,1.0,0x9b7659,10,y2+.52,-1.1);
   mesh(3.8,.9,.55,0x765b49,14.4,y2+.48,-7.7);mesh(3.5,.08,.48,0xc7ad8b,14.4,y2+.96,-7.7);
+  // Executive visitor zone: rug, two additional lounge chairs, a coffee table and a low bookcase balance the open suite.
+  mesh(6.8,.035,3.6,0xb9aa98,10,y2+.07,-1.9);
+  for(const x of [6.2,13.8]){mesh(1.05,.18,.92,0x526b78,x,y2+.52,-2.0);mesh(1.05,.82,.16,0x647f87,x,y2+.96,-2.42);mesh(.12,.42,.92,0x647f87,x-0.48,y2+.76,-2.0);mesh(.12,.42,.92,0x647f87,x+0.48,y2+.76,-2.0);}
+  mesh(2.0,.18,1.0,0x75543e,10,y2+.48,-1.95);mesh(2.0,.06,1.0,0xc9b79f,10,y2+.6,-1.95);
+  mesh(2.6,1.55,.42,0x647b7d,4.5,y2+.78,-7.4);mesh(2.5,.06,.5,0xc3b49a,4.5,y2+1.58,-7.4);
   // Coordination suite: a shared collaboration table and wall display.
   mesh(4.8,.12,2.0,0x9b7659,-10,y2+.82,-5.8);
   for(const x of [-11.6,-8.4])for(const z of [-7.0,-4.6])mesh(.62,.82,.62,0x526b78,x,y2+.41,z);
