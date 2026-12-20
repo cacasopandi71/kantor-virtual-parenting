@@ -98,7 +98,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   for(const y of levels){mesh(2.8,3.45,.18,0x506b75,5.65,y+1.72,4.5);glass(1.8,2.9,.06,5.65,y+1.72,4.6);tag("LIFT",5.65,y+3.15,4.6,1.2);}
   // Switchback stair beside the lift, with two flights, a mid-landing and a top landing.
   for(let level=0;level<3;level++){
-    const y=levels[level],stairX=0,stairZ=4,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11;
+    const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11;
     for(let i=0;i<flightSteps;i++){
       const lowerY=y+.10+i*rise,lowerZ=stairZ-1.5+i*tread;
       const upperY=y+2.30+i*rise,upperZ=stairZ+1.5-i*tread;
