@@ -100,7 +100,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // the landing occupies a separate z interval so slabs never overlap in plan.
   for(let level=0;level<3;level++){
     const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,treadDepth=.26,rise=.20,flightSteps=10;
-    const lowerStartZ=stairZ-1.5,upperStartZ=stairZ+1.5,landingZ=stairZ+2.4,upperLandingZ=stairZ-2.4;
+    const lowerStartZ=stairZ-1.5,upperStartZ=stairZ+1.5,landingZ=stairZ+1.5,upperLandingZ=stairZ-1.5;
     for(let i=0;i<flightSteps;i++){
       const lowerY=y+.10+i*rise,lowerZ=lowerStartZ+i*tread;
       const upperY=y+2.30+i*rise,upperZ=upperStartZ-i*tread;
@@ -122,8 +122,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
       beam.rotation.x=.588;
     }
     // Mid and upper landings are offset beyond the ends of the two flights.
-    mesh(3.2,.16,1.2,0xb8bdb6,stairX,y+2.08,landingZ);
-    mesh(3.2,.16,1.2,0xb8bdb6,stairX,y+4.28,upperLandingZ);
+    mesh(3.2,.16,.56,0xb8bdb6,stairX,y+2.08,landingZ);
+    mesh(3.2,.16,.56,0xb8bdb6,stairX,y+4.28,upperLandingZ);
     const rail=(x,cy,cz,angle,direction)=>{
       const top=mesh(.075,.075,3.05,0x526b75,x,cy,cz);
       top.rotation.x=angle;
