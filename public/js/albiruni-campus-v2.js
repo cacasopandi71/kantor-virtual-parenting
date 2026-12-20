@@ -98,13 +98,13 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   for(const y of levels){mesh(2.8,3.45,.18,0x506b75,5.65,y+1.72,4.5);glass(1.8,2.9,.06,5.65,y+1.72,4.6);tag("LIFT",5.65,y+3.15,4.6,1.2);}
   // Switchback stair beside the lift, with two flights, a mid-landing and a top landing.
   for(let level=0;level<3;level++){
-    const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,rise=.20,flightSteps=11;
+    const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,treadDepth=.26,rise=.20,flightSteps=11;
     for(let i=0;i<flightSteps;i++){
       const lowerY=y+.10+i*rise,lowerZ=stairZ-1.5+i*tread;
       const upperY=y+2.30+i*rise,upperZ=stairZ+1.5-i*tread;
-      mesh(flightWidth,.16,.34,0xc4c7bf,stairX-.78,lowerY,lowerZ);
-      mesh(flightWidth,.16,.34,0xc4c7bf,stairX+.78,upperY,upperZ);
-      // Closed risers prevent the stair from reading as a stack of floating slabs.
+      mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX-.78,lowerY,lowerZ);
+      mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ);
+      // Tread depth stays below the 0.30-unit pitch, leaving a visible 0.04-unit reveal between adjacent treads; closed risers define each step.
       if(i<flightSteps-1){
         mesh(flightWidth,rise,.07,0xaeb6b2,stairX-.78,lowerY+rise/2,lowerZ+tread/2);
         mesh(flightWidth,rise,.07,0xaeb6b2,stairX+.78,upperY+rise/2,upperZ-tread/2);
