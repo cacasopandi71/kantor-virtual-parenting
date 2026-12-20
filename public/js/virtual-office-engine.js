@@ -1,3 +1,14 @@
+/** Accept only repository-hosted avatar assets; never load third-party URLs at runtime. */
+export function validateAvatarAssetUrl(url,origin=typeof globalThis.location!=="undefined"?globalThis.location.origin:"https://local.invalid"){
+ if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
+ let parsed,base;
+ try{base=new URL(origin);parsed=new URL(url,base);}catch{throw new TypeError("Avatar asset URL is invalid");}
+ if(!["http:","https:"].includes(parsed.protocol)||parsed.origin!==base.origin||parsed.username||parsed.password)
+  throw new Error("Avatar assets must be hosted on the same origin as this application");
+ if(!/\.(glb|gltf)$/i.test(parsed.pathname))throw new Error("Avatar assets must use the .glb or .gltf format");
+ return parsed.href;
+}
+
 /** Shared 3D renderer, camera, lighting and avatar primitives. No private dashboard data. */
 export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0xdcebf0,fog=true,shadows=false}={}){
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
@@ -18,7 +29,10 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  sun.position.set(9,18,11);sun.castShadow=Boolean(shadows);
  if(shadows){sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;}
  scene.add(sun);
- const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .42);fill.position.set(-12,9,-8);scene.add(fill);
+ // Soft multi-directional bounce light improves material depth without extra post-processing.
+ const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .5);fill.position.set(-12,9,-8);scene.add(fill);
+ const warmBounce=new THREE.DirectionalLight(0xffdfc2,alpha ? .12 : .24);warmBounce.position.set(2,5,14);scene.add(warmBounce);
+ const coolBounce=new THREE.DirectionalLight(0xc8e3f2,alpha ? .08 : .16);coolBounce.position.set(-8,4,-12);scene.add(coolBounce);
  const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.78,...options});
  let sharedSkinDetailTexture=null;
  function buildOfficeEnvironment({THREE,scene,box,label,avatarCount=12}={}){
@@ -175,6 +189,31 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   box(8.5,.04,5.5,0x3a4750,-4.75,.02,9.05);box(.9,2,1,0x5c6bc0,-8.3,1,10.9);
   glassWall(-9,11.8,-.5,11.8,[[3.5,4.7]]);glassWall(-9,6.3,-9,11.8);glassWall(-.5,6.3,-.5,11.8);
   label("Ruang Server",null,-4.75,4,9.05,2.6);
+  // Architectural dressing: framed botanical artwork gives the public lobby a human,
+  // welcoming focal point without introducing external textures or large draw-call costs.
+  box(.055,1.25,.92,0x6f6255,3.25,1.75,5.95);
+  box(.035,1.13,.8,0xe9e2d5,3.25,1.75,5.91);
+  const artStemMat=new THREE.MeshStandardMaterial({color:0x477b55,roughness:.9});
+  const artStem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.62,8),artStemMat);
+  artStem.position.set(3.25,1.76,5.875);artStem.rotation.z=-.18;scene.add(artStem);
+  [[3.08,1.82],[3.4,1.98],[3.12,2.12],[3.39,1.61]].forEach(([x,y],i)=>{
+   const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),artStemMat);
+   leaf.position.set(x,y,5.865);leaf.scale.set(.09,.2,.025);leaf.rotation.z=i%2?.55:-.55;scene.add(leaf);
+  });
+  // Conference chairs receive upholstered backs, seats and metal legs; all geometry is static.
+  Object.values(RS).forEach(([x,z])=>{
+   box(.56,.12,.54,0x526a76,x,.48,z);
+   box(.56,.62,.12,0x405761,x,.82,z-.22);
+   [[-.21,-.19],[.21,-.19],[-.21,.19],[.21,.19]].forEach(([dx,dz])=>{
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.43,8),frameMetal);
+    leg.position.set(x+dx,.22,z+dz);scene.add(leg);
+   });
+  });
+  // Small tabletop accessories make the meeting area feel occupied without animated props.
+  const tabletopPlant=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.16,12),new THREE.MeshStandardMaterial({color:0xb77952,roughness:.82}));
+  tabletopPlant.position.set(8,.99,4.2);scene.add(tabletopPlant);
+  const tabletopLeaves=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color:0x4f8057,roughness:.92}));
+  tabletopLeaves.position.set(8,1.16,4.2);tabletopLeaves.scale.set(.8,1.2,.8);scene.add(tabletopLeaves);
   return {MX,PR,IMAM,RS};
  }
  function buildWorkstations({THREE,scene,box,colors}={}){
@@ -255,11 +294,12 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
    sharedSkinDetailTexture.wrapS=sharedSkinDetailTexture.wrapT=THREE.RepeatWrapping;
    sharedSkinDetailTexture.repeat.set(2,2);
   }
-  const skin=material(skinColor,{map:sharedSkinDetailTexture,bumpMap:sharedSkinDetailTexture,bumpScale:.012,roughness:.88});
-  const skinShade=material(new THREE.Color(skinColor).multiplyScalar(.82),{roughness:.92});
-  const skinHighlight=material(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.1),{roughness:.84});
-  const hairMat=material(hairColor,{roughness:.94});
-  const hairHighlight=material(new THREE.Color(hairColor).lerp(new THREE.Color(0xffffff),.13),{roughness:.9});
+  // Restrained micro-relief and satin response avoid the overly plastic skin appearance.
+ const skin=material(skinColor,{map:sharedSkinDetailTexture,bumpMap:sharedSkinDetailTexture,bumpScale:.018,roughness:.72,metalness:0});
+  const skinShade=material(new THREE.Color(skinColor).multiplyScalar(.82),{roughness:.8,metalness:0});
+  const skinHighlight=material(new THREE.Color(skinColor).lerp(new THREE.Color(0xffffff),.1),{roughness:.68,metalness:0});
+  const hairMat=material(hairColor,{roughness:.86,metalness:0});
+  const hairHighlight=material(new THREE.Color(hairColor).lerp(new THREE.Color(0xffffff),.13),{roughness:.78,metalness:0});
   const trouser=material(0x34434d,{roughness:.95});
   const shoe=material(0x202a30,{roughness:.76});
   const sole=material(0x11191e,{roughness:.98});
@@ -305,9 +345,9 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   sphere(hip,skinHighlight,0,1.405,.263,.035,.105,.045,20);
   sphere(hip,skin,0,1.355,.303,.052,.045,.052,18);
   [-.035,.035].forEach(x=>sphere(hip,skinShade,x,1.337,.329,.014,.009,.008,10));
-  const eyeWhite=material(0xf5f4ee,{roughness:.48});
-  const eyeDark=material(0x211c1a,{roughness:.4});
-  const iris=material(0x604b3d,{roughness:.42});
+  const eyeWhite=material(0xf5f4ee,{roughness:.34,metalness:0});
+  const eyeDark=material(0x211c1a,{roughness:.28,metalness:0});
+  const iris=material(0x604b3d,{roughness:.3,metalness:0});
   const eyelid=material(new THREE.Color(skinColor).multiplyScalar(.91),{roughness:.9});
   [-.112,.112].forEach(x=>{
    sphere(hip,skinShade,x,1.475,.224,.074,.061,.032,18);
@@ -357,7 +397,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
   return {group,hip,arms,forearms};
  }
  async function loadAvatarModel({url,loader,height=3,position=[0,0,0],rotationY=0}={}){
-  if(typeof url!=="string"||!url.trim())throw new TypeError("A GLB/GLTF avatar URL is required");
+  url=validateAvatarAssetUrl(url);
   if(!loader||typeof loader.load!=="function")throw new TypeError("A compatible GLTFLoader instance is required");
   if(!Number.isFinite(height)||height<=0)throw new RangeError("Avatar height must be a positive number");
   const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));

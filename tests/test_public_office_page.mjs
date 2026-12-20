@@ -63,7 +63,11 @@ test("CEO and public office load the same privacy-safe 3D engine module", async 
   assert.ok(engine.includes("const iris=material"), "procedural avatars include iris detail");
   assert.ok(engine.includes("curved strand highlights"), "procedural avatars include layered hair strand detail");
   assert.ok(engine.includes("skin microtexture"), "procedural avatars share a lightweight skin microtexture");
-  assert.ok(engine.includes("bumpScale:.012"), "skin material includes subtle surface relief");
+  assert.ok(engine.includes("bumpScale:.018"), "skin material includes subtle surface relief");
+  assert.ok(engine.includes("warmBounce"), "office lighting includes warm indirect bounce");
+  assert.ok(engine.includes("Conference chairs receive upholstered backs"), "meeting room includes detailed seating");
+  assert.ok(engine.includes("Object.values(RS).forEach(([x,z])=>"), "meeting chairs use the room position coordinates");
+  assert.ok(engine.includes("Architectural dressing"), "lobby includes architectural decor");
   assert.ok(engine.includes("return {group,hip,arms,forearms}"), "avatar arms include articulated forearms");
   assert.ok(html.includes("c.forearms.forEach"), "public activity animates the forearms");
   assert.ok(ceo.includes("forearms:a.forearms"), "CEO renderer receives the articulated forearms");
@@ -239,4 +243,16 @@ test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", 
   assert.ok(engine.includes("node.castShadow=true;node.receiveShadow=true"));
   assert.ok(engine.includes("new THREE.AnimationMixer(model)"));
   assert.ok(engine.includes("loadAvatarModel"));
+});
+
+
+test("avatar asset URLs are restricted to same-origin GLB/GLTF files", async () => {
+  const engineModule = await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"));
+  const validate = engineModule.validateAvatarAssetUrl;
+  assert.equal(validate("/assets/avatars/employee.glb", "https://office.example"), "https://office.example/assets/avatars/employee.glb");
+  assert.equal(validate("https://office.example/assets/avatars/employee.gltf", "https://office.example"), "https://office.example/assets/avatars/employee.gltf");
+  assert.throws(() => validate("https://cdn.example/employee.glb", "https://office.example"), /same origin/i);
+  assert.throws(() => validate("//cdn.example/employee.glb", "https://office.example"), /same origin/i);
+  assert.throws(() => validate("/assets/avatars/employee.obj", "https://office.example"), /\.glb or \.gltf/i);
+  assert.throws(() => validate("javascript:alert(1)", "https://office.example"), /same origin/i);
 });
