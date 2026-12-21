@@ -162,7 +162,7 @@ test("room partitions overlap at corners and switchback stair flights clear thei
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift is relocated into the circulation spine beside the stair");
   assert.ok(campus.includes("tread=.30,treadDepth=.26,rise=.20,flightSteps=10"), "stair tread depth is smaller than pitch and both flights use consistent rise");
   assert.ok(campus.includes("lowerStartZ=stairZ-1.28,upperStartZ=stairZ+2.28,landingZ=stairZ+1.85,upperLandingZ=stairZ-1.75"), "stair flight endpoints are offset from the mid and upper landing slabs");
-  const depth=.26,pitch=.30,landingDepth=.56,lowerStart=-1.28,upperStart=2.28,mid=1.85,upper=-1.67;
+  const depth=.26,pitch=.30,landingDepth=.56,lowerStart=-1.28,upperStart=2.28,mid=1.85,upper=-1.75;
   const span=(center,width)=>[center-width/2,center+width/2];
   const lowerLast=span(lowerStart+9*pitch,depth),midSpan=span(mid,landingDepth);
   const upperFirst=span(upperStart,depth),upperLast=span(upperStart-9*pitch,depth),upperSpan=span(upper,landingDepth);
