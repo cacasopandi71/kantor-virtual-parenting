@@ -100,7 +100,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // the landing occupies a separate z interval so slabs never overlap in plan.
   for(let level=0;level<3;level++){
     const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,treadDepth=.26,rise=.20,flightSteps=10;
-    const lowerStartZ=stairZ-1.28,upperStartZ=stairZ+2.28,landingZ=stairZ+1.85,upperLandingZ=stairZ-1.71;
+    const lowerStartZ=stairZ-1.28,upperStartZ=stairZ+2.28,landingZ=stairZ+1.85,upperLandingZ=stairZ-1.75;
     for(let i=0;i<flightSteps;i++){
       const lowerY=y+.10+i*rise,lowerZ=lowerStartZ+i*tread;
       const upperY=y+2.30+i*rise,upperZ=upperStartZ-i*tread;
