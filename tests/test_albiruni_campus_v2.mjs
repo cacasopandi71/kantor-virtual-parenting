@@ -175,7 +175,7 @@ test("room partitions overlap at corners and switchback stair flights clear thei
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ)"), "return flight uses non-overlapping tread geometry");
   assert.ok(campus.includes("mesh(flightWidth,rise,.06,0xaeb6b2"), "risers bridge the vertical intervals between successive treads");
   assert.ok(campus.includes("mesh(3.2,.16,.60,0xb8bdb6,stairX,y+2.08,landingZ)"), "mid landing is spatially separated from flight tread slabs");
-  assert.ok(campus.includes("mesh(3.2,.16,.62,0xb8bdb6,stairX,y+4.28,upperLandingZ)"), "upper landing is spatially separated from return-flight tread slabs");
+  assert.ok(campus.includes("mesh(3.2,.16,.60,0xb8bdb6,stairX,y+4.28,upperLandingZ)"), "upper landing meets return-flight tread slabs edge-to-edge");
   assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the incline of each stair flight");
   assert.ok(campus.includes("mesh(.045,.72,.045,0x78939a"), "stair handrails use spaced metal balusters instead of solid wall panels");
 });
