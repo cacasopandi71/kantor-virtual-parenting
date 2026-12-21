@@ -122,8 +122,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
       beam.rotation.x=.588;
     }
     // Mid and upper landings are offset beyond the ends of the two flights.
-    mesh(3.2,.16,.62,0xb8bdb6,stairX,y+2.08,landingZ);
-    mesh(3.2,.16,.62,0xb8bdb6,stairX,y+4.28,upperLandingZ);
+    mesh(3.2,.16,.60,0xb8bdb6,stairX,y+2.08,landingZ);
+    mesh(3.2,.16,.60,0xb8bdb6,stairX,y+4.28,upperLandingZ);
     const rail=(x,cy,cz,angle,direction)=>{
       const top=mesh(.075,.075,3.05,0x526b75,x,cy,cz);
       top.rotation.x=angle;
