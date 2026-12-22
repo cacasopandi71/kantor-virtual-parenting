@@ -127,7 +127,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     mesh(3.0,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ);
     mesh(3.0,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ);
     // A full-height transition riser closes the final rise into the upper landing.
-    mesh(3.0,.32,.07,0xaeb6b2,stairX,y+4.24,upperLandingZ+.30);
+    mesh(3.0,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30);
     const rail=(x,cy,cz,angle,direction)=>{
       const top=mesh(.065,.065,beamLength,0x526b75,x,cy,cz);
       top.rotation.x=angle;
