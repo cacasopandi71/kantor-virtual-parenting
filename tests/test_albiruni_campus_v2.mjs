@@ -179,10 +179,10 @@ test("room partitions overlap at corners and switchback stair flights share para
   assert.ok(campus.includes("mesh(3.0,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ)"), "upper landing reaches the next floor elevation");
   const lowerLastTop=1.9+.06,midLandingBottom=2.02-.06;
   const upperLastTop=3.94+.06,transitionBottom=4.22-.44/2,transitionTop=4.22+.44/2;
-  const upperLandingBottom=4.38-.06,nextFloorFirstBottom=4.4+.10-.06;
+  const upperLandingBottom=4.38-.06,upperLandingTop=4.38+.06,nextFloorFirstBottom=4.4+.10-.06;
   assert.ok(Math.abs(lowerLastTop-midLandingBottom)<1e-9, "lower tread and mid landing have zero vertical gap");
   assert.ok(Math.abs(upperLastTop-transitionBottom)<1e-9, "return tread meets the transition riser");
-  assert.ok(transitionTop>=upperLandingBottom && Math.abs(upperLandingBottom-nextFloorFirstBottom)<1e-9, "transition riser closes into the upper landing and next-floor tread");
+  assert.ok(transitionTop>=upperLandingBottom && Math.abs(upperLandingTop-nextFloorFirstBottom)<1e-9, "transition riser closes into the upper landing and next-floor tread");
   assert.ok(campus.includes("mesh(3.0,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30)"), "final transition riser spans the remaining vertical rise");
   assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the calculated flight incline");
   assert.ok(campus.includes("mesh(.045,.78,.045,0x78939a"), "stair handrails use separated metal balusters");
