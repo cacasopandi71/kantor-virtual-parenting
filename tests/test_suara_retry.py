@@ -24,10 +24,10 @@ class EdgeTtsRetryTests(unittest.TestCase):
                 with patch.object(suara.time, "sleep") as sleep:
                     result = suara.edge_tts_sintesis("Tes bahasa Indonesia", output)
 
-        self.assertEqual(result, output)
-        self.assertEqual(calls["count"], 2)
-        self.assertGreaterEqual(output.stat().st_size, suara.MIN_AUDIO_BYTES)
-        sleep.assert_called_once_with(2)
+                self.assertEqual(result, output)
+                self.assertEqual(calls["count"], 2)
+                self.assertGreaterEqual(output.stat().st_size, suara.MIN_AUDIO_BYTES)
+                sleep.assert_called_once_with(2)
 
     def test_removes_partial_audio_after_all_attempts_fail(self):
         calls = {"count": 0}
