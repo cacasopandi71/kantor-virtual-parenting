@@ -1,0 +1,118 @@
+name: TTS Smoke Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Kalimat uji bahasa Indonesia"
+        required: true
+        type: string
+        default: "Halo, selamat datang di Albiruni Studio. Ini adalah pengujian suara bahasa Indonesia."
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tts-smoke-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tts-smoke-test:
+    name: Uji provider TTS tanpa produksi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TTS_TEST_TEXT: ${{ inputs.text }}
+      GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Siapkan FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Instal dependensi TTS
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install edge-tts
+
+      - name: Uji unit retry tanpa akses jaringan
+        run: |
+          python -m unittest tests.test_suara_retry -v
+
+      - name: Uji Edge-TTS dan Google Cloud TTS
+        id: tts
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          from pipeline.suara import edge_tts_sintesis, google_cloud_tts_sintesis
+
+          out = Path("tts-smoke-output")
+          out.mkdir(exist_ok=True)
+          text = os.environ.get("TTS_TEST_TEXT", "").strip()
+          if not text:
+              raise SystemExit("Teks uji kosong.")
+          if len(text.encode("utf-8")) > 4500:
+              raise SystemExit("Teks uji terlalu panjang; maksimum 4500 byte UTF-8.")
+
+          report = []
+          successes = 0
+
+          def verify(label, path):
+              global successes
+              if not path.is_file() or path.stat().st_size < 128:
+                  raise RuntimeError("audio tidak terbentuk atau terlalu kecil")
+              probe = subprocess.run(
+                  ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                   "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+                  check=True, capture_output=True, text=True, timeout=20,
+              )
+              duration = float(probe.stdout.strip())
+              if duration <= 0:
+                  raise RuntimeError("durasi audio tidak valid")
+              successes += 1
+              report.append(f"PASS {label}: {path.stat().st_size} bytes, {duration:.2f} detik")
+
+          edge_path = out / "edge-id-ID-ArdiNeural.mp3"
+          try:
+              edge_tts_sintesis(text, edge_path)
+              verify("Edge-TTS id-ID-ArdiNeural", edge_path)
+          except Exception as exc:
+              report.append(f"FAIL Edge-TTS: {type(exc).__name__}")
+
+          if os.environ.get("GOOGLE_TTS_API_KEY"):
+              google_path = out / "google-id-ID-Chirp3-HD-Orus.mp3"
+              try:
+                  google_cloud_tts_sintesis(text, google_path)
+                  verify("Google Cloud TTS id-ID-Chirp3-HD-Orus", google_path)
+              except Exception as exc:
+                  report.append(f"FAIL Google Cloud TTS: {type(exc).__name__}")
+          else:
+              report.append("SKIP Google Cloud TTS: secret GOOGLE_TTS_API_KEY belum tersedia")
+
+          (out / "tts-smoke-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+          print("\n".join(report))
+          if successes == 0:
+              raise SystemExit("Tidak ada provider TTS yang berhasil.")
+          print(f"\nBerhasil: {successes} provider.")
+          PY
+
+      - name: Simpan hasil uji sebagai artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-smoke-test-${{ github.run_id }}
+          path: tts-smoke-output/
+          if-no-files-found: warn
+          retention-days: 7
