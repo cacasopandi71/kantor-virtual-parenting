@@ -99,6 +99,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // Parametric U-switchback stair beside the lift.
   // Both flights share one tread/riser schedule; supports and rails derive from the same endpoints.
   for(let level=0;level<3;level++){
+    const stairPart=(...args)=>{const part=mesh(...args);part.userData.floorLevel=level+1;return part;};
     const y=levels[level],stairX=0,stairZ=0,flightWidth=.95,treadDepth=.30,pitch=.30,rise=.20,steps=10;
     const laneOffset=1.35,lowerX=stairX-laneOffset,upperX=stairX+laneOffset;
     const lowerStartZ=-1.35,upperStartZ=2.25,midLandingZ=1.80,upperLandingZ=-.90;
@@ -107,35 +108,35 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     for(let i=0;i<steps;i++){
       const lowerY=y+.10+i*rise,lowerZ=lowerStartZ+i*pitch;
       const upperY=y+2.14+i*rise,upperZ=upperStartZ-i*pitch;
-      mesh(flightWidth,.12,treadDepth,0xc4c7bf,lowerX,lowerY,lowerZ);
-      mesh(flightWidth,.12,treadDepth,0xc4c7bf,upperX,upperY,upperZ);
+      stairPart(flightWidth,.12,treadDepth,0xc4c7bf,lowerX,lowerY,lowerZ);
+      stairPart(flightWidth,.12,treadDepth,0xc4c7bf,upperX,upperY,upperZ);
       if(i<steps-1){
-        mesh(flightWidth,rise,.055,0xaeb6b2,lowerX,lowerY+rise/2,lowerZ+pitch/2);
-        mesh(flightWidth,rise,.055,0xaeb6b2,upperX,upperY+rise/2,upperZ-pitch/2);
+        stairPart(flightWidth,rise,.055,0xaeb6b2,lowerX,lowerY+rise/2,lowerZ+pitch/2);
+        stairPart(flightWidth,rise,.055,0xaeb6b2,upperX,upperY+rise/2,upperZ-pitch/2);
       }
     }
     // Four stringers frame two separated 0.95-unit flights; the 1.75-unit clear gap exposes the full U-turn from the cutaway camera.
     for(const x of [lowerX-flightWidth/2-.06,lowerX+flightWidth/2+.06]){
-      const beam=mesh(.12,.16,beamLength,0x71868a,x,y+1.0,0,scene);
+      const beam=stairPart(.12,.16,beamLength,0x71868a,x,y+1.0,0,scene);
       beam.rotation.x=-incline;
     }
     for(const x of [upperX-flightWidth/2-.06,upperX+flightWidth/2+.06]){
-      const beam=mesh(.12,.16,beamLength,0x71868a,x,y+3.04,0,scene);
+      const beam=stairPart(.12,.16,beamLength,0x71868a,x,y+3.04,0,scene);
       beam.rotation.x=incline;
     }
     // Landings meet the adjacent tread footprints exactly, without a second overlapping slab.
-    mesh(4.2,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ);
-    mesh(3.4,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ);
+    stairPart(4.2,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ);
+    stairPart(3.4,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ);
     // A full-height transition riser closes the final rise into the upper landing.
-    mesh(4.2,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30);
+    stairPart(4.2,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30);
     const rail=(x,cy,cz,angle,direction)=>{
-      const top=mesh(.065,.065,beamLength,0x526b75,x,cy,cz);
+      const top=stairPart(.065,.065,beamLength,0x526b75,x,cy,cz);
       top.rotation.x=angle;
       for(let i=0;i<=6;i++){
         const t=i/6;
         const z=cz+direction*((steps-1)*pitch)*(t-.5);
         const yy=cy-Math.sin(angle)*(z-cz);
-        mesh(.045,.78,.045,0x78939a,x,yy-.39,z);
+        stairPart(.045,.78,.045,0x78939a,x,yy-.39,z);
       }
     };
     for(const x of [lowerX-flightWidth/2-.02,lowerX+flightWidth/2+.02])rail(x,y+1.0,0,-incline,1);
