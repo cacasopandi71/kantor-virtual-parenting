@@ -99,8 +99,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // Parametric U-switchback stair beside the lift.
   // Both flights share one tread/riser schedule; supports and rails derive from the same endpoints.
   for(let level=0;level<3;level++){
-    const y=levels[level],stairX=0,stairZ=0,flightWidth=1.10,treadDepth=.30,pitch=.30,rise=.20,steps=10;
-    const laneOffset=1.00,lowerX=stairX-laneOffset,upperX=stairX+laneOffset;
+    const y=levels[level],stairX=0,stairZ=0,flightWidth=.95,treadDepth=.30,pitch=.30,rise=.20,steps=10;
+    const laneOffset=1.35,lowerX=stairX-laneOffset,upperX=stairX+laneOffset;
     const lowerStartZ=-1.35,upperStartZ=2.25,midLandingZ=1.80,upperLandingZ=-.90;
     const beamLength=Math.hypot((steps-1)*pitch,(steps-1)*rise);
     const incline=Math.atan2((steps-1)*rise,(steps-1)*pitch);
@@ -114,7 +114,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
         mesh(flightWidth,rise,.055,0xaeb6b2,upperX,upperY+rise/2,upperZ-pitch/2);
       }
     }
-    // Four stringers frame two visibly separated 1.10-unit flights; the 0.90-unit clear gap keeps the switchback readable.
+    // Four stringers frame two separated 0.95-unit flights; the 1.75-unit clear gap exposes the full U-turn from the cutaway camera.
     for(const x of [lowerX-flightWidth/2-.06,lowerX+flightWidth/2+.06]){
       const beam=mesh(.12,.16,beamLength,0x71868a,x,y+1.0,0,scene);
       beam.rotation.x=-incline;
@@ -124,10 +124,10 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
       beam.rotation.x=incline;
     }
     // Landings meet the adjacent tread footprints exactly, without a second overlapping slab.
-    mesh(3.4,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ);
+    mesh(4.2,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ);
     mesh(3.4,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ);
     // A full-height transition riser closes the final rise into the upper landing.
-    mesh(3.4,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30);
+    mesh(4.2,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30);
     const rail=(x,cy,cz,angle,direction)=>{
       const top=mesh(.065,.065,beamLength,0x526b75,x,cy,cz);
       top.rotation.x=angle;
