@@ -96,49 +96,48 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   partition(0,4,4.5,4,levels[0],2.65,1.1);mesh(3.8,1,.85,0x9b7659,2.1,.5,8.3);mesh(3.9,.1,.9,0xf0e4d5,2.1,1.05,8.3);tag("KAFE & PANTRY",2.1,3.0,10.1,2.7);
   // A lift core and a sculptural open stair are aligned vertically.
   for(const y of levels){mesh(2.8,3.45,.18,0x506b75,5.65,y+1.72,4.5);glass(1.8,2.9,.06,5.65,y+1.72,4.6);tag("LIFT",5.65,y+3.15,4.6,1.2);}
-  // Switchback stair beside the lift. Each flight ends before its landing;
-  // the landing occupies a separate z interval so slabs never overlap in plan.
+  // Parametric U-switchback stair beside the lift.
+  // Both flights share one tread/riser schedule; supports and rails derive from the same endpoints.
   for(let level=0;level<3;level++){
-    const y=levels[level],stairX=0,stairZ=0,flightWidth=1.28,tread=.30,treadDepth=.26,rise=.20,flightSteps=10;
-    const lowerStartZ=stairZ-1.28,upperStartZ=stairZ+2.28,landingZ=stairZ+1.85,upperLandingZ=stairZ-.85;
-    for(let i=0;i<flightSteps;i++){
-      const lowerY=y+.10+i*rise,lowerZ=lowerStartZ+i*tread;
-      const upperY=y+2.30+i*rise,upperZ=upperStartZ-i*tread;
-      mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX-.78,lowerY,lowerZ);
-      mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ);
-      // Vertical risers sit between successive treads, not through the landing slabs.
-      if(i<flightSteps-1){
-        mesh(flightWidth,rise,.06,0xaeb6b2,stairX-.78,lowerY+rise/2,lowerZ+tread/2);
-        mesh(flightWidth,rise,.06,0xaeb6b2,stairX+.78,upperY+rise/2,upperZ-tread/2);
+    const y=levels[level],stairX=0,flightWidth=1.20,treadDepth=.30,pitch=.30,rise=.20,steps=10;
+    const lowerX=stairX-.72,upperX=stairX+.72;
+    const lowerStartZ=-1.35,upperStartZ=2.25,midLandingZ=1.80,upperLandingZ=-.90;
+    const beamLength=Math.hypot((steps-1)*pitch,(steps-1)*rise);
+    const incline=Math.atan2((steps-1)*rise,(steps-1)*pitch);
+    for(let i=0;i<steps;i++){
+      const lowerY=y+.10+i*rise,lowerZ=lowerStartZ+i*pitch;
+      const upperY=y+2.14+i*rise,upperZ=upperStartZ-i*pitch;
+      mesh(flightWidth,.12,treadDepth,0xc4c7bf,lowerX,lowerY,lowerZ);
+      mesh(flightWidth,.12,treadDepth,0xc4c7bf,upperX,upperY,upperZ);
+      if(i<steps-1){
+        mesh(flightWidth,rise,.055,0xaeb6b2,lowerX,lowerY+rise/2,lowerZ+pitch/2);
+        mesh(flightWidth,rise,.055,0xaeb6b2,upperX,upperY+rise/2,upperZ-pitch/2);
       }
     }
-    // Four stringers sit just outside the clear 1.28-unit flight widths.
-    for(const x of [stairX-1.43,stairX-.13]){
-      const beam=mesh(.12,.18,3.05,0x71868a,x,y+1.0,stairZ-.15,scene);
-      beam.rotation.x=-.588;
+    // Four stringers are placed just outside the two clear flight widths.
+    for(const x of [lowerX-flightWidth/2-.06,lowerX+flightWidth/2+.06]){
+      const beam=mesh(.12,.16,beamLength,0x71868a,x,y+1.0,0,scene);
+      beam.rotation.x=-incline;
     }
-    for(const x of [stairX+.13,stairX+1.43]){
-      const beam=mesh(.12,.18,3.05,0x71868a,x,y+3.20,stairZ+.15,scene);
-      beam.rotation.x=.588;
+    for(const x of [upperX-flightWidth/2-.06,upperX+flightWidth/2+.06]){
+      const beam=mesh(.12,.16,beamLength,0x71868a,x,y+3.04,0,scene);
+      beam.rotation.x=incline;
     }
-    // Landings meet the flight footprints edge-to-edge. Short transition
-    // risers close the vertical changes at each landing instead of leaving
-    // visible floating gaps between the last tread and the landing slab.
-    mesh(3.2,.16,.60,0xb8bdb6,stairX,y+2.08,landingZ);
-    mesh(3.2,.16,.60,0xb8bdb6,stairX,y+4.34,upperLandingZ);
-    mesh(3.2,.18,.07,0xaeb6b2,stairX,y+2.07,stairZ+1.55);
-    mesh(3.2,.22,.07,0xaeb6b2,stairX,y+2.27,stairZ+2.15);
-    mesh(3.2,.18,.07,0xaeb6b2,stairX,y+4.27,stairZ-.55);
+    // Landings meet the adjacent tread footprints exactly, without a second overlapping slab.
+    mesh(3.0,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ);
+    mesh(3.0,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ);
     const rail=(x,cy,cz,angle,direction)=>{
-      const top=mesh(.075,.075,3.05,0x526b75,x,cy,cz);
+      const top=mesh(.065,.065,beamLength,0x526b75,x,cy,cz);
       top.rotation.x=angle;
       for(let i=0;i<=6;i++){
-        const z=cz+direction*(1.5-i*.5),yy=cy-Math.sin(angle)*(z-cz);
-        mesh(.045,.72,.045,0x78939a,x,yy-.36,z);
+        const t=i/6;
+        const z=cz+direction*((steps-1)*pitch)*(t-.5);
+        const yy=cy-Math.sin(angle)*(z-cz);
+        mesh(.045,.78,.045,0x78939a,x,yy-.39,z);
       }
     };
-    for(const x of [stairX-1.38,stairX-.18])rail(x,y+1.0,stairZ-.15,-.588,1);
-    for(const x of [stairX+.18,stairX+1.38])rail(x,y+3.20,stairZ+.15,.588,-1);
+    for(const x of [lowerX-flightWidth/2-.02,lowerX+flightWidth/2+.02])rail(x,y+1.0,0,-incline,1);
+    for(const x of [upperX-flightWidth/2-.02,upperX+flightWidth/2+.02])rail(x,y+3.04,0,incline,-1);
     tag("TANGGA TERBUKA",stairX,y+3.0,stairZ+2.5,2.4);
   }
   // Upper floor slabs, shifted wings, floor-to-ceiling glass and acoustic ceiling rafts.
