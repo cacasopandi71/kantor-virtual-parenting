@@ -83,7 +83,7 @@ jobs:
               edge_tts_sintesis(text, edge_path)
               verify("Edge-TTS id-ID-ArdiNeural", edge_path)
           except Exception as exc:
-              report.append(f"FAIL Edge-TTS: {type(exc).__name__}: {str(exc)[:180]}")
+              report.append(f"FAIL Edge-TTS: {type(exc).__name__}")
 
           if os.environ.get("GOOGLE_TTS_API_KEY"):
               google_path = out / "google-id-ID-Chirp3-HD-Orus.mp3"
@@ -91,7 +91,7 @@ jobs:
                   google_cloud_tts_sintesis(text, google_path)
                   verify("Google Cloud TTS id-ID-Chirp3-HD-Orus", google_path)
               except Exception as exc:
-                  report.append(f"FAIL Google Cloud TTS: {type(exc).__name__}: {str(exc)[:180]}")
+                  report.append(f"FAIL Google Cloud TTS: {type(exc).__name__}")
           else:
               report.append("SKIP Google Cloud TTS: secret GOOGLE_TTS_API_KEY belum tersedia")
 
