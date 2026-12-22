@@ -25,12 +25,22 @@ test("campus architecture uses tuned physically based surface materials", () => 
 test("workstations are grouped by department and executive role on the intended floors", () => {
   assert.match(campus, /const y1=levels\[1\]/);
   assert.match(campus, /const y2=levels\[2\]/);
+  assert.ok(campus.includes('w:11,name:"RISET & PENGEMBANGAN"') && campus.includes('w:11,name:"STUDIO PRODUKSI"') && campus.includes('w:11,name:"QUALITY CONTROL"'), "department suites use contiguous 11-unit widths with shared wall boundaries");
+  assert.ok(campus.includes("partition(left,back,right,back,y1,2.8,1.6)"), "each department suite closes its rear wall with a deliberate doorway");
+  assert.match(campus, /const left=s\.x-s\.w\/2,right=s\.x\+s\.w\/2,front=s\.z\+6,back=s\.z-6/);
   assert.match(campus, /const seats=\[/);
   assert.match(campus, /\[-14,-5,0,y1\],\[-11,-5,0,y1\],\[-8,-5,0,y1\]/);
   assert.match(campus, /\[-3,-5,0,y1\],\[-1,-5,0,y1\],\[1,-5,0,y1\],\[3,-5,0,y1\]/);
   assert.match(campus, /\[8,-5,0,y1\],\[11,-5,0,y1\],\[14,-5,0,y1\]/);
-  assert.match(campus, /\[-10,5,Math\.PI,y2\],\[10,-4,Math\.PI,y2\]/);
+  assert.match(campus, /\[-10,-5,Math\.PI,y2\],\[10,-4,Math\.PI,y2\]/);
   assert.ok(campus.includes("seats.slice(0,Math.min(avatarCount,12))"));
+  assert.ok(campus.includes("Archive and analytics: labelled storage cabinets"), "archive room has visible storage furniture");
+  assert.ok(campus.includes("partition(-17,5.5,-3,5.5,y2,2.8,1.6)"), "floor-three archive and analytics zone is enclosed with a deliberate doorway");
+  assert.ok(campus.includes("mesh(5.8,.12,1.4,0x9b7659,-10,y2+.82,8.0)") && campus.includes("mesh(2.8,.8,.08,0x253b43,-10,y2+1.7,6.2)"), "archive furniture and analytics display stay inside the enclosed rear zone");
+  assert.ok(campus.includes("Coordination suite: a shared collaboration table"), "coordination room has a collaboration zone");
+  assert.ok(campus.includes("Executive suite: CEO workstation, guest seating"), "CEO suite has executive guest seating");
+  assert.ok(campus.includes("Executive visitor zone: rug, two additional lounge chairs, a coffee table and a low bookcase"), "CEO suite balances its open visitor area with coordinated lounge furniture");
+  assert.ok(campus.includes("mesh(2.0,.18,1.0,0x75543e,10,y2+.48,-1.95)"), "CEO visitor seating includes a centered coffee table");
 });
 
 test("public and CEO office views use the new campus renderer without legacy GLB overrides", () => {
@@ -71,8 +81,11 @@ test("3D room labels use an overview hierarchy and local focus radius", () => {
   assert.match(publicPage, /const officeLabels=\[\]/);
   assert.match(publicPage, /officeLabels\.push\(\{sprite:sp,text:txt,position:new THREE\.Vector3\(x,y,z\)\}\)/);
   assert.match(publicPage, /const overviewLabels=new Set\(\[/);
-  assert.match(publicPage, /sprite\.visible=dist>30\?overviewLabels\.has\(text\):\(dx\*dx\+dy\*dy\+dz\*dz\)<localRadius\*localRadius/);
+  assert.ok(publicPage.includes("sprite.visible=onActiveFloor&&(dist>30?overviewLabels.has(text)"), "overview and local label visibility respect floor isolation");
   assert.match(publicPage, /const localRadius=Math\.max\(8,dist\*\.78\)/);
+  assert.ok(publicPage.includes("const labelFloor=position.y<4.0?1:position.y<8.25?2:position.y<12.0?3:4"), "room labels are classified by their actual floor");
+  assert.ok(publicPage.includes("const onActiveFloor=floorIsolation.active===null||labelFloor===floorIsolation.active"), "floor isolation state filters labels as well as geometry");
+  assert.ok(publicPage.includes("sprite.visible=onActiveFloor&&"), "animation loop must not re-enable labels from hidden floors");
   for (const room of ["PENERIMAAN", "BOARDROOM · 13 KURSI", "RISET & PENGEMBANGAN", "STUDIO PRODUKSI", "QUALITY CONTROL", "RUANG CEO", "OPEN-AIR GARDEN"]) {
     assert.ok(publicPage.includes(room), "overview keeps key room label: " + room);
   }
@@ -126,4 +139,63 @@ test("both office views use the new Albiruni Human V3 character builder", () => 
 test("public and CEO character views use a modest scale increase for overview readability", () => {
   assert.match(fs.readFileSync(new URL("../public/office.html", import.meta.url), "utf8"), /hairStyle:i%5,scale:1\.14,pose:/);
   assert.match(fs.readFileSync(new URL("../private/ceo-dashboard.html", import.meta.url), "utf8"), /mkChar\(e,isC\?1\.18:1\.14,/);
+});
+
+
+test("public office exposes dedicated camera presets with a lower-angle ground-floor view", () => {
+  for (const id of ["floor1", "floor2", "floor3"]) {
+    assert.match(publicPage, new RegExp(`<button id="${id}" aria-pressed="false">Lantai [123]</button>`));
+    assert.match(publicPage, new RegExp(`\\$\\("${id}"\\)\\.onclick=\\(\\)=>\\{applyFloorIsolation\\(${id.slice(-1)}\\);view\\(`));
+  }
+  assert.ok(publicPage.includes('view([0,2.3,0],innerWidth<700?17:18,.88,.82,"floor1")'));
+  assert.ok(publicPage.includes('view([0,6.8,-1],innerWidth<700?18:19,.88,.82,"floor2")'), "floor 2 uses the wider, more overhead framing on mobile and desktop");
+  assert.ok(publicPage.includes('view([0,10.9,-1],innerWidth<700?18:19,.88,.82,"floor3")'), "floor 3 uses a balanced overhead frame on mobile and desktop");
+  assert.ok(publicPage.includes("if(!object.isMesh && !object.isSprite && !object.isPoints) return"), "floor isolation must not hide parent groups by their origin");
+  assert.ok(publicPage.includes("const objectFloor=object.userData?.floorLevel ?? (y<4.0?1:y<8.25?2:y<12.0?3:4);"), "explicit component floor ownership takes precedence while ordinary geometry retains its height fallback");
+  assert.match(publicPage, /object\.visible=level===null\?floorIsolation\.original\.get\(object\):\(shared \|\| objectFloor===level\)/);
+  assert.match(publicPage, /applyFloorIsolation\(null\);view\(\[0,innerWidth<700\?-1\.35:3\.6,0\]/);
+});
+
+test("each U-switchback stair assembly keeps both flights, landings and rails on its owning floor", () => {
+  assert.ok(campus.includes("const stairPart=(...args)=>{const part=mesh(...args);part.userData.floorLevel=level+1;return part;}"), "all stair meshes receive explicit floor ownership");
+  assert.ok(campus.includes("stairPart(flightWidth,.12,treadDepth,0xc4c7bf,lowerX,lowerY,lowerZ)"), "lower flight belongs to its stair assembly");
+  assert.ok(campus.includes("stairPart(4.2,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ)"), "mid landing remains with the same floor as both flights");
+  assert.ok(campus.includes("stairPart(3.4,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ)"), "upper landing remains with the same floor despite crossing the slab elevation");
+  assert.ok(campus.includes("stairPart(.045,.78,.045,0x78939a"), "balusters retain the owning floor metadata");
+});
+
+test("room partitions overlap at corners and switchback stair flights share parametric geometry", () => {
+  assert.ok(campus.includes("mesh(17,.22,27,color,-10.5,y-.13,0); mesh(17,.22,27,color,10.5,y-.13,0)"), "upper-floor wings support room boundaries while preserving the central stair void");
+  assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift remains beside the stair");
+  assert.ok(campus.includes("flightWidth=.95,treadDepth=.30,pitch=.30,rise=.20,steps=10"), "both flights share one tread pitch and rise");
+  assert.ok(campus.includes("lowerStartZ=-1.35,upperStartZ=2.25,midLandingZ=1.80,upperLandingZ=-.90"), "flight endpoints are parameterized against both landing footprints");
+  assert.ok(campus.includes("laneOffset=1.35,lowerX=stairX-laneOffset,upperX=stairX+laneOffset"), "parallel flights have a 1.75-unit clear gap so the U-turn is visually legible");
+  const laneOffset=1.35,flightWidth=.95;
+  const lowerRight=-laneOffset+flightWidth/2,upperLeft=laneOffset-flightWidth/2;
+  assert.ok(Math.abs((upperLeft-lowerRight )-1.75)<1e-9, "flight edges remain separated by 1.75 units with no overlap");
+  assert.ok(campus.includes("const beamLength=Math.hypot((steps-1)*pitch,(steps-1)*rise)"), "stringer length is derived from the actual flight endpoints");
+  assert.ok(campus.includes("const incline=Math.atan2((steps-1)*rise,(steps-1)*pitch)"), "stringer and rail angles derive from the same rise/run");
+  const span=(center,width)=>[center-width/2,center+width/2];
+  const depth=.30,pitch=.30,landingDepth=.60,lowerStart=-1.35,upperStart=2.25,mid=1.80,upper=-.90;
+  const lowerLast=span(lowerStart+9*pitch,depth),midSpan=span(mid,landingDepth);
+  const upperFirst=span(upperStart,depth),upperLast=span(upperStart-9*pitch,depth),upperSpan=span(upper,landingDepth);
+  const nextFloorFirst=span(lowerStart,depth);
+  assert.ok(Math.abs(lowerLast[1]-midSpan[0])<1e-9, "lower flight meets the mid landing edge-to-edge");
+  assert.ok(Math.abs(midSpan[1]-upperFirst[0])<1e-9, "return flight meets the mid landing edge-to-edge");
+  assert.ok(Math.abs(upperSpan[1]-upperLast[0])<1e-9, "return flight meets the upper landing edge-to-edge");
+  assert.ok(Math.abs(upperSpan[0]-nextFloorFirst[1])<1e-9, "upper landing aligns in plan with the next floor first tread");
+  assert.ok(campus.includes("mesh(flightWidth,.12,treadDepth,0xc4c7bf,lowerX,lowerY,lowerZ)"), "lower flight treads use the shared parametric schedule");
+  assert.ok(campus.includes("mesh(flightWidth,.12,treadDepth,0xc4c7bf,upperX,upperY,upperZ)"), "return flight treads use the shared parametric schedule");
+  assert.ok(campus.includes("mesh(flightWidth,rise,.055,0xaeb6b2"), "risers bridge successive tread intervals");
+  assert.ok(campus.includes("mesh(4.2,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ)"), "mid landing meets the lower and return flights vertically");
+  assert.ok(campus.includes("mesh(3.4,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ)"), "upper landing reaches the next floor elevation");
+  const lowerLastTop=1.9+.06,midLandingBottom=2.02-.06;
+  const upperLastTop=3.94+.06,transitionBottom=4.22-.44/2,transitionTop=4.22+.44/2;
+  const upperLandingBottom=4.38-.06,upperLandingTop=4.38+.06,nextFloorFirstBottom=4.4+.10-.06;
+  assert.ok(Math.abs(lowerLastTop-midLandingBottom)<1e-9, "lower tread and mid landing have zero vertical gap");
+  assert.ok(Math.abs(upperLastTop-transitionBottom)<1e-9, "return tread meets the transition riser");
+  assert.ok(transitionTop>=upperLandingBottom && Math.abs(upperLandingTop-nextFloorFirstBottom)<1e-9, "transition riser closes into the upper landing and next-floor tread");
+  assert.ok(campus.includes("mesh(4.2,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30)"), "final transition riser spans the remaining vertical rise");
+  assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the calculated flight incline");
+  assert.ok(campus.includes("mesh(.045,.78,.045,0x78939a"), "stair handrails use separated metal balusters");
 });

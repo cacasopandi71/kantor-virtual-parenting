@@ -90,6 +90,14 @@ test("public office renders a real WebGL frame using the checked-in Three.js bun
       assert.ok(desktopOverlays.activity.right < desktopOverlays.toolbar.left, "desktop activity and room navigation docks must not overlap: " + JSON.stringify(desktopOverlays));
       assert.ok(desktopOverlays.activity.top > desktopOverlays.tour.bottom && desktopOverlays.toolbar.top > desktopOverlays.tour.bottom, "desktop bottom docks must remain below the guided tour: " + JSON.stringify(desktopOverlays));
       await page.screenshot({ path: "/tmp/albiruni-office-webgl.png", fullPage: true });
+      for (const [id, file] of [["floor1", "lantai1"], ["floor2", "lantai2"], ["floor3", "lantai3"]]) {
+        await page.locator("#" + id).click();
+        await page.waitForTimeout(900);
+        assert.equal(await page.locator("#" + id).getAttribute("aria-pressed"), "true", id + " must become the active camera preset");
+        const frame = await page.locator("#scene").evaluate(canvas => canvas.toDataURL("image/png").length);
+        assert.ok(frame > 1000, id + " must produce a non-empty WebGL frame");
+        await page.screenshot({ path: "/tmp/albiruni-" + file + "-desktop.png", fullPage: true });
+      }
     } finally { await browser.close(); }
   });
 });
@@ -135,6 +143,14 @@ test("public office remains usable at common mobile viewport widths", async () =
         assert.ok(layout.summary.bottom < layout.tour.top, "summary must not overlap the tour dock: " + JSON.stringify(layout));
         assert.ok(layout.tour.bottom < layout.toolbar.top, "tour and room navigation must have separate rows: " + JSON.stringify(layout));
         assert.ok(layout.toolbar.bottom < layout.activity.top, "room navigation and role activity must have separate rows: " + JSON.stringify(layout));
+      }
+      for (const [id, file] of [["floor1", "lantai1"], ["floor2", "lantai2"], ["floor3", "lantai3"]]) {
+        await page.locator("#" + id).click();
+        await page.waitForTimeout(900);
+        assert.equal(await page.locator("#" + id).getAttribute("aria-pressed"), "true", id + " must activate on mobile");
+        const frame = await page.locator("#scene").evaluate(canvas => canvas.toDataURL("image/png").length);
+        assert.ok(frame > 1000, id + " must keep a non-empty mobile WebGL frame");
+        await page.screenshot({ path: "/tmp/albiruni-" + file + "-mobile.png", fullPage: true });
       }
       await page.locator("#research").click();
       assert.equal(await page.locator("#research").getAttribute("aria-pressed"), "true", "room navigation must work on mobile");
