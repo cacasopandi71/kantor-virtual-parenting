@@ -175,7 +175,9 @@ test("room partitions overlap at corners and switchback stair flights clear thei
   assert.ok(campus.includes("mesh(flightWidth,.16,treadDepth,0xc4c7bf,stairX+.78,upperY,upperZ)"), "return flight uses non-overlapping tread geometry");
   assert.ok(campus.includes("mesh(flightWidth,rise,.06,0xaeb6b2"), "risers bridge the vertical intervals between successive treads");
   assert.ok(campus.includes("mesh(3.2,.16,.60,0xb8bdb6,stairX,y+2.08,landingZ)"), "mid landing is spatially separated from flight tread slabs");
-  assert.ok(campus.includes("mesh(3.2,.16,.60,0xb8bdb6,stairX,y+4.28,upperLandingZ)"), "upper landing meets return-flight tread slabs edge-to-edge");
+  assert.ok(campus.includes("mesh(3.2,.16,.60,0xb8bdb6,stairX,y+4.34,upperLandingZ)"), "upper landing top aligns with the next-floor first tread underside");
+  const upperLandingTop=4.34+.16/2,nextFloorFirstTreadBottom=4.4+.10-.16/2;
+  assert.ok(Math.abs(upperLandingTop-nextFloorFirstTreadBottom)<1e-9, "upper landing and next-floor first tread have zero vertical gap");
   assert.ok(campus.includes("mesh(3.2,.18,.07,0xaeb6b2,stairX,y+2.07,stairZ+1.55)"), "lower flight closes its vertical transition into the mid landing");
   assert.ok(campus.includes("mesh(3.2,.22,.07,0xaeb6b2,stairX,y+2.27,stairZ+2.15)"), "mid landing closes its vertical transition into the return flight");
   assert.ok(campus.includes("mesh(3.2,.18,.07,0xaeb6b2,stairX,y+4.27,stairZ-.55)"), "return flight closes its vertical transition into the upper landing");
