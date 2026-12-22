@@ -151,9 +151,17 @@ test("public office exposes dedicated camera presets with a lower-angle ground-f
   assert.ok(publicPage.includes('view([0,6.8,-1],innerWidth<700?18:19,.88,.82,"floor2")'), "floor 2 uses the wider, more overhead framing on mobile and desktop");
   assert.ok(publicPage.includes('view([0,10.9,-1],innerWidth<700?18:19,.88,.82,"floor3")'), "floor 3 uses a balanced overhead frame on mobile and desktop");
   assert.ok(publicPage.includes("if(!object.isMesh && !object.isSprite && !object.isPoints) return"), "floor isolation must not hide parent groups by their origin");
-  assert.ok(publicPage.includes("const objectFloor=y<4.0?1:y<8.25?2:y<12.0?3:4;"), "inter-floor slabs must belong to the upper floor, not obscure the lower-floor cutaway");
+  assert.ok(publicPage.includes("const objectFloor=object.userData?.floorLevel ?? (y<4.0?1:y<8.25?2:y<12.0?3:4);"), "explicit component floor ownership takes precedence while ordinary geometry retains its height fallback");
   assert.match(publicPage, /object\.visible=level===null\?floorIsolation\.original\.get\(object\):\(shared \|\| objectFloor===level\)/);
   assert.match(publicPage, /applyFloorIsolation\(null\);view\(\[0,innerWidth<700\?-1\.35:3\.6,0\]/);
+});
+
+test("each U-switchback stair assembly keeps both flights, landings and rails on its owning floor", () => {
+  assert.ok(campus.includes("const stairPart=(...args)=>{const part=mesh(...args);part.userData.floorLevel=level+1;return part;}"), "all stair meshes receive explicit floor ownership");
+  assert.ok(campus.includes("stairPart(flightWidth,.12,treadDepth,0xc4c7bf,lowerX,lowerY,lowerZ)"), "lower flight belongs to its stair assembly");
+  assert.ok(campus.includes("stairPart(4.2,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ)"), "mid landing remains with the same floor as both flights");
+  assert.ok(campus.includes("stairPart(3.4,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ)"), "upper landing remains with the same floor despite crossing the slab elevation");
+  assert.ok(campus.includes("stairPart(.045,.78,.045,0x78939a"), "balusters retain the owning floor metadata");
 });
 
 test("room partitions overlap at corners and switchback stair flights share parametric geometry", () => {
