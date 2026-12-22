@@ -129,7 +129,7 @@ function applyFloorIsolation(level){
       if(bounds){const center=bounds.getCenter(new THREE.Vector3());center.applyMatrix4(object.matrixWorld);y=center.y;}
     }
     const shared=object.userData?.floorShared===true;
-    const objectFloor=y<4.0?1:y<8.25?2:y<12.0?3:4;
+    const objectFloor=object.userData?.floorLevel ?? (y<4.0?1:y<8.25?2:y<12.0?3:4);
     object.visible=level===null?floorIsolation.original.get(object):(shared || objectFloor===level);
   });
 }
