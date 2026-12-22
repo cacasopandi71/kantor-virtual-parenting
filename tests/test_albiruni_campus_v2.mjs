@@ -162,6 +162,9 @@ test("room partitions overlap at corners and switchback stair flights share para
   assert.ok(campus.includes("flightWidth=1.10,treadDepth=.30,pitch=.30,rise=.20,steps=10"), "both flights share one tread pitch and rise");
   assert.ok(campus.includes("lowerStartZ=-1.35,upperStartZ=2.25,midLandingZ=1.80,upperLandingZ=-.90"), "flight endpoints are parameterized against both landing footprints");
   assert.ok(campus.includes("laneOffset=1.00,lowerX=stairX-laneOffset,upperX=stairX+laneOffset"), "parallel flights have a 0.90-unit clear gap so the U-turn is visually legible");
+  const laneOffset=1.00,flightWidth=1.10;
+  const lowerRight=-laneOffset+flightWidth/2,upperLeft=laneOffset-flightWidth/2;
+  assert.ok(Math.abs((upperLeft-lowerRight)-.90)<1e-9, "flight edges remain separated by 0.90 units with no overlap");
   assert.ok(campus.includes("const beamLength=Math.hypot((steps-1)*pitch,(steps-1)*rise)"), "stringer length is derived from the actual flight endpoints");
   assert.ok(campus.includes("const incline=Math.atan2((steps-1)*rise,(steps-1)*pitch)"), "stringer and rail angles derive from the same rise/run");
   const span=(center,width)=>[center-width/2,center+width/2];
