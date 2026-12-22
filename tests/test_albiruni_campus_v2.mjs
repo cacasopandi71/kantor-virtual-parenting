@@ -159,12 +159,12 @@ test("public office exposes dedicated camera presets with a lower-angle ground-f
 test("room partitions overlap at corners and switchback stair flights share parametric geometry", () => {
   assert.ok(campus.includes("mesh(17,.22,27,color,-10.5,y-.13,0); mesh(17,.22,27,color,10.5,y-.13,0)"), "upper-floor wings support room boundaries while preserving the central stair void");
   assert.ok(campus.includes('tag("LIFT",5.65,y+3.15,4.6,1.2)'), "lift remains beside the stair");
-  assert.ok(campus.includes("flightWidth=1.10,treadDepth=.30,pitch=.30,rise=.20,steps=10"), "both flights share one tread pitch and rise");
+  assert.ok(campus.includes("flightWidth=.95,treadDepth=.30,pitch=.30,rise=.20,steps=10"), "both flights share one tread pitch and rise");
   assert.ok(campus.includes("lowerStartZ=-1.35,upperStartZ=2.25,midLandingZ=1.80,upperLandingZ=-.90"), "flight endpoints are parameterized against both landing footprints");
-  assert.ok(campus.includes("laneOffset=1.00,lowerX=stairX-laneOffset,upperX=stairX+laneOffset"), "parallel flights have a 0.90-unit clear gap so the U-turn is visually legible");
-  const laneOffset=1.00,flightWidth=1.10;
+  assert.ok(campus.includes("laneOffset=1.35,lowerX=stairX-laneOffset,upperX=stairX+laneOffset"), "parallel flights have a 1.75-unit clear gap so the U-turn is visually legible");
+  const laneOffset=1.35,flightWidth=.95;
   const lowerRight=-laneOffset+flightWidth/2,upperLeft=laneOffset-flightWidth/2;
-  assert.ok(Math.abs((upperLeft-lowerRight)-.90)<1e-9, "flight edges remain separated by 0.90 units with no overlap");
+  assert.ok(Math.abs((upperLeft-lowerRight )-1.75)<1e-9, "flight edges remain separated by 1.75 units with no overlap");
   assert.ok(campus.includes("const beamLength=Math.hypot((steps-1)*pitch,(steps-1)*rise)"), "stringer length is derived from the actual flight endpoints");
   assert.ok(campus.includes("const incline=Math.atan2((steps-1)*rise,(steps-1)*pitch)"), "stringer and rail angles derive from the same rise/run");
   const span=(center,width)=>[center-width/2,center+width/2];
@@ -179,7 +179,7 @@ test("room partitions overlap at corners and switchback stair flights share para
   assert.ok(campus.includes("mesh(flightWidth,.12,treadDepth,0xc4c7bf,lowerX,lowerY,lowerZ)"), "lower flight treads use the shared parametric schedule");
   assert.ok(campus.includes("mesh(flightWidth,.12,treadDepth,0xc4c7bf,upperX,upperY,upperZ)"), "return flight treads use the shared parametric schedule");
   assert.ok(campus.includes("mesh(flightWidth,rise,.055,0xaeb6b2"), "risers bridge successive tread intervals");
-  assert.ok(campus.includes("mesh(3.4,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ)"), "mid landing meets the lower and return flights vertically");
+  assert.ok(campus.includes("mesh(4.2,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ)"), "mid landing meets the lower and return flights vertically");
   assert.ok(campus.includes("mesh(3.4,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ)"), "upper landing reaches the next floor elevation");
   const lowerLastTop=1.9+.06,midLandingBottom=2.02-.06;
   const upperLastTop=3.94+.06,transitionBottom=4.22-.44/2,transitionTop=4.22+.44/2;
@@ -187,7 +187,7 @@ test("room partitions overlap at corners and switchback stair flights share para
   assert.ok(Math.abs(lowerLastTop-midLandingBottom)<1e-9, "lower tread and mid landing have zero vertical gap");
   assert.ok(Math.abs(upperLastTop-transitionBottom)<1e-9, "return tread meets the transition riser");
   assert.ok(transitionTop>=upperLandingBottom && Math.abs(upperLandingTop-nextFloorFirstBottom)<1e-9, "transition riser closes into the upper landing and next-floor tread");
-  assert.ok(campus.includes("mesh(3.4,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30)"), "final transition riser spans the remaining vertical rise");
+  assert.ok(campus.includes("mesh(4.2,.44,.07,0xaeb6b2,stairX,y+4.22,upperLandingZ+.30)"), "final transition riser spans the remaining vertical rise");
   assert.ok(campus.includes("top.rotation.x=angle"), "handrails follow the calculated flight incline");
   assert.ok(campus.includes("mesh(.045,.78,.045,0x78939a"), "stair handrails use separated metal balusters");
 });
