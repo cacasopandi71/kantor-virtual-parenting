@@ -125,7 +125,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     // risers close the vertical changes at each landing instead of leaving
     // visible floating gaps between the last tread and the landing slab.
     mesh(3.2,.16,.60,0xb8bdb6,stairX,y+2.08,landingZ);
-    mesh(3.2,.16,.60,0xb8bdb6,stairX,y+4.28,upperLandingZ);
+    mesh(3.2,.16,.60,0xb8bdb6,stairX,y+4.34,upperLandingZ);
     mesh(3.2,.18,.07,0xaeb6b2,stairX,y+2.07,stairZ+1.55);
     mesh(3.2,.22,.07,0xaeb6b2,stairX,y+2.27,stairZ+2.15);
     mesh(3.2,.18,.07,0xaeb6b2,stairX,y+4.27,stairZ-.55);
