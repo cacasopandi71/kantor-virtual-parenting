@@ -43,6 +43,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install edge-tts
 
+      - name: Uji unit retry tanpa akses jaringan
+        run: |
+          python -m unittest tests.test_suara_retry -v
+
       - name: Uji Edge-TTS dan Google Cloud TTS
         id: tts
         run: |
@@ -59,6 +63,8 @@ jobs:
           text = os.environ.get("TTS_TEST_TEXT", "").strip()
           if not text:
               raise SystemExit("Teks uji kosong.")
+          if len(text.encode("utf-8")) > 4500:
+              raise SystemExit("Teks uji terlalu panjang; maksimum 4500 byte UTF-8.")
 
           report = []
           successes = 0
