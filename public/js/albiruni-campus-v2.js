@@ -99,7 +99,7 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
   // Parametric U-switchback stair beside the lift.
   // Both flights share one tread/riser schedule; supports and rails derive from the same endpoints.
   for(let level=0;level<3;level++){
-    const y=levels[level],stairX=0,flightWidth=1.20,treadDepth=.30,pitch=.30,rise=.20,steps=10;
+    const y=levels[level],stairX=0,stairZ=0,flightWidth=1.20,treadDepth=.30,pitch=.30,rise=.20,steps=10;
     const lowerX=stairX-.72,upperX=stairX+.72;
     const lowerStartZ=-1.35,upperStartZ=2.25,midLandingZ=1.80,upperLandingZ=-.90;
     const beamLength=Math.hypot((steps-1)*pitch,(steps-1)*rise);
@@ -126,6 +126,8 @@ export function buildModernOffice({ THREE, scene, box, label, avatarCount = 12 }
     // Landings meet the adjacent tread footprints exactly, without a second overlapping slab.
     mesh(3.0,.12,.60,0xb8bdb6,stairX,y+2.02,midLandingZ);
     mesh(3.0,.12,.60,0xb8bdb6,stairX,y+4.38,upperLandingZ);
+    // A full-height transition riser closes the final rise into the upper landing.
+    mesh(3.0,.32,.07,0xaeb6b2,stairX,y+4.24,upperLandingZ+.30);
     const rail=(x,cy,cz,angle,direction)=>{
       const top=mesh(.065,.065,beamLength,0x526b75,x,cy,cz);
       top.rotation.x=angle;
