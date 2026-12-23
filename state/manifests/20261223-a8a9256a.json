@@ -1,0 +1,199 @@
+{
+  "id": "20261223-a8a9256a",
+  "title": "Bantu Si Kecil Belajar Pakai Sendok Sendiri",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-23T13:05:50+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, Joko_Narimo\nVideo: Pixabay, Aryan821102\nVideo: Pixabay, Matthias_Groeneveld\nVideo: Pixabay, iddea_photo\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "148537",
+        "url": "https://pixabay.com/videos/id-148537/",
+        "pembuat": "Joko_Narimo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "205216",
+        "url": "https://pixabay.com/videos/id-205216/",
+        "pembuat": "Aryan821102",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "1080x1920",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "156937",
+        "url": "https://pixabay.com/videos/id-156937/",
+        "pembuat": "Matthias_Groeneveld",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "1080x1920",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253998",
+        "url": "https://pixabay.com/videos/id-253998/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/2-years.html"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      }
+    ],
+    "script_sha256": "617e5bfac7ad9b8ad22ddf6cbe44ebf46744c7193227f53ea5529cc7283111a2",
+    "llm_provider": "gemini",
+    "research_provider": "groq",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 47.6,
+      "ukuran_byte": 22748047,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Strategi sederhana untuk membantu anak usia 2‑3 tahun belajar makan dengan sendok secara mandiri, selaras dengan tonggak perkembangan motorik halus dan kemandirian yang diuraikan oleh CDC dan pedoman IDAI, serta prinsip pengasuhan responsif WHO.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "CDC mencatat bahwa pada usia 2 tahun sebagian besar anak sudah dapat makan menggunakan sendok sebagai bagian dari tonggak motorik halus.",
+          "sumber_id": "cdc-milestones-2-years"
+        },
+        {
+          "teks": "IDAI menyarankan orang tua mengajarkan keterampilan makan (misalnya memakai sendok) secara bertahap, memberi kesempatan anak mencoba, dan menyediakan bantuan sesuai kebutuhan.",
+          "sumber_id": "idai-kemandirian-batita-1"
+        },
+        {
+          "teks": "IDAI menekankan pentingnya memberi arahan langkah demi langkah dengan kalimat positif serta mengawasi anak selama proses belajar menyikat gigi atau makan, agar tidak menganggap anak dapat melakukannya secara mandiri penuh tanpa pengawasan.",
+          "sumber_id": "idai-kemandirian-batita-2"
+        },
+        {
+          "teks": "Kerangka Nurturing Care WHO menegaskan bahwa pengasuhan responsif—mengamati sinyal anak, merespons dengan tepat, dan menyediakan kesempatan belajar—mendukung perkembangan kemandirian seperti makan sendiri.",
+          "sumber_id": "who-responsive-caregiving-practice-guide"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menyatakan bahwa semua anak harus sudah mahir memakai sendok pada usia 2 tahun tanpa pengecualian.",
+        "Memberikan instruksi medis atau mengklaim manfaat kesehatan khusus dari penggunaan sendok.",
+        "Membandingkan kemampuan anak dengan anak lain secara kompetitif.",
+        "Mengabaikan pentingnya pengawasan orang tua selama anak belajar makan."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Bantu Si Kecil Belajar Pakai Sendok Sendiri",
+    "hook": "Si kecil sering belepotan saat belajar pakai sendok? Tenang, itu wajar kok!",
+    "usia": "2-3 tahun",
+    "rujukan_profesional": "Jika orang tua memiliki kekhawatiran terkait perkembangan gerak atau makan anak, atau melihat anak kehilangan keterampilan yang sudah dikuasai, konsultasikan dengan dokter untuk skrining perkembangan.",
+    "adegan": [
+      {
+        "narasi": "Menurut CDC, pada usia 2 tahun makan memakai sendok termasuk contoh tonggak perkembangan. Ingat ya, tonggak ini hanya panduan dari kemampuan sebagian besar anak, bukan target wajib setiap anak.",
+        "kata_kunci_visual": "toddler eating with spoon",
+        "klaim": [
+          {
+            "teks": "CDC mencantumkan makan menggunakan sendok sebagai salah satu contoh tonggak perkembangan pada usia 2 tahun yang dicapai setidaknya 75 persen anak, dan bersifat panduan bukan target wajib.",
+            "sumber_id": "cdc-milestones-2-years"
+          }
+        ]
+      },
+      {
+        "narasi": "Agar proses belajar nyaman, WHO menganjurkan pengasuhan responsif. Amati gerak atau isyarat si kecil saat makan, lalu respons dengan tepat agar momen makan menjadi kesempatan belajar yang menyenangkan.",
+        "kata_kunci_visual": "mother smiling feeding toddler",
+        "klaim": [
+          {
+            "teks": "WHO/UNICEF mendefinisikan pengasuhan responsif sebagai kemampuan pengasuh memperhatikan, memahami, dan merespons sinyal anak secara tepat, serta interaksi menyenangkan dapat memperkaya kesempatan belajar.",
+            "sumber_id": "who-responsive-caregiving-practice-guide"
+          }
+        ]
+      },
+      {
+        "narasi": "IDAI menyarankan untuk mengajarkan keterampilan memakai sendok secara bertahap. Beri kesempatan si kecil mencoba sendiri, sambil tetap memberikan bantuan sesuai kebutuhannya tanpa membandingkan dengan anak lain.",
+        "kata_kunci_visual": "toddler learning spoon feeding",
+        "klaim": [
+          {
+            "teks": "IDAI menyarankan orang tua mengajarkan keterampilan sehari-hari seperti menggunakan sendok secara bertahap dan memberi kesempatan anak mencoba dengan bantuan sesuai kebutuhan.",
+            "sumber_id": "idai-kemandirian-batita-1"
+          }
+        ]
+      },
+      {
+        "narasi": "Jangan lupa, selalu dampingi dan awasi anak selama belajar makan. Berikan arahan langkah demi langkah dengan kalimat positif agar si kecil terus merasa didukung.",
+        "kata_kunci_visual": "parent supervising toddler eating",
+        "klaim": [
+          {
+            "teks": "IDAI menjelaskan anak usia dini dapat memerlukan latihan, dorongan, pengawasan orang dewasa, dan bantuan dalam kegiatan rutin dengan arahan langkah demi langkah serta kalimat positif.",
+            "sumber_id": "idai-kemandirian-batita-2"
+          }
+        ]
+      }
+    ],
+    "id": "20261223-a8a9256a",
+    "pilar": "tonggak_perkembangan",
+    "sumber": [
+      {
+        "id": "who-responsive-caregiving-practice-guide",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "id": "idai-kemandirian-batita-2",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "id": "cdc-milestones-2-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/2-years.html"
+      },
+      {
+        "id": "idai-kemandirian-batita-1",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1UCPAthXk04yAWjoXzNHsGN0vsGQlXjx_/view",
+  "video": {
+    "file_id": "1UCPAthXk04yAWjoXzNHsGN0vsGQlXjx_",
+    "sha256": "744860c41ac872f3b57ceaf125a8bbeb501db8c9a47bc83d81b2c6c1206f9bae",
+    "md5": "b7c28c76a1e7c0b46d773100795705ca"
+  },
+  "manifest_drive": {
+    "file_id": "1KwicH_29blDG3yrjUOjAb9jdd5VYseil",
+    "url": "https://drive.google.com/file/d/1KwicH_29blDG3yrjUOjAb9jdd5VYseil/view"
+  }
+}
