@@ -1,0 +1,246 @@
+{
+  "id": "20261223-de629f0c",
+  "title": "Ajari Anak Sikat Gigi Pakai Kalimat Positif & Pilihan Sederhana",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-23T13:09:54+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, iddea_photo\nVideo: Pixabay, Kathanhero\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "253998",
+        "url": "https://pixabay.com/videos/id-253998/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "79155",
+        "url": "https://pixabay.com/videos/id-79155/",
+        "pembuat": "Kathanhero",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2048x1080",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253997",
+        "url": "https://pixabay.com/videos/id-253997/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "237643",
+        "url": "https://pixabay.com/videos/id-237643/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/seputar-kesehatan-anak/kapan-anak-mulai-menggosok-gigi"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      }
+    ],
+    "script_sha256": "68782018998c18fe1ac23b90b7193a76ed38c861e6d35d20111d89a6d0bb4a1c",
+    "llm_provider": "gemini",
+    "research_provider": "gemini",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 47.5,
+      "ukuran_byte": 25461932,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Ide aktivitas harian yang membedakan pembiasaan pengasuhan dari target perkembangan wajib: menggunakan kalimat positif, arahan langkah demi langkah, dan 2-3 pilihan sederhana untuk mengajak anak belajar rutinitas sikat gigi dengan pendampingan dan pengawasan orang tua.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Menyikat gigi merupakan bagian dari proses belajar anak yang perlu diajarkan sejak dini dengan tetap mengutamakan pengawasan orang tua terhadap kebersihan mulut anak.",
+          "sumber_id": "idai-kebersihan-gigi-anak"
+        },
+        {
+          "teks": "Orang tua dapat mengajarkan keterampilan sehari-hari secara bertahap, termasuk mulai belajar menyikat gigi dan memilih dari dua atau tiga pilihan, sambil memberi kesempatan anak mencoba dengan bantuan sesuai kebutuhan.",
+          "sumber_id": "idai-kemandirian-batita-1"
+        },
+        {
+          "teks": "Untuk rutinitas seperti menyikat gigi, orang tua dianjurkan menarik perhatian anak, memberi arahan langkah demi langkah dengan kalimat positif, serta tetap mendampingi dan membantu sesuai tingkat kesulitan.",
+          "sumber_id": "idai-kemandirian-batita-2"
+        },
+        {
+          "teks": "Pada tips pengasuhan usia 30 bulan, CDC menyarankan untuk memberi perhatian pada perilaku yang diharapkan dengan kata-kata positif dan menawarkan 2-3 pilihan sederhana.",
+          "sumber_id": "cdc-milestones-30-months"
+        },
+        {
+          "teks": "Pada tips pengasuhan usia 4 tahun, CDC mencantumkan penggunaan kata-kata positif untuk perilaku yang diharapkan serta pemberian pilihan sederhana kepada anak.",
+          "sumber_id": "cdc-milestones-4-years"
+        },
+        {
+          "teks": "Pada tips pengasuhan usia 5 tahun, CDC menganjurkan memberi kesempatan anak mencoba secara mandiri tanpa menuntut hasil sempurna serta memperhatikan perilaku positif.",
+          "sumber_id": "cdc-milestones-5-years"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menggambarkan anak usia 2-5 tahun sudah bisa menyikat gigi dengan benar secara mandiri penuh tanpa pengawasan dan bantuan orang dewasa.",
+        "Menuntut hasil sikat gigi anak langsung sempurna saat baru berlatih membiasakan rutinitas.",
+        "Mencampuradukkan tips pengasuhan atau contoh keterampilan bertahap sebagai patokan wajib maupun alat diagnosis perkembangan.",
+        "Membuat klaim medis atau diagnosis terkait penolakan anak atau kesehatan mulut; jika ada kekhawatiran serius soal perilaku atau tumbuh kembang, sarankan konsultasi dengan dokter anak atau psikolog."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Ajari Anak Sikat Gigi Pakai Kalimat Positif & Pilihan Sederhana",
+    "hook": "Anak susah diajak sikat gigi? Coba ubah caranya dengan kalimat positif dan pilihan sederhana!",
+    "usia": "2-5 tahun",
+    "rujukan_profesional": "Jika anak menunjukkan penolakan ekstrem yang berkepanjangan atau ada kekhawatiran serius mengenai perilaku, kesehatan mulut, maupun tumbuh kembangnya, segera konsultasikan dengan dokter anak atau psikolog.",
+    "adegan": [
+      {
+        "narasi": "Mengajak anak usia dua sampai lima tahun sikat gigi adalah proses belajar bertahap, bukan target perkembangan wajib. Orang tua tetap perlu mengawasi kebersihan mulut anak.",
+        "kata_kunci_visual": "parent child brushing teeth",
+        "klaim": [
+          {
+            "teks": "Menyikat gigi merupakan bagian dari proses belajar anak yang perlu diajarkan sejak dini dengan tetap mengutamakan pengawasan orang tua terhadap kebersihan mulut anak.",
+            "sumber_id": "idai-kebersihan-gigi-anak"
+          },
+          {
+            "teks": "Tonggak perkembangan CDC menggambarkan kemampuan yang dapat dilakukan setidaknya 75 persen anak pada usia tertentu, sehingga berfungsi sebagai panduan dan bukan standar diagnosis atau patokan wajib.",
+            "sumber_id": "cdc-developmental-milestones"
+          }
+        ]
+      },
+      {
+        "narasi": "Mulailah dengan menawarkan dua sampai tiga pilihan sederhana, seperti memilih warna sikat giginya. Sampaikan juga kalimat positif, misalnya, 'Yuk pegang sikatnya pelan-pelan, hebat sudah mau mencoba.'",
+        "kata_kunci_visual": "toddler choosing toothbrush",
+        "klaim": [
+          {
+            "teks": "Orang tua dapat mengajarkan keterampilan sehari-hari secara bertahap, termasuk mulai belajar menyikat gigi dan memilih dari dua atau tiga pilihan, sambil memberi kesempatan mencoba dengan bantuan sesuai kebutuhan.",
+            "sumber_id": "idai-kemandirian-batita-1"
+          },
+          {
+            "teks": "Pada tips pengasuhan usia 30 bulan, CDC menyarankan untuk memberi perhatian pada perilaku yang diharapkan dengan kata-kata positif serta menawarkan 2-3 pilihan sederhana.",
+            "sumber_id": "cdc-milestones-30-months"
+          }
+        ]
+      },
+      {
+        "narasi": "Tarik perhatiannya dan beri arahan langkah demi langkah secara lembut. Tetap dampingi serta bantu bagian yang sulit, karena anak usia dini belum bisa menyikat bersih sepenuhnya sendiri.",
+        "kata_kunci_visual": "parent helping child brush",
+        "klaim": [
+          {
+            "teks": "Untuk rutinitas seperti menyikat gigi, orang tua dianjurkan menarik perhatian anak, memberi arahan langkah demi langkah dengan kalimat positif, serta mendampingi dan membantu sesuai tingkat kesulitan karena anak usia dini belum melakukan perawatan diri secara mandiri penuh tanpa pengawasan.",
+            "sumber_id": "idai-kemandirian-batita-2"
+          }
+        ]
+      },
+      {
+        "narasi": "Saat usianya menginjak empat hingga lima tahun, beri kesempatan mencoba tanpa menuntut hasil sempurna dan hargai usahanya. Ingat, panduan perkembangan bukan kewajiban atau alat membandingkan anak.",
+        "kata_kunci_visual": "mother praising smiling child",
+        "klaim": [
+          {
+            "teks": "Pada tips pengasuhan usia 4 tahun, CDC membedakan tips pengasuhan seperti memakai kata-kata positif dan memberi pilihan sederhana dari daftar tonggak perkembangan, di mana keduanya bukan kewajiban setiap anak.",
+            "sumber_id": "cdc-milestones-4-years"
+          },
+          {
+            "teks": "Pada tips pengasuhan usia 5 tahun, CDC menganjurkan memberi kesempatan anak mencoba secara mandiri tanpa menuntut hasil sempurna serta memberi perhatian pada perilaku positif.",
+            "sumber_id": "cdc-milestones-5-years"
+          }
+        ]
+      }
+    ],
+    "id": "20261223-de629f0c",
+    "pilar": "kalimat_ajaib",
+    "sumber": [
+      {
+        "id": "cdc-milestones-5-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "id": "cdc-milestones-4-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "id": "idai-kemandirian-batita-1",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "id": "idai-kemandirian-batita-2",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "id": "idai-kebersihan-gigi-anak",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/seputar-kesehatan-anak/kapan-anak-mulai-menggosok-gigi"
+      },
+      {
+        "id": "cdc-milestones-30-months",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1SsOT19eZEpWqeD9V0QplQpWCW0Ut3_Ti/view",
+  "video": {
+    "file_id": "1SsOT19eZEpWqeD9V0QplQpWCW0Ut3_Ti",
+    "sha256": "1cb628119770a7f7ac11fa75e77227e4a40c292d50f39f750baf52651a9af846",
+    "md5": "cb9c873ee3cfafd4d34ef56ca3ff13d5"
+  },
+  "manifest_drive": {
+    "file_id": "1Fqmqnb-JU158C-acyp4IBwP9ylAOO2u5",
+    "url": "https://drive.google.com/file/d/1Fqmqnb-JU158C-acyp4IBwP9ylAOO2u5/view"
+  }
+}
