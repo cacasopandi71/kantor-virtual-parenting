@@ -1,0 +1,14 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["private/ceo-dashboard.html", "private/status.json"]
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# The public office remains available without authentication. CEO pages and
+# every operational API route are handled by the private-session-checked
+# backend function declared in netlify/functions/backend.mjs.
