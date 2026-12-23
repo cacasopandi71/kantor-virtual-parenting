@@ -1,0 +1,232 @@
+{
+  "id": "20261223-20c4ba6e",
+  "title": "Meningkatkan Kemampuan Anak Mengelola Emosi Saat Frustrasi",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-23T13:42:25+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, _marioosh\nVideo: Pixabay, wastedgeneration\nVideo: Pixabay, iddea_photo\nVideo: Pixabay, Vacampbe\nVideo: Pixabay, Leolo212\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "264272",
+        "url": "https://pixabay.com/videos/id-264272/",
+        "pembuat": "_marioosh",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "1080x1920",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "15629",
+        "url": "https://pixabay.com/videos/id-15629/",
+        "pembuat": "wastedgeneration",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "4096x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253998",
+        "url": "https://pixabay.com/videos/id-253998/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "215472",
+        "url": "https://pixabay.com/videos/id-215472/",
+        "pembuat": "Vacampbe",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "169249",
+        "url": "https://pixabay.com/videos/id-169249/",
+        "pembuat": "Leolo212",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "4096x2160",
+        "orientasi_sumber": "lanskap"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      }
+    ],
+    "script_sha256": "be4489f93926edc454457411ee0e20393e20bf2eaf4966f8e677e0e425024132",
+    "llm_provider": "openrouter",
+    "research_provider": "groq",
+    "qa": {
+      "kehangatan": 4,
+      "akurasi": 5,
+      "kesesuaian_usia": 4
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 18.3,
+      "ukuran_byte": 19185353,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Mengapa anak usia prasekolah sering mengalami frustrasi, apa tonggak perkembangan emosional pada usia ini, dan strategi pengasuhan responsif untuk membantu mereka belajar mengatur emosi.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Pada usia 3‑4 tahun, anak mulai menunjukkan empati, dapat menghibur teman yang sedih, dan mulai memahami perasaan diri sendiri serta orang lain (CDC, milestone 3‑years & 4‑years).",
+          "sumber_id": "cdc-milestones-3-years"
+        },
+        {
+          "teks": "Pengasuhan responsif—mengamati, memahami, dan merespons sinyal emosional anak secara tepat waktu—memperkuat kemampuan regulasi emosi anak (WHO, Responsive Caregiving Practice Guide).",
+          "sumber_id": "who-responsive-caregiving-practice-guide"
+        },
+        {
+          "teks": "Kerangka Nurturing Care WHO menekankan pentingnya lingkungan aman, hubungan yang hangat, dan kesempatan belajar sejak dini untuk mendukung perkembangan sosial‑emosional (WHO, Nurturing Care).",
+          "sumber_id": "who-nurturing-care"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Mengecilkan atau mengabaikan perasaan anak (mis. “Kamu berlebihan!”)",
+        "Memberi hukuman fisik atau verbal ketika anak frustrasi",
+        "Mengharapkan anak mengontrol emosi tanpa contoh atau dukungan orang tua",
+        "Menggunakan label negatif seperti “pemarah” yang dapat menurunkan harga diri"
+      ]
+    }
+  },
+  "script": {
+    "judul": "Meningkatkan Kemampuan Anak Mengelola Emosi Saat Frustrasi",
+    "hook": "Anak 3-4 tahun kadang frustasi. Bantu mereka dengan panduan dan pendampingan, bukan tekanan.",
+    "usia": "3-4 tahun",
+    "rujukan_profesional": "Untuk kasus serius, rujukan ke dokter atau psikolog.",
+    "adegan": [
+      {
+        "narasi": "Mulai dari nasihat: tonggak perkembangan adalah panduan, bukan target wajib setiap anak.",
+        "kata_kunci_visual": "gentle guidance",
+        "klaim": [
+          {
+            "teks": "Tonggak CDC menggambarkan kemampuan yang dapat dilakukan setidaknya 75 persen anak pada usia tertentu; daftar ini bukan standar untuk mendiagnosis, bukan daftar lengkap semua kemampuan, dan bukan pengganti skrining tervalidasi.",
+            "sumber_id": "cdc-developmental-milestones"
+          }
+        ]
+      },
+      {
+        "narasi": "Terapkan tanggapan responsif.",
+        "kata_kunci_visual": "watch understand respond",
+        "klaim": [
+          {
+            "teks": "Pengasuhan responsif adalah kemampuan pengasuh memperhatikan, memahami, dan merespons sinyal anak secara tepat waktu dan sesuai.",
+            "sumber_id": "who-responsive-caregiving-practice-guide"
+          },
+          {
+            "teks": "Interaksi menyenangkan dapat memperkaya kesempatan belajar dan membangun kepercayaan serta hubungan sosial.",
+            "sumber_id": "who-responsive-caregiving-practice-guide"
+          }
+        ]
+      },
+      {
+        "narasi": "Contoh dari usia 4 tahun.",
+        "kata_kunci_visual": "comfort sad child",
+        "klaim": [
+          {
+            "teks": "Pada usia 4 tahun, anak bisa menghibur orang yang sedih.",
+            "sumber_id": "cdc-milestones-4-years"
+          },
+          {
+            "teks": "Pada usia 4 tahun, anak suka peran sebagai penolong.",
+            "sumber_id": "cdc-milestones-4-years"
+          }
+        ]
+      },
+      {
+        "narasi": "Contoh dari usia 3 tahun.",
+        "kata_kunci_visual": "asking questions",
+        "klaim": [
+          {
+            "teks": "Pada usia 3 tahun, anak bisa bertanya siapa/apa/di mana/mengapa.",
+            "sumber_id": "cdc-milestones-3-years"
+          }
+        ]
+      },
+      {
+        "narasi": "Lihat kerangka nurturing care.",
+        "kata_kunci_visual": "nurturing care environment",
+        "klaim": [
+          {
+            "teks": "Kerangka Nurturing Care WHO menekankan pentingnya lingkungan aman, hubungan yang hangat, dan kesempatan belajar sejak dini untuk mendukung perkembangan sosial-emosional.",
+            "sumber_id": "who-nurturing-care"
+          }
+        ]
+      }
+    ],
+    "id": "20261223-20c4ba6e",
+    "pilar": "kenapa_anak_begitu",
+    "sumber": [
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "id": "cdc-milestones-4-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "id": "who-responsive-caregiving-practice-guide",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "id": "who-nurturing-care",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/teams/maternal-newborn-child-adolescent-health-and-ageing/child-health/nurturing-care"
+      },
+      {
+        "id": "cdc-milestones-3-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1HAnFTkrbXiflc7rGSITZnncQqC0jeEpD/view",
+  "video": {
+    "file_id": "1HAnFTkrbXiflc7rGSITZnncQqC0jeEpD",
+    "sha256": "86e30727e6c5a5146a0afa8f5b690763a6123b9536dc332692bc7435237197df",
+    "md5": "1c7e15f9fd3ff5fe183c81888642f51f"
+  },
+  "manifest_drive": {
+    "file_id": "151Dh43KGmkpcIul1-EyodXVRK3QG69fC",
+    "url": "https://drive.google.com/file/d/151Dh43KGmkpcIul1-EyodXVRK3QG69fC/view"
+  }
+}
