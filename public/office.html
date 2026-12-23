@@ -18,13 +18,13 @@ h1{margin:0;font-size:1.15rem}header p{margin:3px 0 7px;color:var(--muted);font-
 button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99px;padding:8px 12px;background:var(--panel);color:var(--ink);font-size:.75rem;font-weight:800;backdrop-filter:blur(8px)}
 #activity{position:fixed;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:nowrap;max-width:calc(48vw - 20px);overflow-x:auto;overflow-y:hidden;padding:2px;white-space:nowrap;scrollbar-width:thin;pointer-events:auto}#activity .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-family:inherit;font-size:.68rem;font-weight:600;line-height:1.45;color:var(--ink);cursor:pointer;backdrop-filter:blur(8px)}#activity .pill[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px #1b7f8c22}#activity .pill:focus-visible,#toolbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pill{padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:.68rem}.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#8fa3ad}.pill[data-state=working] i{background:#19a66a}.pill[data-state=waiting] i{background:#ffb703}.pill[data-state=error] i{background:#d9534f}
-#hint{position:fixed;left:50%;top:15px;bottom:auto;transform:translateX(-50%);font-size:.68rem;color:#38545e;background:#ffffffbd;padding:5px 9px;border-radius:99px;pointer-events:none}
+#hint{position:fixed;left:calc(50% + 111px);top:148px;bottom:auto;transform:translateX(-50%);font-size:.62rem;color:#38545e;background:#ffffffbd;padding:4px 7px;border-radius:99px;pointer-events:none}
 #renderError{position:fixed;z-index:10;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));padding:20px 22px;border:1px solid #d7a3a3;border-radius:18px;background:#fff;color:#542b2b;box-shadow:0 18px 60px #15303b35;text-align:center}#renderError[hidden]{display:none}#renderError h2{margin:0 0 8px;font-size:1.05rem}#renderError p{margin:0;color:#6b4545}
-@media(max-width:700px){header{left:8px;right:8px;top:8px;padding:9px 11px;max-width:none}h1{font-size:1rem}header p{font-size:.68rem}#summary{top:118px;bottom:auto;left:8px;right:8px;width:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.metric{padding:5px 4px;text-align:center}.metric b{font-size:.95rem}.metric span{font-size:.52rem;line-height:1.2}#activity{left:8px;right:8px;bottom:8px;max-width:none;max-height:40px;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:4px;padding:2px;white-space:nowrap;scrollbar-width:thin}#activity .pill{flex:0 0 auto;white-space:nowrap;font-size:.56rem;padding:5px 7px}#toolbar{left:8px;right:8px;bottom:54px;max-width:none;max-height:42px;display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;gap:5px;padding:2px;scrollbar-width:thin}#toolbar button{flex:0 0 auto;white-space:nowrap}#tour{left:8px;right:8px;bottom:100px;transform:none;max-width:none;justify-content:center;gap:4px;padding:5px}#tourStatus{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.58rem}#tour button{padding:6px 8px;font-size:.6rem}button{padding:6px 9px;font-size:.65rem}#hint{display:none}}
+@media(max-width:700px){header{left:8px;right:8px;top:8px;padding:9px 11px;max-width:none}h1{font-size:1rem}header p{font-size:.68rem}#summary{top:138px;bottom:auto;left:8px;right:8px;width:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.metric{padding:5px 4px;text-align:center}.metric b{font-size:.95rem}.metric span{font-size:.52rem;line-height:1.2}#activity{left:8px;right:8px;bottom:8px;max-width:none;max-height:40px;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:4px;padding:2px;white-space:nowrap;scrollbar-width:thin}#activity .pill{flex:0 0 auto;white-space:nowrap;font-size:.56rem;padding:5px 7px}#toolbar{left:8px;right:8px;bottom:54px;max-width:none;max-height:42px;display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;gap:5px;padding:2px;scrollbar-width:thin}#toolbar button{flex:0 0 auto;white-space:nowrap}#tour{left:8px;right:8px;bottom:100px;transform:none;max-width:none;justify-content:center;gap:4px;padding:5px}#tourStatus{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.58rem}#tour button{padding:6px 8px;font-size:.6rem}button{padding:6px 9px;font-size:.65rem}#hint{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style></head><body>
 <canvas id="scene" aria-label="Kantor virtual tiga dimensi Albiruni Studio. Seret untuk memutar dan cubit atau gulir untuk memperbesar."></canvas>
-<header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span></header>
+<header><h1>Kantor Virtual Albiruni Studio</h1><p>Ruang kerja 3D · Aktivitas operasional tersinkron dari sistem</p><span id="fresh" data-state="unavailable"><i id="lamp"></i><span id="freshText">Menghubungkan status aktivitas…</span></span><span id="avatarStatus" aria-live="polite" style="display:inline-block;margin-left:8px;font-size:.68rem;color:var(--muted)">Menyiapkan model manusia…</span></header>
 <section id="summary" aria-label="Ringkasan aktivitas publik"><div class="metric"><b id="active">—</b><span>Pekerjaan aktif</span></div><div class="metric"><b id="waiting">—</b><span>Menunggu review</span></div><div class="metric"><b id="published">—</b><span>Publikasi tercatat</span></div><div class="metric"><b id="attention">—</b><span>Perlu perhatian</span></div></section>
 <div id="activity" role="group" aria-live="polite" aria-label="Pilih peran untuk melihat area kerjanya"></div>
 <nav id="toolbar" aria-label="Navigasi ruang kantor"><button id="home" aria-pressed="true">Seluruh kantor</button><button id="research" aria-pressed="false">Riset &amp; Pengembangan</button><button id="production" aria-pressed="false">Studio Produksi</button><button id="quality" aria-pressed="false">Quality Control</button><button id="lobby" aria-pressed="false">Lobi &amp; Resepsionis</button><button id="meeting" aria-pressed="false">Ruang Rapat</button><button id="prayer" aria-pressed="false">Musholla</button><button id="garden" aria-pressed="false">Taman</button><button id="server" aria-pressed="false">Ruang Server</button><button id="cafe" aria-pressed="false">Kafe</button></nav>
@@ -32,8 +32,11 @@ button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:99
 <div id="hint">Seret untuk memutar · Gulir/cubit untuk zoom · Label hanya menampilkan peran</div>
 <section id="renderError" role="alert" aria-live="assertive" hidden><h2>Ruang 3D belum dapat ditampilkan</h2><p id="renderErrorText">Komponen grafis gagal dimuat. Muat ulang halaman atau gunakan browser dengan dukungan WebGL.</p></section>
 <script src="/vendor/three-r128.min.js" onerror="document.getElementById('renderError').hidden=false"></script>
+<script src="/vendor/GLTFLoader-r128.js"></script>
+<script src="/vendor/SkeletonUtils-r128.js"></script>
 <script type="module">
 import { createVirtualOfficeEngine } from "/js/virtual-office-engine.js";
+import { installEmployeeWorkAnimations } from "/js/employee-work-animation.js";
 (()=>{
 "use strict";
 const showRenderError=message=>{const panel=document.getElementById("renderError"),text=document.getElementById("renderErrorText");if(text)text.textContent=message;if(panel)panel.hidden=false};
@@ -55,12 +58,79 @@ const office=engine.buildOfficeEnvironment({THREE,scene,box,label:(t,sub,x,y,z,w
 const seat=[0,1,2,3,4,7,5,6,8,11,9,10];
 const deskColors=Array(12);roles.forEach((r,i)=>{deskColors[seat[i]]=colors[i]});
 const {WK:wk,SC:screens}=engine.buildWorkstations({THREE,scene,box,colors:deskColors});
-// Character meshes: anonymous role avatars, no names or personal attributes.
+// Seated employees use articulated local rigs; rigged Grab3D GLBs are reserved for desktop walkers.
 function character(i){const avatar=engine.createAvatar({bodyColor:colors[i],skinColor:0xdba577,hairColor:0x2b3a42});
-const {group,hip,arms,forearms}=avatar;const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
-const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);label(roles[i][1],p[0],3.05,p[1],2.3);
-return {group,hip,arms,forearms,indicator,phase:i*.9};}
+const {group:procedural,hip,arms,forearms}=avatar;const group=new THREE.Group();group.add(procedural);
+const indicator=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0x8fa3ad,transparent:true,opacity:1}));indicator.position.y=3.5;group.add(indicator);
+const p=wk[seat[i]];group.position.set(p[0],0,p[1]);group.rotation.y=p[2];scene.add(group);const roleLabel=label(roles[i][1],p[0],3.05,p[1],2.3);
+return {group,hip,arms,forearms,indicator,procedural,model:null,mixer:null,idleAction:null,workAction:null,walkAction:null,walker:null,roleLabel,currentAction:null,phase:i*.9};}
 const chars=roles.map((_,i)=>character(i));
+const workAnimations=installEmployeeWorkAnimations({THREE,employees:chars,reducedMotion:reduce});
+console.info("Seated employee rigs installed:",workAnimations.seatedCount,"of",chars.length);
+async function loadRealAvatars(){
+ const status=$("avatarStatus");
+ const setStatus=value=>{if(status)status.textContent=value};
+ const isMobile=matchMedia("(max-width:700px)").matches;
+ let walkDemoEnabled=0;
+ // Seated staff use the articulated local rig; do not download static GLBs that cannot bend.
+ // Android therefore downloads no employee GLB assets for this seated-work scene.
+ if(!isMobile&&!reduce){
+  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)throw new Error("GLTFLoader/SkeletonUtils lokal belum tersedia");
+  setStatus("Memuat dua model rigged untuk staf yang berjalan…");
+  const loader=new THREE.GLTFLoader();
+  const installRiggedWalker=async(index,url,route)=>{
+   const rigged=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+   const walker=chars[index],walkClip=rigged.animations?.find(clip=>/walk/i.test(clip.name));
+   if(!walkClip)throw new Error("Klip Walk tidak ditemukan: "+url);
+   const model=THREE.SkeletonUtils.clone(rigged.scene);
+   model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;node.frustumCulled=true;
+    const materials=Array.isArray(node.material)?node.material:[node.material];
+    materials.filter(Boolean).forEach(m=>{if(m.map)m.map.encoding=THREE.sRGBEncoding;if(m.emissiveMap)m.emissiveMap.encoding=THREE.sRGBEncoding});
+   }});
+   const bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
+   bounds.getSize(size);bounds.getCenter(center);
+   if(!Number.isFinite(size.y)||size.y<=0)throw new Error("Dimensi model rigged tidak valid: "+url);
+   const scale=3.0/size.y;model.scale.setScalar(scale);
+   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+   if(walker.model)walker.group.remove(walker.model);
+   walker.group.add(model);walker.model=model;walker.model.visible=true;walker.procedural.visible=false;walker.modelBaseScaleY=model.scale.y;
+   walker.motionBones=[];
+   model.traverse(node=>{if(node.isBone&&/head|neck|spine|chest/i.test(node.name||""))walker.motionBones.push({bone:node,x:node.rotation.x,y:node.rotation.y,z:node.rotation.z,name:(node.name||"").toLowerCase()})});
+   walker.mixer=new THREE.AnimationMixer(model);
+   walker.walkAction=walker.mixer.clipAction(walkClip);walker.walkAction.play();
+   // Grab3D Walk is in-place (no root motion). Track foot/toe bones and apply
+   // a small vertical root correction so the lowest foot stays on the floor.
+   walker.groundFeet=[];
+   model.traverse(node=>{
+    const boneName=(node.name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    if(node.isBone&&/(left|right|l|r)?(foot|toe)(base|end)?$/.test(boneName)){
+     walker.groundFeet.push(node);
+    }
+   });
+   walker.groundProbe=new THREE.Vector3();
+   walker.groundCorrection=0;
+   walker.groundLockEnabled=walker.groundFeet.length>=2;
+   walker.walker={...route,phase:index*1.37,mode:"walk",pauseUntil:0,turnFrom:route.direction>0?Math.PI/2:-Math.PI/2,turnTo:route.direction>0?Math.PI/2:-Math.PI/2,turnStarted:0,turnDuration:.7};
+   walker.group.position.set(route.direction>0?route.from:route.to,0,route.z);
+   walker.group.rotation.y=walker.walker.turnFrom;
+   walker.roleLabel.position.set(walker.group.position.x,3.05,route.z);
+   walkDemoEnabled++;
+  };
+  const results=await Promise.allSettled([
+   installRiggedWalker(4,"/assets/avatars/grab3d/business-woman-rigged.glb",{from:-7.4,to:-1.5,z:3.0,speed:.78,direction:1}),
+   installRiggedWalker(5,"/assets/avatars/grab3d/man-in-t-shirt-rigged.glb",{from:-1.0,to:5.0,z:1.1,speed:.64,direction:-1})
+  ]);
+  results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Rigged staff "+index+" unavailable; seated procedural staff remain visible:",result.reason)});
+ }
+ const seatedNow=workAnimations.seatedCount-walkDemoEnabled;
+ const mode=isMobile?"Android · "+workAnimations.seatedCount+" rig duduk ringan":"Desktop · "+seatedNow+" staf duduk"+(walkDemoEnabled?" · "+walkDemoEnabled+" staf berjalan":"");
+ setStatus(mode);
+ console.info("Employee work rigs active:",workAnimations.seatedCount,"seated;",walkDemoEnabled,"walkers; mobile:",isMobile);
+}
+loadRealAvatars().catch(error=>{
+ const status=$("avatarStatus");if(status)status.textContent="Model manusia gagal dimuat";
+ console.warn("GLB avatars unavailable; procedural fallback remains active:",error);
+});
 let activity=Object.fromEntries(roles.map(([id])=>[id,"unknown"]));
 function renderActivityControls(){const root=$("activity");if(!root.children.length)root.innerHTML=roles.map(([id,name])=>'<button type="button" class="pill" data-role="'+id+'" data-state="unknown" aria-pressed="false" aria-label="Fokus ke area kerja '+name+'"><i></i>'+name+'</button>').join("");roles.forEach(([id])=>{const b=root.querySelector('button[data-role="'+id+'"]');if(b)b.dataset.state=activity[id]})}
 renderActivityControls();
@@ -120,8 +190,82 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 addEventListener("resize",resize);resize();place();
 let last=0;
 function animate(ms){animationFrame=requestAnimationFrame(animate);const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+chars.forEach((employee,index)=>{
+ const state=activity[roles[index][0]];
+ const mode=state==="waiting"?"reading":state==="error"?"reviewing":state==="idle"?"resting":
+  (index===0&&Math.floor(t/18)%3===1?"discussing":"typing");
+ workAnimations.setMode(employee,mode);
+});
+workAnimations.update(dt,t,chars);
 if(camGoal){const ease=reduce?1:Math.min(1,dt*4);target.lerp(camGoal.target,ease);dist+=(camGoal.dist-dist)*ease;theta+=angleDelta(theta,camGoal.theta)*ease;phi+=(camGoal.phi-phi)*ease;if(target.distanceTo(camGoal.target)<.035&&Math.abs(dist-camGoal.dist)<.035&&Math.abs(angleDelta(theta,camGoal.theta))<.003&&Math.abs(phi-camGoal.phi)<.003){target.copy(camGoal.target);dist=camGoal.dist;theta=camGoal.theta;phi=camGoal.phi;camGoal=null}}
-chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3);if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
+chars.forEach((c,i)=>{const state=activity[roles[i][0]],known=state!=="unknown",active=state==="working"&&!reduce;
+const desired=active?(c.workAction||c.idleAction):c.idleAction;
+if(c.mixer){if(desired&&desired!==c.currentAction){desired.reset().fadeIn(.35).play();if(c.currentAction)c.currentAction.fadeOut(.35);c.currentAction=desired}c.mixer.update(dt)}
+if(c.walker&&c.model&&c.walker.groundLockEnabled&&!reduce){
+ c.model.updateMatrixWorld(true);
+ let lowest=Infinity;
+ c.walker.groundFeet.forEach(foot=>{
+  foot.getWorldPosition(c.walker.groundProbe);
+  lowest=Math.min(lowest,c.walker.groundProbe.y);
+ });
+ if(Number.isFinite(lowest)){
+  const targetOffset=THREE.MathUtils.clamp(-lowest+0.035,-.12,.12);
+  const previousCorrection=c.walker.groundCorrection;
+  c.walker.groundCorrection+=(targetOffset-previousCorrection)*Math.min(1,dt*12);
+  c.model.position.y+=c.walker.groundCorrection-previousCorrection;
+  c.model.updateMatrixWorld(true);
+ }
+}
+if(c.model&&!c.walker&&!reduce){
+ const breath=1+Math.sin(t*1.65+c.phase)*.0022;
+ c.model.scale.y=(c.modelBaseScaleY||c.model.scale.y)*breath;
+ c.group.rotation.z=Math.sin(t*.72+c.phase)*.0035;
+}
+if(c.motionBones?.length&&!reduce){
+ c.motionBones.forEach(item=>{
+  const wave=Math.sin(t*(item.name.includes("head")?.58:1.35)+c.phase);
+  if(item.name.includes("head")){item.bone.rotation.y=item.y+wave*.018;item.bone.rotation.x=item.x+Math.sin(t*.43+c.phase)*.009}
+  else if(item.name.includes("neck")){item.bone.rotation.y=item.y+wave*.009}
+  else if(item.name.includes("spine")||item.name.includes("chest")){item.bone.rotation.z=item.z+wave*.006}
+ });
+}
+if(c.walker&&c.walkAction&&!reduce){
+ const route=c.walker;
+ if(route.mode==="walk"){
+  const remaining=route.direction>0?route.to-c.group.position.x:c.group.position.x-route.from;
+  const braking=Math.min(1,Math.max(.18,remaining/1.05));
+  const step=route.direction*route.speed*braking*dt;
+  let next=c.group.position.x+step;
+  const arrived=route.direction>0?next>=route.to:next<=route.from;
+  if(arrived){
+   next=route.direction>0?route.to:route.from;
+   route.mode="pause";route.pauseUntil=t+(2.2+(route.phase%1)*1.1);
+   route.turnFrom=c.group.rotation.y;route.turnTo=route.direction>0?-Math.PI/2:Math.PI/2;
+   route.turnStarted=t;
+   c.walkAction.fadeOut(.28);
+  }
+  c.group.position.x=next;
+ }else{
+  const turnProgress=Math.min(1,(t-route.turnStarted)/route.turnDuration);
+  const smooth=turnProgress*turnProgress*(3-2*turnProgress);
+  const delta=Math.atan2(Math.sin(route.turnTo-route.turnFrom),Math.cos(route.turnTo-route.turnFrom));
+  c.group.rotation.y=route.turnFrom+delta*smooth;
+  if(t>=route.pauseUntil){
+   route.direction*=-1;route.mode="walk";
+   route.turnFrom=c.group.rotation.y;route.turnTo=route.direction>0?Math.PI/2:-Math.PI/2;
+   route.turnStarted=t;
+   c.walkAction.reset().fadeIn(.42).play();
+  }
+ }
+ c.roleLabel.position.x=c.group.position.x;
+ if(c.motionBones?.length&&route.mode==="pause"){
+  c.motionBones.forEach(item=>{
+   if(item.name.includes("head"))item.bone.rotation.y=item.y+Math.sin(t*.8+route.phase)*.055;
+   else if(item.name.includes("neck"))item.bone.rotation.y=item.y+Math.sin(t*.65+route.phase)*.022;
+  });
+ }
+}
+if(!c.seatedRig){c.arms.forEach((a,j)=>{const goal=active?-.9+Math.sin(t*9+c.phase+j)*.12:state==="waiting"?-.45:state==="error"?-.32:-.2;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});c.forearms.forEach((a,j)=>{const goal=active?-.28+Math.sin(t*9+c.phase+j)*.035:state==="waiting"?-.12:state==="error"?-.08:-.04;a.rotation.x+=(goal-a.rotation.x)*Math.min(1,dt*5)});const lean=reduce?0:state==="waiting"?.045:state==="error"?-.07:state==="idle"?Math.sin(t*.8+c.phase)*.012:0;c.hip.rotation.z+=(lean-c.hip.rotation.z)*Math.min(1,dt*3)};if(!reduce&&known){const bob=state==="working"?Math.sin(t*2+c.phase)*.018:state==="idle"?Math.sin(t*1.4+c.phase)*.008:state==="waiting"?Math.sin(t*.7+c.phase)*.004:0;if(!c.model)c.group.position.y=bob;const pulse=state==="error"?.78+.22*Math.sin(t*5+c.phase):state==="working"?.9+.1*Math.sin(t*3+c.phase):state==="waiting"?.9+.1*Math.sin(t*1.5+c.phase):1;c.indicator.material.opacity=pulse;c.indicator.scale.setScalar(state==="error"?1.08+.12*Math.sin(t*5+c.phase):1)}else{if(!c.model)c.group.position.y=0;c.indicator.material.opacity=1;c.indicator.scale.setScalar(1)}});
 place();renderer.render(scene,camera)}
 let animationFrame=0;
 function startRender(){if(document.hidden||animationFrame)return;last=0;animationFrame=requestAnimationFrame(animate)}

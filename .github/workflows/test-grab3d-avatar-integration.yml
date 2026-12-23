@@ -1,0 +1,36 @@
+name: Test Grab3D Avatar Integration
+
+on:
+  push:
+    branches:
+      - feat/integrate-grab3d-avatars-mainline
+    paths:
+      - "public/office.html"
+      - "public/assets/avatars/grab3d/**"
+      - "public/vendor/GLTFLoader-r128.js"
+      - "public/vendor/SkeletonUtils-r128.js"
+      - "tests/test_grab3d_avatar_integration.py"
+      - ".github/workflows/test-grab3d-avatar-integration.yml"
+  pull_request:
+    paths:
+      - "public/office.html"
+      - "public/assets/avatars/grab3d/**"
+      - "public/vendor/GLTFLoader-r128.js"
+      - "public/vendor/SkeletonUtils-r128.js"
+      - "tests/test_grab3d_avatar_integration.py"
+      - ".github/workflows/test-grab3d-avatar-integration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-avatar-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate GLB files and integration contract
+        run: python -m unittest tests/test_grab3d_avatar_integration.py -v

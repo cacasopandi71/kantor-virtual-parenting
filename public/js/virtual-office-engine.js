@@ -3,7 +3,8 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  if(!THREE||!canvas)throw new TypeError("Three.js and a canvas are required");
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha,powerPreference:"high-performance"});
  const mobileViewport=typeof globalThis.matchMedia==="function"&&globalThis.matchMedia("(max-width: 700px)").matches;
- renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,mobileViewport?1.35:1.65));
+ // Keep high-DPI detail while bounding GPU fill-rate on phones.
+ renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,mobileViewport?1.25:1.65));
  renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.12;
@@ -16,7 +17,7 @@ export function createVirtualOfficeEngine({THREE,canvas,alpha=false,background=0
  scene.add(new THREE.HemisphereLight(0xf3f7ff,0x75695e,alpha ? 1.05 : 1.15));
  const sun=new THREE.DirectionalLight(0xfff1dc,alpha ? 1.15 : 1.65);
  sun.position.set(9,18,11);sun.castShadow=Boolean(shadows);
- if(shadows){sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;}
+ if(shadows){const shadowResolution=mobileViewport?768:1536;sun.shadow.mapSize.set(shadowResolution,shadowResolution);sun.shadow.camera.near=.5;sun.shadow.camera.far=75;sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;}
  scene.add(sun);
  const fill=new THREE.DirectionalLight(0xd8eaff,alpha ? .28 : .42);fill.position.set(-12,9,-8);scene.add(fill);
  const material=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:.78,...options});

@@ -1,0 +1,43 @@
+name: Fetch rigged Grab3D avatars (staging only)
+
+on:
+  push:
+    branches:
+      - feat/integrate-grab3d-avatars-mainline
+    paths:
+      - "scripts/fetch-grab3d-rigged-avatars.py"
+      - ".github/workflows/fetch-grab3d-rigged-avatars.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: grab3d-rigged-avatar-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch-rigged-assets:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and validate official CC0 rigged GLBs
+        run: python scripts/fetch-grab3d-rigged-avatars.py
+      - name: Commit staging-only rigged assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/avatars/grab3d/*-rigged.glb public/assets/avatars/grab3d/RIGGED-ASSET-IMPORT-REPORT.json
+          if git diff --cached --quiet; then
+            echo "No rigged asset changes."
+            exit 0
+          fi
+          git commit -m "assets(3d): add verified rigged Grab3D avatars for staging"
+          git push origin HEAD:${{ github.ref_name }}

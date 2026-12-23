@@ -1,0 +1,89 @@
+name: Office Avatar Animation Tests
+
+on:
+  push:
+    branches:
+      - feat/integrate-grab3d-avatars-mainline
+    paths:
+      - "public/office.html"
+      - "public/js/employee-work-animation.js"
+      - "tests/test_employee_work_animation.py"
+      - ".github/workflows/office-avatar-animation-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "public/office.html"
+      - "public/js/employee-work-animation.js"
+      - "tests/test_employee_work_animation.py"
+      - ".github/workflows/office-avatar-animation-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-avatar-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seated-animation:
+    name: Validate seated staff animation
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Python integration assertions
+        run: python -m unittest tests.test_employee_work_animation -v
+
+      - name: Check animation module syntax
+        run: node --input-type=module --check < public/js/employee-work-animation.js
+
+      - name: Check inline office module syntax
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+
+          class ModuleExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.capture = False
+                  self.parts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script" and dict(attrs).get("type") == "module":
+                      self.capture = True
+
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.capture:
+                      self.capture = False
+
+              def handle_data(self, data):
+                  if self.capture:
+                      self.parts.append(data)
+
+          parser = ModuleExtractor()
+          parser.feed(Path("public/office.html").read_text(encoding="utf-8"))
+          source = "\n".join(parser.parts)
+          if not source.strip():
+              raise SystemExit("Inline office module was not found")
+          result = subprocess.run(
+              ["node", "--input-type=module", "--check"],
+              input=source,
+              text=True,
+              check=False,
+          )
+          raise SystemExit(result.returncode)
+          PY

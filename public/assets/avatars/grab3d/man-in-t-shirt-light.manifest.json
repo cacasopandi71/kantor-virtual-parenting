@@ -1,0 +1,51 @@
+{
+  "slug": "man-in-t-shirt",
+  "triangles": 371758,
+  "texture_px": 4096,
+  "triangles_light": 185879,
+  "texture_px_light": 1024,
+  "files": {
+    "glb": {
+      "name": "man-in-t-shirt.glb",
+      "bytes": 16745328
+    },
+    "blend": {
+      "name": "man-in-t-shirt.blend",
+      "bytes": 19852008
+    },
+    "fbx": {
+      "name": "man-in-t-shirt.fbx",
+      "bytes": 27538140
+    },
+    "obj": {
+      "name": "man-in-t-shirt-obj.zip",
+      "bytes": 13727410
+    },
+    "usdz": {
+      "name": "man-in-t-shirt.usdz",
+      "bytes": 24480155
+    },
+    "glb_light": {
+      "name": "man-in-t-shirt-light.glb",
+      "bytes": 5957032
+    },
+    "fbx_light": {
+      "name": "man-in-t-shirt-light.fbx",
+      "bytes": 11809532
+    }
+  },
+  "extras": {
+    "license": "CC0-1.0",
+    "source": "grab3d.com",
+    "dimensions_m": "1.094 x 0.347 x 1.780",
+    "triangles": 371758,
+    "variant": "download",
+    "generator": "Created by grab3d",
+    "created": "2026-11-30"
+  },
+  "origin": {
+    "method": "ai-assisted",
+    "detail": "Base mesh and textures generated with an AI image-to-3D tool (Meshy), then cleaned up, scaled, textured and checked in Blender.",
+    "ai_content": true
+  }
+}
