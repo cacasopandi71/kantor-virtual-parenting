@@ -1,0 +1,274 @@
+{
+  "id": "20261223-a9b8d5cc",
+  "title": "Tahapan Belajar Berpakaian Anak 2-5 Tahun",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-23T13:24:07+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, iddea_photo\nVideo: Pixabay, Amorn_mimi\nVideo: Pixabay, blackmarketmusic\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "253998",
+        "url": "https://pixabay.com/videos/id-253998/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253997",
+        "url": "https://pixabay.com/videos/id-253997/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "174003",
+        "url": "https://pixabay.com/videos/id-174003/",
+        "pembuat": "Amorn_mimi",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "237643",
+        "url": "https://pixabay.com/videos/id-237643/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "144004",
+        "url": "https://pixabay.com/videos/id-144004/",
+        "pembuat": "blackmarketmusic",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      }
+    ],
+    "script_sha256": "d258c9c01f7f5cad134905bda4466d2c86187a46611537f3810be80ef478d8fa",
+    "llm_provider": "gemini",
+    "research_provider": "gemini",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 60.4,
+      "ukuran_byte": 36844579,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Mengenalkan gambaran bertahap kemampuan anak belajar melepas, memakai, hingga mengancingkan pakaian di usia 2-5 tahun sebagai panduan latihan dengan pendampingan orang tua, bukan target wajib atau alat diagnosis.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Tonggak perkembangan menggambarkan kemampuan yang dicapai setidaknya 75 persen anak pada usia tertentu, bukan standar diagnosis atau pengganti skrining tervalidasi.",
+          "sumber_id": "cdc-developmental-milestones"
+        },
+        {
+          "teks": "Orang tua dapat mengajarkan keterampilan memakai baju secara bertahap sejak sekitar usia dua tahun dengan memberi kesempatan mencoba dan bantuan sesuai kebutuhan.",
+          "sumber_id": "idai-kemandirian-batita-1"
+        },
+        {
+          "teks": "Pada usia 30 bulan, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi kemampuan melepas beberapa pakaian.",
+          "sumber_id": "cdc-milestones-30-months"
+        },
+        {
+          "teks": "Pada usia 3 tahun, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi kemampuan mengenakan beberapa pakaian sendiri.",
+          "sumber_id": "cdc-milestones-3-years"
+        },
+        {
+          "teks": "Pada usia 4 tahun, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi kemampuan membuka beberapa kancing.",
+          "sumber_id": "cdc-milestones-4-years"
+        },
+        {
+          "teks": "Pada usia 5 tahun, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi mengancingkan beberapa kancing, disertai anjuran memberi kesempatan mencoba mandiri tanpa menuntut hasil sempurna.",
+          "sumber_id": "cdc-milestones-5-years"
+        },
+        {
+          "teks": "Anak tetap memerlukan latihan, dorongan, arahan positif, bantuan sesuai tingkat kesulitan, serta pengawasan orang dewasa saat berlatih tugas perawatan diri.",
+          "sumber_id": "idai-kemandirian-batita-2"
+        },
+        {
+          "teks": "Jika orang tua memiliki kekhawatiran atau melihat anak kehilangan keterampilan yang sudah dimiliki, disarankan berkonsultasi dengan dokter untuk skrining perkembangan.",
+          "sumber_id": "cdc-milestones-3-years"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menyebut tonggak usia sebagai patokan wajib yang harus dicapai semua anak atau sebagai alat diagnosis medis.",
+        "Menuntut anak usia dini berpakaian rapi sempurna atau melakukannya secara mandiri penuh tanpa bantuan dan pengawasan orang dewasa.",
+        "Memberikan saran medis sendiri apabila anak tampak tertinggal jauh atau mengalami kemunduran keterampilan, tanpa mengarahkan orang tua berkonsultasi ke dokter anak atau psikolog.",
+        "Membuat klaim bahwa latihan berpakaian menjamin capaian psikologis atau kecerdasan tertentu di luar informasi sumber."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Tahapan Belajar Berpakaian Anak 2-5 Tahun",
+    "hook": "Kapan si kecil mulai belajar pakai baju sendiri? Yuk simak panduannya!",
+    "usia": "2-5 tahun",
+    "rujukan_profesional": "Jika orang tua memiliki kekhawatiran atau melihat anak kehilangan keterampilan yang sudah dimiliki, konsultasikan dengan dokter anak atau psikolog untuk skrining perkembangan.",
+    "adegan": [
+      {
+        "narasi": "Tonggak perkembangan menggambarkan kemampuan setidaknya 75 persen anak di usia tertentu, bukan target wajib atau alat diagnosis. Sejak usia dua tahun, kita bisa melatih anak memakai baju bertahap dengan bantuan sesuai kebutuhan.",
+        "kata_kunci_visual": "toddler dressing with parent",
+        "klaim": [
+          {
+            "teks": "Tonggak perkembangan menggambarkan kemampuan yang dicapai setidaknya 75 persen anak pada usia tertentu, bukan standar diagnosis atau pengganti skrining tervalidasi.",
+            "sumber_id": "cdc-developmental-milestones"
+          },
+          {
+            "teks": "Orang tua dapat mengajarkan keterampilan memakai baju secara bertahap sejak sekitar usia dua tahun dengan memberi kesempatan mencoba dan bantuan sesuai kebutuhan.",
+            "sumber_id": "idai-kemandirian-batita-1"
+          }
+        ]
+      },
+      {
+        "narasi": "Pada usia 30 bulan, contoh kemampuan yang mulai muncul ialah melepas beberapa pakaian. Lalu di usia 3 tahun, anak umumnya mulai belajar mengenakan beberapa pakaian sendiri.",
+        "kata_kunci_visual": "child putting on shirt",
+        "klaim": [
+          {
+            "teks": "Pada usia 30 bulan, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi kemampuan melepas beberapa pakaian.",
+            "sumber_id": "cdc-milestones-30-months"
+          },
+          {
+            "teks": "Pada usia 3 tahun, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi kemampuan mengenakan beberapa pakaian sendiri.",
+            "sumber_id": "cdc-milestones-3-years"
+          }
+        ]
+      },
+      {
+        "narasi": "Memasuki usia 4 tahun, contoh kemampuannya meliputi membuka beberapa kancing. Pada usia 5 tahun, anak berlatih mengancingkan beberapa kancing dengan kesempatan mencoba tanpa dituntut hasil sempurna.",
+        "kata_kunci_visual": "kid buttoning shirt",
+        "klaim": [
+          {
+            "teks": "Pada usia 4 tahun, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi kemampuan membuka beberapa kancing.",
+            "sumber_id": "cdc-milestones-4-years"
+          },
+          {
+            "teks": "Pada usia 5 tahun, contoh tonggak yang dicapai setidaknya 75 persen anak meliputi mengancingkan beberapa kancing, disertai anjuran memberi kesempatan mencoba mandiri tanpa menuntut hasil sempurna.",
+            "sumber_id": "cdc-milestones-5-years"
+          }
+        ]
+      },
+      {
+        "narasi": "Ingat ya, anak tetap memerlukan latihan, dorongan positif langkah demi langkah, bantuan sesuai kesulitannya, serta pengawasan orang dewasa saat berlatih kegiatan rutin.",
+        "kata_kunci_visual": "parent helping child dress",
+        "klaim": [
+          {
+            "teks": "Anak dapat memerlukan latihan, dorongan, arahan langkah demi langkah dengan kalimat positif, bantuan sesuai tingkat kesulitan, serta pengawasan orang dewasa untuk menyelesaikan kegiatan rutin.",
+            "sumber_id": "idai-kemandirian-batita-2"
+          }
+        ]
+      },
+      {
+        "narasi": "Jadi, tidak perlu membandingkan anak ya. Bila ada kekhawatiran atau anak kehilangan keterampilan yang sudah dikuasai, yuk bicara dengan dokter untuk meminta skrining perkembangan.",
+        "kata_kunci_visual": "parent talking to pediatrician",
+        "klaim": [
+          {
+            "teks": "Jika ada kekhawatiran atau kehilangan keterampilan, orang tua disarankan berbicara dengan dokter dan meminta skrining perkembangan.",
+            "sumber_id": "cdc-milestones-3-years"
+          }
+        ]
+      }
+    ],
+    "id": "20261223-a9b8d5cc",
+    "pilar": "tonggak_perkembangan",
+    "sumber": [
+      {
+        "id": "idai-kemandirian-batita-1",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "id": "idai-kemandirian-batita-2",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "id": "cdc-milestones-5-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "id": "cdc-milestones-4-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "id": "cdc-milestones-3-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      },
+      {
+        "id": "cdc-milestones-30-months",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1XvPEPiw7fgJHQQAiOsUyIMzEk520Z00Y/view",
+  "video": {
+    "file_id": "1XvPEPiw7fgJHQQAiOsUyIMzEk520Z00Y",
+    "sha256": "3fe4fc4aa4164ae3dbb1ebc7c942b4b4d42170b89b8f54d753a365ebb5509646",
+    "md5": "a0b0f3b2239fd2f4dae13f0a5dccf7db"
+  },
+  "manifest_drive": {
+    "file_id": "1iUsrBfZJfWOAJPLZOqRt65frYh8wf9mj",
+    "url": "https://drive.google.com/file/d/1iUsrBfZJfWOAJPLZOqRt65frYh8wf9mj/view"
+  }
+}
