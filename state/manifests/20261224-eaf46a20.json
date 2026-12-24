@@ -1,0 +1,256 @@
+{
+  "id": "20261224-eaf46a20",
+  "title": "Melatih Anak Usia 2-5 Tahun Memakai Sepatu Sendiri",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-24T13:13:59+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, Hans\nVideo: Pixabay, iddea_photo\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "26386",
+        "url": "https://pixabay.com/videos/id-26386/",
+        "pembuat": "Hans",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "4096x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253998",
+        "url": "https://pixabay.com/videos/id-253998/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253997",
+        "url": "https://pixabay.com/videos/id-253997/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "237643",
+        "url": "https://pixabay.com/videos/id-237643/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/2-years.html"
+      }
+    ],
+    "script_sha256": "e4bda5ba77e6dd6de14c8b9d72f3377f06dfe1ec570e941b134d5aed260af7d4",
+    "llm_provider": "gemini",
+    "research_provider": "groq",
+    "qa": {
+      "kehangatan": 4,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 51.2,
+      "ukuran_byte": 42510697,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Strategi praktis untuk membantu anak usia 2‑5 tahun belajar memakai sepatu secara mandiri, dengan mengaitkan langkah‑langkah tersebut pada tonggak perkembangan motorik halus dan kemandirian yang diidentifikasi oleh CDC, IDAI, dan WHO.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "IDAI menyarankan memberi kesempatan anak mencoba keterampilan sehari‑hari secara bertahap, termasuk mengenakan pakaian dan sepatu, dengan bantuan sesuai kebutuhan.",
+          "sumber_id": "idai-kemandirian-batita-1"
+        },
+        {
+          "teks": "CDC mencatat pada usia 2 tahun anak mulai mencoba tombol atau kenop mainan, menandakan kesiapan awal untuk manipulasi objek kecil seperti tali sepatu atau velcro.",
+          "sumber_id": "cdc-milestones-2-years"
+        },
+        {
+          "teks": "CDC pada usia 3 tahun anak dapat memakai garpu dan mengenakan beberapa pakaian sendiri, menunjukkan perkembangan koordinasi tangan‑mata yang penting untuk mengaitkan sepatu.",
+          "sumber_id": "cdc-milestones-3-years"
+        },
+        {
+          "teks": "CDC pada usia 4 tahun anak dapat membuka beberapa kancing, menandakan peningkatan kemampuan fine motor yang mendukung mengikat tali sepatu atau menutup velcro.",
+          "sumber_id": "cdc-milestones-4-years"
+        },
+        {
+          "teks": "WHO menekankan pentingnya pengasuhan responsif: mengamati sinyal anak, memberi arahan langkah demi langkah, dan memotivasi dengan kata‑kata positif saat anak berlatih memakai sepatu.",
+          "sumber_id": "who-responsive-caregiving-practice-guide"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menyatakan bahwa semua anak harus dapat memakai sepatu tanpa bantuan pada usia tertentu.",
+        "Mendorong anak memakai sepatu tanpa pengawasan orang tua, terutama pada sepatu dengan tali atau bagian keras.",
+        "Membandingkan kemampuan anak dengan anak lain secara langsung.",
+        "Menggunakan hukuman atau paksaan bila anak belum berhasil.",
+        "Mengklaim bahwa kemampuan ini menjamin perkembangan lain (misalnya, kecerdasan) tanpa bukti."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Melatih Anak Usia 2-5 Tahun Memakai Sepatu Sendiri",
+    "hook": "Sering buru-buru tapi si kecil ingin pakai sepatu sendiri? Yuk, dukung kemandiriannya dengan tenang!",
+    "usia": "2-5 tahun",
+    "rujukan_profesional": "Jika orang tua memiliki kekhawatiran terhadap perkembangan anak atau melihat anak kehilangan keterampilan yang sudah dikuasai, segera konsultasikan dengan dokter anak atau psikolog untuk skrining perkembangan.",
+    "adegan": [
+      {
+        "narasi": "Belajar memakai sepatu adalah proses bertahap. Tonggak perkembangan hanyalah panduan, bukan patokan wajib untuk semua anak. Orang tua dapat mengajarkan keterampilan sehari-hari secara bertahap dan memberi bantuan sesuai kebutuhan.",
+        "kata_kunci_visual": "toddler putting on shoes",
+        "klaim": [
+          {
+            "teks": "IDAI menyarankan orang tua mengajarkan keterampilan sehari-hari secara bertahap dengan bantuan sesuai kebutuhan, dan contoh keterampilan tersebut bukan patokan bahwa semua anak harus sudah mampu.",
+            "sumber_id": "idai-kemandirian-batita-1"
+          },
+          {
+            "teks": "Tonggak perkembangan CDC menggambarkan kemampuan yang dapat dilakukan setidaknya 75 persen anak pada usia tertentu dan bukan standar untuk mendiagnosis.",
+            "sumber_id": "cdc-developmental-milestones"
+          }
+        ]
+      },
+      {
+        "narasi": "Sekitar usia 2 tahun, anak mulai mencoba tombol atau kenop mainan, lalu di usia 3 tahun mulai mengenakan beberapa pakaian sendiri. Ayah Bunda dapat melatihnya dengan sepatu berperekat sambil tetap mendampingi.",
+        "kata_kunci_visual": "parent toddler velcro shoes",
+        "klaim": [
+          {
+            "teks": "Pada usia 2 tahun, contoh tonggak CDC mencakup kemampuan mencoba tombol atau kenop mainan, yang bukan merupakan target wajib setiap anak.",
+            "sumber_id": "cdc-milestones-2-years"
+          },
+          {
+            "teks": "Pada usia 3 tahun, contoh tonggak CDC mencakup mengenakan beberapa pakaian sendiri yang dicapai setidaknya 75 persen anak pada usia tersebut.",
+            "sumber_id": "cdc-milestones-3-years"
+          }
+        ]
+      },
+      {
+        "narasi": "Di usia 4 tahun, keterampilan tangan anak antara lain membuka beberapa kancing. Tetap awasi saat berlatih sepatu bertali atau bagian keras, beri arahan langkah demi langkah, serta gunakan kalimat positif.",
+        "kata_kunci_visual": "parent helping child shoes",
+        "klaim": [
+          {
+            "teks": "Pada usia 4 tahun, contoh tonggak CDC mencakup kemampuan membuka beberapa kancing.",
+            "sumber_id": "cdc-milestones-4-years"
+          },
+          {
+            "teks": "IDAI menjelaskan anak memerlukan latihan, dorongan, pengawasan orang dewasa, bantuan sesuai tingkat kesulitan, serta arahan langkah demi langkah dengan kalimat positif.",
+            "sumber_id": "idai-kemandirian-batita-2"
+          }
+        ]
+      },
+      {
+        "narasi": "Amati dan respons sinyal anak secara tepat saat ia berlatih. Berikan kesempatan mencoba mandiri tanpa menuntut hasil sempurna, dan beri perhatian pada usaha positifnya.",
+        "kata_kunci_visual": "happy child smiling parent",
+        "klaim": [
+          {
+            "teks": "WHO/UNICEF mendefinisikan pengasuhan responsif sebagai kemampuan pengasuh memperhatikan, memahami, dan merespons sinyal anak secara tepat waktu dan sesuai.",
+            "sumber_id": "who-responsive-caregiving-practice-guide"
+          },
+          {
+            "teks": "Tips CDC menganjurkan memberi anak kesempatan mencoba mandiri tanpa menuntut hasil sempurna serta memberi perhatian pada perilaku positif.",
+            "sumber_id": "cdc-milestones-5-years"
+          }
+        ]
+      }
+    ],
+    "id": "20261224-eaf46a20",
+    "pilar": "tonggak_perkembangan",
+    "sumber": [
+      {
+        "id": "who-responsive-caregiving-practice-guide",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "id": "idai-kemandirian-batita-1",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "id": "cdc-milestones-5-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "id": "idai-kemandirian-batita-2",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "id": "cdc-milestones-4-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "id": "cdc-milestones-3-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      },
+      {
+        "id": "cdc-milestones-2-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/2-years.html"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1W71PmNydlsvr4TGeSYbQ1rNvt37z8jVR/view",
+  "video": {
+    "file_id": "1W71PmNydlsvr4TGeSYbQ1rNvt37z8jVR",
+    "sha256": "c8089cf42deb0083d16083b14c58868cba53b6ba081f0e07540d557d4b73d8c3",
+    "md5": "6eeb67e5b3fb9e4592190dccff63e84c"
+  },
+  "manifest_drive": {
+    "file_id": "1vg_WUSFVKg8paWMBBw929B-avpFK68Ku",
+    "url": "https://drive.google.com/file/d/1vg_WUSFVKg8paWMBBw929B-avpFK68Ku/view"
+  }
+}
