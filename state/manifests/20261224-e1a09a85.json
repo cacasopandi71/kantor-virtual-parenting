@@ -1,0 +1,257 @@
+{
+  "id": "20261224-e1a09a85",
+  "title": "Kenapa Balita Belum Lancar Bergiliran Saat Bermain?",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-24T13:06:19+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, Matthias_Groeneveld\nVideo: Pixabay, iddea_photo\nVideo: Pixabay, Nicolas_Garay\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "38388",
+        "url": "https://pixabay.com/videos/id-38388/",
+        "pembuat": "Matthias_Groeneveld",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253997",
+        "url": "https://pixabay.com/videos/id-253997/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "43459",
+        "url": "https://pixabay.com/videos/id-43459/",
+        "pembuat": "Nicolas_Garay",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "253998",
+        "url": "https://pixabay.com/videos/id-253998/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      },
+      {
+        "provider": "pixabay",
+        "id": "237643",
+        "url": "https://pixabay.com/videos/id-237643/",
+        "pembuat": "iddea_photo",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "2160x3840",
+        "orientasi_sumber": "potret"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      }
+    ],
+    "script_sha256": "48aa556eec5dc06377ff44e278585f56cc27e87b5e93d1fdc60a95a88be5508c",
+    "llm_provider": "gemini",
+    "research_provider": "gemini",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 51.2,
+      "ukuran_byte": 22350188,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Membantu orang tua memahami bahwa kemampuan bermain bersama, mengajak teman, hingga mengikuti aturan dan bergiliran berkembang secara bertahap pada usia 2-5 tahun, sehingga orang tua bisa mendampingi secara responsif alih-alih langsung memarahi atau melabeli anak.",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Pada usia 30 bulan, contoh tonggak perkembangan meliputi bermain di dekat anak lain dan kadang-kadang mulai bermain bersama.",
+          "sumber_id": "cdc-milestones-30-months"
+        },
+        {
+          "teks": "Pada usia 3 tahun, contoh tonggak mencakup kemampuan memperhatikan anak lain lalu bergabung untuk bermain.",
+          "sumber_id": "cdc-milestones-3-years"
+        },
+        {
+          "teks": "Pada usia 4 tahun, contoh tonggak meliputi mengajak anak lain bermain, sedangkan tips pengasuhan mencakup memberi kesempatan bermain bersama anak lain.",
+          "sumber_id": "cdc-milestones-4-years"
+        },
+        {
+          "teks": "Kemampuan mengikuti aturan atau bergiliran saat bermain tercantum sebagai contoh tonggak perkembangan pada usia 5 tahun.",
+          "sumber_id": "cdc-milestones-5-years"
+        },
+        {
+          "teks": "Daftar tonggak CDC menggambarkan kemampuan yang dapat dilakukan setidaknya 75 persen anak pada usia tertentu, sehingga bukan target wajib setiap anak, bukan daftar lengkap semua kemampuan, dan bukan alat diagnosis.",
+          "sumber_id": "cdc-developmental-milestones"
+        },
+        {
+          "teks": "Dalam pengasuhan responsif, pengasuh memperhatikan, memahami, dan merespons sinyal anak secara tepat waktu dan sesuai; interaksi yang menyenangkan membantu memperkaya kesempatan belajar serta membangun kepercayaan dan hubungan sosial.",
+          "sumber_id": "who-responsive-caregiving-practice-guide"
+        },
+        {
+          "teks": "Jika orang tua memiliki kekhawatiran terhadap perkembangan anak atau melihat anak kehilangan keterampilan yang sudah dimiliki, dianjurkan berkonsultasi dengan dokter anak dan meminta skrining perkembangan (atau berdiskusi dengan psikolog bila diperlukan).",
+          "sumber_id": "cdc-milestones-3-years"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menyimpulkan atau melabeli anak berusia 2-3 tahun sebagai anak nakal atau egois hanya karena belum lancar bergiliran.",
+        "Menjadikan contoh tonggak usia sebagai patokan kaku atau alat diagnosis perkembangan anak.",
+        "Membedakan atau mencampuradukkan ide aktivitas bermain bersama dengan klaim jaminan hasil psikologis tertentu.",
+        "Mengabaikan tanda kehilangan keterampilan atau kekhawatiran perkembangan serius tanpa menyarankan konsultasi ke dokter anak atau psikolog."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Kenapa Balita Belum Lancar Bergiliran Saat Bermain?",
+    "hook": "Si kecil rebutan mainan dan belum mau bergiliran? Yuk, pahami tahapannya sebelum melabeli anak egois.",
+    "usia": "2-5 tahun",
+    "rujukan_profesional": "Jika orang tua memiliki kekhawatiran terhadap perkembangan anak atau melihat anak kehilangan keterampilan yang sudah dimiliki, segera konsultasikan dengan dokter anak untuk meminta skrining perkembangan atau berdiskusi dengan psikolog.",
+    "adegan": [
+      {
+        "narasi": "Kemampuan bermain bersama berkembang bertahap. Di usia 30 bulan, contohnya anak masih bermain di dekat teman dan kadang bermain bersama.",
+        "kata_kunci_visual": "toddlers playing near friends",
+        "klaim": [
+          {
+            "teks": "Pada usia 30 bulan, contoh tonggak perkembangan meliputi bermain di dekat anak lain dan kadang-kadang bermain bersama.",
+            "sumber_id": "cdc-milestones-30-months"
+          }
+        ]
+      },
+      {
+        "narasi": "Pada usia 3 tahun, anak mulai memperhatikan teman lalu bergabung bermain. Di usia 4 tahun, contohnya mulai mengajak anak lain bermain.",
+        "kata_kunci_visual": "preschoolers playing together",
+        "klaim": [
+          {
+            "teks": "Pada usia 3 tahun, contoh tonggak perkembangan mencakup kemampuan memperhatikan anak lain lalu bergabung untuk bermain.",
+            "sumber_id": "cdc-milestones-3-years"
+          },
+          {
+            "teks": "Pada usia 4 tahun, contoh tonggak perkembangan meliputi mengajak anak lain bermain.",
+            "sumber_id": "cdc-milestones-4-years"
+          }
+        ]
+      },
+      {
+        "narasi": "Mengikuti aturan atau bergiliran baru tercantum sebagai contoh tonggak usia 5 tahun. Ingat, tonggak ini panduan kemampuan minimal 75 persen anak, bukan target wajib atau alat diagnosis.",
+        "kata_kunci_visual": "kids taking turns playing",
+        "klaim": [
+          {
+            "teks": "Kemampuan mengikuti aturan atau bergiliran saat bermain tercantum sebagai contoh tonggak perkembangan pada usia 5 tahun.",
+            "sumber_id": "cdc-milestones-5-years"
+          },
+          {
+            "teks": "Daftar tonggak CDC menggambarkan kemampuan yang dapat dilakukan setidaknya 75 persen anak pada usia tertentu, sehingga bukan target wajib setiap anak dan bukan alat diagnosis.",
+            "sumber_id": "cdc-developmental-milestones"
+          }
+        ]
+      },
+      {
+        "narasi": "Daripada memarahi, terapkan pengasuhan responsif dengan memperhatikan dan merespons sinyal anak secara tepat. Interaksi yang menyenangkan memperkaya kesempatan belajar dan hubungan sosialnya.",
+        "kata_kunci_visual": "parent guiding playing child",
+        "klaim": [
+          {
+            "teks": "Dalam pengasuhan responsif, pengasuh memperhatikan, memahami, dan merespons sinyal anak secara tepat waktu dan sesuai, dan interaksi menyenangkan dapat memperkaya kesempatan belajar serta membangun hubungan sosial.",
+            "sumber_id": "who-responsive-caregiving-practice-guide"
+          }
+        ]
+      },
+      {
+        "narasi": "Jika Ayah Bunda khawatir atau melihat anak kehilangan keterampilan yang sudah dimiliki, segera konsultasikan ke dokter anak atau psikolog.",
+        "kata_kunci_visual": "parents consulting pediatrician",
+        "klaim": [
+          {
+            "teks": "Jika ada kekhawatiran perkembangan atau anak kehilangan keterampilan yang sudah dimiliki, orang tua disarankan berbicara dengan dokter dan meminta skrining perkembangan.",
+            "sumber_id": "cdc-milestones-3-years"
+          }
+        ]
+      }
+    ],
+    "id": "20261224-e1a09a85",
+    "pilar": "kenapa_anak_begitu",
+    "sumber": [
+      {
+        "id": "cdc-milestones-30-months",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "id": "cdc-milestones-4-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      },
+      {
+        "id": "who-responsive-caregiving-practice-guide",
+        "lembaga": "WHO",
+        "url": "https://www.who.int/publications/i/item/9789240058651"
+      },
+      {
+        "id": "cdc-developmental-milestones",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/"
+      },
+      {
+        "id": "cdc-milestones-5-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "id": "cdc-milestones-3-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/3-years.html"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/15_IktORX9IASZTc1IZ9nDncnyVIAQEzp/view",
+  "video": {
+    "file_id": "15_IktORX9IASZTc1IZ9nDncnyVIAQEzp",
+    "sha256": "299356946adc4fecb38d4bd2ada96b44813a19ce95e21d19fd669e13fe2b07ef",
+    "md5": "3984ce91d100d310781700f3f9d8a888"
+  },
+  "manifest_drive": {
+    "file_id": "1YIxH_Na2E_Z0N1mGmW5d425-ZlLYb9bk",
+    "url": "https://drive.google.com/file/d/1YIxH_Na2E_Z0N1mGmW5d425-ZlLYb9bk/view"
+  }
+}
