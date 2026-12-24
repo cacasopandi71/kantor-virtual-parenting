@@ -1,0 +1,224 @@
+{
+  "id": "20261224-085c7eb1",
+  "title": "Ajak Anak Merapikan Mainan dengan Kata Positif",
+  "stage": "ceo",
+  "status": "waiting",
+  "note": "Menunggu persetujuan CEO",
+  "updated_at": "2026-12-24T13:18:56+07:00",
+  "production": {
+    "tts_provider": "edge_tts",
+    "music_id": "bgmusic-bgm171-note",
+    "credits": "Video: Pixabay, Engin_Akyurt\nVideo: Pixabay, Matias_Luge\nVideo: Pixabay, GreenCardShow\nVideo: Pixabay, Joe_hackney\nMusik: BGM171_Note - Taw (Music: bgmusic.jp https://bgmusic.jp/)",
+    "clips": [
+      {
+        "provider": "pixabay",
+        "id": "63040",
+        "url": "https://pixabay.com/videos/id-63040/",
+        "pembuat": "Engin_Akyurt",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "4096x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "344756",
+        "url": "https://pixabay.com/videos/id-344756/",
+        "pembuat": "Matias_Luge",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "19162",
+        "url": "https://pixabay.com/videos/id-19162/",
+        "pembuat": "GreenCardShow",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "4096x2160",
+        "orientasi_sumber": "lanskap"
+      },
+      {
+        "provider": "pixabay",
+        "id": "171085",
+        "url": "https://pixabay.com/videos/id-171085/",
+        "pembuat": "Joe_hackney",
+        "lisensi": "Pixabay Content License",
+        "license_url": "https://pixabay.com/service/license-summary/",
+        "resolusi_sumber": "3840x2160",
+        "orientasi_sumber": "lanskap"
+      }
+    ],
+    "sumber_fakta": [
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      }
+    ],
+    "script_sha256": "ca8fc1b0cc33ccffc3b72a3de2c19e70a8e73cc279814773512c35d241ea6098",
+    "llm_provider": "groq",
+    "research_provider": "gemini",
+    "qa": {
+      "kehangatan": 5,
+      "akurasi": 5,
+      "kesesuaian_usia": 5
+    },
+    "qc_teknis": {
+      "lolos": true,
+      "lebar": 1080,
+      "tinggi": 1920,
+      "fps": 30.0,
+      "durasi": 32.6,
+      "ukuran_byte": 13424321,
+      "subtitle_ass": true
+    },
+    "riset": {
+      "sudut_bahasan": "Membantu orang tua mengajak anak usia 2-5 tahun ikut membereskan mainan atau pekerjaan rumah sederhana lewat arahan langkah demi langkah, kalimat positif saat anak membantu, serta 2-3 pilihan sederhana tanpa menuntut hasil sempurna (memisahkan ide komunikasi pengasuhan dari capaian tonggak usia).",
+      "poin_berdasar_sumber": [
+        {
+          "teks": "Orang tua disarankan mengajarkan keterampilan sehari-hari secara bertahap dan memberi kesempatan anak mencoba dengan bantuan sesuai kebutuhan, termasuk memberi kesempatan memilih dari dua atau tiga pilihan.",
+          "sumber_id": "idai-kemandirian-batita-1"
+        },
+        {
+          "teks": "Untuk kegiatan rutin, anak dapat memerlukan latihan, dorongan, pengawasan orang dewasa, dan bantuan; orang tua dianjurkan menarik perhatian anak serta memberi arahan langkah demi langkah dengan kalimat positif.",
+          "sumber_id": "idai-kemandirian-batita-2"
+        },
+        {
+          "teks": "Dalam tips pengasuhan usia 2 tahun, CDC menyarankan penggunaan kata-kata positif saat anak membantu.",
+          "sumber_id": "cdc-milestones-2-years"
+        },
+        {
+          "teks": "Pada usia 30 bulan, contoh tonggak (yang dicapai setidaknya 75% anak) meliputi mengikuti rutinitas sederhana seperti membantu membereskan mainan dan mengikuti instruksi dua langkah; tips CDC menganjurkan memberi perhatian pada perilaku yang diharapkan dengan kata-kata positif dan menawarkan 2-3 pilihan sederhana.",
+          "sumber_id": "cdc-milestones-30-months"
+        },
+        {
+          "teks": "Pada usia 4 tahun, contoh tonggak (setidaknya 75% anak) mencakup menyukai peran sebagai penolong, sedangkan tips pengasuhan CDC mencakup memakai kata-kata positif untuk perilaku yang diharapkan, memberi pilihan sederhana, dan membiarkan anak membantu pekerjaan rumah sederhana.",
+          "sumber_id": "cdc-milestones-4-years"
+        },
+        {
+          "teks": "Pada usia 5 tahun, contoh tonggak (setidaknya 75% anak) termasuk melakukan pekerjaan rumah sederhana; tips CDC menganjurkan memberi kesempatan mencoba mandiri tanpa menuntut hasil sempurna dan memberi perhatian pada perilaku positif.",
+          "sumber_id": "cdc-milestones-5-years"
+        },
+        {
+          "teks": "Daftar tonggak CDC bukan target wajib setiap anak dan bukan alat diagnosis; jika orang tua memiliki kekhawatiran atau anak kehilangan keterampilan, CDC menyarankan berkonsultasi dengan dokter dan meminta skrining perkembangan.",
+          "sumber_id": "cdc-milestones-3-years"
+        }
+      ],
+      "hal_yang_harus_dihindari": [
+        "Menganggap contoh tonggak usia (seperti membereskan mainan atau membantu tugas rumah) sebagai target wajib atau alat diagnosis perkembangan.",
+        "Menuntut anak mengerjakan tugas dengan hasil sempurna atau membiarkan anak melakukan aktivitas tanpa pengawasan orang dewasa.",
+        "Mengklaim kalimat positif tertentu sebagai resep pasti yang menjamin hasil perilaku atau psikologis tertentu.",
+        "Memberi label atau diagnosis jika anak menolak membantu; bila ada kekhawatiran tumbuh kembang atau kehilangan keterampilan, arahkan untuk berkonsultasi dengan dokter anak atau psikolog."
+      ]
+    }
+  },
+  "script": {
+    "judul": "Ajak Anak Merapikan Mainan dengan Kata Positif",
+    "hook": "Main selesai, saatnya jadi pahlawan kecil dengan merapikan mainan!",
+    "usia": "2-5 tahun",
+    "rujukan_profesional": "",
+    "adegan": [
+      {
+        "narasi": "Ajak anak ikut merapikan mainan setelah selesai bermain, sambil berkata, “Terima kasih sudah membantu, mainannya jadi rapi!”",
+        "kata_kunci_visual": "toy cleanup",
+        "klaim": [
+          {
+            "teks": "Pada usia 30 bulan, contoh tonggak (yang dicapai setidaknya 75% anak) meliputi mengikuti rutinitas sederhana seperti membantu membereskan mainan dan mengikuti instruksi dua langkah; tips CDC menganjurkan memberi perhatian pada perilaku yang diharapkan dengan kata-kata positif dan menawarkan 2-3 pilihan sederhana.",
+            "sumber_id": "cdc-milestones-30-months"
+          }
+        ]
+      },
+      {
+        "narasi": "Gunakan langkah kecil: “Tarik boneka ke kotak, lalu letakkan mobil di rak.” Ucapkan “Bagus!” setiap selesai langkah.",
+        "kata_kunci_visual": "step by step",
+        "klaim": [
+          {
+            "teks": "Untuk kegiatan rutin, anak dapat memerlukan latihan, dorongan, pengawasan orang dewasa, dan bantuan; orang tua dianjurkan menarik perhatian anak serta memberi arahan langkah demi langkah dengan kalimat positif.",
+            "sumber_id": "idai-kemandirian-batita-2"
+          }
+        ]
+      },
+      {
+        "narasi": "Berikan dua pilihan, misalnya “Kita taruh balok di keranjang atau di kotak?” Biarkan dia pilih, lalu beri pujian.",
+        "kata_kunci_visual": "two choices",
+        "klaim": [
+          {
+            "teks": "Orang tua disarankan mengajarkan keterampilan sehari-hari secara bertahap dan memberi kesempatan anak mencoba dengan bantuan sesuai kebutuhan, termasuk memberi kesempatan memilih dari dua atau tiga pilihan.",
+            "sumber_id": "idai-kemandirian-batita-1"
+          }
+        ]
+      },
+      {
+        "narasi": "Puji peran si kecil sebagai penolong, ingatkan bahwa yang penting usaha, bukan kesempurnaan.",
+        "kata_kunci_visual": "positive praise",
+        "klaim": [
+          {
+            "teks": "Pada usia 4 tahun, contoh tonggak (setidaknya 75% anak) mencakup menyukai peran sebagai penolong, sedangkan tips pengasuhan CDC mencakup memakai kata-kata positif untuk perilaku yang diharapkan, memberi pilihan sederhana, dan membiarkan anak membantu pekerjaan rumah sederhana.",
+            "sumber_id": "cdc-milestones-4-years"
+          },
+          {
+            "teks": "Pada usia 5 tahun, contoh tonggak (setidaknya 75% anak) termasuk melakukan pekerjaan rumah sederhana; tips CDC menganjurkan memberi kesempatan mencoba mandiri tanpa menuntut hasil sempurna dan memberi perhatian pada perilaku positif.",
+            "sumber_id": "cdc-milestones-5-years"
+          }
+        ]
+      }
+    ],
+    "id": "20261224-085c7eb1",
+    "pilar": "kalimat_ajaib",
+    "sumber": [
+      {
+        "id": "cdc-milestones-5-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/5-years.html"
+      },
+      {
+        "id": "cdc-milestones-30-months",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/30-months.html"
+      },
+      {
+        "id": "idai-kemandirian-batita-1",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-i"
+      },
+      {
+        "id": "idai-kemandirian-batita-2",
+        "lembaga": "IDAI",
+        "url": "https://www.idai.or.id/artikel/klinik/pengasuhan-anak/memupuk-kemandirian-batita-bagian-2"
+      },
+      {
+        "id": "cdc-milestones-4-years",
+        "lembaga": "CDC",
+        "url": "https://www.cdc.gov/act-early/milestones/4-years.html"
+      }
+    ]
+  },
+  "url": "https://drive.google.com/file/d/1V4txZKgbzqbfXxHq75_lyQmrtHqTT0ge/view",
+  "video": {
+    "file_id": "1V4txZKgbzqbfXxHq75_lyQmrtHqTT0ge",
+    "sha256": "cd3ba427a19b01d667a32d448eaf0e551e0f20d34922966356637641edca144c",
+    "md5": "f0cd9cd889309999a6248df19b575a41"
+  },
+  "manifest_drive": {
+    "file_id": "1UeNyt0kflBIEleOqPTn_N4VvCCxUK_LP",
+    "url": "https://drive.google.com/file/d/1UeNyt0kflBIEleOqPTn_N4VvCCxUK_LP/view"
+  }
+}
