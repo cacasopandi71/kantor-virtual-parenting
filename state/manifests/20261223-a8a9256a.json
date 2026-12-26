@@ -1,10 +1,10 @@
 {
   "id": "20261223-a8a9256a",
   "title": "Bantu Si Kecil Belajar Pakai Sendok Sendiri",
-  "stage": "ceo",
-  "status": "waiting",
-  "note": "Menunggu persetujuan CEO",
-  "updated_at": "2026-12-23T13:05:50+07:00",
+  "stage": "publisher",
+  "status": "approved",
+  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
+  "updated_at": "2026-12-26T22:53:48.269Z",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -81,7 +81,7 @@
       "lolos": true,
       "lebar": 1080,
       "tinggi": 1920,
-      "fps": 30.0,
+      "fps": 30,
       "durasi": 47.6,
       "ukuran_byte": 22748047,
       "subtitle_ass": true
@@ -195,5 +195,16 @@
   "manifest_drive": {
     "file_id": "1KwicH_29blDG3yrjUOjAb9jdd5VYseil",
     "url": "https://drive.google.com/file/d/1KwicH_29blDG3yrjUOjAb9jdd5VYseil/view"
+  },
+  "approval": {
+    "content_id": "20261223-a8a9256a",
+    "decision": "approved",
+    "decided_at": "2026-12-26T22:53:48.269Z",
+    "decided_by": "caca.sopandi@gmail.com",
+    "file_id": "1UCPAthXk04yAWjoXzNHsGN0vsGQlXjx_",
+    "manifest_file_id": "1KwicH_29blDG3yrjUOjAb9jdd5VYseil",
+    "method": "dashboard",
+    "sha256": "744860c41ac872f3b57ceaf125a8bbeb501db8c9a47bc83d81b2c6c1206f9bae",
+    "signature": "116179e9d1dcfbb6171ee1d6c39738eab46a3d9dc0bac0e4122910a0dfe361d3"
   }
 }
