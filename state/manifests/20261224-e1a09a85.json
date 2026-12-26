@@ -1,10 +1,10 @@
 {
   "id": "20261224-e1a09a85",
   "title": "Kenapa Balita Belum Lancar Bergiliran Saat Bermain?",
-  "stage": "ceo",
-  "status": "waiting",
-  "note": "Menunggu persetujuan CEO",
-  "updated_at": "2026-12-24T13:06:19+07:00",
+  "stage": "publisher",
+  "status": "approved",
+  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
+  "updated_at": "2026-12-26T22:59:40.929Z",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -99,7 +99,7 @@
       "lolos": true,
       "lebar": 1080,
       "tinggi": 1920,
-      "fps": 30.0,
+      "fps": 30,
       "durasi": 51.2,
       "ukuran_byte": 22350188,
       "subtitle_ass": true
@@ -253,5 +253,16 @@
   "manifest_drive": {
     "file_id": "1YIxH_Na2E_Z0N1mGmW5d425-ZlLYb9bk",
     "url": "https://drive.google.com/file/d/1YIxH_Na2E_Z0N1mGmW5d425-ZlLYb9bk/view"
+  },
+  "approval": {
+    "content_id": "20261224-e1a09a85",
+    "decision": "approved",
+    "decided_at": "2026-12-26T22:59:40.929Z",
+    "decided_by": "caca.sopandi@gmail.com",
+    "file_id": "15_IktORX9IASZTc1IZ9nDncnyVIAQEzp",
+    "manifest_file_id": "1YIxH_Na2E_Z0N1mGmW5d425-ZlLYb9bk",
+    "method": "dashboard",
+    "sha256": "299356946adc4fecb38d4bd2ada96b44813a19ce95e21d19fd669e13fe2b07ef",
+    "signature": "48c366af26d27dc38526c96f259e5e3d0ecb5e3177aa17e8fe198eb7339a1795"
   }
 }
