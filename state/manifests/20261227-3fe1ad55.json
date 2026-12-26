@@ -219,5 +219,10 @@
     "method": "dashboard",
     "sha256": "bce6f37468294d7f5e18c3b82e5d05cd6bb1f7e7ba24f7305a3224f512ee23f9",
     "signature": "fbb82fb4457c184ae402d1ac7591bed6e23c6c9ff530d30ae70e628f930252b1"
+  },
+  "publikasi": {
+    "status": "mengunggah",
+    "ref": "kv-20261227-3fe1ad55",
+    "mulai": "2026-12-27T06:39:14+07:00"
   }
 }
