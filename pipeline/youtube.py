@@ -30,6 +30,7 @@ class YouTubeOAuthRefreshError(RuntimeError):
         "access_denied": "akses OAuth ditolak oleh akun Google.",
         "temporarily_unavailable": "layanan OAuth Google sementara tidak tersedia; coba lagi nanti.",
         "server_error": "server OAuth Google mengalami gangguan sementara; coba lagi nanti.",
+        "unknown": "refresh OAuth gagal dengan kode yang tidak dikenali; periksa konfigurasi tanpa membagikan kredensial.",
     }
 
     def __init__(self, code="unknown"):
