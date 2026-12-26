@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-06T11:01:51+07:00",
-  "next_run_at": "2026-12-07T11:01:51+07:00",
+  "updated_at": "2026-12-27T05:42:59+07:00",
+  "next_run_at": "2026-12-28T05:42:59+07:00",
   "summary": {
-    "waiting_total": 2
+    "waiting_total": 8
   },
   "links": {
     "review_folder": "https://drive.google.com/drive/folders/1pwiixNMoqrJhWFJYyyulbzVQwVHDzMIY"
@@ -96,29 +96,101 @@
       "note": "Produksi online v8.1 selesai"
     },
     "arsip": {
-      "note": "2 video menunggu review"
+      "note": "8 video menunggu review"
     },
     "ceo": {
-      "note": "2 video menunggu review"
+      "note": "8 video menunggu review"
     }
   },
   "videos": [
     {
-      "id": "20261206-57fed971",
-      "title": "Kenapa Anak 2-5 Tahun Sering Menolak Makanan Baru?",
+      "id": "20261227-3fe1ad55",
+      "title": "Cara Positif Ajarkan Anak Bilang \"Tolong\"",
       "stage": "ceo",
       "status": "waiting",
       "note": "Menunggu persetujuan CEO",
-      "updated_at": "2026-12-06T11:01:28+07:00",
+      "updated_at": "2026-12-27T05:42:34+07:00",
+      "url": "https://drive.google.com/file/d/13SpqcB_UKAn0eSgoiDkfrqd4SJNkBIIt/view"
+    },
+    {
+      "id": "20261224-085c7eb1",
+      "title": "Ajak Anak Merapikan Mainan dengan Kata Positif",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-24T13:18:56+07:00",
+      "url": "https://drive.google.com/file/d/1V4txZKgbzqbfXxHq75_lyQmrtHqTT0ge/view"
+    },
+    {
+      "id": "20261224-eaf46a20",
+      "title": "Melatih Anak Usia 2-5 Tahun Memakai Sepatu Sendiri",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-24T13:13:59+07:00",
+      "url": "https://drive.google.com/file/d/1W71PmNydlsvr4TGeSYbQ1rNvt37z8jVR/view"
+    },
+    {
+      "id": "20261224-e1a09a85",
+      "title": "Kenapa Balita Belum Lancar Bergiliran Saat Bermain?",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-24T13:06:19+07:00",
+      "url": "https://drive.google.com/file/d/15_IktORX9IASZTc1IZ9nDncnyVIAQEzp/view"
+    },
+    {
+      "id": "20261223-20c4ba6e",
+      "title": "Meningkatkan Kemampuan Anak Mengelola Emosi Saat Frustrasi",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-23T13:42:25+07:00",
+      "url": "https://drive.google.com/file/d/1HAnFTkrbXiflc7rGSITZnncQqC0jeEpD/view"
+    },
+    {
+      "id": "20261223-a9b8d5cc",
+      "title": "Tahapan Belajar Berpakaian Anak 2-5 Tahun",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-23T13:24:07+07:00",
+      "url": "https://drive.google.com/file/d/1XvPEPiw7fgJHQQAiOsUyIMzEk520Z00Y/view"
+    },
+    {
+      "id": "20261223-de629f0c",
+      "title": "Ajari Anak Sikat Gigi Pakai Kalimat Positif & Pilihan Sederhana",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-23T13:09:54+07:00",
+      "url": "https://drive.google.com/file/d/1SsOT19eZEpWqeD9V0QplQpWCW0Ut3_Ti/view"
+    },
+    {
+      "id": "20261223-a8a9256a",
+      "title": "Bantu Si Kecil Belajar Pakai Sendok Sendiri",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-12-23T13:05:50+07:00",
+      "url": "https://drive.google.com/file/d/1UCPAthXk04yAWjoXzNHsGN0vsGQlXjx_/view"
+    },
+    {
+      "id": "20261206-57fed971",
+      "title": "Kenapa Anak 2-5 Tahun Sering Menolak Makanan Baru?",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio.",
+      "updated_at": "2026-12-06T13:09:02+07:00",
       "url": "https://drive.google.com/file/d/1C3aS6hIOLInFIYHY_sbBqtJmJCXoYXjC/view"
     },
     {
       "id": "20261204-109360e7",
       "title": "Dukung Bahasa Anak Usia 2-5 Tahun",
-      "stage": "ceo",
-      "status": "waiting",
-      "note": "Menunggu persetujuan CEO",
-      "updated_at": "2026-12-04T08:08:41+07:00",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio.",
+      "updated_at": "2026-12-06T11:21:50+07:00",
       "url": "https://drive.google.com/file/d/1OLhEugBtqXEZiPzGTy2WtcAClMeNeHGC/view"
     },
     {
