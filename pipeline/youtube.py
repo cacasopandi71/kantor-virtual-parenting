@@ -16,7 +16,43 @@ Catatan:
 """
 
 from googleapiclient.discovery import build
+from google.auth.exceptions import RefreshError
 from google.oauth2.credentials import Credentials
+
+
+class YouTubeOAuthRefreshError(RuntimeError):
+    """Refresh OAuth gagal; hanya kode error aman yang boleh dicatat."""
+
+    _PESAN = {
+        "invalid_grant": "refresh token ditolak Google (kedaluwarsa, dicabut, atau tidak cocok dengan OAuth client).",
+        "invalid_client": "OAuth Client ID/Client Secret ditolak Google.",
+        "unauthorized_client": "OAuth client tidak diizinkan untuk grant yang diminta; periksa konfigurasi OAuth.",
+        "access_denied": "akses OAuth ditolak oleh akun Google.",
+        "temporarily_unavailable": "layanan OAuth Google sementara tidak tersedia; coba lagi nanti.",
+        "server_error": "server OAuth Google mengalami gangguan sementara; coba lagi nanti.",
+        "unknown": "refresh OAuth gagal dengan kode yang tidak dikenali; periksa konfigurasi tanpa membagikan kredensial.",
+    }
+
+    def __init__(self, code="unknown"):
+        self.code = code if code in self._PESAN else "unknown"
+        super().__init__(self._PESAN[self.code])
+
+
+def _oauth_error_code(exc):
+    """Ambil kode error OAuth saja; jangan pernah mencetak response/token."""
+    for arg in getattr(exc, "args", ()):
+        if isinstance(arg, dict):
+            code = arg.get("error")
+            if isinstance(code, str):
+                return code
+        if isinstance(arg, str):
+            for code in (
+                "invalid_grant", "invalid_client", "unauthorized_client",
+                "access_denied", "temporarily_unavailable", "server_error",
+            ):
+                if code in arg:
+                    return code
+    return "unknown"
 
 
 SCOPES = [
@@ -87,15 +123,20 @@ class YouTubeNyata:
         if self._channel_info is not None:
             return self._channel_info
 
-        hasil = (
-            self.s.channels()
-            .list(
-                part="id,contentDetails",
-                mine=True,
-                maxResults=2,
+        try:
+            hasil = (
+                self.s.channels()
+                .list(
+                    part="id,contentDetails",
+                    mine=True,
+                    maxResults=2,
+                )
+                .execute(num_retries=MAKS_RETRY)
             )
-            .execute(num_retries=MAKS_RETRY)
-        )
+        except RefreshError as exc:
+            # Catat kode OAuth yang aman saja. Jangan log body respons,
+            # authorization code, access token, refresh token, atau secret.
+            raise YouTubeOAuthRefreshError(_oauth_error_code(exc)) from None
         items = hasil.get("items") or []
 
         # Jika akun memiliki beberapa kanal, jangan memilih kanal pertama
