@@ -657,7 +657,7 @@ def main(argv=None):
     yt = None
 
     if x.perintah in ("unggah", "sinkron"):
-        from .youtube import YouTubeNyata
+        from .youtube import YouTubeNyata, YouTubeOAuthRefreshError
 
         yt = YouTubeNyata(
             os.environ["YT_CLIENT_ID"],
@@ -787,6 +787,16 @@ def main(argv=None):
             ) as e:
                 print(
                     f"{m['id']}: DITOLAK: {e}",
+                    file=sys.stderr,
+                )
+
+                kode = 1
+                break
+
+            except YouTubeOAuthRefreshError as e:
+                print(
+                    f"{m['id']}: OAUTH_REFRESH_GAGAL "
+                    f"kode={e.code}; {e}",
                     file=sys.stderr,
                 )
 
