@@ -3,8 +3,8 @@
   "title": "Ajak Anak Merapikan Mainan dengan Kata Positif",
   "stage": "publisher",
   "status": "approved",
-  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-  "updated_at": "2026-12-26T23:02:33.282Z",
+  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "updated_at": "2026-12-27T08:16:21+07:00",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -233,7 +233,7 @@
     "signature": "ddb0d449c2aa221d71f96d2ff34035613e0903dde127c98996ab569b5d218e7d"
   },
   "publikasi": {
-    "status": "mengunggah",
+    "status": "menunggu_pemrosesan",
     "ref": "kv-20261224-085c7eb1",
     "mulai": "2026-12-27T08:16:21+07:00"
   },
@@ -246,5 +246,6 @@
       "konfirmasi_ceo": true,
       "catatan": "CEO mengonfirmasi video tidak ada di YouTube Studio."
     }
-  ]
+  ],
+  "youtube_id": "h1zYPU9EEY8"
 }
