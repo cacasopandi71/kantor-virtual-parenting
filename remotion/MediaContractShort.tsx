@@ -17,7 +17,6 @@ export type MediaContractProps = {
 export const MediaContractShort: React.FC<MediaContractProps> = ({
   title, scenes, sceneDurationFrames, music
 }) => {
-  const totalFrames = scenes.length * sceneDurationFrames;
   return (
     <AbsoluteFill style={{ backgroundColor: "#102D28", fontFamily: "Arial, sans-serif" }}>
       {scenes.map((scene, index) => (
