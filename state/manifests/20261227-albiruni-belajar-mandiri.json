@@ -80,9 +80,11 @@
     "size_bytes": 1999151
   },
   "preview_upload": {
-    "status": "menunggu_pemrosesan",
+    "status": "selesai",
     "ref": "kv-20261227-albiruni-belajar-mandiri",
-    "started_at": "2026-12-27T22:36:03+07:00"
+    "started_at": "2026-12-27T22:36:03+07:00",
+    "verified_at": "2026-12-27T22:36:03+07:00",
+    "privacy": "private"
   },
   "youtube_id": "VzEBV8xpkaI",
   "preview_url": "https://www.youtube.com/watch?v=VzEBV8xpkaI",
