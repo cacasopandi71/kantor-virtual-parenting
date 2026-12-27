@@ -1,3 +1,4 @@
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,8 +13,18 @@ class RemotionAdapterTests(unittest.TestCase):
         self.video = self.root / "clip.mp4"
         self.audio = self.root / "voice.wav"
         self.music = self.root / "music.wav"
-        for path in (self.video, self.audio, self.music):
-            path.write_bytes(b"synthetic-test-media")
+        subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", "color=c=blue:s=160x284:r=30",
+            "-t", "1", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            str(self.video),
+        ], check=True, capture_output=True)
+        for path, frequency in ((self.audio, "440"), (self.music, "220")):
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", f"sine=frequency={frequency}:sample_rate=48000",
+                "-t", "1", "-c:a", "pcm_s16le", str(path),
+            ], check=True, capture_output=True)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -40,13 +51,20 @@ class RemotionAdapterTests(unittest.TestCase):
 
     def test_rejects_missing_and_unsupported_media_before_staging(self):
         bad = [{"klip": str(self.root / "missing.mp4"), "audio": str(self.audio), "narasi": "x"}]
-        with self.assertRaises((ValueError, FileNotFoundError)):
+        with self.assertRaises(ValueError):
             stage_remotion_contract(bad, self.music, self.root / "out")
         unsupported = self.root / "clip.mov"
         unsupported.write_bytes(b"not-supported")
         bad[0]["klip"] = str(unsupported)
         with self.assertRaises(ValueError):
             stage_remotion_contract(bad, self.music, self.root / "out")
+
+    def test_rejects_nonempty_but_corrupt_media(self):
+        corrupt = self.root / "corrupt.mp4"
+        corrupt.write_bytes(b"not a valid mp4, but not empty")
+        scenes = [{"klip": str(corrupt), "audio": str(self.audio), "narasi": "x"}]
+        with self.assertRaisesRegex(ValueError, "ffprobe validation failed"):
+            stage_remotion_contract(scenes, self.music, self.root / "corrupt-stage")
 
 
 if __name__ == "__main__":
