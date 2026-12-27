@@ -25,6 +25,7 @@ export function buildTimedProps(manifest, durationByScene) {
   const musicVolume = manifest.musicVolume ?? 0.12;
   if (!Number.isFinite(musicVolume) || musicVolume < 0 || musicVolume > 0.2) throw new Error("musicVolume must be between 0 and 0.2");
   const scenes = manifest.scenes.map((scene, index) => {
+    if (!scene || !safeLocalAsset(scene.footage, [".mp4"]) || !safeLocalAsset(scene.narration, [".wav", ".mp3", ".m4a"])) throw new Error(`Scene ${index} must use safe local footage and narration filenames`);
     const audioSeconds = durationByScene[index];
     if (!Number.isFinite(audioSeconds) || audioSeconds <= 0) throw new Error(`Invalid narration duration for scene ${index}`);
     const narrationFrames = Math.ceil(audioSeconds * FPS);
@@ -35,6 +36,7 @@ export function buildTimedProps(manifest, durationByScene) {
       cues: makeCues(scene.narrationText, audioSeconds)
     };
   });
+  if (!safeLocalAsset(manifest.music, [".wav", ".mp3", ".m4a"])) throw new Error("music must be a safe local audio filename");
   return { title: manifest.title, music: manifest.music, musicVolume, scenes };
 }
 function probeDuration(file) {
