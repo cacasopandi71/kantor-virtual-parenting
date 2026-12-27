@@ -70,7 +70,7 @@ class ProductionMediaBundleTests(unittest.TestCase):
         data["production"]["music_id"] = "none-no-background-music"
         self.manifest_path.write_text(json.dumps(data))
         result = exporter.export_job(self.manifest_path, self.output, self.catalog)
-        self.assertEqual(result["assets"], 7)
+        self.assertEqual(result["assets"], 6)
         with zipfile.ZipFile(result["archive"]) as bundle:
             names = set(bundle.namelist())
             self.assertNotIn("job-001/music-license-entry.json", names)
