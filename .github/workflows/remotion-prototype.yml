@@ -113,14 +113,14 @@ jobs:
           for item in [manifest["music"]] + [v for scene in manifest["scenes"] for v in (scene["footage"], scene["narration"])]:
               shutil.copy2(stage / item, root / item)
           Path("out").mkdir(exist_ok=True)
-          Path("out/remotion-adapter-manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
+          Path("out/remotion-adapter-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
           print({"scenes": len(manifest["scenes"]), "staged_files": 5, "adapter": "production-shaped synthetic"})
           PY
 
       - name: Generate adapter-derived timing props
         run: |
           npm run remotion:timed-props -- out/remotion-adapter-manifest.json out/remotion-adapter-props.json
-          npm run remotion:validate:media -- --help >/dev/null 2>&1 || true
+
           node scripts/validate_remotion_media_props.mjs remotion/dynamic-media.sample.json
           npm run remotion:test:timing
 
