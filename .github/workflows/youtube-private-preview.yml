@@ -96,12 +96,13 @@ jobs:
           target.parent.mkdir(parents=True, exist_ok=True)
           if target.exists():
               old=json.loads(target.read_text(encoding="utf-8"))
-              if old.get("id") != ident:
-                  raise SystemExit("Manifes state yang sudah ada memiliki ID berbeda.")
-              if old.get("youtube_id") or old.get("preview_upload"):
-                  raise SystemExit("State preview sudah pernah dimulai; jangan menimpa state.")
-          shutil.copyfile(manifest, target)
-          print("Artifact lolos validasi. Manifest disiapkan untuk state Publisher.")
+              old_video=old.get("video") or {}
+              if old.get("id") != ident or old_video.get("sha256") != (m.get("video") or {}).get("sha256"):
+                  raise SystemExit("State yang sudah ada tidak cocok dengan artifact ini; hentikan untuk rekonsiliasi manual.")
+              print("State Publisher yang cocok ditemukan; dipertahankan untuk mencegah upload duplikat.")
+          else:
+              shutil.copyfile(manifest, target)
+              print("Artifact lolos validasi. Manifest disiapkan untuk state Publisher.")
           PY
 
       - name: Run private-preview regression tests
