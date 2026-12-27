@@ -1,6 +1,7 @@
 name: Remotion Illustrated Pilot (Manual, Private Review Only)
 
 on:
+  workflow_dispatch:
   push:
     branches: [feat/remotion-word-boundary-cues]
     paths: [remotion/pilot-run-request.json]
