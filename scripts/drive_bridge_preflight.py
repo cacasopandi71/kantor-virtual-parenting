@@ -3,9 +3,6 @@
 import json
 import sys
 
-from pipeline.drive import DriveBridgeError, buat_drive_dari_env
-
-
 EXPECTED = ("menunggu", "disetujui", "ditolak")
 
 
@@ -44,6 +41,9 @@ def summarize_health(result):
 
 def main():
     try:
+        # Lazy import keeps contract tests dependency-free; requests is needed only
+        # when the real network preflight is invoked.
+        from pipeline.drive import DriveBridgeError, buat_drive_dari_env
         drive = buat_drive_dari_env()
         result = summarize_health(drive.health())
         print(json.dumps(result, ensure_ascii=False, indent=2))
