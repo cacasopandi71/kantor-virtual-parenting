@@ -1,6 +1,6 @@
 # Remotion Production Integration Design
 
-Status: **DESIGN ONLY — NOT IMPLEMENTED**
+Status: **DESIGN + ISOLATED ADAPTER PROTOTYPE — NOT IN PRODUCTION**
 Branch: `feat/remotion-prototype-phase2`
 
 This document records a safe integration boundary for the isolated Remotion prototype. It does not enable Remotion in production and does not change the existing FFmpeg path.
@@ -141,3 +141,12 @@ Subtitle cues are generated deterministically in groups of four words. Their dis
 The CI workflow now renders this timed composition from generated props, verifies H.264/yuv420p 1080×1920 at 30 fps and AAC 48 kHz stereo, checks duration/frame counts, invokes the existing `pipeline.qc.periksa_video` gate, and checks that the mixed audio is non-silent and below digital clipping. All inputs remain synthetic and local. This is an isolated parity experiment, not approval to switch production rendering.
 
 Important limitation: proportional subtitle timing is a deterministic estimate, not word-level forced alignment. The synthetic audio cannot establish real speech intelligibility, subtitle linguistic alignment, or production loudness parity. A real-content review and regression comparison are still required before any production adapter is considered.
+
+
+## 10. Phase 3.3 isolated Python scene adapter
+
+Added `scripts/remotion_adapter.py` and `tests/test_remotion_adapter.py` on the prototype branch. The adapter accepts the same scene field names already produced by `produksi_video` (`klip`, `audio`, `narasi`) plus the local music file, validates supported non-empty local assets, copies them into a dedicated staging directory under generated safe filenames, and returns the local-media manifest shape consumed by the Remotion timing prototype.
+
+This is deliberately a standalone test utility: `pipeline/produksi.py`, `pipeline/editor.py`, `pipeline/orchestrator.py`, production workflows, QC, manifests, Drive, and YouTube remain unchanged. No production module imports this adapter and no production job can select Remotion. Tests cover field mapping, staged file creation, scene-count bounds, missing assets, and unsupported media extensions.
+
+The adapter currently establishes the Python-to-manifest boundary only. It does not yet launch the Remotion renderer, implement fallback, preserve or emit production credits, or prove real-media parity. Those remain separate gates before any production integration proposal.
