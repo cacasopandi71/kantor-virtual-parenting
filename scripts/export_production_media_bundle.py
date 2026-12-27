@@ -109,7 +109,7 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     if music_entry is not None:
         license_copy = target / "music-license-entry.json"
         license_copy.write_text(json.dumps({"music_id": music_id, **music_entry}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        records.append({"role": "music_license_evidence", "path": license_copy.name, "size_bytes": license_copy.stat().st_size, "sha256": sha256(license_copy))
+        records.append({"role": "music_license_evidence", "path": license_copy.name, "size_bytes": license_copy.stat().st_size, "sha256": sha256(license_copy)})
 
     provenance = {
         "schema_version": 1,
