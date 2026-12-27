@@ -10,6 +10,9 @@ on:
       - "scripts/commit_preview_state.py"
       - ".github/workflows/youtube-private-preview-tests.yml"
       - ".github/workflows/youtube-private-preview.yml"
+      - ".github/workflows/youtube-preview-ceo-decision.yml"
+      - "scripts/record_preview_decision.py"
+      - "tests/test_record_preview_decision.py"
 
 permissions:
   contents: read
@@ -28,8 +31,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt PyYAML
       - name: Check Python syntax
-        run: python -m compileall -q pipeline/private_preview.py scripts/commit_preview_state.py tests/test_private_preview.py
+        run: python -m compileall -q pipeline/private_preview.py scripts/commit_preview_state.py scripts/record_preview_decision.py tests/test_private_preview.py tests/test_record_preview_decision.py
       - name: Validate workflow YAML
-        run: python -c "import yaml; yaml.load(open('.github/workflows/youtube-private-preview.yml'), Loader=yaml.BaseLoader)"
+        run: python -c "import yaml; [yaml.load(open(p), Loader=yaml.BaseLoader) for p in ['.github/workflows/youtube-private-preview.yml', '.github/workflows/youtube-preview-ceo-decision.yml']]"
       - name: Run private-preview tests
-        run: python -m unittest tests.test_private_preview -v
+        run: python -m unittest tests.test_private_preview tests.test_record_preview_decision -v
