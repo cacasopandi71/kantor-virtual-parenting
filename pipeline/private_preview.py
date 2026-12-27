@@ -9,6 +9,7 @@ import os
 import shlex
 import subprocess
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .production import periksa_produksi, sha256_berkas
@@ -198,9 +199,7 @@ def main(argv=None):
 
     updated, action = unggah_pratinjau(
         m, drive, yt, cfg, args.workdir, save,
-        now=__import__("datetime").datetime.now(
-            __import__("datetime").timezone(__import__("datetime").timedelta(hours=7))
-        ).isoformat(timespec="seconds"),
+        now=datetime.now(timezone(timedelta(hours=7))).isoformat(timespec="seconds"),
     )
     print(f"Preview Publisher: {action}; status={updated.get('preview_upload', {}).get('status')}; youtube_id={updated.get('youtube_id', '')}")
     return 0
