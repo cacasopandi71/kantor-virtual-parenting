@@ -5,7 +5,7 @@ import path from "node:path";
 export const FPS = 30;
 export const PAUSE_SECONDS = 0.35;
 export function makeCues(text, audioSeconds) {
-  const words = text.trim().split(/\\s+/).filter(Boolean);
+  const words = typeof text === "string" ? text.trim().split(/\s+/).filter(Boolean) : [];
   if (!words.length || !Number.isFinite(audioSeconds) || audioSeconds <= 0) throw new Error("Narration text and positive audio duration are required");
   const chunks = [];
   for (let i = 0; i < words.length; i += 4) chunks.push(words.slice(i, i + 4).join(" "));
@@ -21,6 +21,9 @@ export function makeCues(text, audioSeconds) {
   });
 }
 export function buildTimedProps(manifest, durationByScene) {
+  if (!Array.isArray(manifest.scenes) || manifest.scenes.length < 1 || manifest.scenes.length > 6) throw new Error("scenes must contain 1 to 6 items");
+  const musicVolume = manifest.musicVolume ?? 0.12;
+  if (!Number.isFinite(musicVolume) || musicVolume < 0 || musicVolume > 0.2) throw new Error("musicVolume must be between 0 and 0.2");
   const scenes = manifest.scenes.map((scene, index) => {
     const audioSeconds = durationByScene[index];
     if (!Number.isFinite(audioSeconds) || audioSeconds <= 0) throw new Error(`Invalid narration duration for scene ${index}`);
@@ -32,7 +35,7 @@ export function buildTimedProps(manifest, durationByScene) {
       cues: makeCues(scene.narrationText, audioSeconds)
     };
   });
-  return { title: manifest.title, music: manifest.music, musicVolume: manifest.musicVolume ?? 0.12, scenes };
+  return { title: manifest.title, music: manifest.music, musicVolume, scenes };
 }
 function probeDuration(file) {
   const result = spawnSync("ffprobe", ["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",file], { encoding:"utf8" });
@@ -46,13 +49,11 @@ if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(proces
   if (!input || !output) { console.error("Usage: node scripts/create_remotion_timed_props.mjs <manifest.json> <output.json>"); process.exit(2); }
   try {
     const manifest = JSON.parse(await readFile(input, "utf8"));
-    if (!Array.isArray(manifest.scenes) || manifest.scenes.length < 1 || manifest.scenes.length > 6) throw new Error("scenes must contain 1 to 6 items");
-    if (!Number.isFinite(manifest.musicVolume ?? 0.12) || (manifest.musicVolume ?? 0.12) < 0 || (manifest.musicVolume ?? 0.12) > 0.2) throw new Error("musicVolume must be between 0 and 0.2");
     const durations = manifest.scenes.map(scene => probeDuration(path.resolve("public/remotion-test", scene.narration)));
     const props = buildTimedProps(manifest, durations);
     const total = props.scenes.reduce((sum, scene) => sum + scene.durationFrames, 0);
     if (total > 180 * FPS) throw new Error("total duration exceeds 180 seconds");
-    await writeFile(output, JSON.stringify(props, null, 2) + "\\n");
+    await writeFile(output, JSON.stringify(props, null, 2) + "\n");
     console.log(`Generated timed props: ${props.scenes.length} scenes, ${total} frames (${(total/FPS).toFixed(2)}s)`);
   } catch (error) { console.error(error.message); process.exit(1); }
 }
