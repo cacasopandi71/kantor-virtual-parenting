@@ -9,6 +9,10 @@ on:
       - "pipeline/record_preview_decision.py"
       - "tests/test_private_preview.py"
       - "scripts/commit_preview_state.py"
+      - "scripts/validate_remotion_publisher_handoff.py"
+      - "remotion/pilot-source-script.json"
+      - "remotion/pilot-production-evidence.json"
+      - ".github/workflows/remotion-illustrated-pilot.yml"
       - ".github/workflows/youtube-private-preview-tests.yml"
       - ".github/workflows/youtube-private-preview.yml"
       - ".github/workflows/youtube-preview-ceo-decision.yml"
@@ -32,8 +36,20 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt PyYAML
       - name: Check Python syntax
-        run: python -m compileall -q pipeline/private_preview.py pipeline/record_preview_decision.py scripts/commit_preview_state.py scripts/record_preview_decision.py tests/test_private_preview.py tests/test_record_preview_decision.py
+        run: python -m compileall -q pipeline/private_preview.py pipeline/record_preview_decision.py scripts/commit_preview_state.py scripts/record_preview_decision.py scripts/validate_remotion_publisher_handoff.py tests/test_private_preview.py tests/test_record_preview_decision.py
       - name: Validate workflow YAML
-        run: python -c "import yaml; [yaml.load(open(p), Loader=yaml.BaseLoader) for p in ['.github/workflows/youtube-private-preview.yml', '.github/workflows/youtube-preview-ceo-decision.yml']]"
+        run: |
+          python - <<'PY'
+          import yaml
+          paths = [
+            ".github/workflows/remotion-illustrated-pilot.yml",
+            ".github/workflows/youtube-private-preview.yml",
+            ".github/workflows/youtube-preview-ceo-decision.yml",
+          ]
+          for path in paths:
+              with open(path, encoding="utf-8") as stream:
+                  yaml.load(stream, Loader=yaml.BaseLoader)
+              print("YAML OK:", path)
+          PY
       - name: Run private-preview tests
         run: python -m unittest tests.test_private_preview tests.test_record_preview_decision -v
