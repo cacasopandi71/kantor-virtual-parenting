@@ -42,6 +42,44 @@ jobs:
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
 
+      - name: Generate isolated synthetic footage, narration, and music
+        run: node scripts/create_remotion_media_test_assets.mjs
+
+      - name: Validate local media contract
+        run: |
+          npm run remotion:validate:media
+          npm run remotion:test:media
+
+      - name: Render local media contract composition
+        run: |
+          mkdir -p out
+          npx remotion render remotion/index.ts MediaContractShort out/remotion-media-contract.mp4 \
+            --props=remotion/media-contract.sample.json \
+            --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Validate local media contract MP4
+        run: |
+          set -euo pipefail
+          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate,nb_frames \
+            -show_entries format=duration -of json out/remotion-media-contract.mp4 > out/remotion-media-contract-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p = json.loads(Path("out/remotion-media-contract-probe.json").read_text())
+          video = next(s for s in p["streams"] if s["codec_type"] == "video")
+          audio = next(s for s in p["streams"] if s["codec_type"] == "audio")
+          fps = float(Fraction(video["avg_frame_rate"]))
+          frames = int(video.get("nb_frames", "0"))
+          duration = float(p["format"]["duration"])
+          assert (video["width"], video["height"]) == (1080, 1920), video
+          assert abs(fps - 30) < 0.05, fps
+          assert frames == 180, frames
+          assert abs(duration - 6.0) < 0.15, duration
+          assert audio["codec_type"] == "audio"
+          print({"test": "local footage + per-scene narration + background music", "frames": frames, "duration": duration, "fps": fps})
+          PY
+
       - name: Validate Remotion input props
         run: |
           node scripts/validate_remotion_props.mjs remotion/sample-props.json
@@ -185,6 +223,8 @@ jobs:
           path: |
             out/remotion-prototype.mp4
             out/parenting-short-sample.mp4
+            out/remotion-media-contract.mp4
+            out/remotion-media-contract-probe.json
             out/parenting-short-sample-probe.json
             out/parenting-short-sample-contact-sheet.jpg
             out/remotion-min.mp4
