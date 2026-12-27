@@ -26,6 +26,7 @@ npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 
 - Total durasi dihitung otomatis dari jumlah adegan × durasi per adegan.
 - Setiap layout memiliki hierarki visual, warna, bentuk kartu, dan animasi masuk yang konsisten.
 - Indikator adegan dan progress bar bergerak mengikuti frame aktif hingga akhir video.
+- Perpindahan antaradegan menggunakan crossfade 12 frame agar pergantian kartu tidak menyisakan jeda kosong.
 - Ukuran teks judul, subjudul, label, dan caption menyesuaikan panjang salinan; pemenggalan kata panjang diizinkan agar tidak melewati lebar kartu.
 
 ## Batasan keselamatan
