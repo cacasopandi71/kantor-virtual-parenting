@@ -149,17 +149,26 @@ export const ParentingShort: React.FC<ParentingShortProps> = ({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        {safeScenes.map((scene, index) => (
-          <Sequence key={`${index}-${scene.label}`} from={index * sceneFrames} durationInFrames={sceneFrames}>
-            <SceneCard
-              index={index}
-              label={scene.label}
-              caption={scene.caption}
-              layout={scene.layout ?? (["card", "quote", "checklist"] as SceneLayout[])[index % 3]}
-              sceneDurationFrames={sceneFrames}
-            />
-          </Sequence>
-        ))}
+        {safeScenes.map((scene, index) => {
+          const isFirst = index === 0;
+          const sequenceStart = Math.max(0, index * sceneFrames - (isFirst ? 0 : 12));
+          const sequenceDuration = isFirst ? sceneFrames : sceneFrames + 12;
+          return (
+            <Sequence
+              key={`${index}-${scene.label}`}
+              from={sequenceStart}
+              durationInFrames={sequenceDuration}
+            >
+              <SceneCard
+                index={index}
+                label={scene.label}
+                caption={scene.caption}
+                layout={scene.layout ?? (["card", "quote", "checklist"] as SceneLayout[])[index % 3]}
+                sceneDurationFrames={sceneFrames}
+              />
+            </Sequence>
+          );
+        })}
       </div>
 
       <div style={{ color: "#31564C", fontSize: 25, fontWeight: 800, letterSpacing: 3 }}>
