@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-27T08:35:15+07:00",
+  "updated_at": "2026-12-27T08:43:32+07:00",
   "next_run_at": "2026-12-27T08:45:00+07:00",
   "summary": {
     "waiting_total": 0
@@ -104,6 +104,15 @@
   },
   "videos": [
     {
+      "id": "20261227-3fe1ad55",
+      "title": "Cara Positif Ajarkan Anak Bilang \"Tolong\"",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio.",
+      "updated_at": "2026-12-27T08:43:30+07:00",
+      "url": "https://drive.google.com/file/d/13SpqcB_UKAn0eSgoiDkfrqd4SJNkBIIt/view"
+    },
+    {
       "id": "20261224-eaf46a20",
       "title": "Melatih Anak Usia 2-5 Tahun Memakai Sepatu Sendiri",
       "stage": "publisher",
@@ -165,15 +174,6 @@
       "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio.",
       "updated_at": "2026-12-27T07:36:14+07:00",
       "url": "https://drive.google.com/file/d/1XvPEPiw7fgJHQQAiOsUyIMzEk520Z00Y/view"
-    },
-    {
-      "id": "20261227-3fe1ad55",
-      "title": "Cara Positif Ajarkan Anak Bilang \"Tolong\"",
-      "stage": "publisher",
-      "status": "approved",
-      "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-      "updated_at": "2026-12-26T23:01:26.653Z",
-      "url": "https://drive.google.com/file/d/13SpqcB_UKAn0eSgoiDkfrqd4SJNkBIIt/view"
     },
     {
       "id": "20261206-57fed971",
