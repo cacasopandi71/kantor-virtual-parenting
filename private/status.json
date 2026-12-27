@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-27T07:56:44+07:00",
-  "next_run_at": "2026-12-27T08:00:00+07:00",
+  "updated_at": "2026-12-27T08:14:08+07:00",
+  "next_run_at": "2026-12-27T08:15:00+07:00",
   "summary": {
     "waiting_total": 0
   },
@@ -104,6 +104,15 @@
   },
   "videos": [
     {
+      "id": "20261223-20c4ba6e",
+      "title": "Meningkatkan Kemampuan Anak Mengelola Emosi Saat Frustrasi",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio.",
+      "updated_at": "2026-12-27T08:14:06+07:00",
+      "url": "https://drive.google.com/file/d/1HAnFTkrbXiflc7rGSITZnncQqC0jeEpD/view"
+    },
+    {
       "id": "20261223-de629f0c",
       "title": "Ajari Anak Sikat Gigi Pakai Kalimat Positif & Pilihan Sederhana",
       "stage": "publisher",
@@ -165,15 +174,6 @@
       "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
       "updated_at": "2026-12-26T22:59:40.929Z",
       "url": "https://drive.google.com/file/d/15_IktORX9IASZTc1IZ9nDncnyVIAQEzp/view"
-    },
-    {
-      "id": "20261223-20c4ba6e",
-      "title": "Meningkatkan Kemampuan Anak Mengelola Emosi Saat Frustrasi",
-      "stage": "publisher",
-      "status": "approved",
-      "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-      "updated_at": "2026-12-26T22:58:30.316Z",
-      "url": "https://drive.google.com/file/d/1HAnFTkrbXiflc7rGSITZnncQqC0jeEpD/view"
     },
     {
       "id": "20261206-57fed971",
