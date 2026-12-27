@@ -137,6 +137,9 @@ jobs:
       - name: Test production media bundle exporter (synthetic fixtures only)
         run: python -m unittest discover -s tests -p "test_production_media_bundle.py" -v
 
+      - name: Compile isolated artifact-only production path
+        run: python -m compileall -q pipeline/orchestrator.py scripts/export_production_media_bundle.py tests/test_production_media_bundle.py
+
       - name: Stage synthetic production-shaped scenes through Python adapter
         run: |
           python - <<'PY'
