@@ -84,5 +84,21 @@ class RemotionHandoffValidationTests(unittest.TestCase):
             self.assertEqual(probe_video(self.video)["fps"], 30)
 
 
+    def test_pilot_manifest_matches_production_contract(self):
+        from pipeline.production import periksa_produksi, sha256_skrip
+        root = Path(__file__).resolve().parents[1]
+        manifest = json.loads((root / "remotion/pilot-handoff-manifest.json").read_text(encoding="utf-8"))
+        source = json.loads((root / "remotion/pilot-source-script.json").read_text(encoding="utf-8"))
+        evidence = json.loads((root / "remotion/pilot-production-evidence.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["stage"], "arsip")
+        self.assertEqual(manifest["status"], "ok")
+        self.assertEqual(manifest["production"]["script_sha256"], sha256_skrip(source))
+        self.assertEqual(evidence["script_sha256"], sha256_skrip(source))
+        self.assertEqual(periksa_produksi(manifest), [])
+        self.assertEqual(manifest["production"]["qa"], {
+            "kehangatan": 4, "akurasi": 4, "kesesuaian_usia": 4
+        })
+
+
 if __name__ == "__main__":
     unittest.main()
