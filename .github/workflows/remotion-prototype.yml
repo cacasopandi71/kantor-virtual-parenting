@@ -47,12 +47,10 @@ jobs:
           node scripts/validate_remotion_props.mjs remotion/sample-props.json
           node --test scripts/validate_remotion_props.test.mjs
 
-      - name: Render baseline synthetic video
+      - name: Render baseline synthetic video through project CLI
         run: |
           mkdir -p out
-          npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 \
-            --props=remotion/sample-props.json \
-            --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
+          npm run remotion:render -- remotion/sample-props.json out/remotion-prototype.mp4
 
       - name: Validate baseline MP4 streams and format
         run: |
