@@ -36,6 +36,13 @@ def _json_file(path):
 
 
 
+def _activity(stage, state):
+    """Suppress external office telemetry for isolated artifact-only production."""
+    if os.environ.get("ALBIRUNI_ARTIFACT_ONLY") == "1":
+        return
+    kirim_aktivitas(stage, state)
+
+
 def _run_with_activity(stages, fn, *args, **kwargs):
     """Emit one lifecycle state to each role participating in a synchronous stage."""
     if isinstance(stages, str):
@@ -43,15 +50,15 @@ def _run_with_activity(stages, fn, *args, **kwargs):
     else:
         stages = tuple(stages)
     for stage in stages:
-        kirim_aktivitas(stage, "working")
+        _activity(stage, "working")
     try:
         result = fn(*args, **kwargs)
     except Exception:
         for stage in stages:
-            kirim_aktivitas(stage, "error")
+            _activity(stage, "error")
         raise
     for stage in stages:
-        kirim_aktivitas(stage, "idle")
+        _activity(stage, "idle")
     return result
 
 
@@ -61,8 +68,8 @@ def _serahkan_ke_drive(manifes, video_path, drive_cfg, manifests_dir, now):
 
     drive = buat_drive_dari_env()
     final = antar_ke_review(manifes, video_path, drive, drive_cfg["menunggu"], now)
-    kirim_aktivitas("arsip", "idle")
-    kirim_aktivitas("ceo", "waiting")
+    _activity("arsip", "idle")
+    _activity("ceo", "waiting")
     simpan_manifes(manifests_dir / f"{manifes['id']}.json", final)
     return final
 
@@ -147,15 +154,16 @@ def _muat_checkpoint_qc(path, job_id, fingerprint, workdir):
 def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
              musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
              manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans",
-             job_id=None):
+             job_id=None, artifact_only=False):
     sumber = _json_file(sumber_path)
     lisensi = _json_file(musik_path)
-    drive_cfg = _json_file(drive_cfg_path)
-    for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
-        if not isinstance(drive_cfg.get(key), str) or not drive_cfg[key].strip() or "GANTI" in drive_cfg[key].upper():
-            raise RuntimeError(f"config/drive.json: {key} belum dikonfigurasi")
-    if not os.environ.get("DRIVE_BRIDGE_URL") or not os.environ.get("DRIVE_BRIDGE_SECRET"):
-        raise RuntimeError("GitHub Variables/Secrets DRIVE_BRIDGE_URL dan DRIVE_BRIDGE_SECRET belum diatur")
+    drive_cfg = {} if artifact_only else _json_file(drive_cfg_path)
+    if not artifact_only:
+        for key in ("menunggu", "disetujui", "ditolak", "pemilik"):
+            if not isinstance(drive_cfg.get(key), str) or not drive_cfg[key].strip() or "GANTI" in drive_cfg[key].upper():
+                raise RuntimeError(f"config/drive.json: {key} belum dikonfigurasi")
+        if not os.environ.get("DRIVE_BRIDGE_URL") or not os.environ.get("DRIVE_BRIDGE_SECRET"):
+            raise RuntimeError("GitHub Variables/Secrets DRIVE_BRIDGE_URL dan DRIVE_BRIDGE_SECRET belum diatur")
     manifests_dir = Path(manifests_dir)
     manifests_dir.mkdir(parents=True, exist_ok=True)
     job_id = id_job() if job_id is None else _validasi_job_id(job_id)
@@ -164,7 +172,8 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
     fingerprint = _sidik_permintaan(
         topik, pilar, usia,
         {"sumber": sumber, "lisensi": lisensi, "drive_cfg": drive_cfg,
-         "music_id": os.environ.get("MUSIC_ID", ""), "font": font},
+         "music_id": os.environ.get("MUSIC_ID", ""), "font": font,
+         "artifact_only": bool(artifact_only)},
     )
     checkpoint = _muat_checkpoint_qc(checkpoint_path, job_id, fingerprint, workdir)
     existing_manifest = manifests_dir / f"{job_id}.json"
@@ -233,16 +242,16 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
         ("google_cloud_tts", google_cloud_tts_sintesis),
     ]
     hasil_video = produksi_video(skrip, workdir, musik_id, lisensi, cari_klip, unduh,
-                                 rantai_tts, folder_musik="musik", font=font, on_stage=kirim_aktivitas)
-    kirim_aktivitas("arsip", "working")
+                                 rantai_tts, folder_musik="musik", font=font, on_stage=_activity)
+    _activity("arsip", "working")
     try:
         qc = periksa_video(hasil_video["video_path"])
     except Exception:
-        kirim_aktivitas("arsip", "error")
+        _activity("arsip", "error")
         raise
     subtitle = workdir / "sub.ass"
     if not subtitle.is_file() or subtitle.stat().st_size == 0:
-        kirim_aktivitas("arsip", "error")
+        _activity("arsip", "error")
         raise RuntimeError("subtitle ASS tidak ditemukan atau kosong setelah render")
     qc["subtitle_ass"] = True
     production = dict(hasil_video["production"])
@@ -257,6 +266,19 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
     manifes = {"id": job_id, "title": skrip["judul"], "stage": "arsip", "status": "ok",
                "note": "Produksi dan QC lolos; menyiapkan paket review", "updated_at": now,
                "production": production, "script": skrip}
+    if artifact_only:
+        manifes["stage"] = "ceo"
+        manifes["status"] = "waiting"
+        manifes["note"] = "Produksi dan QC lolos; menunggu review CEO melalui GitHub Actions artifact."
+        production["renderer"] = "FFmpeg"
+        manifes["production"] = production
+        simpan_manifes(manifests_dir / f"{job_id}.json", manifes)
+        return {"id": job_id, "title": skrip["judul"], "status": "waiting",
+                "stage": "ceo", "artifact_only": True, "qc": qc,
+                "llm_penulis": hasil_jaga["penulis"],
+                "llm_penilai": hasil_jaga["penilai"],
+                "riset": brief["penyedia"], "tts": production["tts_provider"]}
+
     checkpoint = {
         "schema_version": 1,
         "state": "qc_passed",
@@ -277,7 +299,7 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
             manifes, hasil_video["video_path"], drive_cfg, manifests_dir, now
         )
     except Exception:
-        kirim_aktivitas("arsip", "error")
+        _activity("arsip", "error")
         raise
     checkpoint["state"] = "drive_handoff_completed"
     checkpoint["drive_file_id"] = (final.get("video") or {}).get("file_id")
@@ -293,11 +315,11 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
 def jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.json",
              musik_path="musik/licenses.json", drive_cfg_path="config/drive.json",
              manifests_dir="state/manifests", work_root=".kerja", font="DejaVu Sans",
-             job_id=None):
+             job_id=None, artifact_only=False):
     """Track the manager lifecycle even when setup or any pipeline stage fails."""
     return _run_with_activity(
         "manajer", _jalankan, topik, pilar, usia, sumber_path,
-        musik_path, drive_cfg_path, manifests_dir, work_root, font, job_id
+        musik_path, drive_cfg_path, manifests_dir, work_root, font, job_id, artifact_only
     )
 
 def main(argv=None):
@@ -310,8 +332,11 @@ def main(argv=None):
     ap.add_argument("--drive-config", default="config/drive.json")
     ap.add_argument("--manifests", default="state/manifests")
     ap.add_argument("--work-root", default=".kerja")
+    ap.add_argument("--artifact-only", action="store_true",
+                    help="Simpan hasil QC lokal untuk GitHub Actions artifact; jangan gunakan Drive.")
     x = ap.parse_args(argv)
-    hasil = jalankan(x.topik, x.pilar, x.usia, x.sumber, x.musik, x.drive_config, x.manifests, x.work_root)
+    hasil = jalankan(x.topik, x.pilar, x.usia, x.sumber, x.musik, x.drive_config,
+                     x.manifests, x.work_root, artifact_only=x.artifact_only)
     print(json.dumps(hasil, ensure_ascii=False, indent=2))
 
 
