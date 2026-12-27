@@ -47,6 +47,9 @@ jobs:
           node scripts/validate_remotion_props.mjs remotion/sample-props.json
           node --test scripts/validate_remotion_props.test.mjs
 
+      - name: Test Remotion renderer CLI failure paths
+        run: npm run remotion:test:renderer
+
       - name: Render baseline synthetic video through project CLI
         run: |
           mkdir -p out
