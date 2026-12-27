@@ -17,6 +17,14 @@ mkdir -p out
 npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 --props=remotion/sample-props.json --license-key=free-license
 ```
 
+## Parameter komposisi
+
+- `title` dan `subtitle`: judul serta pengantar video.
+- `scenes`: 1–6 adegan, masing-masing berisi `label` dan `caption`.
+- `sceneDurationFrames`: durasi per adegan, dibatasi 90–180 frame (3–6 detik) pada 30 FPS.
+- Total durasi dihitung otomatis dari jumlah adegan × durasi per adegan.
+- Kartu adegan memiliki animasi masuk dan keluar berdasarkan durasi aktual.
+
 ## Batasan keselamatan
 
 - Workflow GitHub Actions berjalan pada push ke branch prototipe, pull request ke `main`, atau pemicu manual.
@@ -25,4 +33,6 @@ npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 
 - Tidak mengubah workflow produksi lama.
 - Aset audio dibuat secara lokal dan senyap; tidak menggunakan API eksternal.
 
-Workflow CI memeriksa resolusi 1080x1920, 30 FPS, tepat 360 frame, stream audio/video, durasi, dan ukuran file. CI juga membuat contact sheet enam frame untuk pemeriksaan visual awal.\n\nPrototipe ini tetap hanya untuk data sintetis dan tidak menjadi jalur produksi.
+Workflow CI memeriksa resolusi 1080x1920, 30 FPS, tepat 360 frame untuk contoh tiga adegan × 120 frame, stream audio/video, durasi, dan ukuran file. CI juga membuat contact sheet enam frame untuk pemeriksaan visual awal.
+
+Prototipe ini tetap hanya untuk data sintetis dan tidak menjadi jalur produksi.
