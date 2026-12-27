@@ -54,10 +54,9 @@ jobs:
           cues=cue_data["cues"]
           if not cues:
               raise SystemExit("No real Edge-TTS word-boundary cues were generated")
+          audio_frames=round(float(cue_data["audioDurationSeconds"])*30)
           last=max(c["startFrame"]+c["durationFrames"] for c in cues)
-          scene_frames=270
-          required_scenes=4*scene_frames
-          total_frames=max(required_scenes,last+45)
+          total_frames=max(audio_frames+45,last+45,600)
           if total_frames > 1350:
               raise SystemExit(f"Narration too long for 45-second pilot: {total_frames} frames")
           props["cues"]=cues
@@ -94,7 +93,7 @@ jobs:
           assert (v["width"],v["height"])==(1080,1920),v
           assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
           assert a["codec_name"]=="aac" and a["sample_rate"]=="48000",a
-          assert 30 <= duration <= 45, duration
+          assert 20 <= duration <= 45, duration
           assert Path("out/albiruni-illustrated-pilot.mp4").stat().st_size > 100000
           print({"video":"1080x1920/30fps","audio":"AAC/48kHz","duration_seconds":duration,"size_bytes":Path("out/albiruni-illustrated-pilot.mp4").stat().st_size})
           PY
