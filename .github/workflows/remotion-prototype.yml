@@ -61,6 +61,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
+          from fractions import Fraction
           p = json.loads(Path("out/probe.json").read_text())
           streams = p["streams"]
           video = next(s for s in streams if s["codec_type"] == "video")
