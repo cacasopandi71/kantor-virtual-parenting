@@ -345,6 +345,10 @@ jobs:
             out/remotion-dynamic-probe.json
             out/remotion-dynamic-audio.txt
             out/remotion-dynamic-contact-sheet.jpg
+            out/remotion-adapter-render.mp4
+            out/remotion-adapter-probe.json
+            out/remotion-adapter-contact-sheet.jpg
+            out/remotion-adapter-manifest.json
             out/parenting-short-sample-probe.json
             out/parenting-short-sample-contact-sheet.jpg
             out/remotion-min.mp4
