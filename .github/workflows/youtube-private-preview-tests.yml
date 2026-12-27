@@ -6,6 +6,7 @@ on:
       - feat/youtube-private-ceo-review
     paths:
       - "pipeline/private_preview.py"
+      - "pipeline/record_preview_decision.py"
       - "tests/test_private_preview.py"
       - "scripts/commit_preview_state.py"
       - ".github/workflows/youtube-private-preview-tests.yml"
@@ -31,7 +32,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt PyYAML
       - name: Check Python syntax
-        run: python -m compileall -q pipeline/private_preview.py scripts/commit_preview_state.py scripts/record_preview_decision.py tests/test_private_preview.py tests/test_record_preview_decision.py
+        run: python -m compileall -q pipeline/private_preview.py pipeline/record_preview_decision.py scripts/commit_preview_state.py scripts/record_preview_decision.py tests/test_private_preview.py tests/test_record_preview_decision.py
       - name: Validate workflow YAML
         run: python -c "import yaml; [yaml.load(open(p), Loader=yaml.BaseLoader) for p in ['.github/workflows/youtube-private-preview.yml', '.github/workflows/youtube-preview-ceo-decision.yml']]"
       - name: Run private-preview tests
