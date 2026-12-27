@@ -1,0 +1,27 @@
+{
+  "title": "Tahapan Belajar Berpakaian Anak",
+  "subtitle": "Dukung anak berlatih mandiri dengan suasana yang tenang dan menyenangkan.",
+  "sceneDurationFrames": 120,
+  "scenes": [
+    {
+      "label": "MULAI DARI PILIHAN SEDERHANA",
+      "caption": "Ajak anak memilih di antara dua pakaian yang sesuai untuk kegiatannya.",
+      "layout": "card"
+    },
+    {
+      "label": "BERI WAKTU UNTUK MENCOBA",
+      "caption": "Biarkan anak mencoba memasukkan tangan dan kaki ke bagian pakaian dengan bantuan seperlunya.",
+      "layout": "quote"
+    },
+    {
+      "label": "BANTU TANPA MENGAMBIL ALIH",
+      "caption": "Tunjukkan langkah berikutnya dengan tenang jika anak mengalami kesulitan.",
+      "layout": "checklist"
+    },
+    {
+      "label": "HARGAI USAHANYA",
+      "caption": "Berikan apresiasi atas keberanian dan proses belajar anak, bukan hanya hasil akhirnya.",
+      "layout": "card"
+    }
+  ]
+}
