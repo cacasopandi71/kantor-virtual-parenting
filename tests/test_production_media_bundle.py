@@ -65,6 +65,19 @@ class ProductionMediaBundleTests(unittest.TestCase):
             self.assertTrue(all(item["sha256"] for item in metadata["assets"]))
             self.assertEqual(bundle.read("job-001/media/track.mp3"), b"licensed-music")
 
+    def test_exports_valid_bundle_when_production_has_no_background_music(self):
+        data = json.loads(self.manifest_path.read_text())
+        data["production"]["music_id"] = "none-no-background-music"
+        self.manifest_path.write_text(json.dumps(data))
+        result = exporter.export_job(self.manifest_path, self.output, self.catalog)
+        self.assertEqual(result["assets"], 7)
+        with zipfile.ZipFile(result["archive"]) as bundle:
+            names = set(bundle.namelist())
+            self.assertNotIn("job-001/music-license-entry.json", names)
+            metadata = json.loads(bundle.read("job-001/bundle-manifest.json"))
+            self.assertEqual(metadata["background_music"], "none")
+            self.assertEqual(metadata["music_license"], None)
+
     def test_rejects_unreviewed_manifest_and_unknown_music(self):
         data = json.loads(self.manifest_path.read_text())
         data["stage"] = "produksi"
