@@ -42,17 +42,14 @@ jobs:
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
 
-      - name: Render synthetic video
+      - name: Render baseline synthetic video
         run: |
           mkdir -p out
           npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 \
             --props=remotion/sample-props.json \
-            --codec=h264 \
-            --crf=23 \
-            --pixel-format=yuv420p \
-            --license-key=free-license
+            --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
 
-      - name: Validate MP4 streams and format
+      - name: Validate baseline MP4 streams and format
         run: |
           set -euo pipefail
           test -s out/remotion-prototype.mp4
@@ -77,17 +74,59 @@ jobs:
           print({"resolution": "1080x1920", "fps": fps, "duration": duration, "frames": frames, "audio": True})
           PY
 
+      - name: Generate minimum and maximum boundary props
+        run: node scripts/create_remotion_boundary_props.mjs
+
+      - name: Render minimum duration boundary (1 × 90 frames)
+        run: |
+          npx remotion render remotion/index.ts ParentingShort out/remotion-min.mp4 \
+            --props=out/remotion-min-props.json \
+            --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Render maximum duration boundary (6 × 180 frames)
+        run: |
+          npx remotion render remotion/index.ts ParentingShort out/remotion-max.mp4 \
+            --props=out/remotion-max-props.json \
+            --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Validate duration boundary renders
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          cases = [("min", 90), ("max", 1080)]
+          for name, expected_frames in cases:
+              path = f"out/remotion-{name}.mp4"
+              probe = subprocess.check_output([
+                  "ffprobe", "-v", "error", "-show_entries",
+                  "stream=codec_type,width,height,nb_frames",
+                  "-show_entries", "format=duration", "-of", "json", path
+              ], text=True)
+              data = json.loads(probe)
+              video = next(s for s in data["streams"] if s["codec_type"] == "video")
+              audio = next(s for s in data["streams"] if s["codec_type"] == "audio")
+              frames = int(video.get("nb_frames", "0"))
+              duration = float(data["format"]["duration"])
+              assert frames == expected_frames, (name, frames, expected_frames)
+              assert (video["width"], video["height"]) == (1080, 1920), (name, video)
+              assert audio["codec_type"] == "audio", name
+              assert abs(duration - expected_frames / 30) < 0.15, (name, duration)
+              print({"case": name, "frames": frames, "duration": duration, "audio": True})
+          PY
+
       - name: Create visual contact sheet
         run: |
           ffmpeg -y -i out/remotion-prototype.mp4 -vf "select='eq(n,30)+eq(n,90)+eq(n,126)+eq(n,186)+eq(n,222)+eq(n,282)',scale=270:480,tile=3x2" -fps_mode passthrough out/preview-contact-sheet.jpg
           test -s out/preview-contact-sheet.jpg
 
-      - name: Upload prototype artifact
+      - name: Upload prototype artifacts
         uses: actions/upload-artifact@v4
         with:
           name: remotion-prototype-video
           path: |
             out/remotion-prototype.mp4
+            out/remotion-min.mp4
+            out/remotion-max.mp4
             out/probe.json
             out/preview-contact-sheet.jpg
           if-no-files-found: error
