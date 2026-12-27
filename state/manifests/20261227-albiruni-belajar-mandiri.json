@@ -4,7 +4,7 @@
   "stage": "ceo",
   "status": "waiting",
   "created_at": "2026-12-27T15:07:27+00:00",
-  "updated_at": "2026-12-27T15:07:27+00:00",
+  "updated_at": "2026-12-27T22:36:03+07:00",
   "script": {
     "title": "Belajar Mandiri: Beri Anak Kesempatan Mencoba",
     "narration": "Belajar mandiri bisa dimulai dari hal sederhana. Ajak anak memilih di antara dua pakaian yang nyaman. Beri waktu untuk mencoba, tanpa terburu-buru. Saat anak kesulitan, tunjukkan langkah berikutnya dan tawarkan bantuan secukupnya. Jangan langsung mengambil alih. Berikan apresiasi atas setiap usaha, karena proses mencoba adalah bagian penting dari belajar.",
@@ -80,8 +80,11 @@
     "size_bytes": 1999151
   },
   "preview_upload": {
-    "status": "mengunggah",
+    "status": "menunggu_pemrosesan",
     "ref": "kv-20261227-albiruni-belajar-mandiri",
     "started_at": "2026-12-27T22:36:03+07:00"
-  }
+  },
+  "youtube_id": "VzEBV8xpkaI",
+  "preview_url": "https://www.youtube.com/watch?v=VzEBV8xpkaI",
+  "note": "Video diunggah PRIVATE untuk verifikasi CEO. Tetap PRIVATE sampai keputusan CEO."
 }
