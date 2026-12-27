@@ -1,9 +1,35 @@
 {
-  "title": "Uji Sinkronisasi Narasi dan Subtitle",
+  "title": "Tahapan Belajar Berpakaian Anak",
   "music": "music.wav",
-  "musicVolume": 0.12,
+  "musicVolume": 0.08,
   "scenes": [
-    { "footage": "footage-0.mp4", "narration": "narration-0.wav", "narrationText": "Beri kesempatan anak mencoba dengan caranya sendiri.", "label": "Beri kesempatan", "caption": "Biarkan anak mencoba dengan caranya." },
-    { "footage": "footage-1.mp4", "narration": "narration-1.wav", "narrationText": "Dampingi dengan sabar dan tawarkan bantuan ketika diperlukan.", "label": "Dampingi dengan sabar", "caption": "Tawarkan bantuan ketika diperlukan." }
+    {
+      "footage": "footage-0.mp4",
+      "narration": "narration-0.wav",
+      "narrationText": "Setiap anak berkembang dengan kecepatannya sendiri. Pada usia dua sampai lima tahun, belajar berpakaian bisa dimulai dari langkah sederhana.",
+      "label": "Mulai dari langkah sederhana",
+      "caption": "Belajar berpakaian dapat dimulai secara bertahap."
+    },
+    {
+      "footage": "footage-1.mp4",
+      "narration": "narration-1.wav",
+      "narrationText": "Ajak anak memilih pakaian yang nyaman. Beri dua pilihan agar ia merasa dilibatkan dan belajar mengambil keputusan.",
+      "label": "Ajak anak memilih",
+      "caption": "Berikan dua pilihan pakaian yang nyaman."
+    },
+    {
+      "footage": "footage-2.mp4",
+      "narration": "narration-2.wav",
+      "narrationText": "Mulailah dari bagian yang mudah, seperti memasukkan tangan ke lengan baju. Tunjukkan perlahan, lalu beri kesempatan anak mencoba.",
+      "label": "Beri kesempatan mencoba",
+      "caption": "Tunjukkan perlahan dan biarkan anak berlatih."
+    },
+    {
+      "footage": "footage-3.mp4",
+      "narration": "narration-3.wav",
+      "narrationText": "Saat anak kesulitan, dampingi dengan sabar. Berikan bantuan secukupnya, tanpa terburu-buru mengambil alih.",
+      "label": "Dampingi dengan sabar",
+      "caption": "Bantu seperlunya dan hargai setiap usaha."
+    }
   ]
 }
