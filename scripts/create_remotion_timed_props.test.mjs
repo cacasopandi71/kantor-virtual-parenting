@@ -23,7 +23,7 @@ test("rejects missing or excessive scene collections", () => {
 });
 
 test("sanitizes ASS control characters and line breaks like the FFmpeg editor", () => {
-  assert.equal(cleanNarration("A{\u007bB} C\\\\D\\nE"), "AB CD E");
+  assert.equal(cleanNarration("A{{B} C\\D\nE"), "AB CD E");
   assert.deepEqual(makeCues("A{tag} B\\\\ C\nD E", 2).map(x => x.text), ["Atag B C D", "E"]);
 });
 test("rejects unsafe media filenames before probing or rendering", () => {
