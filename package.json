@@ -11,6 +11,7 @@
     "remotion:studio": "remotion studio remotion/index.ts",
     "remotion:render:test": "remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 --props=remotion/sample-props.json",
     "remotion:validate": "node scripts/validate_remotion_props.mjs remotion/sample-props.json",
+    "remotion:render": "node scripts/render_remotion.mjs",
     "remotion:test:props": "node --test scripts/validate_remotion_props.test.mjs"
   },
   "devDependencies": {
