@@ -103,6 +103,19 @@ class RemotionReviewGateTests(unittest.TestCase):
         probe.assert_not_called()
 
     @patch("pipeline.remotion_review_gate.probe_video")
+    def test_rejects_non_finite_recorded_render_duration(self, probe):
+        self.manifest["production"]["render_qc"]["duration_seconds"] = float("nan")
+        probe.return_value = dict(self.qc)
+        with self.assertRaisesRegex(RemotionReviewGateError, "render_qc.duration_seconds"):
+            validate_remotion_review_gate(self.manifest, self.video)
+
+    @patch("pipeline.remotion_review_gate.probe_video")
+    def test_rejects_falsey_malformed_production_container(self, probe):
+        with self.assertRaisesRegex(RemotionReviewGateError, "production harus berupa objek"):
+            validate_remotion_review_gate({"production": []}, self.video)
+        probe.assert_not_called()
+
+    @patch("pipeline.remotion_review_gate.probe_video")
     def test_rejects_malformed_narration_container(self, probe):
         self.manifest["production"]["narration"] = "invalid"
         with self.assertRaisesRegex(RemotionReviewGateError, "production.narration"):
