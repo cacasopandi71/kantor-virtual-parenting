@@ -89,12 +89,17 @@ jobs:
             --props=out/remotion-max-props.json \
             --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
 
+      - name: Render long-copy typography stress case
+        run: |
+          npx remotion render remotion/index.ts ParentingShort out/remotion-long-copy.mp4 \
+            --props=out/remotion-long-copy-props.json \
+            --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
       - name: Validate duration boundary renders
         run: |
           python - <<'PY'
           import json
           import subprocess
-          cases = [("min", 90), ("max", 1080)]
+          cases = [("min", 90), ("max", 1080), ("long-copy", 360)]
           for name, expected_frames in cases:
               path = f"out/remotion-{name}.mp4"
               probe = subprocess.check_output([
@@ -127,6 +132,7 @@ jobs:
             out/remotion-prototype.mp4
             out/remotion-min.mp4
             out/remotion-max.mp4
+            out/remotion-long-copy.mp4
             out/probe.json
             out/preview-contact-sheet.jpg
           if-no-files-found: error
