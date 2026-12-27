@@ -1,0 +1,123 @@
+# Remotion Production Integration Design
+
+Status: **DESIGN ONLY — NOT IMPLEMENTED**
+Branch: `feat/remotion-prototype-phase2`
+
+This document records a safe integration boundary for the isolated Remotion prototype. It does not enable Remotion in production and does not change the existing FFmpeg path.
+
+## 1. Verified current contracts
+
+### Production orchestration
+
+`pipeline/produksi.py::produksi_video(...)` currently:
+
+1. Resolves or downloads one footage clip per script scene.
+2. Generates or reuses one narration audio file per scene.
+3. Builds scene dictionaries with exactly the media/text fields consumed by the editor:
+   - `klip`: local footage path
+   - `audio`: local narration path
+   - `narasi`: narration text
+4. Resolves licensed background music and creates production credits.
+5. Calls `pipeline.editor.rakit(adegan, video, workdir, musik=..., font=...)`.
+6. Returns the output path, SHA-256, duration, and production metadata.
+
+The orchestration also uses stage callbacks and checkpoint state. A future renderer adapter must not bypass or mutate those responsibilities.
+
+### Existing FFmpeg editor
+
+`pipeline/editor.py::rakit(...)` accepts scene dictionaries containing `klip`, `audio`, and `narasi`. It derives each scene duration from its audio duration plus a 0.35-second pause, builds ASS subtitles from narration, concatenates the footage and narration, optionally mixes licensed background music, normalizes loudness, and emits an MP4.
+
+Its return contract is:
+- `durasi`
+- `lebar`
+- `tinggi`
+- `sha256`
+
+### Shared quality gate
+
+`pipeline/qc.py::periksa_video(path, durasi_maks=180)` checks file size, MP4 readability, video and audio streams, 1080×1920 resolution, 30 fps within tolerance, and duration. It returns a structured QC result or raises `VideoTidakLolos`.
+
+This remains the common post-render quality gate for either renderer.
+
+### Current Remotion prototype contract
+
+`remotion/props.schema.json` accepts:
+- `title`
+- `subtitle`
+- `sceneDurationFrames` (90–180)
+- `scenes[]` (1–6 entries), each with `label`, `caption`, and optional `layout`
+
+The current composition is a visual text/card prototype. The renderer script accepts a props JSON path and an MP4 output path. The test workflow uses synthetic audio; that is not equivalent to production narration or music.
+
+## 2. Compatibility finding
+
+**The current Remotion composition is not yet a drop-in replacement for FFmpeg.**
+
+The current props schema has no fields for footage paths, narration audio, subtitle timing, background music, audio mixing, or credits. Mapping `narasi` to `caption` alone would lose the existing subtitle timing and media behavior.
+
+Do not route production jobs to the current prototype until the media contract and output behavior are implemented and tested.
+
+## 3. Proposed adapter boundary
+
+Keep the public `rakit(...)` call contract stable. A future internal renderer strategy may select between:
+
+- `ffmpeg`: current implementation and default.
+- `remotion`: opt-in implementation, disabled unless explicitly configured.
+
+Proposed safety behavior:
+
+1. Default renderer remains FFmpeg when no explicit opt-in is present.
+2. Remotion selection is explicit and initially limited to isolated test jobs.
+3. Adapter writes only inside the supplied job `workdir`; use a unique temporary props file and output path.
+4. Adapter invokes the existing Node renderer with argument arrays (never shell-concatenated user input), captures exit status, and enforces a bounded timeout.
+5. On Remotion failure, fallback may be offered only when a future caller explicitly enables fallback. The initial production default must not silently switch renderers.
+6. The selected output is passed through the same `periksa_video` quality gate before it can be accepted.
+7. Preserve the existing `rakit` metadata keys and SHA-256 behavior so `produksi_video` and downstream consumers remain compatible.
+
+No adapter or feature flag is implemented by this design document.
+
+## 4. Required Remotion media contract before integration
+
+A future schema revision must explicitly model:
+
+- Video source for each scene, including safe local asset resolution.
+- Narration audio for each scene.
+- Narration text and subtitle timing (or a documented deterministic timing algorithm).
+- Scene duration derived from actual narration duration and the existing pause policy.
+- Optional licensed background music and volume.
+- Audio sample rate, channel layout, codec, and loudness target.
+- Output dimensions, frame rate, pixel format, and maximum duration.
+- Credit/attribution data must remain in the existing production metadata path; it must not be silently dropped by rendering.
+
+Avoid passing arbitrary remote URLs directly to the renderer. Production assets should be staged and validated locally by the existing pipeline.
+
+## 5. Test plan and acceptance gates
+
+Before any production integration is proposed:
+
+1. **Contract tests:** Python scene data maps deterministically to the versioned Remotion props schema.
+2. **Asset validation:** missing, empty, unreadable, or unsupported media fails before rendering.
+3. **Duration parity:** output duration follows narration duration plus the established per-scene pause policy.
+4. **Subtitle parity:** all narration is represented, readable, correctly timed, and does not overlap unintended scene boundaries.
+5. **Audio parity:** narration remains audible; optional music is mixed at the configured level; output loudness and clipping are checked.
+6. **Renderer process tests:** success, non-zero exit, missing executable, timeout, malformed props, and interrupted render are covered.
+7. **Fallback tests:** fallback is exercised only when explicitly enabled and must use the unchanged FFmpeg path.
+8. **QC parity:** both renderer outputs pass the same `pipeline/qc.py` gate.
+9. **Regression tests:** existing Python tests, production orchestration tests, checkpoint tests, and current FFmpeg behavior remain green.
+10. **Artifact review:** inspect the complete rendered video and audio, not only a contact sheet or ffprobe metadata.
+
+The isolated CI prototype remains a test artifact. It is not evidence that production media parity has been achieved.
+
+## 6. Explicitly out of scope
+
+Until separate explicit approval:
+
+- Do not modify `pipeline/produksi.py`, `pipeline/editor.py`, `pipeline/orchestrator.py`, QC, manifests, Drive integration, or publisher workflows.
+- Do not change production workflow triggers, concurrency, or automatic scheduling.
+- Do not upload to YouTube or change the PRIVATE upload policy.
+- Do not deploy to Vercel or merge this draft PR.
+- Keep FFmpeg available as the current production renderer and fallback.
+
+## 7. Next implementation gate
+
+The next safe engineering task, if authorized, is to extend the isolated Remotion prototype with a **local-media test contract** and test narration/footage/music using synthetic or explicitly approved test assets. Keep that work in the prototype branch and CI. Only after parity evidence and a separate approval should a production adapter be implemented.
