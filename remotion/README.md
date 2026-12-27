@@ -45,9 +45,10 @@ Validate a props file locally:
 ```bash
 node scripts/validate_remotion_props.mjs remotion/sample-props.json
 node --test scripts/validate_remotion_props.test.mjs
+npm run remotion:test:renderer
 ```
 
-The schema and validator make the template input explicit; they do not connect the prototype to production content sources or workflows.
+The schema and validator make the template input explicit. Unit tests cover the props contract, while renderer CLI tests verify missing arguments, invalid file extensions, malformed JSON, and invalid props are rejected before Remotion starts. These checks do not connect the prototype to production content sources or workflows.
 
 ## Render dari naskah JSON
 
