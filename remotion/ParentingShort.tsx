@@ -34,6 +34,9 @@ const SceneCard: React.FC<{
   return (
     <div
       style={{
+        position: "absolute",
+        left: 90,
+        top: 820,
         width: 900,
         minHeight: 330,
         padding: 54,
