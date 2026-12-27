@@ -71,6 +71,26 @@ class RemotionHandoffValidationTests(unittest.TestCase):
         errors, _ = validate(self.evidence, self.script, metadata, self.video)
         self.assertTrue(any("timingQuality" in e for e in errors))
 
+    def test_rejects_non_https_or_untraceable_asset_url(self):
+        evidence = json.loads(json.dumps(self.evidence))
+        evidence["clips"][0]["url"] = "file:///tmp/illustration.svg"
+        errors, _ = validate(evidence, self.script, self.metadata, self.video)
+        self.assertTrue(any("HTTPS" in e for e in errors))
+
+    def test_rejects_invalid_narration_duration_and_missing_estimate_source(self):
+        metadata = dict(self.metadata)
+        metadata["audioDurationSeconds"] = float("nan")
+        metadata["timingSource"] = ""
+        errors, _ = validate(self.evidence, self.script, metadata, self.video)
+        self.assertTrue(any("audioDurationSeconds" in e for e in errors))
+        self.assertTrue(any("timingSource" in e for e in errors))
+
+    def test_rejects_non_iso_human_review_timestamp(self):
+        evidence = json.loads(json.dumps(self.evidence))
+        evidence["qa"]["reviewed_at"] = "sometime yesterday"
+        errors, _ = validate(evidence, self.script, self.metadata, self.video)
+        self.assertTrue(any("ISO-8601" in e for e in errors))
+
     def test_probe_requires_exact_private_pipeline_media_profile(self):
         # Probe result is tested independently; no real media/network access.
         with patch("scripts.validate_remotion_publisher_handoff.subprocess.run") as run:
