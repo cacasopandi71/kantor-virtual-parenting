@@ -13,6 +13,7 @@ on:
       - "scripts/validate_remotion_publisher_handoff.py"
       - "tests/test_remotion_review_gate.py"
       - "tests/test_review.py"
+      - "docs/REMOTION_PUBLISHER_HANDOFF.md"
       - ".github/workflows/remotion-publisher-handoff-tests.yml"
   pull_request:
     branches: [feat/remotion-publisher-handoff]
