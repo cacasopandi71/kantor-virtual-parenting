@@ -36,7 +36,7 @@ def boundaries_to_cues(boundaries, fps=DEFAULT_FPS, words_per_cue=4):
     cues = []
     for start in range(0, len(normalized), words_per_cue):
         group = normalized[start:start + words_per_cue]
-        start_frame = max(0, int(group[0][1] * fps // TICKS_PER_SECOND))
+        start_frame = max(0, group[0][1] * fps // TICKS_PER_SECOND)
         end_ticks = group[-1][1] + group[-1][2]
         end_frame = max(start_frame + 1, (end_ticks * fps + TICKS_PER_SECOND - 1) // TICKS_PER_SECOND)
         cues.append({
@@ -93,7 +93,7 @@ def main():
         "source": "Edge-TTS WordBoundary metadata",
         "wordCount": len(boundaries),
         "cues": cues,
-    }, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Generated {audio_path} and {len(cues)} timestamped cues from {len(boundaries)} words")
 
 
