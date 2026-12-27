@@ -1,0 +1,14 @@
+{
+  "pilot": "Belajar Mandiri: Beri Anak Kesempatan Mencoba",
+  "review_status": "reviewed",
+  "scores": {
+    "kehangatan": 4,
+    "akurasi": 4,
+    "kesesuaian_usia": 4
+  },
+  "scale": "1-5",
+  "threshold": 4,
+  "reviewer": "CEO (user-confirmed via ChatGPT)",
+  "reviewed_at": "2026-12-27",
+  "notes": "Scores explicitly confirmed by the user for all three criteria. This records editorial QA only; it does not represent signed CEO publication approval."
+}
