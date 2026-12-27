@@ -9,6 +9,7 @@ on:
       - "tests/test_private_preview.py"
       - "scripts/commit_preview_state.py"
       - ".github/workflows/youtube-private-preview-tests.yml"
+      - ".github/workflows/youtube-private-preview.yml"
 
 permissions:
   contents: read
@@ -25,8 +26,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          python -m pip install -r requirements.txt PyYAML
       - name: Check Python syntax
         run: python -m compileall -q pipeline/private_preview.py scripts/commit_preview_state.py tests/test_private_preview.py
+      - name: Validate workflow YAML
+        run: python -c "import yaml; yaml.load(open('.github/workflows/youtube-private-preview.yml'), Loader=yaml.BaseLoader)"
       - name: Run private-preview tests
         run: python -m unittest tests.test_private_preview -v
