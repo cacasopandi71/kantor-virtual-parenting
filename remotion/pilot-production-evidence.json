@@ -1,0 +1,23 @@
+{
+  "id": "20261227-albiruni-belajar-mandiri",
+  "title": "Belajar Mandiri: Beri Anak Kesempatan Mencoba",
+  "llm_provider": "manual-authored-no-llm",
+  "tts_provider": "edge-tts (Microsoft id-ID-ArdiNeural)",
+  "music_id": "none-no-background-music",
+  "credits": "Naskah dan ilustrasi SVG orisinal dibuat dalam repositori Albiruni Studio. Narasi disintesis menggunakan Edge-TTS suara id-ID-ArdiNeural. Tidak menggunakan musik latar atau klip stok eksternal.",
+  "script_sha256": "3e8e1ea5c2b50d9557191a53127c79a268144afb684b7cbe57ac643b304bf5d0",
+  "clips": [
+    {
+      "provider": "Albiruni Studio in-repository original SVG/React illustration",
+      "id": "remotion/ParentingIllustratedShort.tsx#Illustration",
+      "url": "https://github.com/cacasopandi71/kantor-virtual-parenting/blob/feat/remotion-publisher-handoff/remotion/ParentingIllustratedShort.tsx"
+    }
+  ],
+  "qa": {
+    "kehangatan": 4,
+    "akurasi": 4,
+    "kesesuaian_usia": 4,
+    "reviewed_by": "CEO (user-confirmed via ChatGPT)",
+    "reviewed_at": "2026-12-27"
+  }
+}
