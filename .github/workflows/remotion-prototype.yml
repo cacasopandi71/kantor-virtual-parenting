@@ -67,10 +67,12 @@ jobs:
           video = next(s for s in streams if s["codec_type"] == "video")
           audio = next(s for s in streams if s["codec_type"] == "audio")
           duration = float(p["format"]["duration"])
-          fps = float(Fraction(video["avg_frame_rate"]))\n          frames = int(video.get("nb_frames", "0"))
+          fps = float(Fraction(video["avg_frame_rate"]))
+          frames = int(video.get("nb_frames", "0"))
           assert (video["width"], video["height"]) == (1080, 1920), video
           assert abs(fps - 30) < 0.05, fps
-          assert duration > 0 and duration <= 180, duration\n          assert frames == 360, frames
+          assert duration > 0 and duration <= 180, duration
+          assert frames == 360, frames
           assert audio["codec_type"] == "audio"
           print({"resolution": "1080x1920", "fps": fps, "duration": duration, "frames": frames, "audio": True})
           PY
@@ -86,6 +88,7 @@ jobs:
           name: remotion-prototype-video
           path: |
             out/remotion-prototype.mp4
-            out/probe.json\n            out/preview-contact-sheet.jpg
+            out/probe.json
+            out/preview-contact-sheet.jpg
           if-no-files-found: error
           retention-days: 7
