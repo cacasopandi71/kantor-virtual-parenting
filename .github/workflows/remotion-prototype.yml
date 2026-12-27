@@ -51,6 +51,44 @@ jobs:
       - name: Replace synthetic tones with Edge-TTS ArdiNeural narration
         run: python scripts/create_edge_tts_sample.py
 
+      - name: Assemble four-scene narration for illustrated parenting composition
+        run: |
+          set -euo pipefail
+          mkdir -p public/remotion-test out
+          for i in 1 2 3 4; do test -s "out/edge-tts-samples/narration-${i}-id-ID-ArdiNeural.mp3"; done
+          {
+            for i in 1 2 3 4; do
+              printf "file '%s'\\n" "$PWD/out/edge-tts-samples/narration-${i}-id-ID-ArdiNeural.mp3"
+            done
+          } > out/illustrated-narration-list.txt
+          ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i out/illustrated-narration-list.txt -c:a libmp3lame -q:a 3 public/remotion-test/pilot-narration.mp3
+          test -s public/remotion-test/pilot-narration.mp3
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/remotion-test/pilot-narration.mp3
+
+      - name: Render actual four-scene illustrated parenting composition
+        run: |
+          set -euo pipefail
+          npx remotion render remotion/index.ts ParentingIllustratedShort out/parenting-illustrated-pilot.mp4 --codec=h264 --crf=22 --pixel-format=yuv420p --license-key=free-license
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames -show_entries format=duration -of json out/parenting-illustrated-pilot.mp4 > out/parenting-illustrated-pilot-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p=json.loads(Path("out/parenting-illustrated-pilot-probe.json").read_text())
+          v=next(s for s in p["streams"] if s["codec_type"]=="video")
+          a=next(s for s in p["streams"] if s["codec_type"]=="audio")
+          frames=int(v.get("nb_frames","0"))
+          duration=float(p["format"]["duration"])
+          assert (v["width"],v["height"])==(1080,1920),v
+          assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
+          assert frames==1080,frames
+          assert abs(duration-36)<0.2,duration
+          assert a["codec_name"] in ("mp3","aac"),a
+          print({"composition":"ParentingIllustratedShort","scenes":["choose","practice","help","praise"],"frames":frames,"duration_seconds":duration,"audio":a["codec_name"]})
+          PY
+          ffmpeg -y -hide_banner -loglevel error -i out/parenting-illustrated-pilot.mp4 -vf "select='eq(n,135)+eq(n,405)+eq(n,675)+eq(n,945)',scale=270:480,tile=2x2" -fps_mode passthrough out/parenting-illustrated-pilot-contact-sheet.jpg
+          test -s out/parenting-illustrated-pilot-contact-sheet.jpg
+
       - name: Validate local media contract
         run: |
           npm run remotion:validate:media
@@ -381,6 +419,9 @@ jobs:
             out/edge-tts-samples/
             out/remotion-prototype.mp4
             out/parenting-short-sample.mp4
+            out/parenting-illustrated-pilot.mp4
+            out/parenting-illustrated-pilot-probe.json
+            out/parenting-illustrated-pilot-contact-sheet.jpg
             out/remotion-media-contract.mp4
             out/remotion-media-contract-probe.json
             out/remotion-media-contract-audio.txt
