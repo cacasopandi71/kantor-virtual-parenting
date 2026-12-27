@@ -190,6 +190,8 @@ def main(argv=None):
         os.environ.get("YT_EXPECTED_CHANNEL_ID"),
     )
 
+    os.environ["CONTENT_ID"] = str(m.get("id") or "")
+
     def save(updated):
         simpan_manifes(path, updated)
         if args.after_save:
