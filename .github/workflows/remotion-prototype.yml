@@ -147,6 +147,25 @@ jobs:
           ffmpeg -y -i out/remotion-adapter-render.mp4 -vf "select='eq(n,15)+eq(n,105)+eq(n,120)+eq(n,195)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-adapter-contact-sheet.jpg
           test -s out/remotion-adapter-contact-sheet.jpg
 
+      - name: Normalize adapter render audio to production loudness target
+        run: |
+          npm run remotion:test:normalize-audio
+          npm run remotion:normalize-audio -- out/remotion-adapter-render.mp4 out/remotion-adapter-normalized.mp4
+          ffmpeg -hide_banner -i out/remotion-adapter-normalized.mp4 -af 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json' -f null - 2> out/remotion-adapter-loudness.json
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          report = Path("out/remotion-adapter-loudness.json").read_text()
+          match = re.search(r"\\{[^{}]*\\"input_i\\"[^{}]*\\}", report, re.S)
+          assert match, report[-4000:]
+          data = json.loads(match.group(0))
+          integrated = float(data["input_i"])
+          true_peak = float(data["input_tp"])
+          assert -17.0 <= integrated <= -15.0, integrated
+          assert true_peak <= -1.0, true_peak
+          print({"integrated_lufs": integrated, "true_peak_dbtp": true_peak, "target": "−16 LUFS / −1.5 dBTP"})
+          PY
+
       - name: Generate audio-derived scene timing and subtitle cues
         run: |
           npm run remotion:timed-props -- remotion/dynamic-media.sample.json out/remotion-dynamic-props.json
