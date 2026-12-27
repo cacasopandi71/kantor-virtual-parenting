@@ -111,6 +111,15 @@ export const ParentingShort: React.FC<ParentingShortProps> = ({
   const safeDuration = Math.min(Math.max(sceneDurationFrames, 90), 180);
   const sceneFrames = safeDuration;
   const safeScenes = scenes.slice(0, 6);
+  const totalFrames = Math.max(1, safeScenes.length * sceneFrames);
+  const progress = interpolate(frame, [0, totalFrames], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  const activeScene = Math.min(
+    safeScenes.length,
+    Math.floor(frame / sceneFrames) + 1
+  );
 
   return (
     <AbsoluteFill
@@ -155,6 +164,20 @@ export const ParentingShort: React.FC<ParentingShortProps> = ({
 
       <div style={{ color: "#31564C", fontSize: 25, fontWeight: 800, letterSpacing: 3 }}>
         TUMBUH BERSAMA • BELAJAR SETIAP HARI
+      </div>
+
+      <div style={{ position: "absolute", left: 90, right: 90, bottom: 62 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <div style={{ color: "#48635A", fontSize: 18, fontWeight: 800, letterSpacing: 2 }}>
+            ADEGAN {String(activeScene).padStart(2, "0")} / {String(safeScenes.length).padStart(2, "0")}
+          </div>
+          <div style={{ color: "#48635A", fontSize: 18, fontWeight: 800 }}>
+            {Math.round(progress * 100)}%
+          </div>
+        </div>
+        <div style={{ height: 8, borderRadius: 8, background: "rgba(49,86,76,.16)", overflow: "hidden" }}>
+          <div style={{ width: `${progress * 100}%`, height: "100%", borderRadius: 8, background: "#B36A3C" }} />
+        </div>
       </div>
     </AbsoluteFill>
   );
