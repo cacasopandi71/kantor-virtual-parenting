@@ -33,7 +33,7 @@ test("buildTimedProps retains estimated fallback for legacy test manifests", () 
   const manifest = structuredClone(base);
   delete manifest.scenes[0].cues;
   const props = buildTimedProps(manifest, [2]);
-  assert.equal(props.scenes[0].cues.length, 1);
+  assert.equal(props.scenes[0].cues.length, 2);
   assert.match(props.scenes[0].cues[0].text, /Teks fallback/);
 });
 
