@@ -81,6 +81,34 @@ class RemotionReviewGateTests(unittest.TestCase):
             validate_remotion_review_gate(self.manifest, self.video)
         probe.assert_not_called()
 
+    @patch("pipeline.remotion_review_gate.probe_video")
+    def test_rejects_malformed_qa_container(self, probe):
+        self.manifest["production"]["qa"] = []
+        with self.assertRaisesRegex(RemotionReviewGateError, "production.qa"):
+            validate_remotion_review_gate(self.manifest, self.video)
+        probe.assert_not_called()
+
+    @patch("pipeline.remotion_review_gate.probe_video")
+    def test_rejects_non_iso_human_review_timestamp(self, probe):
+        self.manifest["production"]["human_review"]["reviewed_at"] = "yesterday"
+        with self.assertRaisesRegex(RemotionReviewGateError, "ISO-8601"):
+            validate_remotion_review_gate(self.manifest, self.video)
+        probe.assert_not_called()
+
+    @patch("pipeline.remotion_review_gate.probe_video")
+    def test_rejects_non_finite_audio_duration(self, probe):
+        self.manifest["production"]["narration"]["audio_duration_seconds"] = float("nan")
+        with self.assertRaisesRegex(RemotionReviewGateError, "audio_duration_seconds"):
+            validate_remotion_review_gate(self.manifest, self.video)
+        probe.assert_not_called()
+
+    @patch("pipeline.remotion_review_gate.probe_video")
+    def test_rejects_malformed_narration_container(self, probe):
+        self.manifest["production"]["narration"] = "invalid"
+        with self.assertRaisesRegex(RemotionReviewGateError, "production.narration"):
+            validate_remotion_review_gate(self.manifest, self.video)
+        probe.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
