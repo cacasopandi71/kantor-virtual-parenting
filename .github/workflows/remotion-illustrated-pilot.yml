@@ -67,14 +67,23 @@ jobs:
           if scene_frames*4 > 1350:
               raise SystemExit("Rounded composition duration exceeds 45 seconds")
           props["sceneDurationFrames"]=scene_frames
-          Path("out/pilot-illustrated-props.json").write_text(json.dumps(props,ensure_ascii=False,indent=2)+"\\n")
+          Path("out/pilot-illustrated-props.json").write_text(json.dumps(props,ensure_ascii=False,indent=2)+"\n")
           Path("out/pilot-metadata.json").write_text(json.dumps({
             "voice":cue_data["voice"],"wordCount":cue_data["wordCount"],
             "cueCount":len(cues),"timingQuality":cue_data["timingQuality"],
             "timingSource":cue_data["source"],"audioDurationSeconds":cue_data["audioDurationSeconds"],
             "durationFrames":total_frames,"fps":30
-          },indent=2)+"\\n")
+          },indent=2)+"\n")
           print({"voice":cue_data["voice"],"words":cue_data["wordCount"],"cues":len(cues),"frames":total_frames})
+          PY
+      - name: Validate generated JSON inputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("out/pilot-illustrated-props.json", "out/pilot-metadata.json"):
+              json.loads(Path(name).read_text(encoding="utf-8"))
+              print("Valid JSON:", name)
           PY
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
@@ -121,7 +130,7 @@ jobs:
             "sha256":hashlib.sha256(video.read_bytes()).hexdigest(),
             "size_bytes":video.stat().st_size,
           }
-          manifest_path.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          manifest_path.write_text(json.dumps(m,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           print({"content_id":m["id"],"stage":m["stage"],"status":m["status"],"sha256":m["video"]["sha256"],"size_bytes":m["video"]["size_bytes"]})
           PY
       - name: Create visual contact sheet and audio report
