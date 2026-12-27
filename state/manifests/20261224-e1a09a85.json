@@ -3,8 +3,8 @@
   "title": "Kenapa Balita Belum Lancar Bergiliran Saat Bermain?",
   "stage": "publisher",
   "status": "approved",
-  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-  "updated_at": "2026-12-26T22:59:40.929Z",
+  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "updated_at": "2026-12-27T08:22:34+07:00",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -266,7 +266,7 @@
     "signature": "48c366af26d27dc38526c96f259e5e3d0ecb5e3177aa17e8fe198eb7339a1795"
   },
   "publikasi": {
-    "status": "mengunggah",
+    "status": "menunggu_pemrosesan",
     "ref": "kv-20261224-e1a09a85",
     "mulai": "2026-12-27T08:22:34+07:00"
   },
@@ -279,5 +279,6 @@
       "konfirmasi_ceo": true,
       "catatan": "CEO mengonfirmasi video tidak ada di YouTube Studio."
     }
-  ]
+  ],
+  "youtube_id": "HaCneyWDLfQ"
 }
