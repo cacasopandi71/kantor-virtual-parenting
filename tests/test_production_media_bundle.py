@@ -93,13 +93,13 @@ class ProductionMediaBundleTests(unittest.TestCase):
             "updated_at": "2020-01-01T00:00:00+00:00",
             "stage": "ceo", "status": "waiting"
         }))
-        selected = exporter.select_manifests(self.manifests, 1798416000)
         remotion = self.manifests / "remotion-pilot.json"
         remotion.write_text(json.dumps({
             "updated_at": "2026-12-28T00:00:00+00:00",
             "stage": "ceo", "status": "waiting",
             "production": {"renderer": "Remotion"}
         }))
+        selected = exporter.select_manifests(self.manifests, 1798416000)
         self.assertEqual(selected, [self.manifest_path])
 
 
