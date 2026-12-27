@@ -1,14 +1,14 @@
-"""Upload pratinjau YouTube PRIVATE untuk review CEO setelah paket ada di Drive Menunggu-Review.
+"""Upload pratinjau YouTube PRIVATE langsung dari GitHub Actions Artifact.
 
-Modul ini hanya memakai scope YouTube yang sudah ada (youtube.upload + youtube.readonly).
-Tidak ada operasi update privacy atau delete melalui API.
+Tidak memakai Google Drive. Manifest pendamping dan MP4 harus berasal dari
+artifact render yang sama, cocok ID/checksum, serta lolos production + Remotion gate.
 """
 import argparse
 import json
 import os
 import shlex
 import subprocess
-import tempfile
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,81 +23,42 @@ from .publisher import (
     VerifikasiYouTubeGagal,
 )
 from .review import simpan_manifes
-from .drive import buat_drive_dari_env
 from .youtube import YouTubeNyata
 
 
 class PratinjauTidakSah(RuntimeError):
-    """Paket atau state pratinjau tidak memenuhi syarat."""
+    """Paket artifact atau state pratinjau tidak memenuhi persyaratan."""
 
 
-def _verifikasi_info(info, file_id, name, folder_id, mime):
-    if not isinstance(info, dict):
-        raise PratinjauTidakSah("Metadata Drive tidak valid.")
-    if (
-        info.get("id") not in (None, file_id)
-        or info.get("trashed")
-        or folder_id not in (info.get("parents") or [])
-        or info.get("name") != name
-        or info.get("mimeType") not in (None, mime)
-    ):
-        raise PratinjauTidakSah(
-            f"Berkas {name} tidak berada di Menunggu-Review atau metadata tidak cocok."
-        )
-
-
-def _verifikasi_paket(m, drive, cfg, workdir):
-    if m.get("stage") != "ceo" or m.get("status") != "waiting":
-        raise PratinjauTidakSah("Manifes harus berada pada tahap ceo/status waiting.")
+def verifikasi_artifact(m, video_path):
+    if not isinstance(m, dict) or m.get("stage") != "ceo" or m.get("status") != "waiting":
+        raise PratinjauTidakSah("Manifes artifact harus berada pada tahap ceo/status waiting.")
     ident = m.get("id")
-    v = m.get("video") or {}
-    md = m.get("manifest_drive") or {}
-    folder = cfg.get("menunggu")
-    if not ident or not folder or not v.get("file_id") or not v.get("sha256") or not md.get("file_id"):
-        raise PratinjauTidakSah("ID, folder Menunggu-Review, video, checksum, atau manifest Drive tidak lengkap.")
-
-    video_info = drive.info(v["file_id"])
-    manifest_info = drive.info(md["file_id"])
-    _verifikasi_info(video_info, v["file_id"], f"{ident}.mp4", folder, "video/mp4")
-    _verifikasi_info(manifest_info, md["file_id"], f"{ident}.json", folder, "application/json")
-
-    video_path = Path(workdir) / f"{ident}.preview.mp4"
-    manifest_path = Path(workdir) / f"{ident}.drive-manifest.json"
-    video_path.parent.mkdir(parents=True, exist_ok=True)
+    video = m.get("video") or {}
+    if not isinstance(ident, str) or not ident.strip():
+        raise PratinjauTidakSah("ID konten tidak valid.")
+    if video.get("filename") != Path(video_path).name:
+        raise PratinjauTidakSah("Nama MP4 tidak cocok dengan referensi video pada manifest.")
+    path = Path(video_path)
+    if not path.is_file() or path.stat().st_size <= 100_000:
+        raise PratinjauTidakSah("MP4 artifact tidak ditemukan atau terlalu kecil.")
+    if type(video.get("size_bytes")) is not int or video["size_bytes"] != path.stat().st_size:
+        raise PratinjauTidakSah("Ukuran MP4 tidak cocok dengan manifest artifact.")
+    expected = video.get("sha256")
+    if not isinstance(expected, str) or len(expected) != 64 or sha256_berkas(path) != expected:
+        raise PratinjauTidakSah("SHA-256 MP4 tidak cocok dengan manifest artifact.")
+    masalah = periksa_produksi(m)
+    if masalah:
+        raise PratinjauTidakSah("; ".join(masalah))
     try:
-        drive.unduh(v["file_id"], video_path)
-        drive.unduh(md["file_id"], manifest_path)
-        if video_path.stat().st_size <= 100_000:
-            raise PratinjauTidakSah("Video terlalu kecil untuk dianggap hasil render yang valid.")
-        if sha256_berkas(video_path) != v["sha256"]:
-            raise PratinjauTidakSah("SHA-256 video Drive tidak cocok dengan manifes.")
-        companion = json.loads(manifest_path.read_text(encoding="utf-8"))
-        cv = companion.get("video") or {}
-        if (
-            companion.get("id") != ident
-            or companion.get("stage") != "ceo"
-            or companion.get("status") != "waiting"
-            or cv.get("file_id") != v["file_id"]
-            or cv.get("sha256") != v["sha256"]
-        ):
-            raise PratinjauTidakSah("Manifest pendamping Drive tidak cocok dengan paket yang diminta.")
-        masalah = periksa_produksi(m)
-        if masalah:
-            raise PratinjauTidakSah("; ".join(masalah))
-        try:
-            validate_remotion_review_gate(m, video_path)
-        except RemotionReviewGateError as exc:
-            raise PratinjauTidakSah(str(exc)) from exc
-        return video_path
-    except Exception:
-        video_path.unlink(missing_ok=True)
-        raise
-    finally:
-        manifest_path.unlink(missing_ok=True)
+        validate_remotion_review_gate(m, path)
+    except RemotionReviewGateError as exc:
+        raise PratinjauTidakSah(str(exc)) from exc
+    return path
 
 
-def unggah_pratinjau(m, drive, yt, cfg, workdir, simpan, now):
-    """Upload sekali ke PRIVATE; retry hanya mengadopsi video yang sudah ditemukan."""
+def unggah_pratinjau_artifact(m, video_path, yt, simpan, now):
+    """Upload sekali ke PRIVATE; retry tidak pernah membuat unggahan duplikat."""
     ref = _ref_manifes(m)
     p = m.get("preview_upload") or {}
     state = p.get("status")
@@ -116,80 +77,75 @@ def unggah_pratinjau(m, drive, yt, cfg, workdir, simpan, now):
     if state not in (None, "", "mengunggah", "menunggu_pemrosesan"):
         raise PratinjauTidakSah(f"Status preview tidak dikenal: {state}")
 
-    video_path = _verifikasi_paket(m, drive, cfg, workdir)
-    try:
-        if state == "menunggu_pemrosesan":
+    verifikasi_artifact(m, video_path)
+    if state == "menunggu_pemrosesan":
+        if not isinstance(yid, str) or not yid.strip():
+            raise PratinjauTidakSah("Status menunggu_pemrosesan wajib memiliki youtube_id.")
+    elif state == "mengunggah":
+        yid = yt.cari_ref(ref)
+        if not yid:
+            raise UnggahPerluRekonsiliasi(
+                "Intent upload tersimpan tetapi video belum ditemukan. Periksa YouTube Studio; jangan upload ulang otomatis."
+            )
+    else:
+        yid = yt.cari_ref(ref)
+        if not yid:
+            intent = dict(m, preview_upload={"status": "mengunggah", "ref": ref, "started_at": now})
+            simpan(intent)
+            m = intent
+            yid = yt.unggah(
+                video_path, bangun_judul(m), bangun_deskripsi(m, ref),
+                kategori="26", untuk_anak=False,
+            )
             if not isinstance(yid, str) or not yid.strip():
-                raise PratinjauTidakSah("Status menunggu_pemrosesan wajib memiliki youtube_id.")
-        elif state == "mengunggah":
-            # Upload sebelumnya mungkin diterima server sebelum runner terputus.
-            # Tidak pernah memulai upload kedua ketika hasil sebelumnya ambigu.
-            yid = yt.cari_ref(ref)
-            if not yid:
-                raise UnggahPerluRekonsiliasi(
-                    "Intent upload tersimpan tetapi video belum ditemukan. Periksa YouTube Studio; jangan upload ulang otomatis."
-                )
-        else:
-            # Cegah duplikasi jika video sudah ada tetapi state lokal tertinggal.
-            yid = yt.cari_ref(ref)
-            if not yid:
-                niat = dict(
-                    m,
-                    preview_upload={"status": "mengunggah", "ref": ref, "started_at": now},
-                )
-                simpan(niat)
-                m = niat
-                yid = yt.unggah(
-                    video_path,
-                    bangun_judul(m),
-                    bangun_deskripsi(m, ref),
-                    kategori="26",
-                    untuk_anak=False,
-                )
-                if not isinstance(yid, str) or not yid.strip():
-                    raise PratinjauTidakSah("YouTube tidak mengembalikan ID video yang valid.")
+                raise PratinjauTidakSah("YouTube tidak mengembalikan ID video yang valid.")
 
-        menunggu = dict(
-            m,
-            youtube_id=yid,
-            preview_upload={"status": "menunggu_pemrosesan", "ref": ref, "started_at": (m.get("preview_upload") or {}).get("started_at", now)},
-            preview_url=f"https://www.youtube.com/watch?v={yid}",
-            note="Video diunggah PRIVATE untuk verifikasi CEO. Tetap PRIVATE sampai keputusan CEO.",
-            updated_at=now,
-        )
-        simpan(menunggu)
-        status = _verifikasi_video_private(yt, yid)
-        if status is None:
-            return menunggu, "menunggu_pemrosesan"
-        selesai = dict(
-            menunggu,
-            preview_upload={"status": "selesai", "ref": ref, "started_at": menunggu["preview_upload"]["started_at"], "verified_at": now, "privacy": "private"},
-        )
-        simpan(selesai)
-        return selesai, "diunggah_private"
-    finally:
-        video_path.unlink(missing_ok=True)
+    menunggu = dict(
+        m,
+        youtube_id=yid,
+        preview_upload={
+            "status": "menunggu_pemrosesan",
+            "ref": ref,
+            "started_at": (m.get("preview_upload") or {}).get("started_at", now),
+        },
+        preview_url=f"https://www.youtube.com/watch?v={yid}",
+        note="Video diunggah PRIVATE untuk verifikasi CEO. Tetap PRIVATE sampai keputusan CEO.",
+        updated_at=now,
+    )
+    simpan(menunggu)
+    status = _verifikasi_video_private(yt, yid)
+    if status is None:
+        return menunggu, "menunggu_pemrosesan"
+    selesai = dict(
+        menunggu,
+        preview_upload={
+            "status": "selesai",
+            "ref": ref,
+            "started_at": menunggu["preview_upload"]["started_at"],
+            "verified_at": now,
+            "privacy": "private",
+        },
+    )
+    simpan(selesai)
+    return selesai, "diunggah_private"
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Upload pratinjau YouTube PRIVATE untuk verifikasi CEO.")
+    ap = argparse.ArgumentParser(description="Upload preview YouTube PRIVATE dari GitHub Actions Artifact.")
     ap.add_argument("--manifest", required=True)
-    ap.add_argument("--config", default="config/drive.json")
-    ap.add_argument("--workdir", default=tempfile.gettempdir())
+    ap.add_argument("--video", required=True)
     ap.add_argument("--after-save", default="")
     args = ap.parse_args(argv)
 
     path = Path(args.manifest)
     m = json.loads(path.read_text(encoding="utf-8"))
-    cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    drive = buat_drive_dari_env()
+    video_path = verifikasi_artifact(m, args.video)
     yt = YouTubeNyata(
         os.environ.get("YT_CLIENT_ID"),
         os.environ.get("YT_CLIENT_SECRET"),
         os.environ.get("YT_REFRESH_TOKEN"),
         os.environ.get("YT_EXPECTED_CHANNEL_ID"),
     )
-
     os.environ["CONTENT_ID"] = str(m.get("id") or "")
 
     def save(updated):
@@ -199,11 +155,15 @@ def main(argv=None):
             if result.returncode:
                 raise RuntimeError("Penyimpanan state ke repository gagal.")
 
-    updated, action = unggah_pratinjau(
-        m, drive, yt, cfg, args.workdir, save,
+    updated, action = unggah_pratinjau_artifact(
+        m, video_path, yt, save,
         now=datetime.now(timezone(timedelta(hours=7))).isoformat(timespec="seconds"),
     )
-    print(f"Preview Publisher: {action}; status={updated.get('preview_upload', {}).get('status')}; youtube_id={updated.get('youtube_id', '')}")
+    print(
+        f"Preview Publisher: {action}; "
+        f"status={updated.get('preview_upload', {}).get('status')}; "
+        f"youtube_id={updated.get('youtube_id', '')}"
+    )
     return 0
 
 
