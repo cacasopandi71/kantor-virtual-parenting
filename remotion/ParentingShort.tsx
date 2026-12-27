@@ -19,6 +19,9 @@ export type ParentingShortProps = {
 
 const colors = ["#174C43", "#315B86", "#8A5638"];
 
+const fitFontSize = (text: string, base: number, min: number, referenceLength: number) =>
+  Math.max(min, Math.round(base * Math.min(1, referenceLength / Math.max(text.length, 1))));
+
 const SceneCard: React.FC<{
   index: number;
   label: string;
@@ -56,10 +59,10 @@ const SceneCard: React.FC<{
       <div style={{ fontSize: 27, letterSpacing: 5, fontWeight: 800, opacity: 0.78 }}>
         LANGKAH {String(index + 1).padStart(2, "0")}
       </div>
-      <div style={{ marginTop: 34, fontSize: 54, lineHeight: 1.08, fontWeight: 900 }}>
+      <div style={{ marginTop: 34, fontSize: fitFontSize(label, 54, 36, 24), lineHeight: 1.08, fontWeight: 900, overflowWrap: "anywhere" }}>
         {label}
       </div>
-      <div style={{ marginTop: 24, fontSize: 34, lineHeight: 1.3, fontWeight: 500 }}>
+      <div style={{ marginTop: 24, fontSize: fitFontSize(caption, 34, 25, 58), lineHeight: 1.3, fontWeight: 500, overflowWrap: "anywhere" }}>
         {caption}
       </div>
     </div>
@@ -97,10 +100,10 @@ export const ParentingShort: React.FC<ParentingShortProps> = ({
         <div style={{ color: "#B36A3C", fontSize: 27, fontWeight: 900, letterSpacing: 8 }}>
           ALBIRUNI STUDIO
         </div>
-        <div style={{ color: "#173D35", fontSize: 78, lineHeight: 1.05, fontWeight: 900, marginTop: 42 }}>
+        <div style={{ color: "#173D35", fontSize: fitFontSize(title, 78, 43, 34), lineHeight: 1.05, fontWeight: 900, marginTop: 42, overflowWrap: "anywhere" }}>
           {title}
         </div>
-        <div style={{ color: "#48635A", fontSize: 37, lineHeight: 1.35, marginTop: 34 }}>
+        <div style={{ color: "#48635A", fontSize: fitFontSize(subtitle, 37, 27, 62), lineHeight: 1.35, marginTop: 34, overflowWrap: "anywhere" }}>
           {subtitle}
         </div>
       </div>
