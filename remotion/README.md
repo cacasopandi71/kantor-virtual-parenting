@@ -19,10 +19,10 @@ npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 
 
 ## Batasan keselamatan
 
-- Workflow GitHub Actions hanya berjalan manual.
+- Workflow GitHub Actions berjalan pada push ke branch prototipe, pull request ke `main`, atau pemicu manual.
 - Tidak mengakses secret produksi.
 - Tidak mengunggah ke Google Drive atau YouTube.
 - Tidak mengubah workflow produksi lama.
 - Aset audio dibuat secara lokal dan senyap; tidak menggunakan API eksternal.
 
-Sebelum integrasi, hasil harus lolos pemeriksaan resolusi 1080x1920, 30 FPS, stream audio/video, durasi, dan ukuran file.
+Workflow CI memeriksa resolusi 1080x1920, 30 FPS, tepat 360 frame, stream audio/video, durasi, dan ukuran file. CI juga membuat contact sheet enam frame untuk pemeriksaan visual awal.\n\nPrototipe ini tetap hanya untuk data sintetis dan tidak menjadi jalur produksi.
