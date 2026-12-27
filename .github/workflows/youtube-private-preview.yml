@@ -74,6 +74,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Install FFmpeg tools for media review gate
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          command -v ffprobe
+          ffprobe -version
+
       - name: Validate artifact identity, integrity, and review gates
         env:
           CONTENT_ID: ${{ inputs.content_id }}
