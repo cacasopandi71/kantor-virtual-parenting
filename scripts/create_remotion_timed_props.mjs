@@ -5,13 +5,13 @@ import path from "node:path";
 export const FPS = 30;
 export const PAUSE_SECONDS = 0.35;
 export function cleanNarration(text) {
-  return String(text ?? "").replace(/[{}\\\\]/g, "").replace(/[\\r\\n]/g, " ");
+  return String(text ?? "").replace(/[{}\\]/g, "").replace(/[\r\n]/g, " ");
 }
 export function safeLocalAsset(name, extensions) {
   return typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && extensions.some(ext => name.toLowerCase().endsWith(ext));
 }
 export function makeCues(text, audioSeconds) {
-  const words = typeof text === "string" ? text.trim().split(/\s+/).filter(Boolean) : [];
+  const words = cleanNarration(text).trim().split(/\s+/).filter(Boolean);
   if (!words.length || !Number.isFinite(audioSeconds) || audioSeconds <= 0) throw new Error("Narration text and positive audio duration are required");
   const chunks = [];
   for (let i = 0; i < words.length; i += 4) chunks.push(words.slice(i, i + 4).join(" "));
