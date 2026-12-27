@@ -1,4 +1,6 @@
 """Strict pre-upload gate for Remotion manifests; never contacts external services."""
+from datetime import datetime
+import math
 from pathlib import Path
 
 from scripts.validate_remotion_publisher_handoff import probe_video, script_digest
@@ -9,7 +11,11 @@ class RemotionReviewGateError(ValueError):
 
 
 def validate_remotion_review_gate(manifest, video_path):
+    if not isinstance(manifest, dict):
+        raise RemotionReviewGateError("Manifest harus berupa objek")
     production = manifest.get("production") or {}
+    if not isinstance(production, dict):
+        raise RemotionReviewGateError("production harus berupa objek")
     if production.get("renderer") != "Remotion":
         return None
 
@@ -19,19 +25,30 @@ def validate_remotion_review_gate(manifest, video_path):
     if production.get("script_sha256") != script_digest(script):
         raise RemotionReviewGateError("Checksum script Remotion tidak cocok")
 
-    qa = production.get("qa") or {}
+    qa = production.get("qa")
+    if not isinstance(qa, dict):
+        raise RemotionReviewGateError("production.qa harus berupa objek penilaian")
     for key in ("kehangatan", "akurasi", "kesesuaian_usia"):
         value = qa.get(key)
         if type(value) not in (int, float) or not 4 <= value <= 5:
             raise RemotionReviewGateError(f"production.qa.{key} wajib bernilai 4 atau 5")
 
-    review = production.get("human_review") or {}
+    review = production.get("human_review")
+    if not isinstance(review, dict):
+        raise RemotionReviewGateError("production.human_review harus berupa objek")
     if not isinstance(review.get("reviewed_by"), str) or not review["reviewed_by"].strip():
         raise RemotionReviewGateError("Remotion wajib mencatat human_review.reviewed_by")
-    if not isinstance(review.get("reviewed_at"), str) or not review["reviewed_at"].strip():
+    reviewed_at = review.get("reviewed_at")
+    if not isinstance(reviewed_at, str) or not reviewed_at.strip():
         raise RemotionReviewGateError("Remotion wajib mencatat human_review.reviewed_at")
+    try:
+        datetime.fromisoformat(reviewed_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise RemotionReviewGateError("human_review.reviewed_at harus berupa tanggal/waktu ISO-8601") from exc
 
-    narration = production.get("narration") or {}
+    narration = production.get("narration")
+    if not isinstance(narration, dict):
+        raise RemotionReviewGateError("production.narration harus berupa objek")
     if not isinstance(narration.get("voice"), str) or not narration["voice"].strip():
         raise RemotionReviewGateError("Remotion wajib mencatat narration.voice")
     if narration.get("timing_quality") not in ("word-boundary", "estimated"):
@@ -41,7 +58,12 @@ def validate_remotion_review_gate(manifest, video_path):
     ):
         raise RemotionReviewGateError("Remotion timing_source wajib menjelaskan estimasi")
     duration = narration.get("audio_duration_seconds")
-    if isinstance(duration, bool) or not isinstance(duration, (int, float)) or duration <= 0:
+    if (
+        isinstance(duration, bool)
+        or not isinstance(duration, (int, float))
+        or not math.isfinite(duration)
+        or duration <= 0
+    ):
         raise RemotionReviewGateError("Remotion audio_duration_seconds tidak valid")
 
     recorded = production.get("render_qc")
