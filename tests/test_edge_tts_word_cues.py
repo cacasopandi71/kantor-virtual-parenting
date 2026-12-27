@@ -67,11 +67,12 @@ class EdgeTtsStreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([item["text"] for item in boundaries], ["Halo", "dunia"])
         self.assertEqual(boundaries[1]["offset"], 2_600_000)
 
-    async def test_refuses_stream_without_word_boundary_events(self):
+    async def test_returns_audio_with_empty_boundaries_for_explicit_fallback(self):
         events = [{"type": "audio", "data": b"x" * 256}]
         with patch.dict("sys.modules", {"edge_tts": self.fake_edge_tts(events)}):
-            with self.assertRaisesRegex(RuntimeError, "no WordBoundary metadata"):
-                await synthesize("Halo", "id-ID-ArdiNeural", "+0%")
+            audio, boundaries = await synthesize("Halo", "id-ID-ArdiNeural", "+0%")
+        self.assertEqual(audio, b"x" * 256)
+        self.assertEqual(boundaries, [])
 
     async def test_refuses_stream_without_usable_audio(self):
         events = [{"type": "WordBoundary", "data": {
