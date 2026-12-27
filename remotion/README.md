@@ -29,6 +29,26 @@ npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 
 - Perpindahan antaradegan menggunakan crossfade 12 frame agar pergantian kartu tidak menyisakan jeda kosong.
 - Ukuran teks judul, subjudul, label, dan caption menyesuaikan panjang salinan; pemenggalan kata panjang diizinkan agar tidak melewati lebar kartu.
 
+## Template input contract
+
+The composition accepts one JSON props file. The contract is documented in `props.schema.json` and checked by `scripts/validate_remotion_props.mjs` before CI rendering.
+
+- `title`: 1–160 characters.
+- `subtitle`: 1–260 characters.
+- `sceneDurationFrames`: integer 90–180 (3–6 seconds at 30 FPS).
+- `scenes`: 1–6 items; each requires `label` (max 120) and `caption` (max 300).
+- `layout`: optional `card`, `quote`, or `checklist`.
+- Unknown fields and invalid layouts are rejected before rendering.
+
+Validate a props file locally:
+
+```bash
+node scripts/validate_remotion_props.mjs remotion/sample-props.json
+node --test scripts/validate_remotion_props.test.mjs
+```
+
+The schema and validator make the template input explicit; they do not connect the prototype to production content sources or workflows.
+
 ## Batasan keselamatan
 
 - Workflow GitHub Actions berjalan pada push ke branch prototipe, pull request ke `main`, atau pemicu manual.
