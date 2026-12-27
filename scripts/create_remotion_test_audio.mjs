@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
 const sampleRate = 44100;
-const seconds = 12;
+const seconds = 36;
 const channels = 2;
 const bitsPerSample = 16;
 const dataBytes = sampleRate * seconds * channels * (bitsPerSample / 8);
@@ -23,4 +23,4 @@ wav.writeUInt32LE(dataBytes, 40);
 
 await mkdir("public", { recursive: true });
 await writeFile("public/test-tone.wav", wav);
-console.log("Generated 12-second silent PCM WAV test track.");
+console.log("Generated 36-second silent PCM WAV test track (maximum supported composition duration).");
