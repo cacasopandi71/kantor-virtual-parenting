@@ -5,6 +5,7 @@
   "youtubeUpload": false,
   "driveUpload": false,
   "productionIntegration": false,
-  "retry": "fix-subtitle-overlay-and-duration-sync",
-  "createdAt": "2026-12-27"
+  "retry": "visual-qc-fix-rerender-attempt-2",
+  "createdAt": "2026-12-27",
+  "attempt": 2
 }
