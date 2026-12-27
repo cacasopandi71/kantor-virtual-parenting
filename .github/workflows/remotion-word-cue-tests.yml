@@ -1,0 +1,43 @@
+name: Remotion Word Cue Isolated Tests
+
+on:
+  push:
+    branches: [feat/remotion-word-boundary-cues]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remotion-word-cue-isolated
+  cancel-in-progress: true
+
+jobs:
+  word-cue-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout isolated research branch
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Edge-TTS package for API compatibility check
+        run: python -m pip install --disable-pip-version-check edge-tts
+      - name: Run word-boundary conversion unit tests
+        run: python -m unittest discover -s tests -p "test_edge_tts_word_cues.py" -v
+      - name: Run Remotion timed-cue integration tests
+        run: node --test tests/remotion-word-cue-integration.test.mjs
+      - name: Verify Edge-TTS exposes streaming interface
+        run: |
+          python - <<'PY'
+          import edge_tts
+          client = edge_tts.Communicate("uji", "id-ID-ArdiNeural")
+          assert callable(getattr(client, "stream", None)), "Communicate.stream() unavailable"
+          print({"edge_tts_version": getattr(edge_tts, "__version__", "unknown"), "stream_api": "available"})
+          PY

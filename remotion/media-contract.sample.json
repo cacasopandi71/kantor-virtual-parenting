@@ -1,0 +1,19 @@
+{
+  "title": "Uji Kontrak Media Lokal",
+  "sceneDurationFrames": 90,
+  "music": "music.wav",
+  "scenes": [
+    {
+      "footage": "footage-0.mp4",
+      "narration": "narration-0.wav",
+      "label": "Beri kesempatan",
+      "caption": "Biarkan anak mencoba dengan caranya."
+    },
+    {
+      "footage": "footage-1.mp4",
+      "narration": "narration-1.wav",
+      "label": "Dampingi dengan sabar",
+      "caption": "Tawarkan bantuan ketika diperlukan."
+    }
+  ]
+}

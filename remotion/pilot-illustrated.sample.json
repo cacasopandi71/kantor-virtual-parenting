@@ -1,0 +1,12 @@
+{
+  "title": "Belajar Mandiri: Beri Anak Kesempatan Mencoba",
+  "audio": "remotion-test/pilot-narration.mp3",
+  "sceneDurationFrames": 270,
+  "scenes": [
+    {"label":"MULAI DARI PILIHAN SEDERHANA","caption":"Ajak anak memilih di antara dua pakaian yang nyaman.","illustration":"choose"},
+    {"label":"BERI WAKTU UNTUK MENCOBA","caption":"Biarkan anak berlatih dengan kecepatannya sendiri.","illustration":"practice"},
+    {"label":"BANTU TANPA MENGAMBIL ALIH","caption":"Tawarkan bantuan saat anak benar-benar memerlukannya.","illustration":"help"},
+    {"label":"HARGAI SETIAP USAHA","caption":"Apresiasi proses belajar, bukan hanya hasil akhirnya.","illustration":"praise"}
+  ],
+  "cues": []
+}

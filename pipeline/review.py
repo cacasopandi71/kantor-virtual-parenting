@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .production import periksa_produksi, sha256_berkas
+from .remotion_review_gate import validate_remotion_review_gate, RemotionReviewGateError
 
 
 class SiapKirimGagal(Exception):
@@ -129,6 +130,11 @@ def antar_ke_review(
         raise SiapKirimGagal(
             "File video kosong"
         )
+
+    try:
+        validate_remotion_review_gate(m, video_path)
+    except RemotionReviewGateError as e:
+        raise SiapKirimGagal(str(e)) from e
 
     sha = sha256_berkas(video_path)
     md5 = md5_berkas(video_path)

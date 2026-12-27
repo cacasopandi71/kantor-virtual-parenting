@@ -6,5 +6,25 @@
   },
   "dependencies": {
     "@vercel/blob": "2.9.0"
+  },
+  "scripts": {
+    "remotion:studio": "remotion studio remotion/index.ts",
+    "remotion:render:test": "remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 --props=remotion/sample-props.json",
+    "remotion:validate": "node scripts/validate_remotion_props.mjs remotion/sample-props.json",
+    "remotion:render": "node scripts/render_remotion.mjs",
+    "remotion:test:props": "node --test scripts/validate_remotion_props.test.mjs",
+    "remotion:test:renderer": "node --test scripts/render_remotion.test.mjs",
+    "remotion:validate:media": "node scripts/validate_remotion_media_props.mjs remotion/media-contract.sample.json",
+    "remotion:test:media": "node --test scripts/validate_remotion_media_props.test.mjs",
+    "remotion:timed-props": "node scripts/create_remotion_timed_props.mjs",
+    "remotion:test:timing": "node --test scripts/create_remotion_timed_props.test.mjs",
+    "remotion:normalize-audio": "node scripts/normalize_remotion_audio.mjs",
+    "remotion:test:normalize-audio": "node --test scripts/normalize_remotion_audio.test.mjs"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.551",
+    "remotion": "4.0.551",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
   }
 }
