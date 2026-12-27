@@ -31,7 +31,8 @@ npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 
 - Tidak mengakses secret produksi.
 - Tidak mengunggah ke Google Drive atau YouTube.
 - Tidak mengubah workflow produksi lama.
-- Aset audio uji dibuat secara lokal sebagai WAV senyap 36 detik, mencakup batas maksimum komposisi (6 adegan × 6 detik); tidak menggunakan API eksternal.\n- CI merender dua kasus batas: minimum 1 adegan × 90 frame (3 detik) dan maksimum 6 adegan × 180 frame (36 detik), lalu memeriksa jumlah frame, resolusi, durasi, dan stream audio.
+- Aset audio uji dibuat secara lokal sebagai WAV senyap 36 detik, mencakup batas maksimum komposisi (6 adegan × 6 detik); tidak menggunakan API eksternal.
+- CI merender dua kasus batas: minimum 1 adegan × 90 frame (3 detik) dan maksimum 6 adegan × 180 frame (36 detik), lalu memeriksa jumlah frame, resolusi, durasi, dan stream audio.
 
 Workflow CI memeriksa resolusi 1080x1920, 30 FPS, tepat 360 frame untuk contoh tiga adegan × 120 frame, stream audio/video, durasi, dan ukuran file. CI juga merender dan memeriksa batas minimum 90 frame serta maksimum 1080 frame, lalu membuat contact sheet enam frame untuk pemeriksaan visual awal.
 
