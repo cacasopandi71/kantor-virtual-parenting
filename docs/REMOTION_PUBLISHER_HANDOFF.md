@@ -46,3 +46,16 @@ On success it writes a canonical manifest with `stage=arsip`, `status=ok`, and a
 - No credentials are read or printed by the validator.
 - No changes to `main`, Vercel deployment, Apps Script deployment, Publisher workflow, or production schedule.
 - An estimated subtitle timeline remains explicitly labelled estimated; it is not promoted to word-boundary accuracy.
+
+## Partial Drive transfer recovery
+
+The current `pipeline.review.antar_ke_review` uploads the MP4 first and the companion JSON second. These are two separate Drive operations, not an atomic transaction. If the MP4 succeeds but the JSON upload fails, the MP4 can remain in `Menunggu-Review` without a complete local handoff manifest. The existing review tests explicitly cover this partial-transfer state.
+
+Operator safeguards:
+- Treat a failed handoff as **PARTIAL**, not as a clean rollback.
+- Do not blindly rerun the upload: first inspect `Menunggu-Review` for the exact content ID and confirm the file's size/checksum.
+- Do not create a CEO approval for a partial package.
+- Resolve or quarantine the orphan using the authorized Drive owner process; the automated Bridge intentionally does not expose general-purpose deletion for production files.
+- Retry only after confirming the state of both the video and companion JSON. Preserve the audit trail.
+
+This limitation does not affect the offline validator or read-only preflight; neither performs an upload.
