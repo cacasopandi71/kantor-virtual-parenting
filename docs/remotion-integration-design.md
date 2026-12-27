@@ -174,3 +174,12 @@ This closes the synthetic adapter-to-render CI gate only. The staged footage is 
 6. Obtain separate explicit approval before touching production modules or workflows.
 
 Until those gates pass, FFmpeg remains the production renderer. The Remotion adapter remains an isolated test utility; no production jobs, Drive, manifests, YouTube, automatic schedule, or deployment are connected.
+
+
+## 13. Phase 3.5 isolated audio-normalization parity experiment
+
+The production FFmpeg editor applies `loudnorm=I=-16:TP=-1.5:LRA=11` after combining narration and optional background music. The Remotion composition previously emitted its audio mix without that final normalization stage. Added an isolated post-render normalizer, `scripts/normalize_remotion_audio.mjs`, which stream-copies the rendered video and applies the same FFmpeg loudness filter to the mixed audio, encoding AAC at 128 kb/s.
+
+The normalizer rejects missing arguments, identical input/output paths, and non-MP4 paths; its process has a bounded timeout. Unit tests validate the exact stream mapping and production loudness filter. The Remotion CI additionally measures integrated loudness and true peak from the normalized output and retains both raw and normalized artifacts.
+
+This is an audio-chain compatibility improvement, not proof of perceptual parity. Synthetic tones do not establish dialogue intelligibility, narration/music balance for speech, or loudness behavior across real content. The real-media comparison gate remains open; no production module or workflow is changed.
