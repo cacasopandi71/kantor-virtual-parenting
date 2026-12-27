@@ -25,7 +25,7 @@ const mediaProps: MediaContractProps = {
 
 const illustratedPilotProps: IllustratedPilotProps = {
   title: "Belajar Mandiri: Beri Anak Kesempatan Mencoba",
-  audio: "pilot-narration.mp3",
+  audio: "remotion-test/pilot-narration.mp3",
   sceneDurationFrames: 270,
   scenes: [
     { label: "MULAI DARI PILIHAN SEDERHANA", caption: "Ajak anak memilih di antara dua pakaian yang nyaman.", illustration: "choose" },
