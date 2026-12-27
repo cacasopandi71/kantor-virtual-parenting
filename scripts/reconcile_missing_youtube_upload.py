@@ -10,6 +10,13 @@ import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+# Saat file dijalankan langsung (python scripts/...), Python menempatkan
+# direktori scripts/ pada sys.path, bukan root repository. Tambahkan root
+# agar paket pipeline dapat diimpor secara konsisten di GitHub Actions.
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from pipeline.youtube import YouTubeNyata, RefYouTubeDuplikat, YouTubeOAuthRefreshError
 
 KONFIRMASI = "SAYA MEMASTIKAN VIDEO TIDAK ADA DI YOUTUBE STUDIO"
