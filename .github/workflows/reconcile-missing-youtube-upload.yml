@@ -99,7 +99,7 @@ jobs:
           YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
         run: |
           set -euo pipefail
-          python scripts/reconcile_missing_youtube_upload.py \
+          PYTHONPATH=. python scripts/reconcile_missing_youtube_upload.py \
             --manifest "state/manifests/$CONTENT_ID.json" \
             --confirm "$CONFIRMATION"
 
