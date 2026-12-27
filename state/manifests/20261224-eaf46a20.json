@@ -3,8 +3,8 @@
   "title": "Melatih Anak Usia 2-5 Tahun Memakai Sepatu Sendiri",
   "stage": "publisher",
   "status": "approved",
-  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-  "updated_at": "2026-12-26T23:02:01.673Z",
+  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "updated_at": "2026-12-27T08:28:35+07:00",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -265,7 +265,7 @@
     "signature": "99e6efa6aec1f456dc11b7f0b295f448239d6ead962c6956725506964ffa0a97"
   },
   "publikasi": {
-    "status": "mengunggah",
+    "status": "menunggu_pemrosesan",
     "ref": "kv-20261224-eaf46a20",
     "mulai": "2026-12-27T08:28:35+07:00"
   },
@@ -278,5 +278,6 @@
       "konfirmasi_ceo": true,
       "catatan": "CEO mengonfirmasi video tidak ada di YouTube Studio."
     }
-  ]
+  ],
+  "youtube_id": "l1kEw9SlsnM"
 }
