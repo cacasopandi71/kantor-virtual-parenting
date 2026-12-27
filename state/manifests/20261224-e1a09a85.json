@@ -266,8 +266,9 @@
     "signature": "48c366af26d27dc38526c96f259e5e3d0ecb5e3177aa17e8fe198eb7339a1795"
   },
   "publikasi": {
-    "status": null,
-    "ref": "kv-20261224-e1a09a85"
+    "status": "mengunggah",
+    "ref": "kv-20261224-e1a09a85",
+    "mulai": "2026-12-27T08:22:34+07:00"
   },
   "riwayat_rekonsiliasi": [
     {
