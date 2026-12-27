@@ -20,7 +20,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for index, text in enumerate(SCENES, start=1):
         mp3 = out / f"narration-{index}-id-ID-ArdiNeural.mp3"
-        edge_tts_sintesis(text, mp3, suara=SUARA_BAWAAN, rate="+0%")
+        edge_tts_sintesis(text, mp3, suara=SUARA_BAWAAN, rate="+0%", max_attempts=5)
         print(f"PASS {mp3.name}: {mp3.stat().st_size} bytes")
         if index <= 2:
             wav = Path("public/remotion-test") / f"narration-{index-1}.wav"
