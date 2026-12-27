@@ -45,7 +45,7 @@ jobs:
             --codec=h264 \
             --crf=23 \
             --pixel-format=yuv420p \
-            --license-key=free-license \\
+            --license-key=free-license \
             --is-production=false
 
       - name: Validate MP4 streams and format
