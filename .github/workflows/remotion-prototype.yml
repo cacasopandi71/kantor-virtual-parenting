@@ -79,6 +79,13 @@ jobs:
           assert audio["codec_type"] == "audio"
           print({"test": "local footage + per-scene narration + background music", "frames": frames, "duration": duration, "fps": fps})
           PY
+          ffmpeg -hide_banner -i out/remotion-media-contract.mp4 -af volumedetect -f null - 2> out/remotion-media-contract-audio.txt
+          grep -E "mean_volume: -([0-5]?[0-9](\\.[0-9]+)?|[0-9]\\.[0-9]+) dB" out/remotion-media-contract-audio.txt
+
+      - name: Create local media contract contact sheet
+        run: |
+          ffmpeg -y -i out/remotion-media-contract.mp4 -vf "select='eq(n,15)+eq(n,105)',scale=270:480,tile=2x1" -fps_mode passthrough out/remotion-media-contract-contact-sheet.jpg
+          test -s out/remotion-media-contract-contact-sheet.jpg
 
       - name: Validate Remotion input props
         run: |
@@ -225,6 +232,8 @@ jobs:
             out/parenting-short-sample.mp4
             out/remotion-media-contract.mp4
             out/remotion-media-contract-probe.json
+            out/remotion-media-contract-audio.txt
+            out/remotion-media-contract-contact-sheet.jpg
             out/parenting-short-sample-probe.json
             out/parenting-short-sample-contact-sheet.jpg
             out/remotion-min.mp4
