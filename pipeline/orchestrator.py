@@ -36,6 +36,13 @@ def _json_file(path):
 
 
 
+def _activity(stage, state):
+    """Suppress external office telemetry for isolated artifact-only production."""
+    if os.environ.get("ALBIRUNI_ARTIFACT_ONLY") == "1":
+        return
+    kirim_aktivitas(stage, state)
+
+
 def _run_with_activity(stages, fn, *args, **kwargs):
     """Emit one lifecycle state to each role participating in a synchronous stage."""
     if isinstance(stages, str):
@@ -43,15 +50,15 @@ def _run_with_activity(stages, fn, *args, **kwargs):
     else:
         stages = tuple(stages)
     for stage in stages:
-        kirim_aktivitas(stage, "working")
+        _activity(stage, "working")
     try:
         result = fn(*args, **kwargs)
     except Exception:
         for stage in stages:
-            kirim_aktivitas(stage, "error")
+            _activity(stage, "error")
         raise
     for stage in stages:
-        kirim_aktivitas(stage, "idle")
+        _activity(stage, "idle")
     return result
 
 
@@ -61,8 +68,8 @@ def _serahkan_ke_drive(manifes, video_path, drive_cfg, manifests_dir, now):
 
     drive = buat_drive_dari_env()
     final = antar_ke_review(manifes, video_path, drive, drive_cfg["menunggu"], now)
-    kirim_aktivitas("arsip", "idle")
-    kirim_aktivitas("ceo", "waiting")
+    _activity("arsip", "idle")
+    _activity("ceo", "waiting")
     simpan_manifes(manifests_dir / f"{manifes['id']}.json", final)
     return final
 
@@ -235,16 +242,16 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
         ("google_cloud_tts", google_cloud_tts_sintesis),
     ]
     hasil_video = produksi_video(skrip, workdir, musik_id, lisensi, cari_klip, unduh,
-                                 rantai_tts, folder_musik="musik", font=font, on_stage=kirim_aktivitas)
-    kirim_aktivitas("arsip", "working")
+                                 rantai_tts, folder_musik="musik", font=font, on_stage=_activity)
+    _activity("arsip", "working")
     try:
         qc = periksa_video(hasil_video["video_path"])
     except Exception:
-        kirim_aktivitas("arsip", "error")
+        _activity("arsip", "error")
         raise
     subtitle = workdir / "sub.ass"
     if not subtitle.is_file() or subtitle.stat().st_size == 0:
-        kirim_aktivitas("arsip", "error")
+        _activity("arsip", "error")
         raise RuntimeError("subtitle ASS tidak ditemukan atau kosong setelah render")
     qc["subtitle_ass"] = True
     production = dict(hasil_video["production"])
@@ -292,7 +299,7 @@ def _jalankan(topik="", pilar="", usia="2-5 tahun", sumber_path="config/sumber.j
             manifes, hasil_video["video_path"], drive_cfg, manifests_dir, now
         )
     except Exception:
-        kirim_aktivitas("arsip", "error")
+        _activity("arsip", "error")
         raise
     checkpoint["state"] = "drive_handoff_completed"
     checkpoint["drive_file_id"] = (final.get("video") or {}).get("file_id")
