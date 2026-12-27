@@ -57,6 +57,11 @@ if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(proces
   if (!input || !output) { console.error("Usage: node scripts/create_remotion_timed_props.mjs <manifest.json> <output.json>"); process.exit(2); }
   try {
     const manifest = JSON.parse(await readFile(input, "utf8"));
+    if (!Array.isArray(manifest.scenes) || manifest.scenes.length < 1 || manifest.scenes.length > 6) throw new Error("scenes must contain 1 to 6 items");
+    if (!safeLocalAsset(manifest.music, [".wav", ".mp3", ".m4a"])) throw new Error("music must be a safe local audio filename");
+    for (const [index, scene] of manifest.scenes.entries()) {
+      if (!scene || !safeLocalAsset(scene.footage, [".mp4"]) || !safeLocalAsset(scene.narration, [".wav", ".mp3", ".m4a"])) throw new Error(`Scene ${index} must use safe local footage and narration filenames`);
+    }
     const durations = manifest.scenes.map(scene => probeDuration(path.resolve("public/remotion-test", scene.narration)));
     const props = buildTimedProps(manifest, durations);
     const total = props.scenes.reduce((sum, scene) => sum + scene.durationFrames, 0);
