@@ -283,8 +283,9 @@
     "signature": "3cd433ab67041bf798a7ef179fed2dc26dbd566fe1eb731422afcb5e039b3033"
   },
   "publikasi": {
-    "status": null,
-    "ref": "kv-20261223-a9b8d5cc"
+    "status": "mengunggah",
+    "ref": "kv-20261223-a9b8d5cc",
+    "mulai": "2026-12-27T07:30:49+07:00"
   },
   "riwayat_rekonsiliasi": [
     {
