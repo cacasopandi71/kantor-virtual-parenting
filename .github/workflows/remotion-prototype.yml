@@ -143,9 +143,12 @@ jobs:
           a=next(s for s in p["streams"] if s["codec_type"]=="audio")
           frames=int(v.get("nb_frames","0"))
           duration=float(p["format"]["duration"])
+          timed=json.loads(Path("out/remotion-adapter-props.json").read_text())
+          expected_frames=sum(scene["durationFrames"] for scene in timed["scenes"])
           assert (v["width"],v["height"])==(1080,1920),v
           assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
-          assert frames==202,frames
+          assert frames==expected_frames,(frames,expected_frames)
+          assert abs(duration-expected_frames/30)<0.15,(duration,expected_frames)
           assert a["codec_name"]=="aac",a
           from pipeline.qc import periksa_video
           print({"adapter_render_frames":frames,"duration":duration,"qc":periksa_video("out/remotion-adapter-render.mp4")})
@@ -210,8 +213,10 @@ jobs:
           assert video["codec_name"] == "h264", video
           assert abs(fps - 30) < 0.05, fps
           assert audio["codec_name"] == "aac" and audio["sample_rate"] == "48000" and audio["channels"] == 2, audio
-          assert frames == 202, frames
-          assert abs(duration - 202/30) < 0.15, duration
+          timed = json.loads(Path("out/remotion-dynamic-props.json").read_text())
+          expected_frames = sum(scene["durationFrames"] for scene in timed["scenes"])
+          assert frames == expected_frames, (frames, expected_frames)
+          assert abs(duration - expected_frames/30) < 0.15, (duration, expected_frames)
           print({"frames": frames, "duration": duration, "video": "H.264 1080x1920 30fps", "audio": "AAC 48kHz stereo"})
           PY
           PYTHONPATH=. python -c 'from pipeline.qc import periksa_video; import json; print(json.dumps(periksa_video("out/remotion-dynamic-media.mp4"), sort_keys=True))'
