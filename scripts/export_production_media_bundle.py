@@ -63,7 +63,9 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     if not isinstance(clips, list) or not clips:
         raise ValueError(f"Manifest has no footage provenance: {job_id}")
     music_id = production.get("music_id")
-    if music_id not in music_catalog:
+    no_music = music_id in (None, "", "none-no-background-music")
+    music_entry = None if no_music else music_catalog.get(music_id)
+    if not no_music and music_entry is None:
         raise ValueError(f"Unknown licensed music id for {job_id}: {music_id}")
     workdir = (ROOT / ".kerja" / job_id).resolve()
     workdir.relative_to(ROOT.resolve())
@@ -89,12 +91,12 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     subtitle = workdir / "sub.ass"
     copy_asset(subtitle, target / "sub.ass", target, records, "subtitle_ass")
 
-    music_entry = music_catalog[music_id]
-    music_name = Path(str(music_entry.get("berkas", "")))
-    if music_name.is_absolute() or len(music_name.parts) != 1 or music_name.name in ("", ".", ".."):
-        raise ValueError(f"Unsafe licensed music filename for {job_id}")
-    music_path = ROOT / "musik" / music_name
-    copy_asset(music_path, target / "media" / music_name.name, target, records, "licensed_background_music")
+    if music_entry is not None:
+        music_name = Path(str(music_entry.get("berkas", "")))
+        if music_name.is_absolute() or len(music_name.parts) != 1 or music_name.name in ("", ".", ".."):
+            raise ValueError(f"Unsafe licensed music filename for {job_id}")
+        music_path = ROOT / "musik" / music_name
+        copy_asset(music_path, target / "media" / music_name.name, target, records, "licensed_background_music")
 
     manifest_copy = target / "production-manifest.json"
     manifest_copy.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -104,9 +106,10 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     script_copy.write_text(json.dumps(manifest.get("script") or {}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     records.append({"role": "approved_script_input", "path": script_copy.name, "size_bytes": script_copy.stat().st_size, "sha256": sha256(script_copy)})
 
-    license_copy = target / "music-license-entry.json"
-    license_copy.write_text(json.dumps({"music_id": music_id, **music_entry}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    records.append({"role": "music_license_evidence", "path": license_copy.name, "size_bytes": license_copy.stat().st_size, "sha256": sha256(license_copy)})
+    if music_entry is not None:
+        license_copy = target / "music-license-entry.json"
+        license_copy.write_text(json.dumps({"music_id": music_id, **music_entry}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        records.append({"role": "music_license_evidence", "path": license_copy.name, "size_bytes": license_copy.stat().st_size, "sha256": sha256(license_copy))
 
     provenance = {
         "schema_version": 1,
@@ -117,7 +120,7 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
         "scene_count": scene_count,
         "tts_provider": production.get("tts_provider"),
         "music_id": music_id,
-        "music_license": music_entry,
+        "music_license": music_entry,\n        "background_music": "none" if music_entry is None else "licensed_file_included",
         "footage_provenance": clips,
         "credits": production.get("credits"),
         "fact_sources": production.get("sumber_fakta"),
