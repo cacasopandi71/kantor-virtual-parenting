@@ -80,6 +80,37 @@ jobs:
           print({"resolution": "1080x1920", "fps": fps, "duration": duration, "frames": frames, "audio": True})
           PY
 
+      - name: Validate four-scene parenting sample
+        run: node scripts/validate_remotion_props.mjs remotion/examples/parenting-short.sample.json
+
+      - name: Render four-scene parenting sample through project CLI
+        run: npm run remotion:render -- remotion/examples/parenting-short.sample.json out/parenting-short-sample.mp4
+
+      - name: Validate four-scene sample MP4
+        run: |
+          set -euo pipefail
+          test -s out/parenting-short-sample.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate,nb_frames \\
+            -show_entries format=duration -of json out/parenting-short-sample.mp4 > out/parenting-short-sample-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p = json.loads(Path("out/parenting-short-sample-probe.json").read_text())
+          streams = p["streams"]
+          video = next(s for s in streams if s["codec_type"] == "video")
+          audio = next(s for s in streams if s["codec_type"] == "audio")
+          duration = float(p["format"]["duration"])
+          fps = float(Fraction(video["avg_frame_rate"]))
+          frames = int(video.get("nb_frames", "0"))
+          assert (video["width"], video["height"]) == (1080, 1920), video
+          assert abs(fps - 30) < 0.05, fps
+          assert frames == 480, frames
+          assert abs(duration - 16) < 0.15, duration
+          assert audio["codec_type"] == "audio"
+          print({"sample": "four scenes", "resolution": "1080x1920", "fps": fps, "duration": duration, "frames": frames, "audio": True})
+          PY
+
       - name: Generate minimum and maximum boundary props
         run: node scripts/create_remotion_boundary_props.mjs
 
