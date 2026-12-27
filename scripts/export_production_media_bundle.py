@@ -25,9 +25,11 @@ def sha256(path: Path) -> str:
 
 
 def inside_root(path: Path) -> Path:
+    if path.is_symlink():
+        raise ValueError(f"Symlink assets are not allowed: {path}")
     resolved = path.resolve(strict=True)
     resolved.relative_to(ROOT.resolve())
-    if not resolved.is_file() or resolved.is_symlink():
+    if not resolved.is_file():
         raise ValueError(f"Asset must be a regular file inside repository: {path}")
     return resolved
 
