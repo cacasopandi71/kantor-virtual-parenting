@@ -142,7 +142,7 @@ jobs:
             --config config/drive.json \
             --id "$CONTENT_ID" \
             --setelah-simpan "python scripts/commit_publisher_state.py"
-          python tools/refresh_status.py \
+          PYTHONPATH=. python tools/refresh_status.py \
             --manifests state/manifests \
             --config config/drive.json \
             --out private/status.json
