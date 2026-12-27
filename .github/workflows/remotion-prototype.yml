@@ -164,7 +164,17 @@ jobs:
           assert -17.0 <= integrated <= -15.0, integrated
           assert true_peak <= -1.0, true_peak
           print({"integrated_lufs": integrated, "true_peak_dbtp": true_peak, "target": "−16 LUFS / −1.5 dBTP"})
+          PY          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of json out/remotion-adapter-normalized.mp4 > out/remotion-adapter-normalized-audio-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a = json.loads(Path("out/remotion-adapter-normalized-audio-probe.json").read_text())["streams"][0]
+          assert a["codec_name"] == "aac", a
+          assert a["sample_rate"] == "48000", a
+          assert a["channels"] == 2, a
+          print({"normalized_audio": "AAC 48kHz stereo"})
           PY
+
 
       - name: Generate audio-derived scene timing and subtitle cues
         run: |
