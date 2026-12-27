@@ -1,0 +1,38 @@
+name: Remotion Publisher Handoff Tests (Isolated)
+
+on:
+  push:
+    branches: [feat/remotion-publisher-handoff]
+    paths:
+      - "scripts/validate_remotion_publisher_handoff.py"
+      - "tests/test_remotion_publisher_handoff.py"
+      - ".github/workflows/remotion-publisher-handoff-tests.yml"
+  pull_request:
+    branches: [feat/remotion-publisher-handoff]
+    paths:
+      - "scripts/validate_remotion_publisher_handoff.py"
+      - "tests/test_remotion_publisher_handoff.py"
+      - ".github/workflows/remotion-publisher-handoff-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg probe tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Run isolated handoff tests
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_remotion_publisher_handoff -v
