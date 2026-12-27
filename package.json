@@ -11,7 +11,9 @@
     "remotion:test:props": "node --test scripts/validate_remotion_props.test.mjs",
     "remotion:test:renderer": "node --test scripts/render_remotion.test.mjs",
     "remotion:validate:media": "node scripts/validate_remotion_media_props.mjs remotion/media-contract.sample.json",
-    "remotion:test:media": "node --test scripts/validate_remotion_media_props.test.mjs"
+    "remotion:test:media": "node --test scripts/validate_remotion_media_props.test.mjs",
+    "remotion:timed-props": "node scripts/create_remotion_timed_props.mjs",
+    "remotion:test:timing": "node --test scripts/create_remotion_timed_props.test.mjs"
   },
   "devDependencies": {
     "@remotion/cli": "4.0.551",
