@@ -87,6 +87,53 @@ jobs:
           ffmpeg -y -i out/remotion-media-contract.mp4 -vf "select='eq(n,15)+eq(n,105)',scale=270:480,tile=2x1" -fps_mode passthrough out/remotion-media-contract-contact-sheet.jpg
           test -s out/remotion-media-contract-contact-sheet.jpg
 
+      - name: Generate audio-derived scene timing and subtitle cues
+        run: |
+          npm run remotion:timed-props -- remotion/dynamic-media.sample.json out/remotion-dynamic-props.json
+          npm run remotion:test:timing
+
+      - name: Render dynamically timed local media contract
+        run: |
+          npm run remotion:render -- out/remotion-dynamic-props.json out/remotion-dynamic-media.mp4 --composition=DynamicMediaContract
+
+      - name: Validate dynamic render, audio mix, and shared production QC
+        run: |
+          set -euo pipefail
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,pix_fmt,avg_frame_rate,sample_rate,channels,nb_frames -show_entries format=duration -of json out/remotion-dynamic-media.mp4 > out/remotion-dynamic-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p = json.loads(Path("out/remotion-dynamic-probe.json").read_text())
+          video = next(s for s in p["streams"] if s["codec_type"] == "video")
+          audio = next(s for s in p["streams"] if s["codec_type"] == "audio")
+          frames = int(video.get("nb_frames", "0"))
+          duration = float(p["format"]["duration"])
+          fps = float(Fraction(video["avg_frame_rate"]))
+          assert (video["width"], video["height"], video["pix_fmt"]) == (1080, 1920, "yuv420p"), video
+          assert video["codec_name"] == "h264", video
+          assert abs(fps - 30) < 0.05, fps
+          assert audio["codec_name"] == "aac" and audio["sample_rate"] == "48000" and audio["channels"] == 2, audio
+          assert frames == 202, frames
+          assert abs(duration - 202/30) < 0.15, duration
+          print({"frames": frames, "duration": duration, "video": "H.264 1080x1920 30fps", "audio": "AAC 48kHz stereo"})
+          PY
+          PYTHONPATH=. python -c 'from pipeline.qc import periksa_video; import json; print(json.dumps(periksa_video("out/remotion-dynamic-media.mp4"), sort_keys=True))'
+          ffmpeg -hide_banner -i out/remotion-dynamic-media.mp4 -af volumedetect -f null - 2> out/remotion-dynamic-audio.txt
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          report = Path("out/remotion-dynamic-audio.txt").read_text()
+          mean = re.search(r"mean_volume:\s*(-?[0-9.]+) dB", report)
+          peak = re.search(r"max_volume:\s*(-?[0-9.]+) dB", report)
+          assert mean and peak, report
+          mean_db, peak_db = float(mean.group(1)), float(peak.group(1))
+          assert mean_db < 0 and peak_db < -0.1, (mean_db, peak_db)
+          print({"mean_volume_db": mean_db, "max_volume_db": peak_db, "no_digital_clipping": True})
+          PY
+          ffmpeg -y -i out/remotion-dynamic-media.mp4 -vf "select='eq(n,15)+eq(n,105)+eq(n,120)+eq(n,195)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-dynamic-contact-sheet.jpg
+          test -s out/remotion-dynamic-contact-sheet.jpg
+
       - name: Validate Remotion input props
         run: |
           node scripts/validate_remotion_props.mjs remotion/sample-props.json
@@ -234,6 +281,10 @@ jobs:
             out/remotion-media-contract-probe.json
             out/remotion-media-contract-audio.txt
             out/remotion-media-contract-contact-sheet.jpg
+            out/remotion-dynamic-media.mp4
+            out/remotion-dynamic-probe.json
+            out/remotion-dynamic-audio.txt
+            out/remotion-dynamic-contact-sheet.jpg
             out/parenting-short-sample-probe.json
             out/parenting-short-sample-contact-sheet.jpg
             out/remotion-min.mp4
