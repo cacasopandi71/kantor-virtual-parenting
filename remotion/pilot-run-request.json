@@ -5,6 +5,6 @@
   "youtubeUpload": false,
   "driveUpload": false,
   "productionIntegration": false,
-  "retry": "measured-audio-duration-cue-fallback",
+  "retry": "fix-subtitle-overlay-and-duration-sync",
   "createdAt": "2026-12-27"
 }
