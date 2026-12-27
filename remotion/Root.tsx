@@ -35,7 +35,8 @@ const illustratedPilotProps: IllustratedPilotProps = {
   ],
   cues: []
 };
-\nconst dynamicProps: DynamicMediaProps = {
+
+const dynamicProps: DynamicMediaProps = {
   title: "Uji Sinkronisasi Narasi dan Subtitle", music: "music.wav", musicVolume: 0.12,
   scenes: [
     { footage:"footage-0.mp4", narration:"narration-0.wav", narrationText:"Beri kesempatan anak mencoba dengan caranya sendiri.", label:"Beri kesempatan", caption:"Biarkan anak mencoba dengan caranya.", narrationFrames:90, durationFrames:101, cues:[{text:"Beri kesempatan anak mencoba",startFrame:0,durationFrames:38},{text:"dengan caranya sendiri.",startFrame:38,durationFrames:52}] },
