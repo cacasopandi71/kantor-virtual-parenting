@@ -3,8 +3,8 @@
   "title": "Cara Positif Ajarkan Anak Bilang \"Tolong\"",
   "stage": "publisher",
   "status": "approved",
-  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-  "updated_at": "2026-12-26T23:01:26.653Z",
+  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "updated_at": "2026-12-27T08:38:17+07:00",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -221,7 +221,7 @@
     "signature": "fbb82fb4457c184ae402d1ac7591bed6e23c6c9ff530d30ae70e628f930252b1"
   },
   "publikasi": {
-    "status": "mengunggah",
+    "status": "menunggu_pemrosesan",
     "ref": "kv-20261227-3fe1ad55",
     "mulai": "2026-12-27T08:38:17+07:00"
   },
@@ -234,5 +234,6 @@
       "konfirmasi_ceo": true,
       "catatan": "CEO mengonfirmasi video tidak ada di YouTube Studio."
     }
-  ]
+  ],
+  "youtube_id": "VJgG-V4jreY"
 }
