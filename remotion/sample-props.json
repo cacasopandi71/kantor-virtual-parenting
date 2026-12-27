@@ -5,15 +5,18 @@
   "scenes": [
     {
       "label": "BERI KESEMPATAN",
-      "caption": "Biarkan anak mencoba dengan caranya."
+      "caption": "Biarkan anak mencoba dengan caranya.",
+      "layout": "card"
     },
     {
       "label": "DAMPINGI DENGAN SABAR",
-      "caption": "Tawarkan bantuan saat anak membutuhkannya."
+      "caption": "Tawarkan bantuan saat anak membutuhkannya.",
+      "layout": "quote"
     },
     {
       "label": "APRESIASI USAHANYA",
-      "caption": "Hargai proses, bukan hanya hasil."
+      "caption": "Hargai proses, bukan hanya hasil.",
+      "layout": "checklist"
     }
   ]
 }
