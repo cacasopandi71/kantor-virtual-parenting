@@ -240,3 +240,9 @@ test("shared 3D engine can load and normalize licensed GLB/GLTF avatar assets", 
   assert.ok(engine.includes("new THREE.AnimationMixer(model)"));
   assert.ok(engine.includes("loadAvatarModel"));
 });
+
+test("public office widens mobile camera framing without changing desktop FOV", () => {
+  assert.ok(html.includes('camera.fov=mobile?65:45'));
+  assert.ok(html.includes('innerWidth<700?52:31'));
+  assert.ok(html.includes('if(mobile)dist=Math.max(dist,52)'));
+});
