@@ -22,7 +22,7 @@ export const DynamicMediaContract: React.FC<DynamicMediaProps> = ({ title, scene
         return (
           <Sequence key={scene.footage + index} from={from} durationInFrames={scene.durationFrames}>
             <AbsoluteFill>
-              <OffthreadVideo src={staticFile(`remotion-test/${scene.footage}`)} muted
+              <OffthreadVideo src={staticFile(`remotion-test/${scene.footage}`)} muted loop
                 style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               <AbsoluteFill style={{ justifyContent: "flex-end", padding: 88, background: "linear-gradient(transparent 42%, rgba(0,0,0,.84))" }}>
                 <div style={{ color: "#F2C18D", fontSize: 28, fontWeight: 800, letterSpacing: 5 }}>ALBIRUNI STUDIO</div>
@@ -43,7 +43,7 @@ export const DynamicMediaContract: React.FC<DynamicMediaProps> = ({ title, scene
           </Sequence>
         );
       })}
-      <Audio src={staticFile(`remotion-test/${music}`)} volume={musicVolume} />
+      <Audio src={staticFile(`remotion-test/${music}`)} volume={musicVolume} loop />
       <AbsoluteFill style={{ pointerEvents: "none", padding: 44, justifyContent: "flex-start" }}>
         <div style={{ color: "white", fontSize: 24, fontWeight: 700, textShadow: "0 2px 8px #000" }}>{title}</div>
       </AbsoluteFill>
