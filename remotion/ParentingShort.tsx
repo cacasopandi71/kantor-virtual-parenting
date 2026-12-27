@@ -14,6 +14,7 @@ export type ParentingShortProps = {
   title: string;
   subtitle: string;
   scenes: Array<{ label: string; caption: string }>;
+  sceneDurationFrames: number;
 };
 
 const colors = ["#174C43", "#315B86", "#8A5638"];
@@ -22,14 +23,17 @@ const SceneCard: React.FC<{
   index: number;
   label: string;
   caption: string;
-}> = ({ index, label, caption }) => {
+  sceneDurationFrames: number;
+}> = ({ index, label, caption, sceneDurationFrames }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const entrance = spring({ frame, fps, config: { damping: 18, stiffness: 90 } });
-  const opacity = interpolate(frame, [0, 12, 100, 112], [0, 1, 1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp"
-  });
+  const opacity = interpolate(
+    frame,
+    [0, 12, sceneDurationFrames - 12, sceneDurationFrames],
+    [0, 1, 1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
 
   return (
     <div
@@ -65,12 +69,14 @@ const SceneCard: React.FC<{
 export const ParentingShort: React.FC<ParentingShortProps> = ({
   title,
   subtitle,
-  scenes
+  scenes,
+  sceneDurationFrames
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const titleIn = spring({ frame, fps, config: { damping: 16, stiffness: 80 } });
-  const sceneFrames = 96;
+  const safeDuration = Math.min(Math.max(sceneDurationFrames, 90), 180);
+  const sceneFrames = safeDuration;
 
   return (
     <AbsoluteFill
@@ -100,9 +106,14 @@ export const ParentingShort: React.FC<ParentingShortProps> = ({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-        {scenes.slice(0, 3).map((scene, index) => (
-          <Sequence key={scene.label} from={index * sceneFrames} durationInFrames={sceneFrames}>
-            <SceneCard index={index} label={scene.label} caption={scene.caption} />
+        {scenes.slice(0, 6).map((scene, index) => (
+          <Sequence key={`${index}-${scene.label}`} from={index * sceneFrames} durationInFrames={sceneFrames}>
+            <SceneCard
+              index={index}
+              label={scene.label}
+              caption={scene.caption}
+              sceneDurationFrames={sceneFrames}
+            />
           </Sequence>
         ))}
       </div>
