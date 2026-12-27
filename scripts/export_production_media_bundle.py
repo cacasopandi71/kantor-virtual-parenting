@@ -34,7 +34,7 @@ def inside_root(path: Path) -> Path:
     return resolved
 
 
-def copy_asset(source: Path, destination: Path, records: list[dict], label: str) -> None:
+def copy_asset(source: Path, destination: Path, bundle_root: Path, records: list[dict], label: str) -> None:
     source = inside_root(source)
     if source.stat().st_size <= 0:
         raise ValueError(f"Empty asset: {source}")
@@ -42,7 +42,7 @@ def copy_asset(source: Path, destination: Path, records: list[dict], label: str)
     shutil.copy2(source, destination)
     records.append({
         "role": label,
-        "path": destination.relative_to(destination.parents[1]).as_posix(),
+        "path": destination.relative_to(bundle_root).as_posix(),
         "size_bytes": destination.stat().st_size,
         "sha256": sha256(destination),
     })
@@ -76,19 +76,22 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     video_candidates = sorted(workdir.glob(f"{job_id}.mp4"))
     if len(video_candidates) != 1:
         raise ValueError(f"Expected one FFmpeg master video for {job_id}")
-    copy_asset(video_candidates[0], target / "ffmpeg-master.mp4", records, "ffmpeg_master")
+    copy_asset(video_candidates[0], target / "ffmpeg-master.mp4", target, records, "ffmpeg_master")
 
     scene_count = len(clips)
     for index in range(scene_count):
-        copy_asset(workdir / f"klip{index}.mp4", target / "media" / f"scene-{index+1:02d}-footage.mp4", records, "scene_footage")
-        copy_asset(workdir / f"suara{index}.mp3", target / "media" / f"scene-{index+1:02d}-narration.mp3", records, "scene_narration")
+        copy_asset(workdir / f"klip{index}.mp4", target / "media" / f"scene-{index+1:02d}-footage.mp4", target, records, "scene_footage")
+        copy_asset(workdir / f"suara{index}.mp3", target / "media" / f"scene-{index+1:02d}-narration.mp3", target, records, "scene_narration")
 
     subtitle = workdir / "sub.ass"
-    copy_asset(subtitle, target / "sub.ass", records, "subtitle_ass")
+    copy_asset(subtitle, target / "sub.ass", target, records, "subtitle_ass")
 
     music_entry = music_catalog[music_id]
-    music_path = ROOT / "musik" / music_entry["berkas"]
-    copy_asset(music_path, target / "media" / music_entry["berkas"], records, "licensed_background_music")
+    music_name = Path(str(music_entry.get("berkas", "")))
+    if music_name.is_absolute() or len(music_name.parts) != 1 or music_name.name in ("", ".", ".."):
+        raise ValueError(f"Unsafe licensed music filename for {job_id}")
+    music_path = ROOT / "musik" / music_name
+    copy_asset(music_path, target / "media" / music_name.name, target, records, "licensed_background_music")
 
     manifest_copy = target / "production-manifest.json"
     manifest_copy.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -132,6 +135,20 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     return {"job_id": job_id, "archive": str(archive), "assets": len(records), "sha256": sha256(archive)}
 
 
+def select_manifests(manifests_dir: Path, since_epoch: int) -> list[Path]:
+    selected = []
+    for path in sorted(manifests_dir.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            updated = datetime.fromisoformat(data["updated_at"]).timestamp()
+            eligible = data.get("status") in ("waiting", "ok") and data.get("stage") in ("ceo", "arsip")
+            if eligible and updated >= since_epoch:
+                selected.append(path)
+        except (KeyError, ValueError, OSError, TypeError):
+            continue
+    return selected
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifests", default="state/manifests")
@@ -144,15 +161,7 @@ def main() -> int:
     catalog = json.loads((ROOT / args.music_catalog).read_text(encoding="utf-8"))
     output = ROOT / args.output
     output.mkdir(parents=True, exist_ok=True)
-    selected = []
-    for path in sorted(manifests_dir.glob("*.json")):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            updated = datetime.fromisoformat(data["updated_at"]).timestamp()
-            if updated >= args.since_epoch:
-                selected.append(path)
-        except (KeyError, ValueError, OSError, TypeError):
-            continue
+    selected = select_manifests(manifests_dir, args.since_epoch)
     if not selected:
         raise SystemExit("No manifests created during this production run; refusing an empty artifact.")
 
