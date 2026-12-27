@@ -1,6 +1,8 @@
+import sys
 import unittest
+from unittest.mock import patch
 
-from scripts.drive_bridge_preflight import summarize_health
+from scripts.drive_bridge_preflight import main, summarize_health
 
 
 def health():
@@ -48,6 +50,14 @@ class DriveBridgePreflightTests(unittest.TestCase):
         data["folders"]["menunggu"]["canAddChildren"] = False
         with self.assertRaisesRegex(ValueError, "tidak memiliki izin"):
             summarize_health(data)
+
+    def test_missing_runtime_dependency_returns_blocked_without_traceback(self):
+        with patch.dict(sys.modules, {"pipeline.drive": None}):
+            with patch("builtins.print") as output:
+                self.assertEqual(main(), 1)
+        self.assertIn('"result": "BLOCKED"', output.call_args.args[0])
+        self.assertIn('"upload_performed": false', output.call_args.args[0])
+        self.assertIn('"drive_state_changed": false', output.call_args.args[0])
 
     def test_rejects_missing_folder(self):
         data = health()
