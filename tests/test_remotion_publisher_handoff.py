@@ -104,6 +104,29 @@ class RemotionHandoffValidationTests(unittest.TestCase):
             self.assertEqual(probe_video(self.video)["fps"], 30)
 
 
+    def test_probe_rejects_missing_audio_stream(self):
+        with patch("scripts.validate_remotion_publisher_handoff.subprocess.run") as run:
+            run.return_value.stdout = json.dumps({
+                "streams": [
+                    {"codec_type": "video", "codec_name": "h264", "width": 1080, "height": 1920, "avg_frame_rate": "30/1"}
+                ],
+                "format": {"duration": "25.47"},
+            })
+            with self.assertRaisesRegex(ValueError, "video dan audio"):
+                probe_video(self.video)
+
+    def test_probe_rejects_non_finite_duration(self):
+        with patch("scripts.validate_remotion_publisher_handoff.subprocess.run") as run:
+            run.return_value.stdout = json.dumps({
+                "streams": [
+                    {"codec_type": "video", "codec_name": "h264", "width": 1080, "height": 1920, "avg_frame_rate": "30/1"},
+                    {"codec_type": "audio", "codec_name": "aac", "sample_rate": "48000", "channels": 2},
+                ],
+                "format": {"duration": "NaN"},
+            })
+            with self.assertRaisesRegex(ValueError, "Durasi video tidak valid"):
+                probe_video(self.video)
+
     def test_pilot_manifest_matches_production_contract(self):
         from pipeline.production import periksa_produksi, sha256_skrip
         root = Path(__file__).resolve().parents[1]
