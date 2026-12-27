@@ -30,11 +30,36 @@ The existing production validator rejects a manifest missing `script_sha256`, `l
 
 On success it writes a canonical manifest with `stage=arsip`, `status=ok`, and a `production` block compatible with `pipeline.production.periksa_produksi`. This is a local/offline preparation step only.
 
+Example command (replace paths only with the actual reviewed files):
+
+```bash
+python scripts/validate_remotion_publisher_handoff.py \
+  --video /path/to/reviewed-render.mp4 \
+  --metadata /path/to/remotion-render-metadata.json \
+  --script /path/to/canonical-source-script.json \
+  --evidence /path/to/verified-production-evidence.json \
+  --out /path/to/output/manifest.json
+```
+
+A successful exit means the offline package checks passed; it does not mean Drive accepted the package or that CEO approval exists.
+
+## Critical enforcement boundary
+
+The current `pipeline.review.antar_ke_review` calls `pipeline.production.periksa_produksi`; it does **not** invoke this Remotion-specific validator or run FFprobe. Therefore the strict Remotion gate is currently a required operator preflight, not a technically enforced dependency of the upload function. Do not treat `antar` as proof that the strict media/provenance validation ran. The next code-integration task should close this boundary with a tested Remotion-only pre-upload check while preserving existing non-Remotion production behavior.
+
+After an offline manifest has passed and a separately authorized Drive transfer is intended, the existing command shape is:
+
+```bash
+python -m pipeline.review antar /path/to/manifest.json /path/to/reviewed-render.mp4
+```
+
+**Do not run this command as part of local validation.** It contacts Drive and uploads the MP4 and JSON companion into `Menunggu-Review`. It requires the existing Bridge configuration and credentials in the execution environment. No credentials should be pasted into chat.
+
 ## Safe next integration steps
 
-1. Run the validator in CI using the MP4, Remotion metadata, source script, and separately supplied evidence file.
+1. Run the offline validator using the MP4, Remotion metadata, canonical source script, and separately verified evidence file.
 2. Stop if any provenance or QA field is absent. Do not synthesize QA scores.
-3. Only after a complete manifest passes, call the existing `pipeline.review` handoff from an explicitly authorized workflow to send the MP4 and JSON companion to `Menunggu-Review`.
+3. Only after a complete manifest passes, and after explicit authorization for the actual Drive transfer, call the existing `pipeline.review` handoff to send the MP4 and JSON companion to `Menunggu-Review`.
 4. Let the CEO inspect the actual Drive package and use the existing authenticated dashboard approval endpoint.
 5. Let the existing Publisher workflow perform the PRIVATE upload, with its own signature, checksum, channel, and idempotency checks.
 
