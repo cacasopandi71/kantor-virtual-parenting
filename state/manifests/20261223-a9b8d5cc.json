@@ -2,8 +2,8 @@
   "id": "20261223-a9b8d5cc",
   "title": "Tahapan Belajar Berpakaian Anak 2-5 Tahun",
   "stage": "publisher",
-  "status": "approved",
-  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "status": "scheduled",
+  "note": "Video telah diunggah PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
   "updated_at": "2026-12-27T07:30:49+07:00",
   "production": {
     "tts_provider": "edge_tts",
@@ -283,9 +283,8 @@
     "signature": "3cd433ab67041bf798a7ef179fed2dc26dbd566fe1eb731422afcb5e039b3033"
   },
   "publikasi": {
-    "status": "menunggu_pemrosesan",
-    "ref": "kv-20261223-a9b8d5cc",
-    "mulai": "2026-12-27T07:30:49+07:00"
+    "status": "selesai",
+    "ref": "kv-20261223-a9b8d5cc"
   },
   "riwayat_rekonsiliasi": [
     {
