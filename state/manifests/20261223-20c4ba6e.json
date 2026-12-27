@@ -2,8 +2,8 @@
   "id": "20261223-20c4ba6e",
   "title": "Meningkatkan Kemampuan Anak Mengelola Emosi Saat Frustrasi",
   "stage": "publisher",
-  "status": "approved",
-  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "status": "scheduled",
+  "note": "Video telah diunggah PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
   "updated_at": "2026-12-27T08:10:46+07:00",
   "production": {
     "tts_provider": "edge_tts",
@@ -241,9 +241,8 @@
     "signature": "c6e9c184f27781179f07071d62b08df98502bccc494db5a012bf4820c665d6f5"
   },
   "publikasi": {
-    "status": "menunggu_pemrosesan",
-    "ref": "kv-20261223-20c4ba6e",
-    "mulai": "2026-12-27T08:10:46+07:00"
+    "status": "selesai",
+    "ref": "kv-20261223-20c4ba6e"
   },
   "riwayat_rekonsiliasi": [
     {
