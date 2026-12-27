@@ -94,6 +94,7 @@ jobs:
           npx remotion render remotion/index.ts ParentingShort out/remotion-long-copy.mp4 \
             --props=out/remotion-long-copy-props.json \
             --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
+
       - name: Validate duration boundary renders
         run: |
           python - <<'PY'
@@ -119,10 +120,15 @@ jobs:
               print({"case": name, "frames": frames, "duration": duration, "audio": True})
           PY
 
-      - name: Create visual contact sheet
+      - name: Create baseline visual contact sheet
         run: |
           ffmpeg -y -i out/remotion-prototype.mp4 -vf "select='eq(n,30)+eq(n,90)+eq(n,126)+eq(n,186)+eq(n,222)+eq(n,282)',scale=270:480,tile=3x2" -fps_mode passthrough out/preview-contact-sheet.jpg
           test -s out/preview-contact-sheet.jpg
+
+      - name: Create long-copy visual contact sheet
+        run: |
+          ffmpeg -y -i out/remotion-long-copy.mp4 -vf "select='eq(n,30)+eq(n,150)+eq(n,270)',scale=360:640,tile=3x1" -fps_mode passthrough out/long-copy-contact-sheet.jpg
+          test -s out/long-copy-contact-sheet.jpg
 
       - name: Upload prototype artifacts
         uses: actions/upload-artifact@v4
@@ -135,5 +141,6 @@ jobs:
             out/remotion-long-copy.mp4
             out/probe.json
             out/preview-contact-sheet.jpg
+            out/long-copy-contact-sheet.jpg
           if-no-files-found: error
           retention-days: 7
