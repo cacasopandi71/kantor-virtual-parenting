@@ -34,3 +34,12 @@ The resulting video must remain PRIVATE while awaiting review. CEO watches it in
 The existing API scopes do not include `youtube.force-ssl`, so this implementation intentionally does not change privacy or delete videos through the API. CEO decision recording remains a separate dashboard/audit integration task.
 
 The branch includes a manual `workflow_dispatch` workflow at `.github/workflows/youtube-private-preview.yml`. It is deliberately guarded to run only from `main` and only when dispatched by the repository owner. GitHub makes a workflow_dispatch workflow available for normal manual use only after the workflow file is present on the default branch; therefore this branch has not uploaded anything. A separate, explicit merge authorization is required before the manual upload workflow can be activated.\n\nThe current CEO decision mirror handles signed approval receipts only. Rejection and publication-state audit events still need a dashboard-side integration; until that exists, CEO must perform the visibility change/deletion manually and record the decision in the approved dashboard process.
+
+
+## Auditable CEO decision
+
+After the CEO manually changes visibility in YouTube Studio (approved → PUBLIC) or deletes the rejected video, run the manual workflow `.github/workflows/youtube-preview-ceo-decision.yml` on `main` with the content ID and decision. The workflow uses the existing `youtube.readonly` scope to verify the actual outcome:
+- `approved` is recorded only if the video is PUBLIC and processing succeeded.
+- `rejected` is recorded only if the video is no longer returned by YouTube (deleted).
+
+The workflow records the GitHub-authenticated actor, decision, timestamp, video ID, and verified final state in the manifest. It cannot change visibility or delete anything. Conflicting decisions cannot overwrite the first recorded decision.
