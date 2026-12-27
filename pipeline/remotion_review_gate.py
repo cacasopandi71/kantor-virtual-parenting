@@ -13,7 +13,7 @@ class RemotionReviewGateError(ValueError):
 def validate_remotion_review_gate(manifest, video_path):
     if not isinstance(manifest, dict):
         raise RemotionReviewGateError("Manifest harus berupa objek")
-    production = manifest.get("production") or {}
+    production = manifest.get("production")
     if not isinstance(production, dict):
         raise RemotionReviewGateError("production harus berupa objek")
     if production.get("renderer") != "Remotion":
@@ -86,6 +86,7 @@ def validate_remotion_review_gate(manifest, video_path):
     if (
         isinstance(recorded_duration, bool)
         or not isinstance(recorded_duration, (int, float))
+        or not math.isfinite(recorded_duration)
         or abs(recorded_duration - actual["duration_seconds"]) > 0.01
     ):
         raise RemotionReviewGateError("render_qc.duration_seconds tidak cocok dengan file video aktual")
