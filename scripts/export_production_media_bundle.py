@@ -56,7 +56,10 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     if manifest.get("status") not in ("waiting", "ok") or manifest.get("stage") not in ("ceo", "arsip"):
         raise ValueError(f"Manifest is not a completed QC/review job: {job_id}")
     production = manifest.get("production") or {}
-    clips = production.get("clips")
+    renderer = production.get("renderer") or manifest.get("renderer") or manifest.get("video", {}).get("renderer")
+    if renderer and str(renderer).lower() != "ffmpeg":
+        raise ValueError(f"Only FFmpeg production renders can be exported: {job_id} ({renderer})")
+    clips = production.get("clips)
     if not isinstance(clips, list) or not clips:
         raise ValueError(f"Manifest has no footage provenance: {job_id}")
     music_id = production.get("music_id")
@@ -141,7 +144,9 @@ def select_manifests(manifests_dir: Path, since_epoch: int) -> list[Path]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             updated = datetime.fromisoformat(data["updated_at"]).timestamp()
-            eligible = data.get("status") in ("waiting", "ok") and data.get("stage") in ("ceo", "arsip")
+            production = data.get("production") or {}
+            renderer = production.get("renderer") or data.get("renderer") or (data.get("video") or {}).get("renderer")
+            eligible = (data.get("status") in ("waiting", "ok") and data.get("stage") in ("ceo", "arsip") and (not renderer or str(renderer).lower() == "ffmpeg"))
             if eligible and updated >= since_epoch:
                 selected.append(path)
         except (KeyError, ValueError, OSError, TypeError):
