@@ -3,8 +3,8 @@
   "title": "Ajari Anak Sikat Gigi Pakai Kalimat Positif & Pilihan Sederhana",
   "stage": "publisher",
   "status": "approved",
-  "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-  "updated_at": "2026-12-26T22:55:46.894Z",
+  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "updated_at": "2026-12-27T07:52:37+07:00",
   "production": {
     "tts_provider": "edge_tts",
     "music_id": "bgmusic-bgm171-note",
@@ -254,8 +254,9 @@
     "sha256": "1cb628119770a7f7ac11fa75e77227e4a40c292d50f39f750baf52651a9af846",
     "signature": "c49cc6d9ad56b6bb0c861851ef7b3a81a890d5a30c30114103ddbc737282f138"
   },
+  "youtube_id": "RByOPPI1M-w",
   "publikasi": {
-    "status": "mengunggah",
+    "status": "menunggu_pemrosesan",
     "ref": "kv-20261223-de629f0c",
     "mulai": "2026-12-27T07:52:37+07:00"
   }
