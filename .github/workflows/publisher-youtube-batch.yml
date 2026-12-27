@@ -1,0 +1,108 @@
+name: Antrean Publisher YouTube PRIVATE
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Ketik persis: SAYA SETUJU UNGGAH VIDEO APPROVED SEBAGAI PRIVATE'
+        required: true
+        type: string
+  schedule:
+    - cron: "*/15 * * * *"
+
+concurrency:
+  group: kantor-virtual-v8-produksi
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  batch-private:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'schedule' && vars.KVP_PUBLISHER_AUTOMATION_ARMED == 'true') ||
+        (github.event_name == 'workflow_dispatch' &&
+         github.actor == 'cacasopandi71' &&
+         inputs.confirmation == 'SAYA SETUJU UNGGAH VIDEO APPROVED SEBAGAI PRIVATE')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instal dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Validasi konfigurasi wajib
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          CEO_APPROVAL_SIGNING_SECRET: ${{ secrets.CEO_APPROVAL_SIGNING_SECRET }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
+        run: |
+          set -euo pipefail
+          for name in DRIVE_BRIDGE_URL DRIVE_BRIDGE_SECRET CEO_APPROVAL_SIGNING_SECRET YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN YT_EXPECTED_CHANNEL_ID; do
+            test -n "${!name:-}" || { echo "::error::Konfigurasi $name belum diatur."; exit 1; }
+          done
+          test -d state/manifests
+
+      - name: Uji pemilihan antrean
+        run: |
+          set -euo pipefail
+          python -m unittest tests.test_publish_approved_batch -v
+          python -m unittest tests.test_publisher -v
+          python -m unittest tests.test_youtube_oauth -v
+
+      - name: Proses maksimal lima video approved
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          CEO_APPROVAL_SIGNING_SECRET: ${{ secrets.CEO_APPROVAL_SIGNING_SECRET }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_EXPECTED_CHANNEL_ID: ${{ vars.YT_EXPECTED_CHANNEL_ID }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=. python scripts/publish_approved_batch.py \
+            --manifests state/manifests \
+            --config config/drive.json \
+            --limit 5
+
+      - name: Perbarui dashboard meskipun ada kandidat yang gagal
+        if: always()
+        run: |
+          set -euo pipefail
+          PYTHONPATH=. python tools/refresh_status.py \
+            --manifests state/manifests \
+            --config config/drive.json \
+            --out private/status.json
+          git add -f private/status.json
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore: perbarui dashboard setelah antrean Publisher"
+            git push origin HEAD:main
+          fi
