@@ -164,7 +164,7 @@ export const ParentingShort: React.FC<ParentingShortProps> = ({
                 label={scene.label}
                 caption={scene.caption}
                 layout={scene.layout ?? (["card", "quote", "checklist"] as SceneLayout[])[index % 3]}
-                sceneDurationFrames={sceneFrames}
+                sceneDurationFrames={sequenceDuration}
               />
             </Sequence>
           );
