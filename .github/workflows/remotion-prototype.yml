@@ -45,7 +45,7 @@ jobs:
       - name: Validate Remotion input props
         run: |
           node scripts/validate_remotion_props.mjs remotion/sample-props.json
-          node scripts/validate_remotion_props.test.mjs
+          node --test scripts/validate_remotion_props.test.mjs
 
       - name: Render baseline synthetic video
         run: |
