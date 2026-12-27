@@ -241,8 +241,17 @@
     "signature": "c6e9c184f27781179f07071d62b08df98502bccc494db5a012bf4820c665d6f5"
   },
   "publikasi": {
-    "status": "mengunggah",
-    "ref": "kv-20261223-20c4ba6e",
-    "mulai": "2026-12-27T06:18:59+07:00"
-  }
+    "status": null,
+    "ref": "kv-20261223-20c4ba6e"
+  },
+  "riwayat_rekonsiliasi": [
+    {
+      "waktu": "2026-12-27T08:10:45+07:00",
+      "ref": "kv-20261223-20c4ba6e",
+      "hasil": "tidak_ditemukan_di_seluruh_playlist_youtube",
+      "sumber": "YouTube Data API uploads playlist",
+      "konfirmasi_ceo": true,
+      "catatan": "CEO mengonfirmasi video tidak ada di YouTube Studio."
+    }
+  ]
 }
