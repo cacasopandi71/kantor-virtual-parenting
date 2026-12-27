@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, OffthreadVideo, Sequence, staticFile } from "remotion";
+import { AbsoluteFill, Audio, Loop, OffthreadVideo, Sequence, staticFile } from "remotion";
 
 export type TimedCue = { text: string; startFrame: number; durationFrames: number };
 export type TimedScene = {
@@ -23,8 +23,10 @@ export const DynamicMediaContract: React.FC<DynamicMediaProps> = ({ title, scene
         return (
           <Sequence key={scene.footage + index} from={from} durationInFrames={scene.durationFrames}>
             <AbsoluteFill>
-              <OffthreadVideo src={staticFile(`remotion-test/${scene.footage}`)} durationInFrames={scene.durationFrames} muted loop
-                style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <Loop durationInFrames={scene.durationFrames}>
+                <OffthreadVideo src={staticFile(`remotion-test/${scene.footage}`)} muted
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </Loop>
               <AbsoluteFill style={{ justifyContent: "flex-end", padding: 88, background: "linear-gradient(transparent 42%, rgba(0,0,0,.84))" }}>
                 <div style={{ color: "#F2C18D", fontSize: 28, fontWeight: 800, letterSpacing: 5 }}>ALBIRUNI STUDIO</div>
                 <div style={{ color: "white", fontSize: 64, fontWeight: 900, marginTop: 24 }}>{scene.label}</div>
@@ -44,7 +46,9 @@ export const DynamicMediaContract: React.FC<DynamicMediaProps> = ({ title, scene
           </Sequence>
         );
       })}
-      <Audio src={staticFile(`remotion-test/${music}`)} durationInFrames={totalDurationInFrames} volume={musicVolume} loop />
+      <Loop durationInFrames={totalDurationInFrames}>
+        <Audio src={staticFile(`remotion-test/${music}`)} volume={musicVolume} />
+      </Loop>
       <AbsoluteFill style={{ pointerEvents: "none", padding: 44, justifyContent: "flex-start" }}>
         <div style={{ color: "white", fontSize: 24, fontWeight: 700, textShadow: "0 2px 8px #000" }}>{title}</div>
       </AbsoluteFill>
