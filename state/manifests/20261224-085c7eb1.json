@@ -2,8 +2,8 @@
   "id": "20261224-085c7eb1",
   "title": "Ajak Anak Merapikan Mainan dengan Kata Positif",
   "stage": "publisher",
-  "status": "approved",
-  "note": "Video sudah diterima YouTube; verifikasi pemrosesan perlu dilanjutkan. Jangan unggah ulang.",
+  "status": "scheduled",
+  "note": "Video telah diunggah PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio",
   "updated_at": "2026-12-27T08:16:21+07:00",
   "production": {
     "tts_provider": "edge_tts",
@@ -233,9 +233,8 @@
     "signature": "ddb0d449c2aa221d71f96d2ff34035613e0903dde127c98996ab569b5d218e7d"
   },
   "publikasi": {
-    "status": "menunggu_pemrosesan",
-    "ref": "kv-20261224-085c7eb1",
-    "mulai": "2026-12-27T08:16:21+07:00"
+    "status": "selesai",
+    "ref": "kv-20261224-085c7eb1"
   },
   "riwayat_rekonsiliasi": [
     {
