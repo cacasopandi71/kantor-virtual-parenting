@@ -59,7 +59,7 @@ def export_job(manifest_path: Path, output_root: Path, music_catalog: dict) -> d
     renderer = production.get("renderer") or manifest.get("renderer") or manifest.get("video", {}).get("renderer")
     if renderer and str(renderer).lower() != "ffmpeg":
         raise ValueError(f"Only FFmpeg production renders can be exported: {job_id} ({renderer})")
-    clips = production.get("clips)
+    clips = production.get("clips")
     if not isinstance(clips, list) or not clips:
         raise ValueError(f"Manifest has no footage provenance: {job_id}")
     music_id = production.get("music_id")
