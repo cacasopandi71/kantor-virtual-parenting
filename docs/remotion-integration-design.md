@@ -121,3 +121,12 @@ Until separate explicit approval:
 ## 7. Next implementation gate
 
 The next safe engineering task, if authorized, is to extend the isolated Remotion prototype with a **local-media test contract** and test narration/footage/music using synthetic or explicitly approved test assets. Keep that work in the prototype branch and CI. Only after parity evidence and a separate approval should a production adapter be implemented.
+
+
+## 8. Phase 3.1 local-media prototype status
+
+An isolated `MediaContractShort` composition has been added for CI-only validation. It uses two local synthetic MP4 clips, two per-scene synthetic WAV narration tracks, and one synthetic WAV music track. The props validator rejects remote URLs, path traversal, unknown keys, and unsupported file extensions.
+
+The test workflow generates these assets under `public/remotion-test/`, validates the contract, renders a six-second 1080×1920/30fps MP4, and checks for both video and audio streams. This remains a synthetic-media integration test: it does not yet establish subtitle synchronization, production footage compatibility, real narration intelligibility, loudness compliance, or full production parity.
+
+The first workflow attempt for this addition was cancelled while the branch was receiving successive commits. Treat the test as **pending** until a stable CI run completes successfully.
