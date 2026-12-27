@@ -150,3 +150,27 @@ Added `scripts/remotion_adapter.py` and `tests/test_remotion_adapter.py` on the 
 This is deliberately a standalone test utility: `pipeline/produksi.py`, `pipeline/editor.py`, `pipeline/orchestrator.py`, production workflows, QC, manifests, Drive, and YouTube remain unchanged. No production module imports this adapter and no production job can select Remotion. Tests cover field mapping, staged file creation, scene-count bounds, missing assets, and unsupported media extensions.
 
 The adapter currently establishes the Python-to-manifest boundary only. It does not yet launch the Remotion renderer, implement fallback, preserve or emit production credits, or prove real-media parity. Those remain separate gates before any production integration proposal.
+
+
+## 11. Phase 3.4 adapter-to-render CI verification
+
+The isolated CI workflow now exercises the Python adapter with production-shaped scene dictionaries and synthetic local media. It validates the media files with real `ffprobe` before staging, generates audio-derived timing props from the adapter manifest, renders the resulting `DynamicMediaContract` MP4, and runs the shared `pipeline.qc.periksa_video` gate.
+
+Verified on 2026-12-27, commit `3233918b4d39c6cb214cdd0c12540737db99822d`:
+- Remotion Prototype workflow run #171: **success** (all 39 job steps successful).
+- Safe End-to-End Regression workflow run #1268: **success**.
+- Adapter render: H.264, 1080×1920, 30 fps; AAC audio, 48 kHz stereo; 6.741 seconds.
+- The artifact includes the adapter manifest, MP4 renders, ffprobe metadata, audio analysis, and contact sheets.
+
+This closes the synthetic adapter-to-render CI gate only. The staged footage is generated test footage and the narration/music are synthetic test audio. The contact sheet confirms scene overlays and composition, not real-footage quality or intelligible speech. The shared QC gate does not assess subtitle-to-speech alignment, loudness targets, perceived audio balance, or licensing. No production integration is authorized or implemented.
+
+## 12. Remaining gates before any production integration
+
+1. Review approved real footage, narration, and licensed music through the isolated adapter; verify codec/container variants actually used by production.
+2. Compare FFmpeg and Remotion outputs from identical source assets for scene duration, subtitle timing/readability, narration continuity, music balance, and credits/attribution.
+3. Add objective loudness measurements and explicit thresholds; non-silent audio and no digital clipping alone are insufficient.
+4. Add renderer process tests for timeout, interrupted render, missing Node/Remotion executable, non-zero exit, and cleanup of temporary files.
+5. Preserve the exact `rakit(...)` return contract and downstream SHA-256/metadata behavior in any future adapter design.
+6. Obtain separate explicit approval before touching production modules or workflows.
+
+Until those gates pass, FFmpeg remains the production renderer. The Remotion adapter remains an isolated test utility; no production jobs, Drive, manifests, YouTube, automatic schedule, or deployment are connected.
