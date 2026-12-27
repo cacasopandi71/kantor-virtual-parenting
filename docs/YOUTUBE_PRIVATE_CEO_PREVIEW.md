@@ -1,45 +1,49 @@
-# YouTube PRIVATE CEO Preview
+# YouTube PRIVATE Preview — GitHub Actions Artifact
 
-This feature branch adds a separate preview-upload path. It reuses the existing YouTube OAuth scopes:
-- `youtube.upload` for resumable video insertion, with `privacyStatus=private`.
-- `youtube.readonly` for channel identity, upload reconciliation, and status verification.
+Alur pratinjau pilot memakai satu GitHub Actions Artifact sebagai paket staging. Google Drive dan Drive Bridge tidak digunakan pada jalur ini.
 
-It does not request `youtube.force-ssl`, update privacy through the API, or delete videos through the API.
+## 1. Render dan paket review
 
-## Preconditions
+Jalankan workflow **Remotion Illustrated Pilot (Manual, Private Review Only)** pada branch fitur yang memuat workflow ini. Render menghasilkan satu artifact bernama:
 
-- The canonical manifest is at `stage=ceo`, `status=waiting`.
-- Video and JSON companion both exist in the configured `Menunggu-Review` folder.
-- Drive metadata, companion manifest identity, SHA-256, production evidence, and Remotion review gate pass.
-- Existing OAuth channel identity matches `YT_EXPECTED_CHANNEL_ID`.
+`albiruni-illustrated-pilot-private-review`
 
-## Run from a trusted runner
+Artifact memuat:
+- `albiruni-illustrated-pilot.mp4`
+- `pilot-manifest.json` (manifest kanonik pendamping MP4)
+- contact sheet, ffprobe report, metadata narasi, dan laporan level audio.
 
-```bash
-python -m pipeline.private_preview \
-  --manifest state/manifests/<content-id>.json \
-  --config config/drive.json \
-  --after-save "python scripts/commit_preview_state.py"
-```
+Manifest dibuat dari source script dan production evidence di repositori. Workflow mengikat nama file, ukuran, dan SHA-256 MP4 ke manifest. Manifest harus `stage=ceo` dan `status=waiting`. Retensi artifact adalah tujuh hari.
 
-The command saves an upload intent before calling YouTube. If a runner stops after YouTube accepted the upload, a retry searches for the exact ref and adopts one matching video; it never blindly uploads a second copy. Ambiguous or missing reconciliation results stop for manual inspection.
+## 2. Upload PRIVATE langsung dari artifact
 
-## CEO decision
+Setelah render workflow selesai dengan status sukses, catat **Run ID**-nya. Buka workflow **YouTube PRIVATE Preview — CEO Review** pada branch `main`, lalu masukkan:
+- `content_id`: ID di dalam manifest artifact.
+- `artifact_run_id`: Run ID workflow Remotion yang berhasil.
 
-The resulting video must remain PRIVATE while awaiting review. CEO watches it in YouTube Studio:
-- Approved: CEO manually changes visibility to PUBLIC.
-- Rejected: CEO manually deletes the video.
-- No decision: leave PRIVATE.
+Workflow upload memverifikasi bahwa Run ID berasal dari workflow Remotion pilot, artifact bernama tepat dan belum kedaluwarsa, ID manifest cocok, ukuran dan SHA-256 MP4 cocok, bukti produksi lolos, serta Remotion review gate lolos. Paket diunduh langsung dari GitHub Actions; tidak ada Drive.
 
-The existing API scopes do not include `youtube.force-ssl`, so this implementation intentionally does not change privacy or delete videos through the API. CEO decision recording remains a separate dashboard/audit integration task.
+Sebelum upload, workflow memerlukan konfigurasi YouTube OAuth yang sudah tersedia: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`, dan `YT_EXPECTED_CHANNEL_ID`. Tidak diperlukan kredensial Drive Bridge.
 
-The branch includes a manual `workflow_dispatch` workflow at `.github/workflows/youtube-private-preview.yml`. It is deliberately guarded to run only from `main` and only when dispatched by the repository owner. GitHub makes a workflow_dispatch workflow available for normal manual use only after the workflow file is present on the default branch; therefore this branch has not uploaded anything. A separate, explicit merge authorization is required before the manual upload workflow can be activated.\n\nThe current CEO decision mirror handles signed approval receipts only. Rejection and publication-state audit events still need a dashboard-side integration; until that exists, CEO must perform the visibility change/deletion manually and record the decision in the approved dashboard process.
+Upload memakai scope yang telah ada:
+- `youtube.upload` untuk mengunggah video dengan `privacyStatus=private`.
+- `youtube.readonly` untuk mencari ref, memverifikasi kanal, dan memeriksa status video.
 
+Niat upload disimpan terlebih dahulu. Jika runner terputus setelah YouTube menerima upload, percobaan berikutnya mencari ref yang sama dan merekonsiliasi; sistem tidak melakukan upload kedua secara buta. State manifest disimpan ke `main` hanya oleh workflow manual yang dibatasi ke akun pemilik repositori.
 
-## Auditable CEO decision
+## 3. Keputusan CEO
 
-After the CEO manually changes visibility in YouTube Studio (approved → PUBLIC) or deletes the rejected video, run the manual workflow `.github/workflows/youtube-preview-ceo-decision.yml` on `main` with the content ID and decision. The workflow uses the existing `youtube.readonly` scope to verify the actual outcome:
-- `approved` is recorded only if the video is PUBLIC and processing succeeded.
-- `rejected` is recorded only if the video is no longer returned by YouTube (deleted).
+Video harus tetap PRIVATE selama menunggu review. CEO melakukan tindakan secara manual di YouTube Studio:
+- Disetujui: CEO mengubah visibilitas menjadi PUBLIC.
+- Ditolak: CEO menghapus video.
+- Belum diputuskan: biarkan PRIVATE.
 
-The workflow records the GitHub-authenticated actor, decision, timestamp, video ID, and verified final state in the manifest. It cannot change visibility or delete anything. Conflicting decisions cannot overwrite the first recorded decision.
+Workflow pencatatan keputusan hanya memverifikasi hasil menggunakan `youtube.readonly`. Workflow tersebut tidak mengubah visibilitas atau menghapus video melalui API. Keputusan pertama tidak dapat ditimpa.
+
+## Pengamanan dan batasan
+
+- Workflow upload hanya dapat dijalankan secara manual dari `main` oleh `cacasopandi71`.
+- Workflow render dan upload terpisah; render tidak mengunggah ke YouTube.
+- Artifact harus berasal dari workflow Remotion pilot yang sukses dan masih dalam masa retensi.
+- Tidak ada Google Drive, deploy Vercel/Netlify, publikasi otomatis, atau penghapusan otomatis.
+- Menggabungkan PR hanya mengaktifkan workflow manual; tidak otomatis menjalankan render maupun upload.
