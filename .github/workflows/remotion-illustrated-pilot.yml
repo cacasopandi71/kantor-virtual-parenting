@@ -76,6 +76,15 @@ jobs:
           },indent=2)+"\n")
           print({"voice":cue_data["voice"],"words":cue_data["wordCount"],"cues":len(cues),"frames":total_frames})
           PY
+      - name: Validate generated JSON inputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("out/pilot-illustrated-props.json", "out/pilot-metadata.json"):
+              json.loads(Path(name).read_text(encoding="utf-8"))
+              print("Valid JSON:", name)
+          PY
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
       - name: Render illustrated pilot MP4
