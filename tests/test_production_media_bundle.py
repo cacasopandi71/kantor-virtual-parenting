@@ -51,7 +51,7 @@ class ProductionMediaBundleTests(unittest.TestCase):
         result = exporter.export_job(self.manifest_path, self.output, self.catalog)
         archive = Path(result["archive"])
         self.assertTrue(archive.is_file())
-        self.assertEqual(result["assets"], 7)
+        self.assertEqual(result["assets"], 8)
         with zipfile.ZipFile(archive) as bundle:
             names = set(bundle.namelist())
             self.assertIn("job-001/ffmpeg-master.mp4", names)
@@ -61,7 +61,7 @@ class ProductionMediaBundleTests(unittest.TestCase):
             self.assertIn("job-001/sub.ass", names)
             metadata = json.loads(bundle.read("job-001/bundle-manifest.json"))
             self.assertEqual(metadata["scene_count"], 1)
-            self.assertEqual(len(metadata["assets"]), 7)
+            self.assertEqual(len(metadata["assets"]), 8)
             self.assertTrue(all(item["sha256"] for item in metadata["assets"]))
             self.assertEqual(bundle.read("job-001/media/track.mp3"), b"licensed-music")
 
