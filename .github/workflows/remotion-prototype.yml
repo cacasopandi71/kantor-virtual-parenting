@@ -66,13 +66,18 @@ jobs:
           video = next(s for s in streams if s["codec_type"] == "video")
           audio = next(s for s in streams if s["codec_type"] == "audio")
           duration = float(p["format"]["duration"])
-          fps = eval(video["avg_frame_rate"])
+          fps = float(Fraction(video["avg_frame_rate"]))\n          frames = int(video.get("nb_frames", "0"))
           assert (video["width"], video["height"]) == (1080, 1920), video
           assert abs(fps - 30) < 0.05, fps
-          assert duration > 0 and duration <= 180, duration
+          assert duration > 0 and duration <= 180, duration\n          assert frames == 360, frames
           assert audio["codec_type"] == "audio"
-          print({"resolution": "1080x1920", "fps": fps, "duration": duration, "audio": True})
+          print({"resolution": "1080x1920", "fps": fps, "duration": duration, "frames": frames, "audio": True})
           PY
+
+      - name: Create visual contact sheet
+        run: |
+          ffmpeg -y -i out/remotion-prototype.mp4 -vf "select='eq(n,0)+eq(n,60)+eq(n,120)+eq(n,180)+eq(n,240)+eq(n,300)',scale=270:480,tile=3x2" -vsync 0 out/preview-contact-sheet.jpg
+          test -s out/preview-contact-sheet.jpg
 
       - name: Upload prototype artifact
         uses: actions/upload-artifact@v4
@@ -80,6 +85,6 @@ jobs:
           name: remotion-prototype-video
           path: |
             out/remotion-prototype.mp4
-            out/probe.json
+            out/probe.json\n            out/preview-contact-sheet.jpg
           if-no-files-found: error
           retention-days: 7
