@@ -163,6 +163,11 @@ jobs:
               print({"case": name, "frames": frames, "duration": duration, "audio": True})
           PY
 
+      - name: Create four-scene sample contact sheet
+        run: |
+          ffmpeg -y -i out/parenting-short-sample.mp4 -vf "select='eq(n,30)+eq(n,150)+eq(n,270)+eq(n,390)',scale=270:480,tile=2x2" -fps_mode passthrough out/parenting-short-sample-contact-sheet.jpg
+          test -s out/parenting-short-sample-contact-sheet.jpg
+
       - name: Create baseline visual contact sheet
         run: |
           ffmpeg -y -i out/remotion-prototype.mp4 -vf "select='eq(n,30)+eq(n,90)+eq(n,126)+eq(n,186)+eq(n,222)+eq(n,282)',scale=270:480,tile=3x2" -fps_mode passthrough out/preview-contact-sheet.jpg
@@ -179,6 +184,9 @@ jobs:
           name: remotion-prototype-video
           path: |
             out/remotion-prototype.mp4
+            out/parenting-short-sample.mp4
+            out/parenting-short-sample-probe.json
+            out/parenting-short-sample-contact-sheet.jpg
             out/remotion-min.mp4
             out/remotion-max.mp4
             out/remotion-long-copy.mp4
