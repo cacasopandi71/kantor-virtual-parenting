@@ -42,7 +42,7 @@ jobs:
             --text "Belajar mandiri bisa dimulai dari hal sederhana. Ajak anak memilih di antara dua pakaian yang nyaman. Beri waktu untuk mencoba, tanpa terburu-buru. Saat anak kesulitan, tunjukkan langkah berikutnya dan tawarkan bantuan secukupnya. Jangan langsung mengambil alih. Berikan apresiasi atas setiap usaha, karena proses mencoba adalah bagian penting dari belajar." \
             --audio public/remotion-test/pilot-narration.mp3 \
             --cues out/pilot-word-cues.json \
-            --voice id-ID-ArdiNeural --rate "+0%" --fps 30 --words-per-cue 4
+            --voice id-ID-ArdiNeural --rate "+0%" --fps 30 --words-per-cue 4 --allow-estimated-cues
       - name: Build render props from measured narration duration
         run: |
           python - <<'PY'
@@ -68,7 +68,9 @@ jobs:
           Path("out/pilot-illustrated-props.json").write_text(json.dumps(props,ensure_ascii=False,indent=2)+"\n")
           Path("out/pilot-metadata.json").write_text(json.dumps({
             "voice":cue_data["voice"],"wordCount":cue_data["wordCount"],
-            "cueCount":len(cues),"durationFrames":total_frames,"fps":30
+            "cueCount":len(cues),"timingQuality":cue_data["timingQuality"],
+            "timingSource":cue_data["source"],"audioDurationSeconds":cue_data["audioDurationSeconds"],
+            "durationFrames":total_frames,"fps":30
           },indent=2)+"\n")
           print({"voice":cue_data["voice"],"words":cue_data["wordCount"],"cues":len(cues),"frames":total_frames})
           PY
