@@ -164,7 +164,8 @@ jobs:
           assert -17.0 <= integrated <= -15.0, integrated
           assert true_peak <= -1.0, true_peak
           print({"integrated_lufs": integrated, "true_peak_dbtp": true_peak, "target": "−16 LUFS / −1.5 dBTP"})
-          PY          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of json out/remotion-adapter-normalized.mp4 > out/remotion-adapter-normalized-audio-probe.json
+          PY
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of json out/remotion-adapter-normalized.mp4 > out/remotion-adapter-normalized-audio-probe.json
           python - <<'PY'
           import json
           from pathlib import Path
