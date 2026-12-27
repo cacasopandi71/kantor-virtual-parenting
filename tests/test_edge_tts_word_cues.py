@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 
-from scripts.create_edge_tts_word_cues import boundaries_to_cues, TICKS_PER_SECOND
+from scripts.create_edge_tts_word_cues import boundaries_to_cues, synthesize
 
 
 class WordBoundaryCueTests(unittest.TestCase):
@@ -33,6 +35,51 @@ class WordBoundaryCueTests(unittest.TestCase):
                 {"text": "dua", "offset": 20, "duration": 10},
                 {"text": "satu", "offset": 10, "duration": 10},
             ])
+
+
+class EdgeTtsStreamTests(unittest.IsolatedAsyncioTestCase):
+    def fake_edge_tts(self, events):
+        class FakeCommunicate:
+            def __init__(self, text, voice, rate):
+                self.args = (text, voice, rate)
+
+            async def stream(self):
+                for event in events:
+                    yield event
+
+        return SimpleNamespace(Communicate=FakeCommunicate)
+
+    async def test_collects_audio_and_real_word_boundary_events(self):
+        events = [
+            {"type": "audio", "data": b"audio-chunk-1"},
+            {"type": "WordBoundary", "data": {
+                "text": "Halo", "offset": 0, "duration": 2_500_000,
+            }},
+            {"type": "audio", "data": b"audio-chunk-2"},
+            {"type": "WordBoundary", "data": {
+                "text": "dunia", "offset": 2_600_000, "duration": 2_000_000,
+            }},
+        ]
+        with patch.dict("sys.modules", {"edge_tts": self.fake_edge_tts(events)}):
+            audio, boundaries = await synthesize("Halo dunia", "id-ID-ArdiNeural", "+0%")
+
+        self.assertEqual(audio, b"audio-chunk-1audio-chunk-2")
+        self.assertEqual([item["text"] for item in boundaries], ["Halo", "dunia"])
+        self.assertEqual(boundaries[1]["offset"], 2_600_000)
+
+    async def test_refuses_stream_without_word_boundary_events(self):
+        events = [{"type": "audio", "data": b"x" * 256}]
+        with patch.dict("sys.modules", {"edge_tts": self.fake_edge_tts(events)}):
+            with self.assertRaisesRegex(RuntimeError, "no WordBoundary metadata"):
+                await synthesize("Halo", "id-ID-ArdiNeural", "+0%")
+
+    async def test_refuses_stream_without_usable_audio(self):
+        events = [{"type": "WordBoundary", "data": {
+            "text": "Halo", "offset": 0, "duration": 1_000_000,
+        }}]
+        with patch.dict("sys.modules", {"edge_tts": self.fake_edge_tts(events)}):
+            with self.assertRaisesRegex(RuntimeError, "no usable audio"):
+                await synthesize("Halo", "id-ID-ArdiNeural", "+0%")
 
 
 if __name__ == "__main__":
