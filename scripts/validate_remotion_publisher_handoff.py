@@ -7,10 +7,12 @@ It refuses to invent production provenance or QA scores.
 import argparse
 import hashlib
 import json
+import math
 import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HEX64 = re.compile(r"^[a-f0-9]{64}$")
 QA_KEYS = ("kehangatan", "akurasi", "kesesuaian_usia")
@@ -33,9 +35,17 @@ def probe_video(path):
         check=True, capture_output=True, text=True,
     )
     data = json.loads(result.stdout)
-    video = next(s for s in data["streams"] if s.get("codec_type") == "video")
-    audio = next(s for s in data["streams"] if s.get("codec_type") == "audio")
-    duration = float(data["format"]["duration"])
+    streams = data.get("streams") or []
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
+    audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    if video is None or audio is None:
+        raise ValueError("Video wajib memiliki stream video dan audio")
+    try:
+        duration = float(data["format"]["duration"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Durasi video tidak dapat dibaca") from exc
+    if not math.isfinite(duration):
+        raise ValueError("Durasi video tidak valid")
     if (video.get("codec_name"), video.get("width"), video.get("height"), video.get("avg_frame_rate")) != ("h264", 1080, 1920, "30/1"):
         raise ValueError("Video harus H.264 1080x1920 30fps")
     if (audio.get("codec_name"), audio.get("sample_rate"), audio.get("channels")) != ("aac", "48000", 2):
@@ -69,6 +79,8 @@ def validate(evidence, script, metadata, video):
                 for k in ("provider", "id", "url")
             ):
                 errors.append(f"evidence.clips[{i}] wajib memiliki provider, id, url")
+            elif urlsplit(clip["url"]).scheme != "https" or not urlsplit(clip["url"]).netloc:
+                errors.append(f"evidence.clips[{i}].url harus berupa URL HTTPS yang dapat ditelusuri")
     qa = evidence.get("qa")
     if not isinstance(qa, dict):
         errors.append("evidence.qa wajib berisi penilaian manual")
@@ -83,10 +95,28 @@ def validate(evidence, script, metadata, video):
             errors.append("evidence.qa.reviewed_by wajib mencatat penilai manusia")
         if not isinstance(qa.get("reviewed_at"), str) or not qa["reviewed_at"].strip():
             errors.append("evidence.qa.reviewed_at wajib mencatat waktu penilaian")
+        else:
+            try:
+                datetime.fromisoformat(qa["reviewed_at"].replace("Z", "+00:00"))
+            except ValueError:
+                errors.append("evidence.qa.reviewed_at harus berupa tanggal/waktu ISO-8601")
     if metadata.get("fps") != 30 or metadata.get("timingQuality") not in ("word-boundary", "estimated"):
         errors.append("metadata Remotion tidak memiliki fps/timingQuality yang dikenali")
-    if not metadata.get("voice") or not metadata.get("audioDurationSeconds"):
-        errors.append("metadata narasi/ukuran durasi audio tidak lengkap")
+    if not isinstance(metadata.get("voice"), str) or not metadata["voice"].strip():
+        errors.append("metadata.voice wajib menyebut suara narator yang benar-benar digunakan")
+    audio_duration = metadata.get("audioDurationSeconds")
+    if (
+        isinstance(audio_duration, bool)
+        or not isinstance(audio_duration, (int, float))
+        or not math.isfinite(audio_duration)
+        or audio_duration <= 0
+    ):
+        errors.append("metadata.audioDurationSeconds harus berupa durasi positif yang valid")
+    if metadata.get("timingQuality") == "estimated" and (
+        not isinstance(metadata.get("timingSource"), str)
+        or not metadata["timingSource"].strip()
+    ):
+        errors.append("metadata.timingSource wajib menjelaskan sumber estimasi timing")
     if not Path(video).is_file() or Path(video).stat().st_size <= 100_000:
         errors.append("video tidak ditemukan atau terlalu kecil")
     return errors, digest
