@@ -74,6 +74,9 @@ class PrivatePreviewTests(unittest.TestCase):
         self.yt = FakeYT()
         self.saved = []
 
+    def tearDown(self):
+        self.tmp.cleanup()
+
     def save(self, m):
         self.saved.append(m)
 
@@ -88,7 +91,7 @@ class PrivatePreviewTests(unittest.TestCase):
         self.assertEqual(updated["youtube_id"], "yt-123")
         self.assertEqual(updated["preview_upload"]["privacy"], "private")
         self.assertEqual(self.yt.uploads, 1)
-        self.assertEqual(len(self.saved), 2)
+        self.assertEqual(len(self.saved), 3)
 
     @patch("pipeline.private_preview.periksa_produksi", return_value=[])
     @patch("pipeline.private_preview.validate_remotion_review_gate")
