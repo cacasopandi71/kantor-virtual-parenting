@@ -1,6 +1,10 @@
 """Generate natural Indonesian Edge-TTS narration samples for isolated Remotion tests."""
 from pathlib import Path
 import subprocess
+import sys
+
+# Executing a script from scripts/ places that folder, not the repository root, on sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from pipeline.suara import edge_tts_sintesis, SUARA_BAWAAN
 
