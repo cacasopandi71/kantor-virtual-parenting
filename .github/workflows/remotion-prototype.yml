@@ -1,0 +1,81 @@
+name: Remotion Prototype — Phase 2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remotion-prototype-phase2
+  cancel-in-progress: false
+
+jobs:
+  render-prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install pinned project dependencies
+        run: npm install --no-package-lock
+
+      - name: Generate synthetic silent audio
+        run: node scripts/create_remotion_test_audio.mjs
+
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Render synthetic video
+        run: |
+          mkdir -p out
+          npx remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 \
+            --props=remotion/sample-props.json \
+            --codec=h264 \
+            --crf=23 \
+            --pixel-format=yuv420p \
+            --license-key=free-license
+
+      - name: Validate MP4 streams and format
+        run: |
+          set -euo pipefail
+          test -s out/remotion-prototype.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate \
+            -show_entries format=duration -of json out/remotion-prototype.mp4 > out/probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("out/probe.json").read_text())
+          streams = p["streams"]
+          video = next(s for s in streams if s["codec_type"] == "video")
+          audio = next(s for s in streams if s["codec_type"] == "audio")
+          duration = float(p["format"]["duration"])
+          fps = eval(video["avg_frame_rate"])
+          assert (video["width"], video["height"]) == (1080, 1920), video
+          assert abs(fps - 30) < 0.05, fps
+          assert duration > 0 and duration <= 180, duration
+          assert audio["codec_type"] == "audio"
+          print({"resolution": "1080x1920", "fps": fps, "duration": duration, "audio": True})
+          PY
+
+      - name: Upload prototype artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotion-prototype-video
+          path: |
+            out/remotion-prototype.mp4
+            out/probe.json
+          if-no-files-found: error
+          retention-days: 7
