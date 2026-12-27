@@ -2,6 +2,8 @@ name: Remotion Prototype — Phase 2
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/remotion-prototype-phase2]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
