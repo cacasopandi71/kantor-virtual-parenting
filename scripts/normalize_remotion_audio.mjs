@@ -18,7 +18,7 @@ export function buildArgs(input, output) {
     "-y", "-hide_banner", "-i", input,
     "-map", "0:v:0", "-map", "0:a:0",
     "-c:v", "copy", "-af", LOUDNORM_FILTER,
-    "-c:a", "aac", "-b:a", "128k",
+    "-c:a", "aac", "-b:a", "128k", "-ar", "48000",
     "-movflags", "+faststart", output
   ];
 }
