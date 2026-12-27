@@ -246,3 +246,7 @@ test("public office widens mobile camera framing without changing desktop FOV", 
   assert.ok(html.includes('innerWidth<700?52:31'));
   assert.ok(html.includes('if(mobile)dist=Math.max(dist,52)'));
 });
+
+test("public workstation role labels use a compact footprint to reduce overlap", () => {
+  assert.ok(html.includes('label(roles[i][1],p[0],2.82,p[1],1.85)'));
+});
