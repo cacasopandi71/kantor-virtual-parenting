@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/validate_remotion_publisher_handoff.py"
       - "tests/test_remotion_publisher_handoff.py"
+      - "scripts/drive_bridge_preflight.py"
+      - "tests/test_drive_bridge_preflight.py"
       - ".github/workflows/remotion-publisher-handoff-tests.yml"
   pull_request:
     branches: [feat/remotion-publisher-handoff]
@@ -35,4 +37,4 @@ jobs:
       - name: Run isolated handoff tests
         run: |
           set -euo pipefail
-          python -m unittest tests.test_remotion_publisher_handoff -v
+          python -m unittest tests.test_remotion_publisher_handoff tests.test_drive_bridge_preflight -v
