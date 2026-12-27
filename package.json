@@ -6,5 +6,15 @@
   },
   "dependencies": {
     "@vercel/blob": "2.9.0"
+  },
+  "scripts": {
+    "remotion:studio": "remotion studio remotion/index.ts",
+    "remotion:render:test": "remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 --props=remotion/sample-props.json"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.551",
+    "remotion": "4.0.551",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
   }
 }
