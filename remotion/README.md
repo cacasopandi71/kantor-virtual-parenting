@@ -52,7 +52,7 @@ The schema and validator make the template input explicit. Unit tests cover the 
 
 ## Render dari naskah JSON
 
-Contoh naskah siap pakai tersedia di `remotion/examples/parenting-short.sample.json`. Setelah dependensi terpasang dan audio uji dibuat, render naskah dengan:
+Contoh naskah siap pakai empat adegan tersedia di `remotion/examples/parenting-short.sample.json`. CI memvalidasi dan merender contoh ini melalui CLI proyek, lalu memeriksa MP4 1080×1920, 30 FPS, 480 frame (16 detik), serta stream audio. Contact sheet empat adegan ikut disimpan sebagai artefak untuk pemeriksaan visual. Untuk render lokal setelah dependensi terpasang dan audio uji dibuat:
 
 ```bash
 npm run remotion:render -- remotion/examples/parenting-short.sample.json out/parenting-short-sample.mp4
@@ -68,6 +68,6 @@ Perintah akan memeriksa format JSON, batas panjang teks, jumlah adegan, durasi, 
 - Tidak mengubah workflow produksi lama.
 - Aset audio uji dibuat secara lokal sebagai WAV senyap 36 detik, mencakup batas maksimum komposisi (6 adegan × 6 detik); tidak menggunakan API eksternal.
 - CI merender kasus minimum 1 adegan × 90 frame, maksimum 6 adegan × 180 frame, dan materi sintetis dengan judul, subjudul, label, serta caption panjang.
-- CI menghasilkan contact sheet dasar dan naskah panjang untuk pemeriksaan visual.
+- CI menghasilkan contact sheet dasar, naskah panjang, dan contoh parenting empat adegan untuk pemeriksaan visual.
 
 Prototipe ini tetap hanya untuk data sintetis dan tidak menjadi jalur produksi.
