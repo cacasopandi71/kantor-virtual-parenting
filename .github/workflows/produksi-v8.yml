@@ -333,6 +333,12 @@ jobs:
           set -euo pipefail
           python -m unittest discover -s tests -v
 
+      - name: Catat awal produksi untuk pemilihan manifest artifact
+        id: production_window
+        run: |
+          set -euo pipefail
+          echo "since_epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       # --------------------------------------------------
       # 7. PRODUKSI VIDEO
       # --------------------------------------------------
@@ -417,6 +423,29 @@ jobs:
           done
 
           echo "Produksi selesai: $produced dari target $target_videos video."
+
+      # --------------------------------------------------
+      # 7A. PAKET MEDIA UNTUK UJI PARITAS REMOTION
+      # --------------------------------------------------
+      - name: Ekspor paket media produksi nyata
+        if: success()
+        run: |
+          set -euo pipefail
+          python scripts/export_production_media_bundle.py \
+            --manifests state/manifests \
+            --music-catalog musik/licenses.json \
+            --output out/production-media-bundles \
+            --since-epoch "${{ steps.production_window.outputs.since_epoch }}"
+
+      - name: Simpan paket media sebagai GitHub Actions artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-media-parity-bundles-${{ github.run_id }}
+          path: out/production-media-bundles/*.zip
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
 
       # --------------------------------------------------
       # 8. BANGUN STATUS DASBOR
