@@ -87,6 +87,66 @@ jobs:
           ffmpeg -y -i out/remotion-media-contract.mp4 -vf "select='eq(n,15)+eq(n,105)',scale=270:480,tile=2x1" -fps_mode passthrough out/remotion-media-contract-contact-sheet.jpg
           test -s out/remotion-media-contract-contact-sheet.jpg
 
+      - name: Test isolated Python scene adapter
+        run: python -m unittest discover -s tests -p "test_remotion_adapter.py" -v
+
+      - name: Stage synthetic production-shaped scenes through Python adapter
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.remotion_adapter import stage_remotion_contract
+          root = Path("public/remotion-test")
+          scenes = [
+              {"klip": str(root / f"footage-{i}.mp4"), "audio": str(root / f"narration-{i}.wav"),
+               "narasi": text}
+              for i, text in enumerate([
+                  "Beri kesempatan anak mencoba dengan caranya sendiri.",
+                  "Dampingi dengan sabar dan tawarkan bantuan ketika diperlukan."
+              ])
+          ]
+          manifest = stage_remotion_contract(scenes, root / "music.wav", root / "adapter-stage")
+          # The timing generator intentionally resolves only inside public/remotion-test.
+          # Copy adapter outputs to that isolated test root and retain generated safe names.
+          import shutil
+          stage = root / "adapter-stage"
+          for item in [manifest["music"]] + [v for scene in manifest["scenes"] for v in (scene["footage"], scene["narration"])]:
+              shutil.copy2(stage / item, root / item)
+          Path("out").mkdir(exist_ok=True)
+          Path("out/remotion-adapter-manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
+          print({"scenes": len(manifest["scenes"]), "staged_files": 5, "adapter": "production-shaped synthetic"})
+          PY
+
+      - name: Generate adapter-derived timing props
+        run: |
+          npm run remotion:timed-props -- out/remotion-adapter-manifest.json out/remotion-adapter-props.json
+          npm run remotion:validate:media -- --help >/dev/null 2>&1 || true
+          node scripts/validate_remotion_media_props.mjs remotion/dynamic-media.sample.json
+          npm run remotion:test:timing
+
+      - name: Render adapter-derived Remotion MP4
+        run: |
+          npx remotion render remotion/index.ts DynamicMediaContract out/remotion-adapter-render.mp4 --props=out/remotion-adapter-props.json --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames -show_entries format=duration -of json out/remotion-adapter-render.mp4 > out/remotion-adapter-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p=json.loads(Path("out/remotion-adapter-probe.json").read_text())
+          v=next(s for s in p["streams"] if s["codec_type"]=="video")
+          a=next(s for s in p["streams"] if s["codec_type"]=="audio")
+          frames=int(v.get("nb_frames","0"))
+          duration=float(p["format"]["duration"])
+          assert (v["width"],v["height"])==(1080,1920),v
+          assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
+          assert frames==202,frames
+          assert a["codec_name"]=="aac",a
+          from pipeline.qc import periksa_video
+          print({"adapter_render_frames":frames,"duration":duration,"qc":periksa_video("out/remotion-adapter-render.mp4")})
+          PY
+          ffmpeg -y -i out/remotion-adapter-render.mp4 -vf "select='eq(n,15)+eq(n,105)+eq(n,120)+eq(n,195)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-adapter-contact-sheet.jpg
+          test -s out/remotion-adapter-contact-sheet.jpg
+
       - name: Generate audio-derived scene timing and subtitle cues
         run: |
           npm run remotion:timed-props -- remotion/dynamic-media.sample.json out/remotion-dynamic-props.json
