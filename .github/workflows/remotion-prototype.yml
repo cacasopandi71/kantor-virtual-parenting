@@ -156,7 +156,7 @@ jobs:
           import json, re
           from pathlib import Path
           report = Path("out/remotion-adapter-loudness.json").read_text()
-          match = re.search(r"\\{[^{}]*\\"input_i\\"[^{}]*\\}", report, re.S)
+          match = re.search(r'\{\s*"input_i"[^{}]*\}', report, re.S)
           assert match, report[-4000:]
           data = json.loads(match.group(0))
           integrated = float(data["input_i"])
@@ -365,6 +365,8 @@ jobs:
             out/remotion-dynamic-audio.txt
             out/remotion-dynamic-contact-sheet.jpg
             out/remotion-adapter-render.mp4
+            out/remotion-adapter-normalized.mp4
+            out/remotion-adapter-loudness.json
             out/remotion-adapter-probe.json
             out/remotion-adapter-contact-sheet.jpg
             out/remotion-adapter-manifest.json
