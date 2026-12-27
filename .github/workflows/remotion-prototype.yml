@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s out/remotion-prototype.mp4
-          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate \
+          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate,nb_frames \
             -show_entries format=duration -of json out/remotion-prototype.mp4 > out/probe.json
           python - <<'PY'
           import json
