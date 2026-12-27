@@ -41,6 +41,13 @@ const SceneCard: React.FC<{
     [0, 1, 1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
+  const exitProgress = interpolate(
+    frame,
+    [sceneDurationFrames - 12, sceneDurationFrames],
+    [0, 1],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+  const verticalOffset = interpolate(entrance, [0, 1], [70, 0]) - exitProgress * 48;
   const dark = layout !== "quote";
   const background = layout === "quote" ? "#FFFDF8" : colors[index % colors.length];
   const foreground = dark ? "#FFFFFF" : "#173D35";
@@ -61,7 +68,7 @@ const SceneCard: React.FC<{
         color: foreground,
         background,
         opacity,
-        transform: `translateY(${interpolate(entrance, [0, 1], [70, 0])}px) scale(${interpolate(entrance, [0, 1], [0.97, 1])})`,
+        transform: `translateY(${verticalOffset}px) scale(${interpolate(entrance, [0, 1], [0.97, 1])})`,
         boxShadow: "0 28px 70px rgba(0,0,0,.18)"
       }}
     >
