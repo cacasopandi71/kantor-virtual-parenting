@@ -58,7 +58,10 @@ jobs:
           if total_frames > 1350:
               raise SystemExit(f"Narration too long for 45-second pilot: {total_frames} frames")
           props["cues"]=cues
-          props["sceneDurationFrames"]=total_frames//4
+          scene_frames=(total_frames+3)//4
+          if scene_frames*4 > 1350:
+              raise SystemExit("Rounded composition duration exceeds 45 seconds")
+          props["sceneDurationFrames"]=scene_frames
           Path("out/pilot-illustrated-props.json").write_text(json.dumps(props,ensure_ascii=False,indent=2)+"\\n")
           Path("out/pilot-metadata.json").write_text(json.dumps({
             "voice":cue_data["voice"],"wordCount":cue_data["wordCount"],
