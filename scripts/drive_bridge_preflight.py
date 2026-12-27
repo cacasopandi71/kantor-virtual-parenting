@@ -48,7 +48,7 @@ def main():
         result = summarize_health(drive.health())
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
-    except (DriveBridgeError, ValueError) as exc:
+    except Exception as exc:
         # Deliberately omit endpoint, credentials, IDs, and raw response bodies.
         print(json.dumps({
             "result": "BLOCKED",
