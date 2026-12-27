@@ -87,7 +87,7 @@ export const ParentingIllustratedShort: React.FC<IllustratedPilotProps> = ({titl
       <PilotScene scene={scene} index={index} duration={sceneDurationFrames}/>
     </Sequence>)}
     <AbsoluteFill style={{justifyContent:"flex-end",alignItems:"center",padding:"0 90px 155px",pointerEvents:"none"}}>
-      {cues.map((cue,index)=><Sequence key={index} from={cue.startFrame} durationInFrames={cue.durationFrames}>
+      {cues.map((cue,index)=><Sequence key={index} from={cue.startFrame} durationInFrames={cue.durationFrames} layout="none">
         <div style={{background:"rgba(20,42,36,.88)",color:"white",fontSize:34,fontWeight:800,lineHeight:1.2,textAlign:"center",padding:"18px 30px",borderRadius:20,maxWidth:900}}>{cue.text}</div>
       </Sequence>)}
     </AbsoluteFill>
