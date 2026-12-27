@@ -51,11 +51,11 @@ class EdgeTtsStreamTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_collects_audio_and_real_word_boundary_events(self):
         events = [
-            {"type": "audio", "data": b"audio-chunk-1"},
+            {"type": "audio", "data": b"A" * 128},
             {"type": "WordBoundary", "data": {
                 "text": "Halo", "offset": 0, "duration": 2_500_000,
             }},
-            {"type": "audio", "data": b"audio-chunk-2"},
+            {"type": "audio", "data": b"B" * 128},
             {"type": "WordBoundary", "data": {
                 "text": "dunia", "offset": 2_600_000, "duration": 2_000_000,
             }},
@@ -63,7 +63,7 @@ class EdgeTtsStreamTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict("sys.modules", {"edge_tts": self.fake_edge_tts(events)}):
             audio, boundaries = await synthesize("Halo dunia", "id-ID-ArdiNeural", "+0%")
 
-        self.assertEqual(audio, b"audio-chunk-1audio-chunk-2")
+        self.assertEqual(audio, (b"A" * 128) + (b"B" * 128))
         self.assertEqual([item["text"] for item in boundaries], ["Halo", "dunia"])
         self.assertEqual(boundaries[1]["offset"], 2_600_000)
 
