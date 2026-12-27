@@ -29,7 +29,12 @@ on:
           - "4"
           - "5"
       konfirmasi_produksi:
-        description: "Centang hanya jika siap membuat video dan mengirimkannya ke Drive"
+        description: "Jalur lama: produksi dan kirim ke Drive"
+        required: true
+        default: false
+        type: boolean
+      jalur_artifact:
+        description: "Jalur baru: produksi dan simpan artifact GitHub Actions saja; tanpa Drive, YouTube, atau commit"
         required: true
         default: false
         type: boolean
@@ -38,7 +43,7 @@ on:
     - cron: "17 0 * * *" # 07:17 WIB; aktif hanya jika ENABLE_AUTO_PRODUCTION=true
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: kantor-virtual-v8-produksi
@@ -49,12 +54,15 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' &&
        inputs.konfirmasi_produksi == true &&
+       inputs.jalur_artifact != true &&
        github.ref == 'refs/heads/main') ||
       (github.event_name == 'schedule' &&
        vars.ENABLE_AUTO_PRODUCTION == 'true')
 
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
 
     steps:
       # --------------------------------------------------
@@ -532,3 +540,99 @@ jobs:
             git commit -m "chore: simpan hasil produksi v8.1 dan status dasbor"
             git push origin HEAD:main
           fi
+
+  # Isolated production path: no Drive, office telemetry, YouTube, or git push.
+  produksi_artifact:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.jalur_artifact == true &&
+      inputs.konfirmasi_produksi != true &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout branch main (read-only)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Siapkan Python dan FFmpeg
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Pasang FFmpeg dan dependensi
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+
+      - name: Validasi konfigurasi jalur artifact
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          MUSIC_ID: ${{ vars.MUSIC_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$GROQ_API_KEY" || { echo "::error::GROQ_API_KEY belum tersedia"; exit 1; }
+          test -n "$PIXABAY_API_KEY" || { echo "::error::PIXABAY_API_KEY belum tersedia"; exit 1; }
+          test -n "$MUSIC_ID" || { echo "::error::MUSIC_ID belum tersedia"; exit 1; }
+          test -f config/sumber.json
+          test -f musik/licenses.json
+          python -m json.tool config/sumber.json >/dev/null
+          python -m json.tool musik/licenses.json >/dev/null
+
+      - name: Jalankan seluruh pengujian
+        run: python -m unittest discover -s tests -v
+
+      - name: Catat awal jendela produksi
+        id: production_window
+        run: echo "since_epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Produksi dan QC tanpa efek samping eksternal
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          MUSIC_ID: ${{ vars.MUSIC_ID }}
+          INPUT_TOPIC: ${{ inputs.topik }}
+          INPUT_PILLAR: ${{ inputs.pilar }}
+          INPUT_AGE: ${{ inputs.usia }}
+          ALBIRUNI_ARTIFACT_ONLY: "1"
+        run: |
+          set -euo pipefail
+          python -m pipeline.orchestrator \
+            --topik "${INPUT_TOPIC:-}" \
+            --pilar "${INPUT_PILLAR:-}" \
+            --usia "${INPUT_AGE:-2-5 tahun}" \
+            --artifact-only
+
+      - name: Ekspor paket media FFmpeg
+        run: |
+          set -euo pipefail
+          python scripts/export_production_media_bundle.py \
+            --manifests state/manifests \
+            --music-catalog musik/licenses.json \
+            --output out/production-media-bundles \
+            --since-epoch "${{ steps.production_window.outputs.since_epoch }}"
+
+      - name: Simpan paket media sebagai GitHub Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-media-parity-bundles-${{ github.run_id }}
+          path: out/production-media-bundles/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
