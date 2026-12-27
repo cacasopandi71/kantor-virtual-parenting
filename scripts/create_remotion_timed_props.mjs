@@ -26,6 +26,21 @@ export function makeCues(text, audioSeconds) {
     return { text: chunk, startFrame, durationFrames: Math.max(1, endFrame - startFrame) };
   });
 }
+export function validateTimedCues(cues, narrationFrames) {
+  if (!Array.isArray(cues) || cues.length < 1) throw new Error("Timed cues must be a non-empty array");
+  let previousStart = -1;
+  return cues.map((cue, index) => {
+    if (!cue || typeof cue.text !== "string" || !cue.text.trim()
+      || !Number.isInteger(cue.startFrame) || !Number.isInteger(cue.durationFrames)
+      || cue.startFrame < 0 || cue.durationFrames < 1
+      || cue.startFrame < previousStart
+      || cue.startFrame + cue.durationFrames > narrationFrames) {
+      throw new Error(`Invalid or out-of-range timed cue at index ${index}`);
+    }
+    previousStart = cue.startFrame;
+    return { text: cue.text.trim(), startFrame: cue.startFrame, durationFrames: cue.durationFrames };
+  });
+}
 export function buildTimedProps(manifest, durationByScene) {
   if (!Array.isArray(manifest.scenes) || manifest.scenes.length < 1 || manifest.scenes.length > 6) throw new Error("scenes must contain 1 to 6 items");
   const musicVolume = manifest.musicVolume ?? 0.12;
@@ -35,11 +50,14 @@ export function buildTimedProps(manifest, durationByScene) {
     const audioSeconds = durationByScene[index];
     if (!Number.isFinite(audioSeconds) || audioSeconds <= 0) throw new Error(`Invalid narration duration for scene ${index}`);
     const narrationFrames = Math.ceil(audioSeconds * FPS);
+    const cues = scene.cues === undefined
+      ? makeCues(scene.narrationText, audioSeconds)
+      : validateTimedCues(scene.cues, narrationFrames);
     return {
       ...scene,
       narrationFrames,
       durationFrames: Math.ceil((audioSeconds + PAUSE_SECONDS) * FPS),
-      cues: makeCues(scene.narrationText, audioSeconds)
+      cues
     };
   });
   if (!safeLocalAsset(manifest.music, [".wav", ".mp3", ".m4a"])) throw new Error("music must be a safe local audio filename");
@@ -61,6 +79,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(proces
     if (!safeLocalAsset(manifest.music, [".wav", ".mp3", ".m4a"])) throw new Error("music must be a safe local audio filename");
     for (const [index, scene] of manifest.scenes.entries()) {
       if (!scene || !safeLocalAsset(scene.footage, [".mp4"]) || !safeLocalAsset(scene.narration, [".wav", ".mp3", ".m4a"])) throw new Error(`Scene ${index} must use safe local footage and narration filenames`);
+      if (scene.cues !== undefined) validateTimedCues(scene.cues, Number.MAX_SAFE_INTEGER);
     }
     const durations = manifest.scenes.map(scene => probeDuration(path.resolve("public/remotion-test", scene.narration)));
     const props = buildTimedProps(manifest, durations);
