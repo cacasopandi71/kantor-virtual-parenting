@@ -10,6 +10,7 @@ test("preserves video stream and applies production loudnorm target to mixed aud
   assert.ok(args.includes("-c:v") && args[args.indexOf("-c:v") + 1] === "copy");
   assert.ok(args.includes("-af") && args[args.indexOf("-af") + 1] === LOUDNORM_FILTER);
   assert.ok(args.includes("-b:a") && args[args.indexOf("-b:a") + 1] === "128k");
+  assert.ok(args.includes("-ar") && args[args.indexOf("-ar") + 1] === "48000");
   assert.equal(args.at(-1), "out/normalized.mp4");
 });
 
