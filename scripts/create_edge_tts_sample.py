@@ -22,7 +22,8 @@ def main():
         mp3 = out / f"narration-{index}-id-ID-ArdiNeural.mp3"
         edge_tts_sintesis(text, mp3, suara=SUARA_BAWAAN, rate="+0%", max_attempts=5)
         print(f"PASS {mp3.name}: {mp3.stat().st_size} bytes")
-        if index <= 2:
+        # Convert every real narration sample so the four-scene adapter render uses speech, not tones.
+        if index <= len(SCENES):
             wav = Path("public/remotion-test") / f"narration-{index-1}.wav"
             subprocess.run(
                 ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(mp3),
