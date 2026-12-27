@@ -130,3 +130,14 @@ An isolated `MediaContractShort` composition has been added for CI-only validati
 The test workflow generates these assets under `public/remotion-test/`, validates the contract, renders a six-second 1080×1920/30fps MP4, and checks for both video and audio streams. This remains a synthetic-media integration test: it does not yet establish subtitle synchronization, production footage compatibility, real narration intelligibility, loudness compliance, or full production parity.
 
 The first workflow attempt for this addition was cancelled while the branch was receiving successive commits. Treat the test as **pending** until a stable CI run completes successfully.
+
+
+## 9. Phase 3.2 dynamic timing prototype status
+
+An additional isolated `DynamicMediaContract` composition now derives each scene's duration from the actual local narration file duration using `ffprobe`, rounded up to 30 fps, then adds the existing 0.35-second scene pause. The generated scene props carry separate narration and total scene frame counts.
+
+Subtitle cues are generated deterministically in groups of four words. Their display time is distributed across the measured narration duration in proportion to each chunk's character length, matching the existing FFmpeg editor's broad allocation method. The composition renders local footage, narration, timed subtitle overlays, and background music; the test manifest caps music gain at 0.20 (default 0.12).
+
+The CI workflow now renders this timed composition from generated props, verifies H.264/yuv420p 1080×1920 at 30 fps and AAC 48 kHz stereo, checks duration/frame counts, invokes the existing `pipeline.qc.periksa_video` gate, and checks that the mixed audio is non-silent and below digital clipping. All inputs remain synthetic and local. This is an isolated parity experiment, not approval to switch production rendering.
+
+Important limitation: proportional subtitle timing is a deterministic estimate, not word-level forced alignment. The synthetic audio cannot establish real speech intelligibility, subtitle linguistic alignment, or production loudness parity. A real-content review and regression comparison are still required before any production adapter is considered.
