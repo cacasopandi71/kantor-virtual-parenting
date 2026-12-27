@@ -1,0 +1,88 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts.validate_remotion_publisher_handoff import validate, script_digest, probe_video
+
+
+class RemotionHandoffValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.video = Path(self.tmp.name) / "pilot.mp4"
+        self.video.write_bytes(b"x" * 100_001)
+        self.script = {
+            "id": "pilot-001",
+            "judul": "Belajar mandiri",
+            "hook": "Mulai dari hal sederhana",
+            "usia": "2-5 tahun",
+            "pilar": "permainan_5_menit",
+            "sumber": [{"id": "s1", "lembaga": "IDAI", "url": "https://www.idai.or.id/example"}],
+            "adegan": [{"narasi": "Beri anak waktu mencoba.", "kata_kunci_visual": "parent and child", "klaim": []}],
+        }
+        self.evidence = {
+            "id": "pilot-001",
+            "title": "Belajar mandiri",
+            "script_sha256": script_digest(self.script),
+            "llm_provider": "gemini",
+            "tts_provider": "edge_tts",
+            "music_id": "none",
+            "credits": "Ilustrasi original Remotion; narasi Edge-TTS",
+            "clips": [{"provider": "remotion-generated", "id": "ParentingIllustratedShort", "url": "https://github.com/cacasopandi71/kantor-virtual-parenting/blob/main/remotion/ParentingIllustratedShort.tsx"}],
+            "qa": {"kehangatan": 4, "akurasi": 5, "kesesuaian_usia": 4, "reviewed_by": "human-reviewer", "reviewed_at": "2026-12-27T10:00:00Z"},
+        }
+        self.metadata = {"fps": 30, "timingQuality": "estimated", "timingSource": "measured audio duration", "voice": "id-ID-ArdiNeural", "audioDurationSeconds": 23.88}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_accepts_complete_handoff_evidence(self):
+        errors, digest = validate(self.evidence, self.script, self.metadata, self.video)
+        self.assertEqual(errors, [])
+        self.assertEqual(digest, self.evidence["script_sha256"])
+
+    def test_rejects_missing_production_provenance(self):
+        evidence = dict(self.evidence)
+        evidence["music_id"] = ""
+        evidence["clips"] = []
+        errors, _ = validate(evidence, self.script, self.metadata, self.video)
+        self.assertTrue(any("music_id" in e for e in errors))
+        self.assertTrue(any("clips" in e for e in errors))
+
+    def test_rejects_invented_or_unreviewed_qa(self):
+        evidence = json.loads(json.dumps(self.evidence))
+        evidence["qa"]["reviewed_by"] = ""
+        evidence["qa"]["akurasi"] = 6
+        errors, _ = validate(evidence, self.script, self.metadata, self.video)
+        self.assertTrue(any("reviewed_by" in e for e in errors))
+        self.assertTrue(any("akurasi" in e for e in errors))
+
+    def test_rejects_script_checksum_mismatch(self):
+        evidence = dict(self.evidence)
+        evidence["script_sha256"] = "0" * 64
+        errors, _ = validate(evidence, self.script, self.metadata, self.video)
+        self.assertTrue(any("tidak cocok" in e for e in errors))
+
+    def test_rejects_unknown_timing_quality(self):
+        metadata = dict(self.metadata)
+        metadata["timingQuality"] = "guaranteed"
+        errors, _ = validate(self.evidence, self.script, metadata, self.video)
+        self.assertTrue(any("timingQuality" in e for e in errors))
+
+    def test_probe_requires_exact_private_pipeline_media_profile(self):
+        # Probe result is tested independently; no real media/network access.
+        with patch("scripts.validate_remotion_publisher_handoff.subprocess.run") as run:
+            run.return_value.stdout = json.dumps({
+                "streams": [
+                    {"codec_type": "video", "codec_name": "h264", "width": 1080, "height": 1920, "avg_frame_rate": "30/1"},
+                    {"codec_type": "audio", "codec_name": "aac", "sample_rate": "48000", "channels": 2},
+                ],
+                "format": {"duration": "25.47"},
+            })
+            self.assertEqual(probe_video(self.video)["fps"], 30)
+
+
+if __name__ == "__main__":
+    unittest.main()
