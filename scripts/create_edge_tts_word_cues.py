@@ -6,6 +6,7 @@ local paths and does not touch Drive, manifests, YouTube, or production workflow
 import argparse
 import asyncio
 import json
+import subprocess
 from pathlib import Path
 
 TICKS_PER_SECOND = 10_000_000
@@ -70,6 +71,36 @@ async def synthesize(text, voice, rate):
     return bytes(audio), boundaries
 
 
+def estimated_cues_from_audio(text, audio_path, fps=DEFAULT_FPS, words_per_cue=4):
+    """Estimate cue timing from measured MP3 duration; never label as WordBoundary."""
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+        check=True, capture_output=True, text=True,
+    )
+    duration_seconds = float(probe.stdout.strip())
+    if duration_seconds <= 0:
+        raise RuntimeError("Could not measure synthesized audio duration")
+    words = text.split()
+    if not words:
+        raise ValueError("text must contain words")
+    groups = [words[i:i + words_per_cue] for i in range(0, len(words), words_per_cue)]
+    weights = [sum(len(word) for word in group) + len(group) - 1 for group in groups]
+    total_weight = sum(weights)
+    total_frames = max(1, round(duration_seconds * fps))
+    cues, cursor, consumed = [], 0, 0
+    for index, (group, weight) in enumerate(zip(groups, weights)):
+        consumed += weight
+        end = total_frames if index == len(groups) - 1 else round(total_frames * consumed / total_weight)
+        cues.append({
+            "text": " ".join(group),
+            "startFrame": cursor,
+            "durationFrames": max(1, end - cursor),
+        })
+        cursor = end
+    return cues, len(words), duration_seconds
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--text", required=True)
@@ -79,22 +110,41 @@ def main():
     parser.add_argument("--rate", default="+0%")
     parser.add_argument("--fps", type=int, default=DEFAULT_FPS)
     parser.add_argument("--words-per-cue", type=int, default=4)
+    parser.add_argument("--allow-estimated-cues", action="store_true",
+                        help="Fallback to cue timing estimated from measured audio duration")
     args = parser.parse_args()
 
     audio, boundaries = asyncio.run(synthesize(args.text, args.voice, args.rate))
-    cues = boundaries_to_cues(boundaries, args.fps, args.words_per_cue)
     audio_path, cues_path = Path(args.audio), Path(args.cues)
     audio_path.parent.mkdir(parents=True, exist_ok=True)
     cues_path.parent.mkdir(parents=True, exist_ok=True)
     audio_path.write_bytes(audio)
+
+    if boundaries:
+        cues = boundaries_to_cues(boundaries, args.fps, args.words_per_cue)
+        source = "Edge-TTS WordBoundary metadata"
+        timing_quality = "word-boundary"
+        word_count = len(boundaries)
+        duration_seconds = None
+    elif args.allow_estimated_cues:
+        cues, word_count, duration_seconds = estimated_cues_from_audio(
+            args.text, audio_path, args.fps, args.words_per_cue
+        )
+        source = "estimated from measured synthesized MP3 duration; not WordBoundary metadata"
+        timing_quality = "estimated"
+    else:
+        raise RuntimeError("Edge-TTS returned no WordBoundary metadata; refusing estimated subtitles")
+
     cues_path.write_text(json.dumps({
         "voice": args.voice,
         "fps": args.fps,
-        "source": "Edge-TTS WordBoundary metadata",
-        "wordCount": len(boundaries),
+        "source": source,
+        "timingQuality": timing_quality,
+        "audioDurationSeconds": duration_seconds,
+        "wordCount": word_count,
         "cues": cues,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Generated {audio_path} and {len(cues)} timestamped cues from {len(boundaries)} words")
+    print(f"Generated {audio_path} and {len(cues)} {timing_quality} cues for {word_count} words")
 
 
 if __name__ == "__main__":
