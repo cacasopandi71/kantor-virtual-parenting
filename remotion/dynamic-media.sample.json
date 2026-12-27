@@ -1,0 +1,9 @@
+{
+  "title": "Uji Sinkronisasi Narasi dan Subtitle",
+  "music": "music.wav",
+  "musicVolume": 0.12,
+  "scenes": [
+    { "footage": "footage-0.mp4", "narration": "narration-0.wav", "narrationText": "Beri kesempatan anak mencoba dengan caranya sendiri.", "label": "Beri kesempatan", "caption": "Biarkan anak mencoba dengan caranya." },
+    { "footage": "footage-1.mp4", "narration": "narration-1.wav", "narrationText": "Dampingi dengan sabar dan tawarkan bantuan ketika diperlukan.", "label": "Dampingi dengan sabar", "caption": "Tawarkan bantuan ketika diperlukan." }
+  ]
+}
