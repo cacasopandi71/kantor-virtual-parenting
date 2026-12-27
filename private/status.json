@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-27T08:18:57+07:00",
+  "updated_at": "2026-12-27T08:26:09+07:00",
   "next_run_at": "2026-12-27T08:30:00+07:00",
   "summary": {
     "waiting_total": 0
@@ -104,6 +104,15 @@
   },
   "videos": [
     {
+      "id": "20261224-e1a09a85",
+      "title": "Kenapa Balita Belum Lancar Bergiliran Saat Bermain?",
+      "stage": "publisher",
+      "status": "scheduled",
+      "note": "Video tetap PRIVATE dan siap dipublikasikan manual oleh CEO melalui YouTube Studio.",
+      "updated_at": "2026-12-27T08:26:08+07:00",
+      "url": "https://drive.google.com/file/d/15_IktORX9IASZTc1IZ9nDncnyVIAQEzp/view"
+    },
+    {
       "id": "20261224-085c7eb1",
       "title": "Ajak Anak Merapikan Mainan dengan Kata Positif",
       "stage": "publisher",
@@ -165,15 +174,6 @@
       "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
       "updated_at": "2026-12-26T23:01:26.653Z",
       "url": "https://drive.google.com/file/d/13SpqcB_UKAn0eSgoiDkfrqd4SJNkBIIt/view"
-    },
-    {
-      "id": "20261224-e1a09a85",
-      "title": "Kenapa Balita Belum Lancar Bergiliran Saat Bermain?",
-      "stage": "publisher",
-      "status": "approved",
-      "note": "Disetujui CEO melalui dashboard; menunggu proses Publisher",
-      "updated_at": "2026-12-26T22:59:40.929Z",
-      "url": "https://drive.google.com/file/d/15_IktORX9IASZTc1IZ9nDncnyVIAQEzp/view"
     },
     {
       "id": "20261206-57fed971",
