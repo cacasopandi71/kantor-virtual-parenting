@@ -66,8 +66,6 @@ async def synthesize(text, voice, rate):
             })
     if len(audio) < 128:
         raise RuntimeError("Edge-TTS returned no usable audio")
-    if not boundaries:
-        raise RuntimeError("Edge-TTS returned no WordBoundary metadata; refusing estimated subtitles")
     return bytes(audio), boundaries
 
 
