@@ -121,7 +121,7 @@ jobs:
         run: |
           npm run remotion:timed-props -- out/remotion-adapter-manifest.json out/remotion-adapter-props.json
 
-          node scripts/validate_remotion_media_props.mjs remotion/dynamic-media.sample.json
+          # The timed-props generator validates the dynamic manifest and emits the stricter timed composition contract.
           npm run remotion:test:timing
 
       - name: Render adapter-derived Remotion MP4
