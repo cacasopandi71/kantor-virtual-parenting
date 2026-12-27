@@ -49,6 +49,16 @@ node --test scripts/validate_remotion_props.test.mjs
 
 The schema and validator make the template input explicit; they do not connect the prototype to production content sources or workflows.
 
+## Render dari naskah JSON
+
+Contoh naskah siap pakai tersedia di `remotion/examples/parenting-short.sample.json`. Setelah dependensi terpasang dan audio uji dibuat, render naskah dengan:
+
+```bash
+npm run remotion:render -- remotion/examples/parenting-short.sample.json out/parenting-short-sample.mp4
+```
+
+Perintah akan memeriksa format JSON, batas panjang teks, jumlah adegan, durasi, dan layout sebelum menjalankan Remotion. Hasilnya disimpan sebagai MP4 di lokasi yang diberikan. Renderer menggunakan Free License flag untuk pengujian lokal; pastikan penggunaan Anda memenuhi ketentuan lisensi Remotion yang berlaku.
+
 ## Batasan keselamatan
 
 - Workflow GitHub Actions berjalan pada push ke branch prototipe, pull request ke `main`, atau pemicu manual.
