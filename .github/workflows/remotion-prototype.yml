@@ -94,7 +94,7 @@ jobs:
 
       - name: Render dynamically timed local media contract
         run: |
-          npm run remotion:render -- out/remotion-dynamic-props.json out/remotion-dynamic-media.mp4 --composition=DynamicMediaContract
+          npx remotion render remotion/index.ts DynamicMediaContract out/remotion-dynamic-media.mp4 \\\n            --props=out/remotion-dynamic-props.json --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
 
       - name: Validate dynamic render, audio mix, and shared production QC
         run: |
