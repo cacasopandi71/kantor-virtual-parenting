@@ -42,6 +42,11 @@ jobs:
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
 
+      - name: Validate Remotion input props
+        run: |
+          node scripts/validate_remotion_props.mjs remotion/sample-props.json
+          node scripts/validate_remotion_props.test.mjs
+
       - name: Render baseline synthetic video
         run: |
           mkdir -p out
@@ -76,6 +81,12 @@ jobs:
 
       - name: Generate minimum and maximum boundary props
         run: node scripts/create_remotion_boundary_props.mjs
+
+      - name: Validate generated boundary props
+        run: |
+          node scripts/validate_remotion_props.mjs out/remotion-min-props.json
+          node scripts/validate_remotion_props.mjs out/remotion-max-props.json
+          node scripts/validate_remotion_props.mjs out/remotion-long-copy-props.json
 
       - name: Render minimum duration boundary (1 × 90 frames)
         run: |
