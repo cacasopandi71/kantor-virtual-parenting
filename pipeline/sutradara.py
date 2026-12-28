@@ -13,6 +13,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from .footage_queries import perluas_query_visual
+
 API = "https://pixabay.com/api/videos/"
 CACHE_TTL = 24 * 60 * 60
 
@@ -190,7 +192,8 @@ def cari_klip(kata_kunci, dipakai=(), ambil_json=_ambil_json, kunci=None, min_du
     """Pixabay otomatis; jika gagal, gunakan katalog Mixkit yang sudah diunduh manual."""
     alasan = None
     try:
-        return _cari_pixabay(kata_kunci, dipakai, ambil_json, kunci, min_durasi, cache_dir)
+        query_pixabay = perluas_query_visual(kata_kunci)
+        return _cari_pixabay(query_pixabay, dipakai, ambil_json, kunci, min_durasi, cache_dir)
     except TanpaFootage as e:
         alasan = str(e)
     try:
