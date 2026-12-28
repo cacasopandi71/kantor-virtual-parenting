@@ -2,7 +2,7 @@ name: Pixabay Semantic Footage Audit — Read Only
 
 on:
   pull_request:
-    branches: [main]
+    branches: [feat/semantic-footage-query-selection]
     paths:
       - "scripts/pixabay_scene_audit.py"
       - "pipeline/footage_queries.py"
