@@ -115,7 +115,7 @@ jobs:
           test -n "$music"
           codec=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$music")
           if [ "$codec" = "pcm_s16le" ] || [ "$codec" = "pcm_s24le" ]; then
-            ffmpeg -y -hide_banner -loglevel error -i "$music" -t 45.4 -c:a pcm_s16le public/remotion-test/parity-music.wav
+            ffmpeg -y -hide_banner -loglevel error -i "$music" -c:a pcm_s16le public/remotion-test/parity-music.wav
           else
             ffmpeg -y -hide_banner -loglevel error -i "$music" -t 45.4 -c:a pcm_s16le public/remotion-test/parity-music.wav
           fi
@@ -123,6 +123,11 @@ jobs:
 
       - name: Install pinned Remotion dependencies
         run: npm install --no-package-lock
+
+      - name: Run timed-subtitle and editorial-checklist unit tests
+        run: |
+          npm run remotion:test:timing
+          python -m unittest tests.test_build_editorial_review -v
 
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
@@ -184,8 +189,21 @@ jobs:
           set -euo pipefail
           ffmpeg -hide_banner -i out/source-ffmpeg-master.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2> out/ffmpeg-master-loudness.txt
           ffmpeg -hide_banner -i out/remotion-real-assets.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2> out/remotion-loudness.txt
-          ffmpeg -y -hide_banner -loglevel error -i out/source-ffmpeg-master.mp4 -vf "select='eq(n,150)+eq(n,450)+eq(n,750)+eq(n,1050)',scale=270:480,tile=2x2" -fps_mode passthrough out/ffmpeg-contact-sheet.jpg
-          ffmpeg -y -hide_banner -loglevel error -i out/remotion-real-assets.mp4 -vf "select='eq(n,150)+eq(n,450)+eq(n,750)+eq(n,1050)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-contact-sheet.jpg
+          python - <<'PY'
+          import json, subprocess
+          props=json.load(open("out/real-asset-remotion-props.json"))
+          offsets=[]; total=0
+          for scene in props["scenes"]:
+            offsets.append(total + scene["durationFrames"] // 2)
+            total += scene["durationFrames"]
+          select="+".join(f"eq(n,{frame})" for frame in offsets)
+          for source, target in [
+            ("out/source-ffmpeg-master.mp4","out/ffmpeg-contact-sheet.jpg"),
+            ("out/remotion-real-assets.mp4","out/remotion-contact-sheet.jpg"),
+          ]:
+            subprocess.run(["ffmpeg","-y","-hide_banner","-loglevel","error","-i",source,
+              "-vf",f"select='{select}',scale=270:480,tile=2x2","-fps_mode","passthrough",target],check=True)
+          PY
           python - <<'PY'
           import json, pathlib, subprocess
           files=["out/source-ffmpeg-master.mp4","out/remotion-real-assets.mp4"]
