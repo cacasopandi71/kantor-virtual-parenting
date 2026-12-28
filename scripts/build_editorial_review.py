@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 def _scene_number(path):
-    match = re.search(r"(\\d+)", Path(path).stem)
+    match = re.search(r"(\d+)", Path(path).stem)
     if not match:
         raise ValueError(f"Scene footage has no numeric index: {path}")
     return int(match.group(1))
@@ -81,7 +81,7 @@ def main(argv):
     script = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
     bundle = json.loads(Path(argv[2]).read_text(encoding="utf-8"))
     result = build_editorial_review(script, bundle)
-    Path(argv[3]).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    Path(argv[3]).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Editorial review checklist created: {len(result['scenes'])} scenes; human review pending")
 
 
