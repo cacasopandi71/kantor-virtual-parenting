@@ -78,10 +78,21 @@ jobs:
                       raise SystemExit(f"Asset integrity failure: {a['path']}")
               out=pathlib.Path("public/remotion-test")
               out.mkdir(parents=True,exist_ok=True)
-              for a in manifest["assets"]:
-                  if a["role"] in ("scene_footage","scene_narration","licensed_background_music"):
-                      target=out/pathlib.Path(a["path"]).name
-                      target.write_bytes(z.read(prefix+a["path"]))
+              import re
+              footage=sorted((a for a in manifest["assets"] if a["role"]=="scene_footage"),
+                             key=lambda a:int(re.search(r"(\d+)",pathlib.Path(a["path"]).stem).group(1)))
+              narration=sorted((a for a in manifest["assets"] if a["role"]=="scene_narration"),
+                              key=lambda a:int(re.search(r"(\d+)",pathlib.Path(a["path"]).stem).group(1)))
+              if len(footage)!=4 or len(narration)!=4:
+                  raise SystemExit(f"Expected 4 footage and 4 narration assets, got {len(footage)} and {len(narration)}")
+              for i,a in enumerate(footage,1):
+                  (out/f"scene-{i:02d}-footage.mp4").write_bytes(z.read(prefix+a["path"]))
+              for i,a in enumerate(narration,1):
+                  (out/f"scene-{i:02d}-narration.mp3").write_bytes(z.read(prefix+a["path"]))
+              music=[a for a in manifest["assets"] if a["role"]=="licensed_background_music"]
+              if len(music)!=1:
+                  raise SystemExit(f"Expected exactly one licensed music asset, got {len(music)}")
+              (out/pathlib.Path(music[0]["path"]).name).write_bytes(z.read(prefix+music[0]["path"]))
               (pathlib.Path("out")).mkdir(exist_ok=True)
               pathlib.Path("out/source-bundle-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
               pathlib.Path("out/source-ffmpeg-master.mp4").write_bytes(z.read(prefix+"ffmpeg-master.mp4"))
