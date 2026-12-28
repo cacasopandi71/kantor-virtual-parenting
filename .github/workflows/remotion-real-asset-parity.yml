@@ -81,6 +81,7 @@ jobs:
                       target.write_bytes(z.read(prefix+a["path"]))
               (pathlib.Path("out")).mkdir(exist_ok=True)
               pathlib.Path("out/source-bundle-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+              pathlib.Path("out/source-ffmpeg-master.mp4").write_bytes(z.read(prefix+"ffmpeg-master.mp4"))
               script=json.loads(z.read(prefix+"script.json"))
               pathlib.Path("out/source-script.json").write_text(json.dumps(script,ensure_ascii=False,indent=2)+"\n")
               print({"job_id":manifest["job_id"],"verified_assets":len(manifest["assets"]),"scenes":manifest["scene_count"]})
@@ -158,13 +159,13 @@ jobs:
       - name: Measure both render audio and produce comparison contact sheets
         run: |
           set -euo pipefail
-          ffmpeg -hide_banner -i incoming/20261228-dba15036/ffmpeg-master.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2> out/ffmpeg-master-loudness.txt
+          ffmpeg -hide_banner -i out/source-ffmpeg-master.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2> out/ffmpeg-master-loudness.txt
           ffmpeg -hide_banner -i out/remotion-real-assets.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2> out/remotion-loudness.txt
-          ffmpeg -y -hide_banner -loglevel error -i incoming/20261228-dba15036/ffmpeg-master.mp4 -vf "select='eq(n,150)+eq(n,450)+eq(n,750)+eq(n,1050)',scale=270:480,tile=2x2" -fps_mode passthrough out/ffmpeg-contact-sheet.jpg
+          ffmpeg -y -hide_banner -loglevel error -i out/source-ffmpeg-master.mp4 -vf "select='eq(n,150)+eq(n,450)+eq(n,750)+eq(n,1050)',scale=270:480,tile=2x2" -fps_mode passthrough out/ffmpeg-contact-sheet.jpg
           ffmpeg -y -hide_banner -loglevel error -i out/remotion-real-assets.mp4 -vf "select='eq(n,150)+eq(n,450)+eq(n,750)+eq(n,1050)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-contact-sheet.jpg
           python - <<'PY'
           import json, pathlib, subprocess
-          files=["incoming/20261228-dba15036/ffmpeg-master.mp4","out/remotion-real-assets.mp4"]
+          files=["out/source-ffmpeg-master.mp4","out/remotion-real-assets.mp4"]
           rows=[]
           for f in files:
             p=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_name,width,height,avg_frame_rate,nb_frames,sample_rate,channels","-show_entries","format=duration","-of","json",f],text=True))
@@ -184,6 +185,7 @@ jobs:
             out/remotion-real-assets-probe.json
             out/real-asset-remotion-props.json
             out/source-bundle-manifest.json
+            out/source-ffmpeg-master.mp4
             out/source-script.json
             out/music-probe.json
             out/ffmpeg-master-loudness.txt
