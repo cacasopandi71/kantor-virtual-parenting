@@ -107,8 +107,8 @@ jobs:
           mkdir -p public/remotion-test out
           for i in 1 2 3 4; do
             src=$(printf "public/remotion-test/scene-%02d-footage.mp4" "$i")
-            dst=$(printf "public/remotion-test/scene-%02d-footage-loop.mp4" "$i")
-            ffmpeg -y -hide_banner -loglevel error -stream_loop -1 -i "$src" -t 11.35 -an -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p" -c:v libx264 -preset veryfast -crf 22 "$dst"
+            dst=$(printf "public/remotion-test/scene-%02d-footage-normalized.mp4" "$i")
+            ffmpeg -y -hide_banner -loglevel error -i "$src" -an -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p" -c:v libx264 -preset veryfast -crf 22 "$dst"
             mv "$dst" "$src"
           done
           music=$(find public/remotion-test -maxdepth 1 -name 'BGM171_Note.mp3' -print -quit)
@@ -127,45 +127,54 @@ jobs:
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
 
-      - name: Build real-asset composition props from production script
+      - name: Build narration-timed props and editorial review checklist
         run: |
+          set -euo pipefail
           python - <<'PY'
           import json, pathlib
           script=json.loads(pathlib.Path("out/source-script.json").read_text())
           scenes=script["adegan"]
           if len(scenes)!=4: raise SystemExit("Parity pilot expects exactly four production scenes")
-          props={
-            "title":script["judul"],
-            "music":"parity-music.wav",
-            "musicVolume":0.08,
-            "sceneDurationFrames":340,
+          manifest={
+            "title":script["judul"],"music":"parity-music.wav","musicVolume":0.08,
             "scenes":[
               {"footage":f"scene-{i:02d}-footage.mp4",
                "narration":f"scene-{i:02d}-narration.mp3",
+               "narrationText":s.get("narasi",""),
                "label":s.get("kata_kunci_visual","Adegan"),
-               "caption":s.get("narasi","")}
+               "caption":s.get("kata_kunci_visual","")}
               for i,s in enumerate(scenes,1)
             ]
           }
-          pathlib.Path("out/real-asset-remotion-props.json").write_text(json.dumps(props,ensure_ascii=False,indent=2)+"\n")
-          print({"composition":"MediaContractShort","scene_count":len(scenes),"frames":1360,"duration_seconds":1360/30})
+          pathlib.Path("out/real-asset-remotion-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n")
+          PY
+          node scripts/create_remotion_timed_props.mjs out/real-asset-remotion-manifest.json out/real-asset-remotion-props.json
+          python scripts/build_editorial_review.py out/source-script.json out/source-bundle-manifest.json out/editorial-review.json
+          python - <<'PY'
+          import json
+          p=json.load(open("out/real-asset-remotion-props.json"))
+          frames=sum(s["durationFrames"] for s in p["scenes"])
+          if frames > 180*30: raise SystemExit("Timed composition exceeds 180 seconds")
+          print({"composition":"DynamicMediaContract","scene_count":len(p["scenes"]),"frames":frames,"duration_seconds":frames/30})
           PY
 
-      - name: Render same production footage and narration in Remotion
+      - name: Render same production footage with narration-timed subtitles
         run: |
           set -euo pipefail
-          npx remotion render remotion/index.ts MediaContractShort out/remotion-real-assets.mp4 --props=out/real-asset-remotion-props.json --codec=h264 --crf=22 --pixel-format=yuv420p --license-key=free-license
+          npx remotion render remotion/index.ts DynamicMediaContract out/remotion-real-assets.mp4 --props=out/real-asset-remotion-props.json --codec=h264 --crf=22 --pixel-format=yuv420p --license-key=free-license
           ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,sample_rate,channels -show_entries format=duration -of json out/remotion-real-assets.mp4 > out/remotion-real-assets-probe.json
           python - <<'PY'
           import json
           from fractions import Fraction
           p=json.load(open("out/remotion-real-assets-probe.json"))
+          props=json.load(open("out/real-asset-remotion-props.json"))
           v=next(x for x in p["streams"] if x["codec_type"]=="video")
           a=next(x for x in p["streams"] if x["codec_type"]=="audio")
           frames=int(v.get("nb_frames","0")); duration=float(p["format"]["duration"])
+          expected=sum(s["durationFrames"] for s in props["scenes"])
           assert (v["width"],v["height"])==(1080,1920),v
           assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
-          assert frames==1360,frames
+          assert frames==expected,(frames,expected)
           assert a["codec_name"]=="aac",a
           print({"frames":frames,"duration_seconds":duration,"video":"H.264 1080x1920 30fps","audio":"AAC"})
           PY
@@ -198,6 +207,8 @@ jobs:
             out/remotion-real-assets.mp4
             out/remotion-real-assets-probe.json
             out/real-asset-remotion-props.json
+            out/real-asset-remotion-manifest.json
+            out/editorial-review.json
             out/source-bundle-manifest.json
             out/source-ffmpeg-master.mp4
             out/source-script.json
