@@ -1,0 +1,195 @@
+name: Real Asset Remotion Parity — Isolated
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful FFmpeg artifact run ID"
+        required: true
+        default: "52190848889"
+      artifact_name:
+        description: "GitHub Actions artifact name"
+        required: true
+        default: "production-media-parity-bundles-52190848889"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: real-asset-remotion-parity
+  cancel-in-progress: false
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout isolated parity branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node and Python
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Download original production artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: incoming
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+
+      - name: Verify bundle checksums and stage real production assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, pathlib, zipfile
+          root=pathlib.Path("incoming")
+          zips=list(root.glob("*-media-parity-bundle.zip"))
+          if len(zips)!=1: raise SystemExit(f"Expected one inner bundle, got {len(zips)}")
+          with zipfile.ZipFile(zips[0]) as z:
+              bad=z.testzip()
+              if bad: raise SystemExit(f"Corrupt ZIP member: {bad}")
+              names=z.namelist()
+              manifests=[n for n in names if n.endswith("/bundle-manifest.json")]
+              if len(manifests)!=1: raise SystemExit("Missing/ambiguous bundle manifest")
+              prefix=manifests[0].rsplit("/",1)[0]+"/"
+              manifest=json.loads(z.read(manifests[0]))
+              for a in manifest["assets"]:
+                  p=prefix+a["path"]
+                  data=z.read(p)
+                  digest=hashlib.sha256(data).hexdigest()
+                  if len(data)!=a["size_bytes"] or digest!=a["sha256"]:
+                      raise SystemExit(f"Asset integrity failure: {a['path']}")
+              out=pathlib.Path("public/remotion-test")
+              out.mkdir(parents=True,exist_ok=True)
+              for a in manifest["assets"]:
+                  if a["role"] in ("scene_footage","scene_narration","licensed_background_music"):
+                      target=out/pathlib.Path(a["path"]).name
+                      target.write_bytes(z.read(prefix+a["path"]))
+              (pathlib.Path("out")).mkdir(exist_ok=True)
+              pathlib.Path("out/source-bundle-manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+              script=json.loads(z.read(prefix+"script.json"))
+              pathlib.Path("out/source-script.json").write_text(json.dumps(script,ensure_ascii=False,indent=2)+"\n")
+              print({"job_id":manifest["job_id"],"verified_assets":len(manifest["assets"]),"scenes":manifest["scene_count"]})
+          PY
+
+      - name: Prepare identical source clips and convert music by detected codec
+        run: |
+          set -euo pipefail
+          mkdir -p public/remotion-test out
+          for i in 1 2 3 4; do
+            src=$(printf "public/remotion-test/scene-%02d-footage.mp4" "$i")
+            dst=$(printf "public/remotion-test/scene-%02d-footage-loop.mp4" "$i")
+            ffmpeg -y -hide_banner -loglevel error -stream_loop -1 -i "$src" -t 11.35 -an -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p" -c:v libx264 -preset veryfast -crf 22 "$dst"
+            mv "$dst" "$src"
+          done
+          music=$(find public/remotion-test -maxdepth 1 -name 'BGM171_Note.mp3' -print -quit)
+          test -n "$music"
+          codec=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$music")
+          if [ "$codec" = "pcm_s16le" ] || [ "$codec" = "pcm_s24le" ]; then
+            ffmpeg -y -hide_banner -loglevel error -i "$music" -t 45.4 -c:a pcm_s16le public/remotion-test/parity-music.wav
+          else
+            ffmpeg -y -hide_banner -loglevel error -i "$music" -t 45.4 -c:a pcm_s16le public/remotion-test/parity-music.wav
+          fi
+          ffprobe -v error -show_entries format=duration -of json public/remotion-test/parity-music.wav > out/music-probe.json
+
+      - name: Install pinned Remotion dependencies
+        run: npm install --no-package-lock
+
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Build real-asset composition props from production script
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          script=json.loads(pathlib.Path("out/source-script.json").read_text())
+          scenes=script["adegan"]
+          if len(scenes)!=4: raise SystemExit("Parity pilot expects exactly four production scenes")
+          props={
+            "title":script["judul"],
+            "music":"parity-music.wav",
+            "musicVolume":0.08,
+            "sceneDurationFrames":340,
+            "scenes":[
+              {"footage":f"scene-{i:02d}-footage.mp4",
+               "narration":f"scene-{i:02d}-narration.mp3",
+               "label":s.get("kata_kunci_visual","Adegan"),
+               "caption":s.get("narasi","")}
+              for i,s in enumerate(scenes,1)
+            ]
+          }
+          pathlib.Path("out/real-asset-remotion-props.json").write_text(json.dumps(props,ensure_ascii=False,indent=2)+"\n")
+          print({"composition":"MediaContractShort","scene_count":len(scenes),"frames":1360,"duration_seconds":1360/30})
+          PY
+
+      - name: Render same production footage and narration in Remotion
+        run: |
+          set -euo pipefail
+          npx remotion render remotion/index.ts MediaContractShort out/remotion-real-assets.mp4 --props=out/real-asset-remotion-props.json --codec=h264 --crf=22 --pixel-format=yuv420p --license-key=free-license
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,sample_rate,channels -show_entries format=duration -of json out/remotion-real-assets.mp4 > out/remotion-real-assets-probe.json
+          python - <<'PY'
+          import json
+          from fractions import Fraction
+          p=json.load(open("out/remotion-real-assets-probe.json"))
+          v=next(x for x in p["streams"] if x["codec_type"]=="video")
+          a=next(x for x in p["streams"] if x["codec_type"]=="audio")
+          frames=int(v.get("nb_frames","0")); duration=float(p["format"]["duration"])
+          assert (v["width"],v["height"])==(1080,1920),v
+          assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
+          assert frames==1360,frames
+          assert a["codec_name"]=="aac",a
+          print({"frames":frames,"duration_seconds":duration,"video":"H.264 1080x1920 30fps","audio":"AAC"})
+          PY
+
+      - name: Measure both render audio and produce comparison contact sheets
+        run: |
+          set -euo pipefail
+          ffmpeg -hide_banner -i incoming/20261228-dba15036/ffmpeg-master.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2> out/ffmpeg-master-loudness.txt
+          ffmpeg -hide_banner -i out/remotion-real-assets.mp4 -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null - 2> out/remotion-loudness.txt
+          ffmpeg -y -hide_banner -loglevel error -i incoming/20261228-dba15036/ffmpeg-master.mp4 -vf "select='eq(n,150)+eq(n,450)+eq(n,750)+eq(n,1050)',scale=270:480,tile=2x2" -fps_mode passthrough out/ffmpeg-contact-sheet.jpg
+          ffmpeg -y -hide_banner -loglevel error -i out/remotion-real-assets.mp4 -vf "select='eq(n,150)+eq(n,450)+eq(n,750)+eq(n,1050)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-contact-sheet.jpg
+          python - <<'PY'
+          import json, pathlib, subprocess
+          files=["incoming/20261228-dba15036/ffmpeg-master.mp4","out/remotion-real-assets.mp4"]
+          rows=[]
+          for f in files:
+            p=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_entries","stream=codec_name,width,height,avg_frame_rate,nb_frames,sample_rate,channels","-show_entries","format=duration","-of","json",f],text=True))
+            v=next(s for s in p["streams"] if s["codec_name"] in ("h264","hevc"))
+            a=next(s for s in p["streams"] if s.get("codec_name") in ("aac","mp3","pcm_s16le"))
+            rows.append({"file":f,"video":v,"audio":a,"duration":p["format"]["duration"]})
+          pathlib.Path("out/parity-technical-report.json").write_text(json.dumps({"renders":rows,"editorial_review_required":True,"known_limitation":"MediaContractShort uses fixed per-scene windows and does not reproduce original ASS subtitle timing."},indent=2)+"\n")
+          print(json.dumps(rows,indent=2))
+          PY
+
+      - name: Upload parity evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-asset-remotion-parity-${{ inputs.source_run_id }}
+          path: |
+            out/remotion-real-assets.mp4
+            out/remotion-real-assets-probe.json
+            out/real-asset-remotion-props.json
+            out/source-bundle-manifest.json
+            out/source-script.json
+            out/music-probe.json
+            out/ffmpeg-master-loudness.txt
+            out/remotion-loudness.txt
+            out/ffmpeg-contact-sheet.jpg
+            out/remotion-contact-sheet.jpg
+            out/parity-technical-report.json
+          if-no-files-found: error
+          retention-days: 14
