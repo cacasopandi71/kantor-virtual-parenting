@@ -29,14 +29,13 @@ export const DynamicMediaContract: React.FC<DynamicMediaProps> = ({ title, scene
               </Loop>
               <AbsoluteFill style={{ justifyContent: "flex-end", padding: 88, background: "linear-gradient(transparent 42%, rgba(0,0,0,.84))" }}>
                 <div style={{ color: "#F2C18D", fontSize: 28, fontWeight: 800, letterSpacing: 5 }}>ALBIRUNI STUDIO</div>
-                <div style={{ color: "white", fontSize: 64, fontWeight: 900, marginTop: 24 }}>{scene.label}</div>
-                <div style={{ color: "white", fontSize: 34, marginTop: 18, lineHeight: 1.25 }}>{scene.caption}</div>
+                <div style={{ color: "white", fontSize: 56, fontWeight: 900, marginTop: 24, maxWidth: 900 }}>{scene.label}</div>
               </AbsoluteFill>
               <Audio src={staticFile(`remotion-test/${scene.narration}`)} />
               {scene.cues.map((cue, cueIndex) => (
                 <Sequence key={cueIndex} from={cue.startFrame} durationInFrames={cue.durationFrames}>
-                  <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: 90, pointerEvents: "none" }}>
-                    <div style={{ color: "white", backgroundColor: "rgba(0,0,0,.68)", padding: "18px 28px", borderRadius: 18, fontSize: 38, fontWeight: 700, textAlign: "center", lineHeight: 1.25 }}>
+                  <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", padding: "0 90px 300px", pointerEvents: "none" }}>
+                    <div style={{ color: "white", backgroundColor: "rgba(0,0,0,.78)", padding: "18px 28px", borderRadius: 18, fontSize: 38, fontWeight: 700, textAlign: "center", lineHeight: 1.25, maxWidth: 900 }}>
                       {cue.text}
                     </div>
                   </AbsoluteFill>
