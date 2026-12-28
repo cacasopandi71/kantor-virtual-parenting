@@ -117,7 +117,7 @@ jobs:
           if [ "$codec" = "pcm_s16le" ] || [ "$codec" = "pcm_s24le" ]; then
             ffmpeg -y -hide_banner -loglevel error -i "$music" -c:a pcm_s16le public/remotion-test/parity-music.wav
           else
-            ffmpeg -y -hide_banner -loglevel error -i "$music" -t 45.4 -c:a pcm_s16le public/remotion-test/parity-music.wav
+            ffmpeg -y -hide_banner -loglevel error -i "$music" -c:a pcm_s16le public/remotion-test/parity-music.wav
           fi
           ffprobe -v error -show_entries format=duration -of json public/remotion-test/parity-music.wav > out/music-probe.json
 
@@ -127,7 +127,7 @@ jobs:
       - name: Run timed-subtitle and editorial-checklist unit tests
         run: |
           npm run remotion:test:timing
-          python -m unittest tests.test_build_editorial_review -v
+          python -m unittest discover -s tests -p 'test_build_editorial_review.py' -v
 
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
@@ -151,7 +151,7 @@ jobs:
               for i,s in enumerate(scenes,1)
             ]
           }
-          pathlib.Path("out/real-asset-remotion-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n")
+          pathlib.Path("out/real-asset-remotion-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n")
           PY
           node scripts/create_remotion_timed_props.mjs out/real-asset-remotion-manifest.json out/real-asset-remotion-props.json
           python scripts/build_editorial_review.py out/source-script.json out/source-bundle-manifest.json out/editorial-review.json
@@ -213,7 +213,8 @@ jobs:
             v=next(s for s in p["streams"] if s["codec_name"] in ("h264","hevc"))
             a=next(s for s in p["streams"] if s.get("codec_name") in ("aac","mp3","pcm_s16le"))
             rows.append({"file":f,"video":v,"audio":a,"duration":p["format"]["duration"]})
-          pathlib.Path("out/parity-technical-report.json").write_text(json.dumps({"renders":rows,"editorial_review_required":True,"known_limitation":"MediaContractShort uses fixed per-scene windows and does not reproduce original ASS subtitle timing."},indent=2)+"\n")
+          duration_delta=abs(float(rows[0]["duration"])-float(rows[1]["duration"]))
+          pathlib.Path("out/parity-technical-report.json").write_text(json.dumps({"renders":rows,"duration_delta_seconds":duration_delta,"editorial_review_required":True,"subtitle_timing":"Narration-duration based cue timing; proportional within each scene, not word-level forced alignment.","known_limitation":"Original ASS styling/timestamps are not imported verbatim; cue timing is deterministic proportional allocation."},indent=2)+"\n")
           print(json.dumps(rows,indent=2))
           PY
 
