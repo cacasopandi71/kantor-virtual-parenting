@@ -80,9 +80,9 @@ jobs:
               out.mkdir(parents=True,exist_ok=True)
               import re
               footage=sorted((a for a in manifest["assets"] if a["role"]=="scene_footage"),
-                             key=lambda a:int(re.search(r"(\\d+)",pathlib.Path(a["path"]).stem).group(1)))
+                             key=lambda a:int(re.search(r"(\d+)",pathlib.Path(a["path"]).stem).group(1)))
               narration=sorted((a for a in manifest["assets"] if a["role"]=="scene_narration"),
-                              key=lambda a:int(re.search(r"(\\d+)",pathlib.Path(a["path"]).stem).group(1)))
+                              key=lambda a:int(re.search(r"(\d+)",pathlib.Path(a["path"]).stem).group(1)))
               if len(footage)!=4 or len(narration)!=4:
                   raise SystemExit(f"Expected 4 footage and 4 narration assets, got {len(footage)} and {len(narration)}")
               for i,a in enumerate(footage,1):
