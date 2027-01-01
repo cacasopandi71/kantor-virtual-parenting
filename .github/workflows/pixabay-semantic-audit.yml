@@ -1,5 +1,6 @@
 name: Pixabay Semantic Footage Audit — Read Only
 # Trigger refresh after base-branch workflow fix; audit remains read-only.
+# Frame evidence includes the 11-second near-end sample for candidate 122232.
 
 on:
   pull_request:
