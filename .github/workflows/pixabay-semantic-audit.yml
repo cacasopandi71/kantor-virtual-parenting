@@ -37,6 +37,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
+      - name: Validate semantic query module
+        env:
+          PYTHONPATH: ${{ github.workspace }}/semantic-query-source
+        run: |
+          python - <<'PY'
+          from pipeline.footage_queries import perluas_query_visual
+          expected = "parent and young child reading a picture book together in a cozy colorful home reading corner"
+          actual = perluas_query_visual("Cozy reading corner")
+          if actual != expected:
+              raise SystemExit(f"Unexpected semantic query: {actual!r}")
+          print("Semantic query module import and expansion: PASS")
+          PY
       - name: Query Pixabay and build visual evidence
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
