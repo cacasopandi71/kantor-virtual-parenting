@@ -86,26 +86,31 @@ function durationFor(sentence) {
   const words = sentence.split(/\s+/).length;
   return Math.max(90, Math.min(450, Math.round((words / 2.35 * 30) / 15) * 15));
 }
-function sceneFor(sentence, index) {
-  const rule = chooseRule(sentence);
+function sceneFor(sentence, index, previousSentence = "") {
+  const context = classifyContext(sentence);
+  const emotion = classifyEmotion(sentence);
+  const causality = detectCausality(sentence, previousSentence);
+  const strategies = extractStrategies(sentence);
+  const rule = chooseRule(sentence, context, emotion, strategies);
+  const parentPose = strategies.includes("wait-and-observe") || strategies.includes("encourage-autonomy") ? "observe" : rule.parent;
   const characters = [{ id: "child-main", role: "child", pose: rule.child, x: rule.layout === "center-stage" ? 43 : 34, y: 61, scale: 0.94, color: "#A8C8D8" }];
-  characters.push({ id: "parent-main", role: "parent", pose: rule.parent, x: rule.layout === "center-stage" ? 76 : 73, y: 61, scale: 0.98, color: "#D98252" });
+  characters.push({ id: "parent-main", role: "parent", pose: parentPose, x: rule.layout === "center-stage" ? 76 : 73, y: 61, scale: 0.98, color: "#D98252" });
   return {
     id: "scene-" + String(index + 1).padStart(2, "0"),
     durationFrames: durationFor(sentence),
     layout: rule.layout,
-    animation: rule.animation,
+    animation: emotion === "proud" ? "emphasis" : emotion === "tense" ? "still" : rule.animation,
     characters,
     action: { kind: rule.kind, label: rule.label },
     caption: sentence,
-    accent: rule.kind === "celebrate" ? "#6B9A7D" : "#D98252"
+    accent: emotion === "proud" ? "#6B9A7D" : emotion === "anxious" || emotion === "sad" ? "#6B819A" : "#D98252"
   };
 }
 export function generateStoryboard(script, options = {}) {
   if (typeof script !== "string" || script.trim().length < 20) throw new Error("Naskah harus berupa teks minimal 20 karakter.");
   const sentences = splitSentences(script);
   if (!sentences.length) throw new Error("Naskah tidak memiliki kalimat yang dapat diproses.");
-  const scenes = sentences.slice(0, 60).map(sceneFor);
+  const scenes = sentences.slice(0, 60).map((sentence, index, list) => sceneFor(sentence, index, index > 0 ? list[index - 1] : ""));
   return {
     storyboard: { version: 1, title: (options.title || sentences[0]).slice(0, 160), format: options.format === "longform" ? "longform" : "shorts", fps: 30, background: "#F7F2E8", scenes },
     report: {
@@ -113,7 +118,22 @@ export function generateStoryboard(script, options = {}) {
       sourceSentences: sentences.length,
       generatedScenes: scenes.length,
       truncated: sentences.length > 60,
-      sceneDecisions: scenes.map((scene, index) => ({ sceneId: scene.id, sourceSentence: sentences[index], action: scene.action.kind, layout: scene.layout, animation: scene.animation, characterRoles: scene.characters.map((c) => c.role) }))
+      sceneDecisions: scenes.map((scene, index) => {
+        const sentence = sentences[index];
+        const previousSentence = index > 0 ? sentences[index - 1] : "";
+        return {
+          sceneId: scene.id,
+          sourceSentence: sentence,
+          action: scene.action.kind,
+          layout: scene.layout,
+          animation: scene.animation,
+          characterRoles: scene.characters.map((c) => c.role),
+          context: classifyContext(sentence),
+          emotion: classifyEmotion(sentence),
+          causality: detectCausality(sentence, previousSentence),
+          parentingStrategies: extractStrategies(sentence)
+        };
+      })
     }
   };
 }
