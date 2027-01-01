@@ -121,6 +121,23 @@ def has_required_shelf_visual_evidence(candidate_id, manifests, expected_id, exp
         for frame in expected_frames
     )
 
+def has_parent_observing_child_evidence(candidate_id, manifests, expected_id, expected_frames):
+    """Require frame-specific evidence of a parent observing an independently engaged child."""
+    if str(candidate_id) != str(expected_id) or not isinstance(manifests, list):
+        return False
+    by_frame = {}
+    for evidence in manifests:
+        if not isinstance(evidence, dict) or evidence.get("verified") is not True:
+            continue
+        if str(evidence.get("candidate_id")) != str(candidate_id):
+            continue
+        by_frame[evidence.get("frame_timestamp")] = set(evidence.get("observed_cues") or [])
+    required_cues = {"parent_observing_child_independently", "child_independently_engaged"}
+    return bool(expected_frames) and all(
+        frame in by_frame and required_cues <= by_frame[frame]
+        for frame in expected_frames
+    )
+
 def fetch_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "albiruni-scene-audit/1.1"})
     with urllib.request.urlopen(req, timeout=30) as response:
@@ -146,6 +163,12 @@ def main():
         manifest_path = manifest_dir / f"bright-book-shelf-122232-{second:02d}s.json"
         if manifest_path.exists():
             shelf_manifests.append(json.loads(manifest_path.read_text(encoding="utf-8")))
+    expected_parent_frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10)]
+    parent_manifests = []
+    for second in (0, 2, 4, 6, 8, 10):
+        manifest_path = manifest_dir / f"parent-observing-child-270986-{second:02d}s.json"
+        if manifest_path.exists():
+            parent_manifests.append(json.loads(manifest_path.read_text(encoding="utf-8")))
     report = {
         "mode": "read_only",
         "automatic_semantic_approval": False,
@@ -172,8 +195,12 @@ def main():
             "index": index, "label": spec["label"], "queries": spec["queries"],
             "ranking_method": "weighted tag-token overlap + required synonym groups + minimum score",
             "minimum_score": spec["min_score"],
-            "visual_evidence_required": spec["label"] == "Bright book shelf",
-            "visual_evidence_standard": ["multiple_book_spines", "repeated_horizontal_shelf_lines"] if spec["label"] == "Bright book shelf" else [],
+            "visual_evidence_required": spec["label"] in ("Bright book shelf", "Parent observing child"),
+            "visual_evidence_standard": (
+                ["multiple_book_spines", "repeated_horizontal_shelf_lines"] if spec["label"] == "Bright book shelf"
+                else ["parent_observing_child_independently", "child_independently_engaged"] if spec["label"] == "Parent observing child"
+                else []
+            ),
             "required_concept_groups": {k: sorted(v) for k, v in spec["required_groups"].items()},
             "candidates": [],
             "rejected_candidates": [
@@ -220,7 +247,7 @@ def main():
 
         scene["rejected_count"] = len(scene["rejected_candidates"])
         scene["metadata_candidate_count"] = len(eligible)
-        visual_review_required = spec["label"] == "Bright book shelf"
+        visual_review_required = spec["label"] in ("Bright book shelf", "Parent observing child")
         scene["visual_review_candidate_count"] = min(len(eligible), MAX_CANDIDATES) if visual_review_required else 0
         scene["accepted_count"] = 0 if visual_review_required else len(eligible)
         scene["fallback_required"] = len(eligible) == 0 or visual_review_required
@@ -251,11 +278,22 @@ def main():
             entry["local_video"] = video_path.name
             entry["thumbnail"] = thumb_path.name
             if visual_review_required:
-                evidence_ok = has_required_shelf_visual_evidence(
-                    entry["id"], shelf_manifests, "122232", expected_shelf_frames
+                if spec["label"] == "Bright book shelf":
+                    evidence_ok = has_required_shelf_visual_evidence(
+                        entry["id"], shelf_manifests, "122232", expected_shelf_frames
+                    )
+                    evidence = shelf_manifests
+                else:
+                    evidence_ok = has_parent_observing_child_evidence(
+                        entry["id"], parent_manifests, "270986", expected_parent_frames
+                    )
+                    evidence = parent_manifests
+                entry["visual_evidence_status"] = (
+                    "verified" if evidence_ok else
+                    "rejected_semantic_mismatch" if spec["label"] == "Parent observing child" and evidence
+                    else "pending_manual_frame_verification"
                 )
-                entry["visual_evidence_status"] = "verified" if evidence_ok else "pending_manual_frame_verification"
-                entry["visual_evidence"] = shelf_manifests if evidence_ok else None
+                entry["visual_evidence"] = evidence
                 entry["selection_eligible"] = evidence_ok
                 if evidence_ok:
                     scene["candidates"].append(entry)
@@ -268,9 +306,17 @@ def main():
         if visual_review_required:
             scene["accepted_count"] = len(scene["candidates"])
             scene["fallback_required"] = len(scene["candidates"]) == 0
-            scene["visual_review_status"] = "verified_all_sampled_frames" if scene["candidates"] else "pending_manual_frame_verification"
-            scene["visual_evidence_frames_required"] = expected_shelf_frames
-            scene["visual_evidence_frames_verified"] = len(shelf_manifests) if scene["candidates"] else 0
+            if spec["label"] == "Bright book shelf":
+                required_frames, evidence_count = expected_shelf_frames, len(shelf_manifests)
+            else:
+                required_frames, evidence_count = expected_parent_frames, len(parent_manifests)
+            scene["visual_review_status"] = (
+                "verified_all_sampled_frames" if scene["candidates"] else
+                "rejected_semantic_mismatch" if spec["label"] == "Parent observing child" and evidence_count
+                else "pending_manual_frame_verification"
+            )
+            scene["visual_evidence_frames_required"] = required_frames
+            scene["visual_evidence_frames_reviewed"] = evidence_count
         report["scenes"].append(scene)
 
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
