@@ -1,7 +1,7 @@
 """Unit tests for Pixabay semantic candidate gates; no network access required."""
 import unittest
 
-from scripts.pixabay_scene_audit import partition_candidates, rank_candidates, score_candidate
+from scripts.pixabay_scene_audit import (\n    has_required_shelf_visual_evidence, partition_candidates, rank_candidates, score_candidate,\n)
 
 
 class PixabaySemanticGateTests(unittest.TestCase):
@@ -44,6 +44,27 @@ class PixabaySemanticGateTests(unittest.TestCase):
         self.assertEqual([item["hit"]["id"] for item in rejected], [1])
         self.assertFalse(rejected[0]["passed_gate"])
         self.assertIn("parent", rejected[0]["missing_required_groups"])
+
+    def test_shelf_tags_alone_do_not_prove_visible_bookshelf(self):
+        evidence = None
+        self.assertFalse(has_required_shelf_visual_evidence(evidence))
+
+    def test_shelf_visual_evidence_requires_both_visible_cues_and_frame(self):
+        incomplete = {
+            "verified": True,
+            "frame": "00:00:02",
+            "observed_cues": ["multiple_book_spines"],
+        }
+        complete = {
+            "verified": True,
+            "frame": "00:00:02",
+            "observed_cues": [
+                "multiple_book_spines",
+                "repeated_horizontal_shelf_lines",
+            ],
+        }
+        self.assertFalse(has_required_shelf_visual_evidence(incomplete))
+        self.assertTrue(has_required_shelf_visual_evidence(complete))
 
     def test_empty_accepted_set_requires_fallback(self):
         hits = [
