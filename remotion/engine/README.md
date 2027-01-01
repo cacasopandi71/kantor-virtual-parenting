@@ -30,7 +30,7 @@ npm run remotion:test:storyboard
 npx remotion compositions remotion/index.ts
 ```
 
-The workflow performs composition discovery only; it does not render a production video.
+The workflow validates the storyboard, discovers compositions, and renders a short synthetic visual smoke-test MP4. This is an isolated test artifact, not a production video.
 
 ## Current limitations
 
