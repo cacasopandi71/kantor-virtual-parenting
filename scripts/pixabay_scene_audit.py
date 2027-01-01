@@ -140,9 +140,9 @@ def main():
         raise SystemExit("PIXABAY_API_KEY secret is unavailable; no requests were made.")
     OUT.mkdir(parents=True, exist_ok=True)
     manifest_dir = Path("evidence/pixabay-visual-manifests")
-    expected_shelf_frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10)]
+    expected_shelf_frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10, 11)]
     shelf_manifests = []
-    for second in (0, 2, 4, 6, 8, 10):
+    for second in (0, 2, 4, 6, 8, 10, 11):
         manifest_path = manifest_dir / f"bright-book-shelf-122232-{second:02d}s.json"
         if manifest_path.exists():
             shelf_manifests.append(json.loads(manifest_path.read_text(encoding="utf-8")))
