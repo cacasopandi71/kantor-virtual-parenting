@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Albiruni Remotion Storyboard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "format", "fps", "scenes"],
+  "properties": {
+    "version": { "const": 1 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "format": { "enum": ["shorts", "longform"] },
+    "fps": { "const": 30 },
+    "background": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "scenes": { "type": "array", "minItems": 1, "maxItems": 60, "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "durationFrames", "layout", "animation", "characters", "action", "caption"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,47}$" },
+        "durationFrames": { "type": "integer", "minimum": 45, "maximum": 1800 },
+        "layout": { "enum": ["center-stage", "split-stage", "focus-card"] },
+        "animation": { "enum": ["gentle-enter", "float", "emphasis", "still"] },
+        "characters": { "type": "array", "minItems": 1, "maxItems": 4, "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "role", "pose", "x", "y", "scale", "color"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "role": { "enum": ["child", "parent", "teacher"] },
+            "pose": { "enum": ["neutral", "reach", "observe", "help", "celebrate", "sit"] },
+            "x": { "type": "number", "minimum": 0, "maximum": 100 },
+            "y": { "type": "number", "minimum": 0, "maximum": 100 },
+            "scale": { "type": "number", "minimum": 0.35, "maximum": 1.8 },
+            "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+          }
+        }},
+        "action": { "type": "object", "additionalProperties": false, "required": ["kind", "label"], "properties": {
+          "kind": { "enum": ["choose-clothes", "practice-dressing", "observe-child", "offer-help", "celebrate", "talk"] },
+          "label": { "type": "string", "maxLength": 100 }
+        }},
+        "caption": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    }}
+  }
+}
