@@ -58,6 +58,17 @@ class PixabaySemanticGateTests(unittest.TestCase):
         self.assertTrue(has_required_shelf_visual_evidence("122232", manifests, "122232", frames))
         self.assertFalse(has_required_shelf_visual_evidence("243610", manifests, "122232", frames))
 
+    def test_shelf_visual_evidence_requires_final_11_second_frame(self):
+        frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10, 11)]
+        manifests = [{
+            "candidate_id": "122232",
+            "verified": True,
+            "frame_timestamp": frame,
+            "observed_cues": ["multiple_book_spines", "repeated_horizontal_shelf_lines"],
+        } for frame in frames]
+        self.assertTrue(has_required_shelf_visual_evidence("122232", manifests, "122232", frames))
+        without_final_frame = [item for item in manifests if item["frame_timestamp"] != "00:00:11.000"]
+        self.assertFalse(has_required_shelf_visual_evidence("122232", without_final_frame, "122232", frames))
     def test_shelf_visual_evidence_rejects_missing_or_wrong_frame(self):
         frames = ["00:00:00.000", "00:00:02.000", "00:00:04.000"]
         manifests = [{
