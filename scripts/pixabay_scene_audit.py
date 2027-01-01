@@ -104,17 +104,22 @@ def partition_candidates(ranked):
     return accepted, rejected
 
 
-def has_required_shelf_visual_evidence(candidate_id, evidence, expected_id, expected_frame):
-    """Accept only a verified manifest bound to the exact candidate and sampled frame."""
-    if not isinstance(evidence, dict) or evidence.get("verified") is not True:
+def has_required_shelf_visual_evidence(candidate_id, manifests, expected_id, expected_frames):
+    """Require matching, verified evidence at every required sampled frame."""
+    if str(candidate_id) != str(expected_id) or not isinstance(manifests, list):
         return False
-    if str(candidate_id) != str(expected_id) or str(evidence.get("candidate_id")) != str(candidate_id):
-        return False
-    if evidence.get("frame_timestamp") != expected_frame:
-        return False
-    cues = set(evidence.get("observed_cues") or [])
-    return {"multiple_book_spines", "repeated_horizontal_shelf_lines"} <= cues
-
+    by_frame = {}
+    for evidence in manifests:
+        if not isinstance(evidence, dict) or evidence.get("verified") is not True:
+            continue
+        if str(evidence.get("candidate_id")) != str(candidate_id):
+            continue
+        by_frame[evidence.get("frame_timestamp")] = set(evidence.get("observed_cues") or [])
+    required_cues = {"multiple_book_spines", "repeated_horizontal_shelf_lines"}
+    return bool(expected_frames) and all(
+        frame in by_frame and required_cues <= by_frame[frame]
+        for frame in expected_frames
+    )
 
 def fetch_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "albiruni-scene-audit/1.1"})
@@ -134,8 +139,13 @@ def main():
     if not key:
         raise SystemExit("PIXABAY_API_KEY secret is unavailable; no requests were made.")
     OUT.mkdir(parents=True, exist_ok=True)
-    manifest_path = Path("evidence/pixabay-visual-manifests/bright-book-shelf-122232.json")
-    shelf_manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
+    manifest_dir = Path("evidence/pixabay-visual-manifests")
+    expected_shelf_frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10)]
+    shelf_manifests = []
+    for second in (0, 2, 4, 6, 8, 10):
+        manifest_path = manifest_dir / f"bright-book-shelf-122232-{second:02d}s.json"
+        if manifest_path.exists():
+            shelf_manifests.append(json.loads(manifest_path.read_text(encoding="utf-8")))
     report = {
         "mode": "read_only",
         "automatic_semantic_approval": False,
@@ -242,10 +252,10 @@ def main():
             entry["thumbnail"] = thumb_path.name
             if visual_review_required:
                 evidence_ok = has_required_shelf_visual_evidence(
-                    entry["id"], shelf_manifest, "122232", "00:00:02.000"
+                    entry["id"], shelf_manifests, "122232", expected_shelf_frames
                 )
                 entry["visual_evidence_status"] = "verified" if evidence_ok else "pending_manual_frame_verification"
-                entry["visual_evidence"] = shelf_manifest if evidence_ok else None
+                entry["visual_evidence"] = shelf_manifests if evidence_ok else None
                 entry["selection_eligible"] = evidence_ok
                 if evidence_ok:
                     scene["candidates"].append(entry)
@@ -258,7 +268,9 @@ def main():
         if visual_review_required:
             scene["accepted_count"] = len(scene["candidates"])
             scene["fallback_required"] = len(scene["candidates"]) == 0
-            scene["visual_review_status"] = "verified_manifest_applied" if scene["candidates"] else "pending_manual_frame_verification"
+            scene["visual_review_status"] = "verified_all_sampled_frames" if scene["candidates"] else "pending_manual_frame_verification"
+            scene["visual_evidence_frames_required"] = expected_shelf_frames
+            scene["visual_evidence_frames_verified"] = len(shelf_manifests) if scene["candidates"] else 0
         report["scenes"].append(scene)
 
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
