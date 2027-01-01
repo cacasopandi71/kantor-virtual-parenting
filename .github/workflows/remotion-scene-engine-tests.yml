@@ -35,5 +35,22 @@ jobs:
         run: npm run remotion:validate:storyboard
       - name: Test storyboard contract
         run: npm run remotion:test:storyboard
-      - name: Discover Remotion compositions (no render)
+      - name: Discover Remotion compositions
         run: npx remotion compositions remotion/index.ts
+      - name: Render isolated synthetic storyboard preview
+        run: |
+          mkdir -p out
+          npx remotion render remotion/index.ts AlbiruniSceneEngine out/scene-engine-sample.mp4 --codec=h264 --crf=24 --pixel-format=yuv420p --license-key=free-license
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,avg_frame_rate,nb_frames -show_entries format=duration -of json out/scene-engine-sample.mp4 > out/scene-engine-sample-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p=json.loads(Path("out/scene-engine-sample-probe.json").read_text())
+          v=next(s for s in p["streams"] if s.get("codec_type", "video")=="video")
+          assert (v["width"],v["height"])==(1080,1920),v
+          assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
+          assert int(v.get("nb_frames",0))==600,v
+          assert abs(float(p["format"]["duration"])-20)<0.2,p["format"]
+          print({"test":"isolated scene engine visual render","frames":v["nb_frames"],"duration":p["format"]["duration"]})
+          PY
