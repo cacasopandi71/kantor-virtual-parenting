@@ -47,26 +47,41 @@ class PixabaySemanticGateTests(unittest.TestCase):
         self.assertFalse(rejected[0]["passed_gate"])
         self.assertIn("parent", rejected[0]["missing_required_groups"])
 
-    def test_shelf_tags_alone_do_not_prove_visible_bookshelf(self):
-        evidence = None
-        self.assertFalse(has_required_shelf_visual_evidence(evidence))
-
-    def test_shelf_visual_evidence_requires_both_visible_cues_and_frame(self):
-        incomplete = {
+    def test_shelf_visual_evidence_requires_exact_candidate_and_frame(self):
+        evidence = {
+            "candidate_id": "122232",
             "verified": True,
-            "frame": "00:00:02",
-            "observed_cues": ["multiple_book_spines"],
-        }
-        complete = {
-            "verified": True,
-            "frame": "00:00:02",
+            "frame_timestamp": "00:00:02.000",
             "observed_cues": [
                 "multiple_book_spines",
                 "repeated_horizontal_shelf_lines",
             ],
         }
-        self.assertFalse(has_required_shelf_visual_evidence(incomplete))
-        self.assertTrue(has_required_shelf_visual_evidence(complete))
+        self.assertTrue(has_required_shelf_visual_evidence(
+            "122232", evidence, "122232", "00:00:02.000"
+        ))
+        self.assertFalse(has_required_shelf_visual_evidence(
+            "243610", evidence, "122232", "00:00:02.000"
+        ))
+        self.assertFalse(has_required_shelf_visual_evidence(
+            "122232", evidence, "122232", "00:00:04.000"
+        ))
+
+    def test_shelf_visual_evidence_rejects_incomplete_visual_cues(self):
+        evidence = {
+            "candidate_id": "122232",
+            "verified": True,
+            "frame_timestamp": "00:00:02.000",
+            "observed_cues": ["multiple_book_spines"],
+        }
+        self.assertFalse(has_required_shelf_visual_evidence(
+            "122232", evidence, "122232", "00:00:02.000"
+        ))
+
+    def test_shelf_visual_evidence_rejects_missing_manifest(self):
+        self.assertFalse(has_required_shelf_visual_evidence(
+            "122232", None, "122232", "00:00:02.000"
+        ))
 
     def test_empty_accepted_set_requires_fallback(self):
         hits = [
