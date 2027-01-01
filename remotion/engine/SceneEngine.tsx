@@ -22,7 +22,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
 export const SceneEngine:React.FC<{storyboard:Storyboard}>=({storyboard})=>{
  const metrics=getLayoutMetrics(storyboard.format); let offset=0;
  return <AbsoluteFill style={{background:storyboard.background??"#F7F2E8",fontFamily:"Arial, sans-serif",width:metrics.width,height:metrics.height}}>
-  <div style={{position:"absolute",top:metrics.safeY,left:metrics.safeX,right:metrics.safeX,fontSize:storyboard.format==="shorts"?30:24,fontWeight:900,letterSpacing:5,color:"#31564C"}}>ALBIRUNI STUDIO</div>
+  <div style={{position:"absolute",top:metrics.safeY,left:metrics.safeX,right:metrics.safeX,color:"#31564C"}}><div style={{fontSize:storyboard.format==="shorts"?30:24,fontWeight:900,letterSpacing:5}}>ALBIRUNI STUDIO</div><div style={{marginTop:18,fontSize:storyboard.format==="shorts"?42:34,fontWeight:900,lineHeight:1.1,color:"#183D35"}}>{storyboard.title}</div></div>
   {storyboard.scenes.map((scene,index)=>{const from=offset;offset+=scene.durationFrames;return <Sequence key={scene.id} from={from} durationInFrames={scene.durationFrames}><SceneView scene={scene} format={storyboard.format} index={index}/></Sequence>;})}
  </AbsoluteFill>;
 };
