@@ -1,0 +1,135 @@
+{
+  "schema_version": 2,
+  "updated_at": "2026-11-29T07:30:00+07:00",
+  "next_run_at": "2026-11-30T07:17:00+07:00",
+  "summary": {
+    "waiting_total": 1
+  },
+  "links": {
+    "review_folder": "https://drive.google.com/drive/folders/GANTI_DENGAN_ID_FOLDER"
+  },
+  "services": {
+    "groq": {
+      "state": "ok",
+      "used": 0.55,
+      "note": ""
+    },
+    "cerebras": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "mistral": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "gemini": {
+      "state": "limited",
+      "used": 0.92,
+      "note": "kuota harian hampir habis"
+    },
+    "openrouter": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "cloudflare": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "cf_flux": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "pollinations": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "edge_tts": {
+      "state": "down",
+      "used": null,
+      "note": "timeout"
+    },
+    "gemini_tts": {
+      "state": "nokey",
+      "used": null,
+      "note": "GEMINI_API_KEY belum diisi"
+    },
+    "local_tts": {
+      "state": "ok",
+      "used": null,
+      "note": ""
+    },
+    "pexels": {
+      "state": "ok",
+      "used": 0.45,
+      "note": ""
+    },
+    "pixabay": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "drive": {
+      "state": "ok",
+      "used": 0.1,
+      "note": ""
+    },
+    "yt_upload": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    },
+    "yt_analytics": {
+      "state": "unknown",
+      "used": null,
+      "note": ""
+    }
+  },
+  "agents": {
+    "manajer": {
+      "note": "Run harian dimulai 07:17 WIB"
+    },
+    "pengisi_suara": {
+      "state": "error",
+      "note": "Edge-TTS timeout, beralih ke cadangan"
+    },
+    "arsip": {
+      "note": "1 video menunggu review"
+    },
+    "ceo": {
+      "note": "1 video menunggu review"
+    }
+  },
+  "videos": [
+    {
+      "id": "2026-11-28-c",
+      "title": "Main sensori untuk balita di rumah",
+      "stage": "ceo",
+      "status": "waiting",
+      "note": "Menunggu persetujuan CEO",
+      "updated_at": "2026-11-28T20:40:00+07:00",
+      "url": "https://drive.google.com/file/d/GANTI_DENGAN_ID_FILE/view"
+    },
+    {
+      "id": "2026-11-29-b",
+      "title": "Kalimat pengganti \"jangan nangis\"",
+      "stage": "pengisi_suara",
+      "status": "error",
+      "note": "Edge-TTS timeout, mencoba cadangan",
+      "updated_at": "2026-11-29T07:28:00+07:00"
+    },
+    {
+      "id": "2026-11-29-a",
+      "title": "5 tanda anak siap toilet training",
+      "stage": "penulis",
+      "status": "ok",
+      "note": "Skrip draf 2",
+      "updated_at": "2026-11-29T07:26:00+07:00"
+    }
+  ]
+}

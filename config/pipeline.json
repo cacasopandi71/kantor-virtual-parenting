@@ -1,0 +1,68 @@
+{
+  "pilar": [
+    "permainan_5_menit",
+    "kenapa_anak_begitu",
+    "kalimat_ajaib",
+    "tonggak_perkembangan"
+  ],
+  "sumber_fakta": {
+    "IDAI": ["idai.or.id"],
+    "WHO": ["who.int"],
+    "CDC": ["cdc.gov"]
+  },
+  "skrip": {
+    "maks_kata": 150,
+    "pilar_wajib_sumber": [
+      "kenapa_anak_begitu",
+      "tonggak_perkembangan"
+    ]
+  },
+  "qa": {
+    "skala": [1, 5],
+    "ambang_minimum": 4,
+    "maks_tulis_ulang": 2
+  },
+  "rantai_llm": [
+    "gemini",
+    "groq",
+    "openrouter"
+  ],
+  "rantai_tts": [
+    "edge_tts",
+    "google_cloud_tts"
+  ],
+  "rantai_footage": [
+    "pixabay",
+    "mixkit_manual"
+  ],
+  "catatan": "Batas kuota penyedia sengaja TIDAK ditulis di sini. Isi dari dokumentasi resmi saat Anda mendaftar, karena sering berubah.",
+  "penyedia": {
+    "groq": {
+      "base_url": "https://api.groq.com/openai/v1",
+      "kunci_env": "GROQ_API_KEY",
+      "model": "openai/gpt-oss-120b"
+    },
+    "cerebras": {
+      "base_url": "https://api.cerebras.ai/v1",
+      "kunci_env": "CEREBRAS_API_KEY",
+      "model": "gpt-oss-120b"
+    },
+    "mistral": {
+      "base_url": "https://api.mistral.ai/v1",
+      "kunci_env": "MISTRAL_API_KEY",
+      "model": "mistral-small-latest"
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "kunci_env": "GEMINI_API_KEY",
+      "model": "gemini-4-hydrogen"
+    },
+    "openrouter": {
+      "base_url": "https://openrouter.ai/api/v1",
+      "kunci_env": "OPENROUTER_API_KEY",
+      "model": "openrouter/free"
+    }
+  },
+  "catatan_penyedia": "Rantai otomatis: Gemini 4 Hydrogen primary, Groq fallback pertama, OpenRouter Free fallback kedua. Gemini 4 Hydrogen memiliki harga Free Tier Standard untuk input/output teks standar tanpa grounding; Paid Tier Standard dikenakan biaya. Pastikan tier proyek benar-benar gratis dan billing nonaktif bila targetnya nol biaya. API key terdaftar tidak menjamin kapasitas generate; uji awal 2026-12-01 menerima HTTP 503, tetapi pengujian ulang pukul 08:03 UTC berhasil setelah satu retry. Integrasi KVP saat ini teks saja, belum memakai multimodal atau konteks 1 juta token. Jangan kirim data pribadi anak/keluarga karena konten Free Tier dapat digunakan Google untuk peningkatan produk. Hindari grounding dan fitur berbayar. OpenRouter Free memiliki batas kuota yang dapat berubah dan tidak dijamin sebagai kapasitas produksi. Cerebras hanya menawarkan kredit percobaan satu kali dan bukan kuota gratis permanen; Mistral API inference memerlukan paket/Pay-as-you-go. Provider hanya dipakai bila secret tersedia dan permintaan berhasil.",
+  "catatan_footage": "Pixabay API adalah sumber otomatis utama; Mixkit hanya katalog cadangan manual yang harus diperiksa lisensinya."
+}

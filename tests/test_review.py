@@ -1,0 +1,423 @@
+
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+
+import status_tool as st
+
+from pipeline.review import (
+    SiapKirimGagal,
+    antar_ke_review,
+    rekonsiliasi,
+)
+
+
+CFG = {
+    "menunggu": "F_WAIT",
+    "disetujui": "F_OK",
+    "ditolak": "F_NO",
+    "pemilik": "pemilik",
+}
+
+NOW = datetime.fromisoformat("2026-11-29T07:43:00+07:00")
+
+RUN = st.load(ROOT / "contoh/run.json")
+
+PROD = {
+    "script_sha256": "x",
+    "llm_provider": "groq",
+    "tts_provider": "edge_tts",
+    "music_id": "m1",
+    "credits": "k",
+    "qa": {
+        "kehangatan": 5,
+        "akurasi": 5,
+        "kesesuaian_usia": 5,
+    },
+    "clips": [
+        {
+            "provider": "pexels",
+            "id": "1",
+            "url": "https://www.pexels.com/video/1/",
+        }
+    ],
+}
+
+
+class FakeDrive:
+    """Simulasi Google Drive untuk pengujian review."""
+
+    def __init__(self, tulis=(), gagal_upload=()):
+        self.f = {}
+        self.n = 0
+        self.tulis = set(tulis)
+        self.gagal_upload = set(gagal_upload)
+        self.riwayat_upload = []
+
+    def unggah(self, path, folder, nama, deskripsi=""):
+        path = Path(path)
+
+        if path.suffix.lower() in self.gagal_upload:
+            raise IOError(
+                f"Simulasi kegagalan upload {path.suffix}"
+            )
+
+        self.n += 1
+        i = f"id{self.n}"
+
+        b = path.read_bytes()
+
+        self.f[i] = {
+            "name": nama,
+            "parents": [folder],
+            "description": deskripsi,
+            "b": b,
+            "trashed": False,
+        }
+
+        self.riwayat_upload.append({
+            "id": i,
+            "name": nama,
+            "folder": folder,
+            "size": len(b),
+        })
+
+        return {
+            "id": i,
+            "md5": hashlib.md5(b).hexdigest(),
+        }
+
+    def info(self, i):
+        f = self.f[i]
+
+        return {
+            "id": i,
+            "name": f["name"],
+            "parents": f["parents"],
+            "description": f["description"],
+            "trashed": f["trashed"],
+            "mimeType": (
+                "video/mp4" if f["name"].endswith(".mp4")
+                else "application/json" if f["name"].endswith(".json")
+                else "application/octet-stream"
+            ),
+            "md5Checksum": hashlib.md5(
+                f["b"]
+            ).hexdigest(),
+        }
+
+    def unduh(self, i, path):
+        Path(path).write_bytes(self.f[i]["b"])
+
+    def folder_bisa_ditulis(self, folder):
+        return folder in self.tulis
+
+    def pindah(self, i, folder):
+        self.f[i]["parents"] = [folder]
+
+
+class T(unittest.TestCase):
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+
+        self.video_path = self.d / "v.mp4"
+        self.video_path.write_bytes(b"isi video")
+
+        self.drive = FakeDrive()
+
+        self.manifest_awal = {
+            "id": "v1",
+            "title": "Judul",
+            "stage": "arsip",
+            "status": "ok",
+            "updated_at": "2026-11-29T07:00:00+07:00",
+            "production": PROD,
+        }
+
+        self.m = antar_ke_review(
+            self.manifest_awal,
+            self.video_path,
+            self.drive,
+            CFG["menunggu"],
+            "2026-11-29T07:10:00+07:00",
+        )
+
+    def rek(self, m=None, **kw):
+        return rekonsiliasi(
+            m or self.m,
+            self.drive,
+            CFG,
+            self.d,
+            "2026-11-29T07:40:00+07:00",
+            **kw,
+        )
+
+    # --------------------------------------------------
+    # PENGIRIMAN VIDEO DAN MANIFEST
+    # --------------------------------------------------
+
+    def test_antar(self):
+        self.assertEqual(
+            (self.m["stage"], self.m["status"]),
+            ("ceo", "waiting"),
+        )
+
+        self.assertTrue(
+            self.m["url"].startswith(
+                "https://drive.google.com/file/d/"
+            )
+        )
+
+        self.assertIn("manifest_drive", self.m)
+
+        self.assertTrue(
+            self.m["manifest_drive"]["url"].startswith(
+                "https://drive.google.com/file/d/"
+            )
+        )
+
+        self.assertEqual(len(self.drive.f), 2)
+
+        st.build([self.m], RUN, NOW)
+
+        with self.assertRaises(SiapKirimGagal):
+            antar_ke_review(
+                {
+                    "id": "x",
+                    "stage": "arsip",
+                    "status": "ok",
+                },
+                self.video_path,
+                self.drive,
+                "F_WAIT",
+            )
+
+    def test_upload_mp4_berhasil(self):
+        video_id = self.m["video"]["file_id"]
+
+        self.assertIn(video_id, self.drive.f)
+
+        berkas = self.drive.f[video_id]
+
+        self.assertEqual(
+            berkas["name"],
+            "v1.mp4",
+        )
+
+        self.assertEqual(
+            berkas["parents"],
+            ["F_WAIT"],
+        )
+
+        self.assertEqual(
+            berkas["b"],
+            b"isi video",
+        )
+
+        self.assertEqual(
+            self.m["video"]["md5"],
+            hashlib.md5(
+                b"isi video"
+            ).hexdigest(),
+        )
+
+    def test_upload_manifest_json_berhasil(self):
+        manifest_id = self.m["manifest_drive"]["file_id"]
+
+        self.assertIn(manifest_id, self.drive.f)
+
+        berkas = self.drive.f[manifest_id]
+
+        self.assertEqual(
+            berkas["name"],
+            "v1.json",
+        )
+
+        self.assertEqual(
+            berkas["parents"],
+            ["F_WAIT"],
+        )
+
+        isi = json.loads(
+            berkas["b"].decode("utf-8")
+        )
+
+        self.assertEqual(isi["id"], "v1")
+        self.assertEqual(isi["stage"], "ceo")
+        self.assertEqual(isi["status"], "waiting")
+
+        self.assertEqual(
+            isi["video"]["file_id"],
+            self.m["video"]["file_id"],
+        )
+
+        self.assertEqual(
+            isi["video"]["sha256"],
+            self.m["video"]["sha256"],
+        )
+
+    def test_upload_manifest_json_gagal(self):
+        drive = FakeDrive(
+            gagal_upload={".json"}
+        )
+
+        with self.assertRaisesRegex(
+            SiapKirimGagal,
+            "Gagal mengunggah manifest JSON",
+        ):
+            antar_ke_review(
+                self.manifest_awal,
+                self.video_path,
+                drive,
+                "F_WAIT",
+                "2026-11-29T07:10:00+07:00",
+            )
+
+        # Video mungkin sudah terunggah sebelum JSON gagal.
+        self.assertEqual(len(drive.f), 1)
+
+        video = next(iter(drive.f.values()))
+
+        self.assertEqual(
+            video["name"],
+            "v1.mp4",
+        )
+
+        self.assertEqual(
+            video["parents"],
+            ["F_WAIT"],
+        )
+
+    def test_upload_mp4_gagal(self):
+        drive = FakeDrive(
+            gagal_upload={".mp4"}
+        )
+
+        with self.assertRaisesRegex(
+            SiapKirimGagal,
+            "Gagal mengunggah video",
+        ):
+            antar_ke_review(
+                self.manifest_awal,
+                self.video_path,
+                drive,
+                "F_WAIT",
+            )
+
+        self.assertEqual(len(drive.f), 0)
+
+    # --------------------------------------------------
+    # REKONSILIASI DAN STATUS
+    # --------------------------------------------------
+
+    def test_masih_menunggu(self):
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "menunggu")
+        self.assertEqual(baru["status"], "waiting")
+        self.assertEqual(baru["stage"], "ceo")
+        self.assertNotIn("approval", baru)
+
+    def test_folder_disetujui_tidak_dapat_membuat_approval(self):
+        self.drive.pindah(self.m["video"]["file_id"], "F_OK")
+        baru, aksi = self.rek()
+
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_perubahan_video_di_folder_disetujui_tetap_tidak_menghasilkan_approval(self):
+        i = self.m["video"]["file_id"]
+        self.drive.f[i]["b"] = b"video diganti"
+        self.drive.pindah(i, "F_OK")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_perubahan_video_di_folder_ditolak_tetap_tidak_menghasilkan_approval(self):
+        i = self.m["video"]["file_id"]
+        self.drive.f[i]["b"] = b"video diganti"
+        self.drive.pindah(i, "F_NO")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_kemampuan_tulis_robot_tidak_mengaktifkan_jalur_persetujuan_lama(self):
+        for folder in ("F_OK", "F_NO"):
+            with self.subTest(folder=folder):
+                drive = FakeDrive(tulis={folder})
+                m = antar_ke_review(
+                    self.manifest_awal, self.video_path, drive,
+                    CFG["menunggu"], "2026-11-29T07:10:00+07:00",
+                )
+                drive.pindah(m["video"]["file_id"], folder)
+                with tempfile.TemporaryDirectory() as tmp:
+                    baru, aksi = rekonsiliasi(
+                        m, drive, CFG, Path(tmp),
+                        "2026-11-29T07:40:00+07:00",
+                    )
+                self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+                self.assertEqual(baru["status"], "error")
+                self.assertNotIn("approval", baru)
+
+    def test_folder_keputusan_tidak_dapat_membuat_approval(self):
+        for folder in ("F_OK", "F_NO"):
+            with self.subTest(folder=folder):
+                self.drive.pindah(self.m["video"]["file_id"], folder)
+                baru, aksi = self.rek()
+                self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+                self.assertEqual(baru["status"], "error")
+                self.assertNotIn("approval", baru)
+                self.assertEqual(baru["stage"], "ceo")
+
+    def test_folder_ditolak_tidak_menghasilkan_keputusan_ceo(self):
+        self.drive.pindah(self.m["video"]["file_id"], "F_NO")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_folder_ditolak_tanpa_alasan_tetap_dinonaktifkan(self):
+        self.drive.pindah(self.m["video"]["file_id"], "F_NO")
+        baru, aksi = self.rek()
+        self.assertEqual(aksi, "jalur_persetujuan_lama_dinonaktifkan")
+        self.assertEqual(baru["status"], "error")
+        self.assertNotIn("approval", baru)
+
+    def test_sampah_dan_folder_asing(self):
+        i = self.m["video"]["file_id"]
+
+        self.drive.f[i]["trashed"] = True
+
+        self.assertEqual(
+            self.rek()[1],
+            "error",
+        )
+
+        self.drive.f[i]["trashed"] = False
+
+        self.drive.pindah(
+            i,
+            "F_LAIN",
+        )
+
+        self.assertEqual(
+            self.rek()[1],
+            "error",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

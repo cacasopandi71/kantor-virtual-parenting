@@ -1,0 +1,27 @@
+{
+  "title": "Belajar Mandiri: Beri Anak Kesempatan Mencoba",
+  "narration": "Belajar mandiri bisa dimulai dari hal sederhana. Ajak anak memilih di antara dua pakaian yang nyaman. Beri waktu untuk mencoba, tanpa terburu-buru. Saat anak kesulitan, tunjukkan langkah berikutnya dan tawarkan bantuan secukupnya. Jangan langsung mengambil alih. Berikan apresiasi atas setiap usaha, karena proses mencoba adalah bagian penting dari belajar.",
+  "scenes": [
+    {
+      "label": "MULAI DARI PILIHAN SEDERHANA",
+      "caption": "Ajak anak memilih di antara dua pakaian yang nyaman.",
+      "illustration": "choose"
+    },
+    {
+      "label": "BERI WAKTU UNTUK MENCOBA",
+      "caption": "Biarkan anak berlatih dengan kecepatannya sendiri.",
+      "illustration": "practice"
+    },
+    {
+      "label": "BANTU TANPA MENGAMBIL ALIH",
+      "caption": "Tawarkan bantuan saat anak benar-benar memerlukannya.",
+      "illustration": "help"
+    },
+    {
+      "label": "HARGAI SETIAP USAHA",
+      "caption": "Apresiasi proses belajar, bukan hanya hasil akhirnya.",
+      "illustration": "praise"
+    }
+  ],
+  "authorship": "Naskah dan struktur adegan disusun manual untuk pilot; tidak ada provider LLM yang digunakan."
+}

@@ -1,0 +1,454 @@
+name: Remotion Prototype — Phase 2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/remotion-prototype-phase2]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remotion-prototype-phase2
+  cancel-in-progress: false
+
+jobs:
+  render-prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install pinned project dependencies
+        run: npm install --no-package-lock
+
+      - name: Generate synthetic silent audio
+        run: node scripts/create_remotion_test_audio.mjs
+
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+
+      - name: Generate isolated synthetic footage, narration, and music
+        run: node scripts/create_remotion_media_test_assets.mjs
+
+      - name: Install Edge-TTS for natural Indonesian narration
+        run: python -m pip install edge-tts
+
+      - name: Replace synthetic tones with Edge-TTS ArdiNeural narration
+        run: python scripts/create_edge_tts_sample.py
+
+      - name: Assemble four-scene narration for illustrated parenting composition
+        run: |
+          set -euo pipefail
+          mkdir -p public/remotion-test out
+          for i in 1 2 3 4; do test -s "out/edge-tts-samples/narration-${i}-id-ID-ArdiNeural.mp3"; done
+          {
+            for i in 1 2 3 4; do
+              printf "file '%s'\\n" "$PWD/out/edge-tts-samples/narration-${i}-id-ID-ArdiNeural.mp3"
+            done
+          } > out/illustrated-narration-list.txt
+          ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i out/illustrated-narration-list.txt -c:a libmp3lame -q:a 3 public/remotion-test/pilot-narration.mp3
+          test -s public/remotion-test/pilot-narration.mp3
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 public/remotion-test/pilot-narration.mp3
+
+      - name: Render actual four-scene illustrated parenting composition
+        run: |
+          set -euo pipefail
+          npx remotion render remotion/index.ts ParentingIllustratedShort out/parenting-illustrated-pilot.mp4 --codec=h264 --crf=22 --pixel-format=yuv420p --license-key=free-license
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames -show_entries format=duration -of json out/parenting-illustrated-pilot.mp4 > out/parenting-illustrated-pilot-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p=json.loads(Path("out/parenting-illustrated-pilot-probe.json").read_text())
+          v=next(s for s in p["streams"] if s["codec_type"]=="video")
+          a=next(s for s in p["streams"] if s["codec_type"]=="audio")
+          frames=int(v.get("nb_frames","0"))
+          duration=float(p["format"]["duration"])
+          assert (v["width"],v["height"])==(1080,1920),v
+          assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
+          assert frames==1080,frames
+          assert abs(duration-36)<0.2,duration
+          assert a["codec_name"] in ("mp3","aac"),a
+          print({"composition":"ParentingIllustratedShort","scenes":["choose","practice","help","praise"],"frames":frames,"duration_seconds":duration,"audio":a["codec_name"]})
+          PY
+          ffmpeg -y -hide_banner -loglevel error -i out/parenting-illustrated-pilot.mp4 -vf "select='eq(n,135)+eq(n,405)+eq(n,675)+eq(n,945)',scale=270:480,tile=2x2" -fps_mode passthrough out/parenting-illustrated-pilot-contact-sheet.jpg
+          test -s out/parenting-illustrated-pilot-contact-sheet.jpg
+
+      - name: Validate local media contract
+        run: |
+          npm run remotion:validate:media
+          npm run remotion:test:media
+
+      - name: Render local media contract composition
+        run: |
+          mkdir -p out
+          npx remotion render remotion/index.ts MediaContractShort out/remotion-media-contract.mp4 \
+            --props=remotion/media-contract.sample.json \
+            --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Validate local media contract MP4
+        run: |
+          set -euo pipefail
+          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate,nb_frames \
+            -show_entries format=duration -of json out/remotion-media-contract.mp4 > out/remotion-media-contract-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p = json.loads(Path("out/remotion-media-contract-probe.json").read_text())
+          video = next(s for s in p["streams"] if s["codec_type"] == "video")
+          audio = next(s for s in p["streams"] if s["codec_type"] == "audio")
+          fps = float(Fraction(video["avg_frame_rate"]))
+          frames = int(video.get("nb_frames", "0"))
+          duration = float(p["format"]["duration"])
+          assert (video["width"], video["height"]) == (1080, 1920), video
+          assert abs(fps - 30) < 0.05, fps
+          assert frames == 180, frames
+          assert abs(duration - 6.0) < 0.15, duration
+          assert audio["codec_type"] == "audio"
+          print({"test": "local footage + per-scene narration + background music", "frames": frames, "duration": duration, "fps": fps})
+          PY
+          ffmpeg -hide_banner -i out/remotion-media-contract.mp4 -af volumedetect -f null - 2> out/remotion-media-contract-audio.txt
+          grep -E "mean_volume: -([0-5]?[0-9](\\.[0-9]+)?|[0-9]\\.[0-9]+) dB" out/remotion-media-contract-audio.txt
+
+      - name: Create local media contract contact sheet
+        run: |
+          ffmpeg -y -i out/remotion-media-contract.mp4 -vf "select='eq(n,15)+eq(n,105)',scale=270:480,tile=2x1" -fps_mode passthrough out/remotion-media-contract-contact-sheet.jpg
+          test -s out/remotion-media-contract-contact-sheet.jpg
+
+      - name: Test isolated Python scene adapter
+        run: python -m unittest discover -s tests -p "test_remotion_adapter.py" -v
+
+      - name: Test production media bundle exporter (synthetic fixtures only)
+        run: python -m unittest discover -s tests -p "test_production_media_bundle.py" -v
+
+      - name: Compile isolated artifact-only production path
+        run: python -m compileall -q pipeline/orchestrator.py scripts/export_production_media_bundle.py tests/test_production_media_bundle.py
+
+      - name: Stage synthetic production-shaped scenes through Python adapter
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.remotion_adapter import stage_remotion_contract
+          root = Path("public/remotion-test")
+          scenes = [
+              {"klip": str(root / f"footage-{i}.mp4"), "audio": str(root / f"narration-{i}.wav"),
+               "narasi": text}
+              for i, text in enumerate([
+                  "Setiap anak berkembang dengan kecepatannya sendiri. Pada usia dua sampai lima tahun, belajar berpakaian bisa dimulai dari langkah sederhana.",
+                  "Ajak anak memilih pakaian yang nyaman. Beri dua pilihan agar ia merasa dilibatkan dan belajar mengambil keputusan.",
+                  "Mulailah dari bagian yang mudah, seperti memasukkan tangan ke lengan baju. Tunjukkan perlahan, lalu beri kesempatan anak mencoba.",
+                  "Saat anak kesulitan, dampingi dengan sabar. Berikan bantuan secukupnya, tanpa terburu-buru mengambil alih."
+              ])
+          ]
+          manifest = stage_remotion_contract(scenes, root / "music.wav", root / "adapter-stage")
+          # The timing generator intentionally resolves only inside public/remotion-test.
+          # Copy adapter outputs to that isolated test root and retain generated safe names.
+          import shutil
+          stage = root / "adapter-stage"
+          for item in [manifest["music"]] + [v for scene in manifest["scenes"] for v in (scene["footage"], scene["narration"])]:
+              shutil.copy2(stage / item, root / item)
+          Path("out").mkdir(exist_ok=True)
+          Path("out/remotion-adapter-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print({"scenes": len(manifest["scenes"]), "staged_files": 9, "adapter": "four-scene Edge-TTS narration + synthetic footage"})
+          PY
+
+      - name: Generate adapter-derived timing props
+        run: |
+          npm run remotion:timed-props -- out/remotion-adapter-manifest.json out/remotion-adapter-props.json
+
+          # The timed-props generator validates the dynamic manifest and emits the stricter timed composition contract.
+          npm run remotion:test:timing
+
+      - name: Render adapter-derived Remotion MP4
+        run: |
+          npx remotion render remotion/index.ts DynamicMediaContract out/remotion-adapter-render.mp4 --props=out/remotion-adapter-props.json --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames -show_entries format=duration -of json out/remotion-adapter-render.mp4 > out/remotion-adapter-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p=json.loads(Path("out/remotion-adapter-probe.json").read_text())
+          v=next(s for s in p["streams"] if s["codec_type"]=="video")
+          a=next(s for s in p["streams"] if s["codec_type"]=="audio")
+          frames=int(v.get("nb_frames","0"))
+          duration=float(p["format"]["duration"])
+          timed=json.loads(Path("out/remotion-adapter-props.json").read_text())
+          expected_frames=sum(scene["durationFrames"] for scene in timed["scenes"])
+          assert (v["width"],v["height"])==(1080,1920),v
+          assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
+          assert frames==expected_frames,(frames,expected_frames)
+          assert abs(duration-expected_frames/30)<0.15,(duration,expected_frames)
+          assert a["codec_name"]=="aac",a
+          from pipeline.qc import periksa_video
+          print({"adapter_render_frames":frames,"duration":duration,"qc":periksa_video("out/remotion-adapter-render.mp4")})
+          PY
+          ffmpeg -y -i out/remotion-adapter-render.mp4 -vf "select='eq(n,15)+eq(n,105)+eq(n,120)+eq(n,195)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-adapter-contact-sheet.jpg
+          test -s out/remotion-adapter-contact-sheet.jpg
+
+      - name: Normalize adapter render audio to production loudness target
+        run: |
+          npm run remotion:test:normalize-audio
+          npm run remotion:normalize-audio -- out/remotion-adapter-render.mp4 out/remotion-adapter-normalized.mp4
+          ffmpeg -hide_banner -i out/remotion-adapter-normalized.mp4 -af 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json' -f null - 2> out/remotion-adapter-loudness.json
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          report = Path("out/remotion-adapter-loudness.json").read_text()
+          match = re.search(r'\{\s*"input_i"[^{}]*\}', report, re.S)
+          assert match, report[-4000:]
+          data = json.loads(match.group(0))
+          integrated = float(data["input_i"])
+          true_peak = float(data["input_tp"])
+          assert -17.0 <= integrated <= -15.0, integrated
+          assert true_peak <= -1.0, true_peak
+          print({"integrated_lufs": integrated, "true_peak_dbtp": true_peak, "target": "−16 LUFS / −1.5 dBTP"})
+          PY
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of json out/remotion-adapter-normalized.mp4 > out/remotion-adapter-normalized-audio-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a = json.loads(Path("out/remotion-adapter-normalized-audio-probe.json").read_text())["streams"][0]
+          assert a["codec_name"] == "aac", a
+          assert a["sample_rate"] == "48000", a
+          assert a["channels"] == 2, a
+          print({"normalized_audio": "AAC 48kHz stereo"})
+          PY
+
+
+      - name: Generate audio-derived scene timing and subtitle cues
+        run: |
+          npm run remotion:timed-props -- remotion/dynamic-media.sample.json out/remotion-dynamic-props.json
+          npm run remotion:test:timing
+
+      - name: Render dynamically timed local media contract
+        run: |
+          npx remotion render remotion/index.ts DynamicMediaContract out/remotion-dynamic-media.mp4 --props=out/remotion-dynamic-props.json --codec=h264 --crf=23 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Validate dynamic render, audio mix, and shared production QC
+        run: |
+          set -euo pipefail
+          ffprobe -v error -show_entries stream=codec_type,codec_name,width,height,pix_fmt,avg_frame_rate,sample_rate,channels,nb_frames -show_entries format=duration -of json out/remotion-dynamic-media.mp4 > out/remotion-dynamic-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p = json.loads(Path("out/remotion-dynamic-probe.json").read_text())
+          video = next(s for s in p["streams"] if s["codec_type"] == "video")
+          audio = next(s for s in p["streams"] if s["codec_type"] == "audio")
+          frames = int(video.get("nb_frames", "0"))
+          duration = float(p["format"]["duration"])
+          fps = float(Fraction(video["avg_frame_rate"]))
+          assert (video["width"], video["height"], video["pix_fmt"]) == (1080, 1920, "yuv420p"), video
+          assert video["codec_name"] == "h264", video
+          assert abs(fps - 30) < 0.05, fps
+          assert audio["codec_name"] == "aac" and audio["sample_rate"] == "48000" and audio["channels"] == 2, audio
+          timed = json.loads(Path("out/remotion-dynamic-props.json").read_text())
+          expected_frames = sum(scene["durationFrames"] for scene in timed["scenes"])
+          assert frames == expected_frames, (frames, expected_frames)
+          assert abs(duration - expected_frames/30) < 0.15, (duration, expected_frames)
+          print({"frames": frames, "duration": duration, "video": "H.264 1080x1920 30fps", "audio": "AAC 48kHz stereo"})
+          PY
+          PYTHONPATH=. python -c 'from pipeline.qc import periksa_video; import json; print(json.dumps(periksa_video("out/remotion-dynamic-media.mp4"), sort_keys=True))'
+          ffmpeg -hide_banner -i out/remotion-dynamic-media.mp4 -af volumedetect -f null - 2> out/remotion-dynamic-audio.txt
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          report = Path("out/remotion-dynamic-audio.txt").read_text()
+          mean = re.search(r"mean_volume:\s*(-?[0-9.]+) dB", report)
+          peak = re.search(r"max_volume:\s*(-?[0-9.]+) dB", report)
+          assert mean and peak, report
+          mean_db, peak_db = float(mean.group(1)), float(peak.group(1))
+          assert mean_db < 0 and peak_db < -0.1, (mean_db, peak_db)
+          print({"mean_volume_db": mean_db, "max_volume_db": peak_db, "no_digital_clipping": True})
+          PY
+          ffmpeg -y -i out/remotion-dynamic-media.mp4 -vf "select='eq(n,15)+eq(n,105)+eq(n,120)+eq(n,195)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-dynamic-contact-sheet.jpg
+          test -s out/remotion-dynamic-contact-sheet.jpg
+
+      - name: Validate Remotion input props
+        run: |
+          node scripts/validate_remotion_props.mjs remotion/sample-props.json
+          node --test scripts/validate_remotion_props.test.mjs
+
+      - name: Test Remotion renderer CLI failure paths
+        run: npm run remotion:test:renderer
+
+      - name: Render baseline synthetic video through project CLI
+        run: |
+          mkdir -p out
+          npm run remotion:render -- remotion/sample-props.json out/remotion-prototype.mp4
+
+      - name: Validate baseline MP4 streams and format
+        run: |
+          set -euo pipefail
+          test -s out/remotion-prototype.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate,nb_frames \
+            -show_entries format=duration -of json out/remotion-prototype.mp4 > out/probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p = json.loads(Path("out/probe.json").read_text())
+          streams = p["streams"]
+          video = next(s for s in streams if s["codec_type"] == "video")
+          audio = next(s for s in streams if s["codec_type"] == "audio")
+          duration = float(p["format"]["duration"])
+          fps = float(Fraction(video["avg_frame_rate"]))
+          frames = int(video.get("nb_frames", "0"))
+          assert (video["width"], video["height"]) == (1080, 1920), video
+          assert abs(fps - 30) < 0.05, fps
+          assert duration > 0 and duration <= 180, duration
+          assert frames == 360, frames
+          assert audio["codec_type"] == "audio"
+          print({"resolution": "1080x1920", "fps": fps, "duration": duration, "frames": frames, "audio": True})
+          PY
+
+      - name: Validate four-scene parenting sample
+        run: node scripts/validate_remotion_props.mjs remotion/examples/parenting-short.sample.json
+
+      - name: Render four-scene parenting sample through project CLI
+        run: npm run remotion:render -- remotion/examples/parenting-short.sample.json out/parenting-short-sample.mp4
+
+      - name: Validate four-scene sample MP4
+        run: |
+          set -euo pipefail
+          test -s out/parenting-short-sample.mp4
+          ffprobe -v error -show_entries stream=codec_type,width,height,avg_frame_rate,nb_frames \
+            -show_entries format=duration -of json out/parenting-short-sample.mp4 > out/parenting-short-sample-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p = json.loads(Path("out/parenting-short-sample-probe.json").read_text())
+          streams = p["streams"]
+          video = next(s for s in streams if s["codec_type"] == "video")
+          audio = next(s for s in streams if s["codec_type"] == "audio")
+          duration = float(p["format"]["duration"])
+          fps = float(Fraction(video["avg_frame_rate"]))
+          frames = int(video.get("nb_frames", "0"))
+          assert (video["width"], video["height"]) == (1080, 1920), video
+          assert abs(fps - 30) < 0.05, fps
+          assert frames == 480, frames
+          assert abs(duration - 16) < 0.15, duration
+          assert audio["codec_type"] == "audio"
+          print({"sample": "four scenes", "resolution": "1080x1920", "fps": fps, "duration": duration, "frames": frames, "audio": True})
+          PY
+
+      - name: Generate minimum and maximum boundary props
+        run: node scripts/create_remotion_boundary_props.mjs
+
+      - name: Validate generated boundary props
+        run: |
+          node scripts/validate_remotion_props.mjs out/remotion-min-props.json
+          node scripts/validate_remotion_props.mjs out/remotion-max-props.json
+          node scripts/validate_remotion_props.mjs out/remotion-long-copy-props.json
+
+      - name: Render minimum duration boundary (1 × 90 frames)
+        run: |
+          npx remotion render remotion/index.ts ParentingShort out/remotion-min.mp4 \
+            --props=out/remotion-min-props.json \
+            --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Render maximum duration boundary (6 × 180 frames)
+        run: |
+          npx remotion render remotion/index.ts ParentingShort out/remotion-max.mp4 \
+            --props=out/remotion-max-props.json \
+            --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Render long-copy typography stress case
+        run: |
+          npx remotion render remotion/index.ts ParentingShort out/remotion-long-copy.mp4 \
+            --props=out/remotion-long-copy-props.json \
+            --codec=h264 --crf=28 --pixel-format=yuv420p --license-key=free-license
+
+      - name: Validate duration boundary renders
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          cases = [("min", 90), ("max", 1080), ("long-copy", 360)]
+          for name, expected_frames in cases:
+              path = f"out/remotion-{name}.mp4"
+              probe = subprocess.check_output([
+                  "ffprobe", "-v", "error", "-show_entries",
+                  "stream=codec_type,width,height,nb_frames",
+                  "-show_entries", "format=duration", "-of", "json", path
+              ], text=True)
+              data = json.loads(probe)
+              video = next(s for s in data["streams"] if s["codec_type"] == "video")
+              audio = next(s for s in data["streams"] if s["codec_type"] == "audio")
+              frames = int(video.get("nb_frames", "0"))
+              duration = float(data["format"]["duration"])
+              assert frames == expected_frames, (name, frames, expected_frames)
+              assert (video["width"], video["height"]) == (1080, 1920), (name, video)
+              assert audio["codec_type"] == "audio", name
+              assert abs(duration - expected_frames / 30) < 0.15, (name, duration)
+              print({"case": name, "frames": frames, "duration": duration, "audio": True})
+          PY
+
+      - name: Create four-scene sample contact sheet
+        run: |
+          ffmpeg -y -i out/parenting-short-sample.mp4 -vf "select='eq(n,30)+eq(n,150)+eq(n,270)+eq(n,390)',scale=270:480,tile=2x2" -fps_mode passthrough out/parenting-short-sample-contact-sheet.jpg
+          test -s out/parenting-short-sample-contact-sheet.jpg
+
+      - name: Create baseline visual contact sheet
+        run: |
+          ffmpeg -y -i out/remotion-prototype.mp4 -vf "select='eq(n,30)+eq(n,90)+eq(n,126)+eq(n,186)+eq(n,222)+eq(n,282)',scale=270:480,tile=3x2" -fps_mode passthrough out/preview-contact-sheet.jpg
+          test -s out/preview-contact-sheet.jpg
+
+      - name: Create long-copy visual contact sheet
+        run: |
+          ffmpeg -y -i out/remotion-long-copy.mp4 -vf "select='eq(n,30)+eq(n,150)+eq(n,270)',scale=360:640,tile=3x1" -fps_mode passthrough out/long-copy-contact-sheet.jpg
+          test -s out/long-copy-contact-sheet.jpg
+
+      - name: Upload prototype artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: remotion-prototype-video
+          path: |
+            out/edge-tts-samples/
+            out/remotion-prototype.mp4
+            out/parenting-short-sample.mp4
+            out/parenting-illustrated-pilot.mp4
+            out/parenting-illustrated-pilot-probe.json
+            out/parenting-illustrated-pilot-contact-sheet.jpg
+            out/remotion-media-contract.mp4
+            out/remotion-media-contract-probe.json
+            out/remotion-media-contract-audio.txt
+            out/remotion-media-contract-contact-sheet.jpg
+            out/remotion-dynamic-media.mp4
+            out/remotion-dynamic-probe.json
+            out/remotion-dynamic-audio.txt
+            out/remotion-dynamic-contact-sheet.jpg
+            out/remotion-adapter-render.mp4
+            out/remotion-adapter-normalized.mp4
+            out/remotion-adapter-loudness.json
+            out/remotion-adapter-probe.json
+            out/remotion-adapter-contact-sheet.jpg
+            out/remotion-adapter-manifest.json
+            out/parenting-short-sample-probe.json
+            out/parenting-short-sample-contact-sheet.jpg
+            out/remotion-min.mp4
+            out/remotion-max.mp4
+            out/remotion-long-copy.mp4
+            out/probe.json
+            out/preview-contact-sheet.jpg
+            out/long-copy-contact-sheet.jpg
+          if-no-files-found: error
+          retention-days: 7

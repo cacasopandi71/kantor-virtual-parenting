@@ -1,0 +1,34 @@
+# CONTOH. Salin ke .github/workflows/ dan lengkapi langkah yang ditandai.
+name: Status dasbor
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 0 * * *"   # 00:17 UTC = 07:17 WIB
+
+# Satu penulis pada satu waktu. GitHub hanya menyimpan satu run antrean per grup,
+# jadi run antrean yang lebih lama bisa dibatalkan. Itu aman untuk status karena
+# file selalu dibangun ulang dari semua manifes. Jangan pakai grup yang sama untuk
+# pekerjaan yang tidak boleh terlewat, misalnya unggah video.
+concurrency:
+  group: status-dasbor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # LENGKAPI: ambil manifes terbaru dan run.json dari penyimpanan yang Anda pilih.
+      # Perbarui next_run_at pada tiap run. Folder contoh/ hanya berisi data contoh.
+      - name: Buat dan periksa status.json
+        run: |
+          python tools/status_tool.py build --manifests contoh/manifests --run contoh/run.json --out status.json
+          python tools/status_tool.py validate status.json
+      # LENGKAPI: terbitkan status.json ke lokasi yang dibaca dasbor (hosting belum dipilih).
+      # Tanpa langkah ini, file hanya ada di mesin GitHub Actions lalu hilang.

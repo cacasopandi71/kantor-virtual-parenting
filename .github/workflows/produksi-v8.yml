@@ -1,0 +1,609 @@
+
+name: Produksi Konten v8.1 — Pixabay + Mixkit
+
+on:
+  workflow_dispatch:
+    inputs:
+      topik:
+        description: "Topik khusus (kosong = Peneliti memilih topik)"
+        required: false
+        type: string
+      pilar:
+        description: "Pilar: permainan_5_menit / kenapa_anak_begitu / kalimat_ajaib / tonggak_perkembangan (kosong = otomatis)"
+        required: false
+        type: string
+      usia:
+        description: "Usia sasaran"
+        required: false
+        default: "2-5 tahun"
+        type: string
+      jumlah_video:
+        description: "Jumlah video untuk produksi manual (1-5)"
+        required: true
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+      konfirmasi_produksi:
+        description: "Jalur lama: produksi dan kirim ke Drive"
+        required: true
+        default: false
+        type: boolean
+      jalur_artifact:
+        description: "Jalur baru: produksi dan simpan artifact GitHub Actions saja; tanpa Drive, YouTube, atau commit"
+        required: true
+        default: false
+        type: boolean
+
+  schedule:
+    - cron: "17 0 * * *" # 07:17 WIB; aktif hanya jika ENABLE_AUTO_PRODUCTION=true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kantor-virtual-v8-produksi
+  cancel-in-progress: false
+
+jobs:
+  produksi:
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       inputs.konfirmasi_produksi == true &&
+       inputs.jalur_artifact != true &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'schedule' &&
+       vars.ENABLE_AUTO_PRODUCTION == 'true')
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    steps:
+      # --------------------------------------------------
+      # 1. CHECKOUT
+      # --------------------------------------------------
+      - name: Checkout branch main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Informasi commit dan branch
+        run: |
+          set -euo pipefail
+          echo "Branch aktif:"
+          git branch --show-current
+          echo "Commit aktif:"
+          git rev-parse HEAD
+          echo "Commit terakhir:"
+          git log -1 --oneline
+          echo "Lokasi repository:"
+          pwd
+
+      # --------------------------------------------------
+      # 2. PYTHON DAN FFMPEG
+      # --------------------------------------------------
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Pasang FFmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+
+      - name: Pasang dependensi
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # --------------------------------------------------
+      # 3. VALIDASI KONFIGURASI DAN RAHASIA
+      # --------------------------------------------------
+      - name: Periksa konfigurasi wajib
+        env:
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -euo pipefail
+
+          test -n "$DRIVE_BRIDGE_URL" || {
+            echo "::error::Variable DRIVE_BRIDGE_URL belum diatur"
+            exit 1
+          }
+
+          test -n "$DRIVE_BRIDGE_SECRET" || {
+            echo "::error::Secret DRIVE_BRIDGE_SECRET belum diatur"
+            exit 1
+          }
+
+          test -n "$GROQ_API_KEY" || {
+            echo "::error::Secret GROQ_API_KEY belum diatur"
+            exit 1
+          }
+
+          test -n "$PIXABAY_API_KEY" || {
+            echo "::error::Secret PIXABAY_API_KEY belum diatur"
+            exit 1
+          }
+
+          test -f config/sumber.json || {
+            echo "::error::config/sumber.json tidak ditemukan"
+            exit 1
+          }
+
+          test -f config/drive.json || {
+            echo "::error::config/drive.json tidak ditemukan"
+            exit 1
+          }
+
+          test -f musik/licenses.json || {
+            echo "::error::musik/licenses.json tidak ditemukan"
+            exit 1
+          }
+
+          python -m json.tool config/drive.json > /dev/null
+          python -m json.tool config/sumber.json > /dev/null
+          python -m json.tool musik/licenses.json > /dev/null
+
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::warning::Secret OPENROUTER_API_KEY belum tersedia; fallback OpenRouter tidak dapat digunakan."
+          fi
+
+          echo "Semua konfigurasi wajib tersedia dan JSON valid."
+
+      # --------------------------------------------------
+      # 4. DEBUG DAN VALIDASI KATALOG SUMBER
+      # --------------------------------------------------
+      - name: Debug dan validasi katalog sumber
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from collections import Counter
+
+          path = Path("config/sumber.json").resolve()
+
+          print("=" * 65)
+          print("DEBUG KATALOG SUMBER")
+          print("=" * 65)
+          print("File:", path)
+          print("Tersedia:", path.exists())
+
+          if not path.exists():
+              print("ERROR: File sumber tidak ditemukan.")
+              sys.exit(1)
+
+          try:
+              raw = path.read_text(encoding="utf-8")
+              data = json.loads(raw)
+          except Exception as exc:
+              print("ERROR membaca JSON:", repr(exc))
+              sys.exit(1)
+
+          if not isinstance(data, list):
+              print("ERROR: Katalog sumber harus berupa JSON array.")
+              sys.exit(1)
+
+          print("Jumlah sumber:", len(data))
+
+          errors = []
+          ids = []
+
+          for index, item in enumerate(data):
+              if not isinstance(item, dict):
+                  errors.append(
+                      f"Entri indeks {index} bukan objek JSON."
+                  )
+                  continue
+
+              source_id = str(item.get("id", ""))
+              url = str(item.get("url", ""))
+              summary = str(item.get("ringkasan", ""))
+
+              ids.append(source_id)
+
+              import re
+
+              combined = (url + summary).upper()
+
+              match = re.search(
+                r"(?<![A-Z])GANTI(?![A-Z])",
+                combined
+              )
+
+              placeholder_found = match is not None
+              placeholder_index = match.start() if match else -1
+
+              print("\n" + "-" * 65)
+              print("Indeks:", index)
+              print("ID:", repr(source_id))
+              print("URL:", repr(url))
+              print("Ringkasan:", repr(summary))
+              print("GANTI ditemukan:", placeholder_found)
+              print("Indeks GANTI:", placeholder_index)
+
+              if placeholder_found:
+                  start = max(0, placeholder_index - 30)
+                  end = placeholder_index + 50
+                  print(
+                      "Konteks GANTI:",
+                      repr(combined[start:end])
+                  )
+                  errors.append(
+                      f"Sumber {source_id} masih mengandung placeholder GANTI."
+                  )
+
+              if not source_id:
+                  errors.append(
+                      f"Sumber indeks {index} tidak memiliki ID."
+                  )
+
+              if not url.strip():
+                  errors.append(
+                      f"Sumber {source_id} memiliki URL kosong."
+                  )
+
+              if not summary.strip():
+                  errors.append(
+                      f"Sumber {source_id} memiliki ringkasan kosong."
+                  )
+
+          counts = Counter(ids)
+          duplicates = [
+              source_id
+              for source_id, count in counts.items()
+              if source_id and count > 1
+          ]
+
+          cdc_count = counts.get(
+              "cdc-developmental-milestones", 0
+          )
+
+          print("\n" + "=" * 65)
+          print("Jumlah entri CDC:", cdc_count)
+
+          if cdc_count != 1:
+              errors.append(
+                  "ID cdc-developmental-milestones harus muncul tepat satu kali."
+              )
+
+          if duplicates:
+              errors.append(
+                  "ID sumber duplikat: " + ", ".join(duplicates)
+              )
+
+          # Jalankan pemeriksaan asli dari modul Peneliti.
+          print("\nUJI VALIDASI ASLI PIPELINE.PENELITI")
+
+          try:
+              from pipeline.peneliti import _sumber_siapsaji
+              _sumber_siapsaji(data)
+              print("Validasi asli Peneliti: LOLOS")
+          except Exception as exc:
+              print(
+                  "Validasi asli Peneliti:",
+                  type(exc).__name__,
+                  repr(str(exc))
+              )
+              errors.append(
+                  "Validasi asli pipeline.peneliti gagal."
+              )
+
+          print("\n" + "=" * 65)
+
+          if errors:
+              print("VALIDASI SUMBER: GAGAL")
+              for error in errors:
+                  print("ERROR:", error)
+              sys.exit(1)
+
+          print("VALIDASI SUMBER: BERHASIL")
+          print("Tidak ditemukan placeholder GANTI.")
+          print("ID CDC muncul tepat satu kali.")
+          print("=" * 65)
+          PY
+
+      # --------------------------------------------------
+      # 5. CACHE PIXABAY
+      # --------------------------------------------------
+      - name: Pulihkan cache pencarian Pixabay
+        uses: actions/cache@v4
+        with:
+          path: .cache/pixabay
+          key: pixabay-search-v1-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            pixabay-search-v1-${{ runner.os }}-${{ github.ref_name }}-
+
+      # --------------------------------------------------
+      # 6. PENGUJIAN
+      # --------------------------------------------------
+      - name: Jalankan pengujian
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -v
+
+      # --------------------------------------------------
+      # 7. PRODUKSI VIDEO
+      # --------------------------------------------------
+      - name: Jalankan produksi dan kirim ke Menunggu-Review
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+
+          DRIVE_BRIDGE_URL: ${{ vars.DRIVE_BRIDGE_URL }}
+          DRIVE_BRIDGE_SECRET: ${{ secrets.DRIVE_BRIDGE_SECRET }}
+          PUBLIC_ACTIVITY_INGEST_URL: https://kantor-virtual-parenting.vercel.app/api/public-office-event
+          PUBLIC_ACTIVITY_INGEST_SECRET: ${{ secrets.PUBLIC_ACTIVITY_INGEST_SECRET }}
+
+          MUSIC_ID: ${{ vars.MUSIC_ID }}
+
+          INPUT_TOPIC: ${{ inputs.topik }}
+          INPUT_PILLAR: ${{ inputs.pilar }}
+          INPUT_AGE: ${{ inputs.usia }}
+          INPUT_VIDEO_COUNT: ${{ inputs.jumlah_video || '1' }}
+
+        run: |
+          set -euo pipefail
+
+          echo "Memulai produksi Kantor Virtual Parenting v8.1"
+
+          # Validasi HMAC dan konektivitas Drive sebelum biaya render dikeluarkan.
+          python - <<'PY'
+          from pipeline.drive import DriveAppsScript
+          result = DriveAppsScript().health()
+          if result.get("status") not in ("ok", "healthy", None):
+              raise SystemExit("Drive Bridge health check tidak memberikan status sehat.")
+          print("Drive Bridge preflight: autentikasi dan koneksi berhasil.")
+          PY
+
+          if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then
+            target_videos=5
+          else
+            target_videos="${INPUT_VIDEO_COUNT:-1}"
+          fi
+          case "$target_videos" in
+            1|2|3|4|5) ;;
+            *) echo "::error::Jumlah video harus 1 sampai 5."; exit 1 ;;
+          esac
+          echo "Target produksi: $target_videos video."
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          produced=0
+          for video_number in $(seq 1 "$target_videos"); do
+            echo "::group::Produksi video ${video_number}/${target_videos}"
+
+            # Topik/pilar khusus hanya dipakai pada video pertama.
+            # Video berikutnya dipilih otomatis agar variasi topik terjaga.
+            topic="${INPUT_TOPIC:-}"
+            pillar="${INPUT_PILLAR:-}"
+            if [ "$video_number" -gt 1 ]; then
+              topic=""
+              pillar=""
+            fi
+
+            python -m pipeline.orchestrator \
+              --topik "$topic" \
+              --pilar "$pillar" \
+              --usia "${INPUT_AGE:-2-5 tahun}"
+
+            # Simpan setiap manifest segera setelah handoff berhasil.
+            # Jika produksi berikutnya gagal, hasil sebelumnya tetap tercatat.
+            git add state/manifests
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: simpan manifest produksi video $video_number"
+              git push origin HEAD:main
+            fi
+
+            produced=$video_number
+            echo "::endgroup::"
+          done
+
+          echo "Produksi selesai: $produced dari target $target_videos video."
+
+      # --------------------------------------------------
+      # 8. BANGUN STATUS DASBOR
+      # --------------------------------------------------
+      - name: Bangun status dasbor
+        if: success()
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          wib = timezone(timedelta(hours=7))
+          now = datetime.now(wib)
+
+          run = {
+              "next_run_at": (
+                  now + timedelta(days=1)
+              ).isoformat(timespec="seconds"),
+              "services": {},
+              "agents": {
+                  "manajer": {
+                      "state": "idle",
+                      "note": "Produksi online v8.1 selesai"
+                  }
+              }
+          }
+
+          drive_path = Path("config/drive.json")
+          drive = json.loads(
+              drive_path.read_text(encoding="utf-8")
+          )
+
+          folder_id = str(drive.get("menunggu", "")).strip()
+
+          if folder_id and not folder_id.startswith("GANTI"):
+              run["review_folder"] = (
+                  "https://drive.google.com/drive/folders/" + folder_id
+              )
+
+          Path("state").mkdir(exist_ok=True)
+
+          Path("state/run.json").write_text(
+              json.dumps(run, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
+          )
+
+          print("Status dasbor berhasil disiapkan.")
+          PY
+
+          python tools/status_tool.py build \
+            --manifests state/manifests \
+            --run state/run.json \
+            --out private/status.json
+
+          python tools/status_tool.py validate private/status.json
+
+      # --------------------------------------------------
+      # 9. COMMIT HASIL PRODUKSI
+      # --------------------------------------------------
+            # --------------------------------------------------
+      # 9. COMMIT HASIL PRODUKSI
+      # --------------------------------------------------
+      - name: Commit manifes dan status ke branch main
+        if: success()
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Manifes produksi
+          git add state/manifests
+
+          # Status dasbor memang diabaikan oleh .gitignore,
+          # tetapi tetap harus diperbarui dan disimpan ke branch main.
+          git add -f private/status.json
+
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan yang perlu di-commit."
+          else
+            git commit -m "chore: simpan hasil produksi v8.1 dan status dasbor"
+            git push origin HEAD:main
+          fi
+
+  # Isolated production path: no Drive, office telemetry, YouTube, or git push.
+  produksi_artifact:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.jalur_artifact == true &&
+      inputs.konfirmasi_produksi != true &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout branch main (read-only)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Siapkan Python dan FFmpeg
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Pasang FFmpeg dan dependensi
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+
+      - name: Validasi konfigurasi jalur artifact
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          MUSIC_ID: ${{ vars.MUSIC_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$GROQ_API_KEY" || { echo "::error::GROQ_API_KEY belum tersedia"; exit 1; }
+          test -n "$PIXABAY_API_KEY" || { echo "::error::PIXABAY_API_KEY belum tersedia"; exit 1; }
+          test -n "$MUSIC_ID" || { echo "::error::MUSIC_ID belum tersedia"; exit 1; }
+          test -f config/sumber.json
+          test -f musik/licenses.json
+          python -m json.tool config/sumber.json >/dev/null
+          python -m json.tool musik/licenses.json >/dev/null
+
+      - name: Jalankan seluruh pengujian
+        run: python -m unittest discover -s tests -v
+
+      - name: Catat awal jendela produksi
+        id: production_window
+        run: echo "since_epoch=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Produksi dan QC tanpa efek samping eksternal
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          MUSIC_ID: ${{ vars.MUSIC_ID }}
+          INPUT_TOPIC: ${{ inputs.topik }}
+          INPUT_PILLAR: ${{ inputs.pilar }}
+          INPUT_AGE: ${{ inputs.usia }}
+          ALBIRUNI_ARTIFACT_ONLY: "1"
+        run: |
+          set -euo pipefail
+          python -m pipeline.orchestrator \
+            --topik "${INPUT_TOPIC:-}" \
+            --pilar "${INPUT_PILLAR:-}" \
+            --usia "${INPUT_AGE:-2-5 tahun}" \
+            --artifact-only
+
+      - name: Ekspor paket media FFmpeg
+        run: |
+          set -euo pipefail
+          python scripts/export_production_media_bundle.py \
+            --manifests state/manifests \
+            --music-catalog musik/licenses.json \
+            --output out/production-media-bundles \
+            --since-epoch "${{ steps.production_window.outputs.since_epoch }}"
+
+      - name: Simpan paket media sebagai GitHub Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-media-parity-bundles-${{ github.run_id }}
+          path: out/production-media-bundles/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

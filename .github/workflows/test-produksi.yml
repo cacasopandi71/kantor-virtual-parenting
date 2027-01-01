@@ -1,0 +1,100 @@
+
+name: Test Produksi Video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-produksi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-produksi:
+    name: Pengujian Produksi Video
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Siapkan FFmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
+          ffprobe -version
+
+      - name: Instal dependensi Python
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+
+          if [ ! -f requirements.txt ]; then
+            echo "::error::requirements.txt tidak ditemukan."
+            exit 1
+          fi
+
+          python -m pip install -r requirements.txt
+
+      - name: Periksa struktur modul
+        run: |
+          set -euo pipefail
+          test -f pipeline/produksi.py
+          test -f pipeline/editor.py
+          test -f pipeline/production.py
+          test -f pipeline/sutradara.py
+          test -f pipeline/suara.py
+          test -f tests/test_produksi.py
+
+          echo "Struktur modul produksi lengkap."
+
+      - name: Jalankan pengujian produksi
+        run: |
+          set -euo pipefail
+          mkdir -p test-results
+
+          python -m unittest tests.test_produksi -v \
+            2>&1 | tee test-results/produksi-test.log
+
+      - name: Unggah log pengujian
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: produksi-test-log
+          path: test-results/produksi-test.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Ringkasan keberhasilan
+        if: success()
+        run: |
+          {
+            echo "## Pengujian Produksi Video"
+            echo ""
+            echo "- Status: **BERHASIL**"
+            echo "- Python: 3.11"
+            echo "- FFmpeg: tersedia"
+            echo "- Pengujian: tests.test_produksi"
+            echo "- Hasil: seluruh pengujian lulus."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Ringkasan kegagalan
+        if: failure()
+        run: |
+          {
+            echo "## Pengujian Produksi Video"
+            echo ""
+            echo "- Status: **GAGAL**"
+            echo "- Periksa log pengujian."
+            echo "- Unduh artefak produksi-test-log jika tersedia."
+          } >> "$GITHUB_STEP_SUMMARY"

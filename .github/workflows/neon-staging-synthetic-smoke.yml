@@ -1,0 +1,84 @@
+name: Neon staging synthetic queue smoke test (one-job verification)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/neon-queue-repository-v1
+    paths:
+      - "pipeline/staging_render_runtime.py"
+      - "scripts/neon_staging_synthetic_smoke.py"
+      - ".github/workflows/neon-staging-synthetic-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-staging-synthetic-smoke
+  cancel-in-progress: false
+
+jobs:
+  synthetic-smoke:
+    name: One synthetic job on Neon staging
+    if: github.ref == 'refs/heads/feat/neon-queue-repository-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      KVP_RUNTIME_ENV: staging
+      KVP_NEON_TARGET: staging
+      KVP_ENABLE_STAGING_RENDER_WORKER: "true"
+      NEON_ARTIFACTS_BUCKET: kvp-staging-artifacts
+      NEON_RENDER_WORKER_ID: gha-staging-synthetic-smoke
+      NEON_RENDER_LEASE_SECONDS: "1800"
+      NEON_RENDER_HEARTBEAT_SECONDS: "30"
+      NEON_DATABASE_URL: ${{ secrets.NEON_STAGING_DATABASE_URL }}
+      AWS_ENDPOINT_URL_S3: ${{ secrets.NEON_STAGING_S3_ENDPOINT }}
+      AWS_REGION: ${{ secrets.NEON_STAGING_AWS_REGION }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.NEON_STAGING_AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.NEON_STAGING_AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Validate staging-only credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in NEON_DATABASE_URL AWS_ENDPOINT_URL_S3 AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required staging secret/environment $name is missing."
+              exit 1
+            fi
+          done
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          expected = "ep-muddy-lab-biju22j8.c-5.ap-southeast-1.aws.neon.tech"
+          actual = urlsplit(os.environ["NEON_DATABASE_URL"])
+          if actual.scheme not in {"postgres", "postgresql"} or actual.hostname != expected:
+              raise SystemExit("Refusing to run: NEON_DATABASE_URL is not the pinned staging endpoint")
+          if os.environ["NEON_ARTIFACTS_BUCKET"] != "kvp-staging-artifacts":
+              raise SystemExit("Refusing to run: artifact bucket is not the staging bucket")
+          expected_s3 = "https://br-green-bread-bizztdvg.storage.c-5.ap-southeast-1.aws.neon.tech"
+          if os.environ.get("AWS_ENDPOINT_URL_S3", "").rstrip("/") != expected_s3:
+              raise SystemExit("Refusing to run: S3 endpoint is not the pinned staging branch endpoint")
+          if os.environ.get("AWS_REGION") != "ap-southeast-1":
+              raise SystemExit("Refusing to run: object-storage region is not the pinned staging region")
+          PY
+
+      - name: Run one synthetic job and verify stored artifact
+        run: python scripts/neon_staging_synthetic_smoke.py

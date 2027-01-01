@@ -1,0 +1,100 @@
+
+name: Test Pipeline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-pipeline:
+    name: Pengujian Modul Pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Periksa versi Python
+        run: |
+          set -euo pipefail
+          python --version
+          python -m pip --version
+
+      - name: Instal dependensi
+        run: |
+          set -euo pipefail
+
+          if [ ! -f requirements.txt ]; then
+            echo "::error::File requirements.txt tidak ditemukan."
+            exit 1
+          fi
+
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Periksa struktur modul
+        run: |
+          set -euo pipefail
+
+          test -f pipeline/script_schema.py
+          test -f pipeline/credits.py
+          test -f pipeline/llm_router.py
+          test -f pipeline/production.py
+          test -f config/pipeline.json
+          test -f tests/test_pipeline.py
+
+          echo "Seluruh modul dan konfigurasi ditemukan."
+
+      - name: Jalankan pengujian pipeline
+        run: |
+          set -euo pipefail
+
+          mkdir -p test-results
+
+          python -m unittest tests.test_pipeline -v \
+            2>&1 | tee test-results/pipeline-test.log
+
+      - name: Unggah log pengujian
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-test-log
+          path: test-results/pipeline-test.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Ringkasan keberhasilan
+        if: success()
+        run: |
+          {
+            echo "## Pengujian Pipeline"
+            echo ""
+            echo "- Status: **BERHASIL**"
+            echo "- Modul: script_schema, credits, llm_router, production"
+            echo "- Pengujian: tests.test_pipeline"
+            echo "- Python: 3.11"
+            echo "- Hasil: seluruh pengujian lulus."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Ringkasan kegagalan
+        if: failure()
+        run: |
+          {
+            echo "## Pengujian Pipeline"
+            echo ""
+            echo "- Status: **GAGAL**"
+            echo "- Periksa log langkah pengujian."
+            echo "- Unduh artefak pipeline-test-log jika tersedia."
+          } >> "$GITHUB_STEP_SUMMARY"

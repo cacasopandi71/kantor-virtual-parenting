@@ -1,0 +1,133 @@
+name: Safe End-to-End Regression Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - fix/publisher-publication-sync
+      - security/footage-download-and-qc
+      - fix/3d-office-local-threejs-and-webgl-guard
+    paths:
+      - "pipeline/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/**"
+      - "config/**"
+      - "requirements.txt"
+      - "public/**"
+      - "scripts/**"
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    branches:
+      - main
+    paths:
+      - "pipeline/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/**"
+      - "config/**"
+      - "requirements.txt"
+      - "public/**"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safe-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Unit tests pipeline, review, publisher, dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instal dependensi Python
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Jalankan seluruh unit test Python
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -v
+
+      - name: Validasi contoh status dashboard
+        run: |
+          set -euo pipefail
+          python tools/status_tool.py validate status.example.json
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instal Playwright
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright
+
+      # Cache menghindari unduhan ulang browser Chromium pada run berikutnya.
+      # Install --with-deps tetap dijalankan agar dependensi OS selalu tersedia.
+      - name: Pulihkan cache browser Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-v1
+          restore-keys: |
+            playwright-${{ runner.os }}-chromium-
+
+      - name: Instal Chromium dan dependensi sistem
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+
+      - name: Uji autentikasi dan pemisahan kredensial Drive Bridge (VM)
+        run: |
+          set -euo pipefail
+          node --test tests/test_drive_bridge_script.js
+
+      - name: Jalankan uji dashboard JavaScript
+        run: |
+          set -euo pipefail
+          node tests/test_dashboard.js
+
+      - name: Uji endpoint dan proyeksi aktivitas publik
+        run: |
+          set -euo pipefail
+          node --test tests/test_public_office.mjs tests/test_public_office_event.mjs
+
+      - name: Uji render 3D kantor virtual di Chromium WebGL
+        run: |
+          set -euo pipefail
+          node --test tests/test_public_office_render.mjs
+
+      - name: Simpan bukti visual kantor desktop dan mobile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: albiruni-office-render-screenshots
+          path: |
+            /tmp/albiruni-office-webgl.png
+            /tmp/albiruni-office-mobile.png
+          if-no-files-found: ignore
+          retention-days: 7

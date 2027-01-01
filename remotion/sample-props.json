@@ -1,0 +1,22 @@
+{
+  "title": "Belajar Mandiri Dimulai dari Hal Kecil",
+  "subtitle": "Dampingi anak mencoba, bukan mengambil alih.",
+  "sceneDurationFrames": 120,
+  "scenes": [
+    {
+      "label": "BERI KESEMPATAN",
+      "caption": "Biarkan anak mencoba dengan caranya.",
+      "layout": "card"
+    },
+    {
+      "label": "DAMPINGI DENGAN SABAR",
+      "caption": "Tawarkan bantuan saat anak membutuhkannya.",
+      "layout": "quote"
+    },
+    {
+      "label": "APRESIASI USAHANYA",
+      "caption": "Hargai proses, bukan hanya hasil.",
+      "layout": "checklist"
+    }
+  ]
+}

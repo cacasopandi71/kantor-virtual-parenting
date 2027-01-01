@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+*.tmp
+
+# rahasia: jangan pernah di-commit
+.env
+.env.*
+client_secret*.json
+token*.json
+*credentials*.json
+
+# hasil buatan pipeline (belum diterbitkan lewat repositori)
+status.json
+public/status.json
+
+# cache LLM lokal
+.cache/
+.kerja/
+
+# status run dinamis dibuat oleh GitHub Actions
+state/run.json
