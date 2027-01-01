@@ -2,7 +2,8 @@
 import unittest
 
 from scripts.pixabay_scene_audit import (
-    has_required_shelf_visual_evidence, partition_candidates, rank_candidates, score_candidate,
+    has_required_shelf_visual_evidence, has_parent_observing_child_evidence,
+    partition_candidates, rank_candidates, score_candidate,
 )
 
 
@@ -94,6 +95,37 @@ class PixabaySemanticGateTests(unittest.TestCase):
         }]
         self.assertFalse(has_required_shelf_visual_evidence("122232", incomplete, "122232", frames))
         self.assertFalse(has_required_shelf_visual_evidence("122232", None, "122232", frames))
+    def test_parent_observing_child_requires_all_exact_frames_and_candidate(self):
+        frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10)]
+        manifests = [{
+            "candidate_id": "270986",
+            "verified": True,
+            "frame_timestamp": frame,
+            "observed_cues": ["parent_observing_child_independently", "child_independently_engaged"],
+        } for frame in frames]
+        self.assertTrue(has_parent_observing_child_evidence("270986", manifests, "270986", frames))
+        self.assertFalse(has_parent_observing_child_evidence("212511", manifests, "270986", frames))
+
+    def test_parent_observing_child_rejects_shared_reading_mismatch(self):
+        frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10)]
+        rejected_manifests = [{
+            "candidate_id": "270986",
+            "verified": False,
+            "frame_timestamp": frame,
+            "observed_cues": ["parent_present", "child_present", "shared_reading"],
+        } for frame in frames]
+        self.assertFalse(has_parent_observing_child_evidence("270986", rejected_manifests, "270986", frames))
+
+    def test_parent_observing_child_rejects_missing_frame_or_required_cue(self):
+        frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10)]
+        incomplete = [{
+            "candidate_id": "270986",
+            "verified": True,
+            "frame_timestamp": frame,
+            "observed_cues": ["parent_observing_child_independently"],
+        } for frame in frames[:-1]]
+        self.assertFalse(has_parent_observing_child_evidence("270986", incomplete, "270986", frames))
+
     def test_empty_accepted_set_requires_fallback(self):
         hits = [
             {"id": 1, "tags": "trees garden flowers"},
