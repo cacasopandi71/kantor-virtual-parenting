@@ -4,6 +4,7 @@ import { Composition } from "remotion";
 import { ParentingShort, ParentingShortProps } from "./ParentingShort";
 import { MediaContractShort, MediaContractProps, mediaContractDuration } from "./MediaContractShort";
 import { DynamicMediaContract, DynamicMediaProps, dynamicMediaDuration } from "./DynamicMediaContract";
+import { SceneEngineComposition } from "./SceneEngineComposition";
 
 const sampleProps: ParentingShortProps = {
   title: "Belajar Mandiri Dimulai dari Hal Kecil",
@@ -59,5 +60,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="DynamicMediaContract" component={DynamicMediaContract} durationInFrames={dynamicMediaDuration(dynamicProps)}
       fps={30} width={1080} height={1920} defaultProps={dynamicProps}
       calculateMetadata={({ props }) => ({ durationInFrames: dynamicMediaDuration(props) })} />
+    <SceneEngineComposition />
   </>
 );
