@@ -3,6 +3,7 @@ name: Pixabay Semantic Footage Audit — Read Only
 on:
   pull_request:
     branches: [feat/semantic-footage-query-selection]
+    types: [opened, synchronize, reopened]
     paths:
       - "scripts/pixabay_scene_audit.py"
       - "pipeline/footage_queries.py"
@@ -13,11 +14,11 @@ permissions:
 
 jobs:
   audit:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.ref == 'test/pixabay-semantic-footage-audit' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout PR branch
+      - name: Checkout audit PR commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
