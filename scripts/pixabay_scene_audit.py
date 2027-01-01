@@ -104,6 +104,16 @@ def partition_candidates(ranked):
     return accepted, rejected
 
 
+def has_required_shelf_visual_evidence(evidence):
+    """Require frame-level human evidence; metadata tags can never satisfy this gate."""
+    if not isinstance(evidence, dict) or evidence.get("verified") is not True:
+        return False
+    if not str(evidence.get("frame") or "").strip():
+        return False
+    cues = set(evidence.get("observed_cues") or [])
+    return {"multiple_book_spines", "repeated_horizontal_shelf_lines"} <= cues
+
+
 def fetch_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "albiruni-scene-audit/1.1"})
     with urllib.request.urlopen(req, timeout=30) as response:
@@ -125,7 +135,7 @@ def main():
     report = {
         "mode": "read_only",
         "automatic_semantic_approval": False,
-        "ranking_method": "Pixabay tag-token weighted overlap; metadata heuristic only",
+        "ranking_method": "Pixabay metadata ranking plus mandatory frame-level visual review for bookshelf scenes",
         "scenes": [],
     }
     thumbs = []
@@ -148,6 +158,8 @@ def main():
             "index": index, "label": spec["label"], "queries": spec["queries"],
             "ranking_method": "weighted tag-token overlap + required synonym groups + minimum score",
             "minimum_score": spec["min_score"],
+            "visual_evidence_required": spec["label"] == "Bright book shelf",
+            "visual_evidence_standard": ["multiple_book_spines", "repeated_horizontal_shelf_lines"] if spec["label"] == "Bright book shelf" else [],
             "required_concept_groups": {k: sorted(v) for k, v in spec["required_groups"].items()},
             "candidates": [],
             "rejected_candidates": [
@@ -193,8 +205,17 @@ def main():
             })
 
         scene["rejected_count"] = len(scene["rejected_candidates"])
-        scene["accepted_count"] = len(eligible)
-        scene["fallback_required"] = len(eligible) == 0
+        scene["metadata_candidate_count"] = len(eligible)
+        visual_review_required = spec["label"] == "Bright book shelf"
+        scene["visual_review_candidate_count"] = min(len(eligible), MAX_CANDIDATES) if visual_review_required else 0
+        scene["accepted_count"] = 0 if visual_review_required else len(eligible)
+        scene["fallback_required"] = len(eligible) == 0 or visual_review_required
+        if visual_review_required:
+            scene["visual_review_status"] = "pending_manual_frame_verification"
+            scene["visual_review_note"] = (
+                "Tag matches are discovery evidence only. No candidate is accepted until a reviewer "
+                "confirms multiple visible book spines and repeated horizontal shelf lines in a named frame."
+            )
         for rank, candidate in enumerate(eligible[:MAX_CANDIDATES], 1):
             entry = {k: v for k, v in candidate.items() if k != "media_url"}
             video_path = OUT / f"scene-{index:02d}-candidate-{rank:02d}.mp4"
@@ -215,7 +236,14 @@ def main():
             ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             entry["local_video"] = video_path.name
             entry["thumbnail"] = thumb_path.name
-            scene["candidates"].append(entry)
+            if visual_review_required:
+                entry["visual_evidence_status"] = "pending_manual_frame_verification"
+                entry["visual_evidence"] = None
+                entry["selection_eligible"] = False
+                scene.setdefault("visual_review_candidates", []).append(entry)
+            else:
+                entry["selection_eligible"] = True
+                scene["candidates"].append(entry)
             thumbs.append((spec["label"], f"#{rank} · score {candidate['relevance_score']} · {candidate['id']}", thumb_path))
         report["scenes"].append(scene)
 
