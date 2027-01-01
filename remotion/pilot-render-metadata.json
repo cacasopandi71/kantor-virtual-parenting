@@ -1,7 +1,0 @@
-{
-  "voice": "id-ID-ArdiNeural",
-  "fps": 30,
-  "timingQuality": "estimated",
-  "timingSource": "Estimated from measured synthesized MP3 duration; Edge-TTS WordBoundary metadata was unavailable on the successful fallback render.",
-  "audioDurationSeconds": 25.472
-}
