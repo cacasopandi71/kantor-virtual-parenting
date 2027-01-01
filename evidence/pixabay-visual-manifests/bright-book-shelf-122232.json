@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "evidence_type": "manual_frame_visual_verification",
+  "candidate_id": "122232",
+  "pixabay_page_url": "https://pixabay.com/videos/id-122232/",
+  "source_audit_run_id": 53164600263,
+  "frame_timestamp_seconds": 2,
+  "frame_timestamp": "00:00:02.000",
+  "evidence_thumbnail": "run18/scene-03-candidate-03.jpg",
+  "verified": true,
+  "observed_cues": [
+    "multiple_book_spines",
+    "repeated_horizontal_shelf_lines"
+  ],
+  "reviewer_observation": "Pada frame 00:00:02.000 terlihat beberapa baris rak horizontal yang berulang dan banyak punggung buku berwarna tersusun rapat. Rak buku merupakan elemen visual dominan di belakang subjek.",
+  "limitations": "Verifikasi ini berlaku hanya untuk kandidat Pixabay 122232 pada frame 00:00:02.000. Tidak membuktikan isi seluruh klip atau kesesuaian semua adegan lain."
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "evidence_type": "manual_frame_visual_verification",
+  "candidate_id": "122232",
+  "pixabay_page_url": "https://pixabay.com/videos/id-122232/",
+  "source_audit_run_id": 53165079376,
+  "frame_timestamp_seconds": 0,
+  "frame_timestamp": "00:00:00.000",
+  "evidence_thumbnail": "run21/scene-03-candidate-03-frame-00s.jpg",
+  "verified": true,
+  "observed_cues": [
+    "multiple_book_spines",
+    "repeated_horizontal_shelf_lines"
+  ],
+  "reviewer_observation": "Frame menampilkan beberapa punggung buku pada sejumlah baris rak horizontal yang berulang. Rak buku memenuhi sebagian besar latar dan tetap menjadi elemen visual dominan; subjek sedang membaca buku.",
+  "limitations": "Bukti hanya berlaku untuk Pixabay ID 122232 pada timestamp ini; tidak boleh dipakai untuk ID atau timestamp lain."
+}

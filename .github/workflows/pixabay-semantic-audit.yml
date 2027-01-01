@@ -1,4 +1,6 @@
 name: Pixabay Semantic Footage Audit — Read Only
+# Trigger refresh after base-branch workflow fix; audit remains read-only.
+# Frame evidence includes the 11-second near-end sample for candidate 122232.
 
 on:
   pull_request:
@@ -8,13 +10,15 @@ on:
       - "scripts/pixabay_scene_audit.py"
       - "pipeline/footage_queries.py"
       - ".github/workflows/pixabay-semantic-audit.yml"
+      - "tests/test_pixabay_semantic_gate.py"
+      - "evidence/pixabay-visual-manifests/*.json"
 
 permissions:
   contents: read
 
 jobs:
   audit:
-    if: contains(fromJSON('["test/pixabay-semantic-footage-audit","fix/pixabay-audit-base-workflow"]'), github.event.pull_request.head.ref) && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.ref == 'test/pixabay-semantic-footage-audit' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,6 +37,8 @@ jobs:
           python-version: "3.12"
       - name: Install audit dependency
         run: python -m pip install Pillow
+      - name: Run offline semantic gate unit tests
+        run: python -m unittest tests.test_pixabay_semantic_gate -v
       - name: Install FFmpeg
         run: |
           sudo apt-get update
