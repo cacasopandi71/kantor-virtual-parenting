@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   audit:
-    if: github.event.pull_request.head.ref == 'test/pixabay-semantic-footage-audit' && github.event.pull_request.head.repo.full_name == github.repository
+    if: contains(fromJSON('["test/pixabay-semantic-footage-audit","fix/pixabay-audit-base-workflow"]'), github.event.pull_request.head.ref) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
