@@ -1,7 +1,9 @@
 """Unit tests for Pixabay semantic candidate gates; no network access required."""
 import unittest
 
-from scripts.pixabay_scene_audit import (\n    has_required_shelf_visual_evidence, partition_candidates, rank_candidates, score_candidate,\n)
+from scripts.pixabay_scene_audit import (
+    has_required_shelf_visual_evidence, partition_candidates, rank_candidates, score_candidate,
+)
 
 
 class PixabaySemanticGateTests(unittest.TestCase):
