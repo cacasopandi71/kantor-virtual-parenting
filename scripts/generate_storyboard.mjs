@@ -76,8 +76,8 @@ function chooseRule(sentence, context, emotion, strategies) {
   }
   // Prefer a concrete action phrase, but let an explicit parenting strategy
   // refine a generic "talk" match such as validating a child's feelings.
-  if (best && best.score && best.rule.kind !== "talk") return best.rule;
   if (strategies.includes("offer-limited-choice")) return RULES[0];
+  if (best && best.score && best.rule.kind !== "talk") return best.rule;
   if (strategies.includes("wait-and-observe") || strategies.includes("encourage-autonomy")) return RULES[2];
   if (strategies.includes("scaffold-stepwise") || strategies.includes("validate-emotion") || strategies.includes("co-regulate") || strategies.includes("set-gentle-boundary")) return RULES[3];
   if (strategies.includes("praise-effort")) return RULES[4];
