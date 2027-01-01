@@ -38,10 +38,26 @@ SCENE_SPECS = [
     },
     {
         "label": "Parent observing child",
-        "queries": ["parent child reading together", "mother child reading picture book", "father child story book"],
-        "required_groups": {"parent": {"parent", "mother", "father", "adult"}, "child": {"child", "kid", "kids", "children"}, "shared_activity": {"reading", "read", "storytime", "storybook"}},
-        "min_score": 11,
-        "weights": {"parent": 2, "mother": 2, "father": 2, "child": 2, "reading": 3, "read": 2, "together": 1, "book": 2, "story": 1},
+        "queries": [
+            "parent watching toddler play independently",
+            "mother observing child drawing alone",
+            "father watching child building blocks",
+            "parent supervising child puzzle activity",
+            "mother watching child play with toys",
+        ],
+        "required_groups": {
+            "parent": {"parent", "mother", "father", "adult", "caregiver"},
+            "child": {"child", "kid", "kids", "children", "toddler"},
+            "independent_activity": {"playing", "play", "drawing", "building", "puzzle", "blocks", "alone", "independent", "exploring"},
+        },
+        "min_score": 12,
+        "weights": {
+            "parent": 2, "mother": 2, "father": 2, "adult": 1, "caregiver": 1,
+            "child": 2, "kid": 2, "toddler": 2, "watching": 3, "observing": 3,
+            "supervising": 3, "playing": 2, "play": 2, "drawing": 2,
+            "building": 2, "puzzle": 2, "blocks": 2, "alone": 3,
+            "independent": 3, "exploring": 2, "toys": 1,
+        },
     },
 ]
 
@@ -164,15 +180,17 @@ def main():
         if manifest_path.exists():
             shelf_manifests.append(json.loads(manifest_path.read_text(encoding="utf-8")))
     expected_parent_frames = [f"00:00:{second:02d}.000" for second in (0, 2, 4, 6, 8, 10)]
-    parent_manifests = []
-    for second in (0, 2, 4, 6, 8, 10):
-        manifest_path = manifest_dir / f"parent-observing-child-270986-{second:02d}s.json"
-        if manifest_path.exists():
-            parent_manifests.append(json.loads(manifest_path.read_text(encoding="utf-8")))
+    def load_parent_manifests(candidate_id):
+        manifests = []
+        for second in (0, 2, 4, 6, 8, 10):
+            manifest_path = manifest_dir / "parent-observing-child-{}-{:02d}s.json".format(candidate_id, second)
+            if manifest_path.exists():
+                manifests.append(json.loads(manifest_path.read_text(encoding="utf-8")))
+        return manifests
     report = {
         "mode": "read_only",
         "automatic_semantic_approval": False,
-        "ranking_method": "Pixabay metadata ranking plus mandatory frame-level visual review for bookshelf scenes",
+        "ranking_method": "Pixabay metadata ranking plus mandatory frame-level visual review for bookshelf and parent-observing-child scenes",
         "scenes": [],
     }
     thumbs = []
@@ -284,8 +302,9 @@ def main():
                     )
                     evidence = shelf_manifests
                 else:
+                    parent_manifests = load_parent_manifests(entry["id"])
                     evidence_ok = has_parent_observing_child_evidence(
-                        entry["id"], parent_manifests, "270986", expected_parent_frames
+                        entry["id"], parent_manifests, entry["id"], expected_parent_frames
                     )
                     evidence = parent_manifests
                 entry["visual_evidence_status"] = (
