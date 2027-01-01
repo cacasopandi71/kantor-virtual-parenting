@@ -37,6 +37,10 @@ jobs:
         run: npm run remotion:test:storyboard
       - name: Discover Remotion compositions
         run: npx remotion compositions remotion/index.ts
+      - name: Install FFmpeg for MP4 validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Render isolated synthetic storyboard preview
         run: |
           mkdir -p out
