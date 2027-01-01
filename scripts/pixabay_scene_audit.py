@@ -18,25 +18,29 @@ SCENE_SPECS = [
     {
         "label": "Cozy reading corner",
         "queries": ["parent child reading book", "mother child storytime", "father daughter reading book"],
-        "required": {"parent", "child", "reading", "book"},
+        "required_groups": {"parent": {"parent", "mother", "father", "adult"}, "child": {"child", "kid", "kids", "children"}, "reading": {"reading", "read", "storytime"}, "book": {"book", "books", "storybook"}},
+        "min_score": 12,
         "weights": {"parent": 2, "mother": 2, "father": 2, "child": 2, "reading": 3, "read": 2, "book": 2, "storytime": 2},
     },
     {
         "label": "Child choosing book",
         "queries": ["child choosing book bookshelf", "kid picking book library", "child selecting picture book"],
-        "required": {"child", "book"},
+        "required_groups": {"child": {"child", "kid", "kids", "children"}, "choosing_action": {"choosing", "choose", "picking", "selecting"}, "book": {"book", "books", "storybook"}},
+        "min_score": 13,
         "weights": {"child": 3, "kid": 2, "choosing": 3, "choose": 3, "picking": 3, "selecting": 3, "book": 3, "bookshelf": 2, "library": 1},
     },
     {
         "label": "Bright book shelf",
         "queries": ["child reading books library", "children reading corner", "kids reading nook books"],
-        "required": {"child", "reading", "book"},
+        "required_groups": {"bookshelf_context": {"bookshelf", "bookcase", "library", "books"}, "book": {"book", "books", "storybook"}},
+        "min_score": 8,
         "weights": {"child": 2, "children": 2, "kids": 2, "reading": 3, "read": 2, "book": 2, "books": 2, "library": 1, "corner": 1, "nook": 1},
     },
     {
         "label": "Parent observing child",
         "queries": ["parent child reading together", "mother child reading picture book", "father child story book"],
-        "required": {"parent", "child", "reading"},
+        "required_groups": {"parent": {"parent", "mother", "father", "adult"}, "child": {"child", "kid", "kids", "children"}, "shared_activity": {"reading", "read", "storytime", "storybook"}},
+        "min_score": 11,
         "weights": {"parent": 2, "mother": 2, "father": 2, "child": 2, "reading": 3, "read": 2, "together": 1, "book": 2, "story": 1},
     },
 ]
@@ -52,13 +56,19 @@ def score_candidate(hit, spec):
     weights = spec["weights"]
     matched = sorted(term for term in weights if term in tags)
     score = sum(weights[term] for term in matched)
-    required_hits = len(spec["required"] & tags)
-    score += required_hits * 2
-    # Exact phrase evidence is useful but cannot replace visual inspection.
-    tag_text = " ".join(sorted(tags))
+    required_groups = spec["required_groups"]
+    matched_groups = sorted(
+        name for name, synonyms in required_groups.items() if tags & synonyms
+    )
+    missing_groups = sorted(set(required_groups) - set(matched_groups))
+    required_hits = len(matched_groups)
+    score += required_hits * 3
+    # Query phrase overlap is supplemental evidence, never a substitute for
+    # required concepts or human visual review.
     phrase_bonus = sum(2 for q in spec["queries"] if all(t in tags for t in _tokens(q)))
     score += phrase_bonus
-    return score, matched, required_hits
+    passed_gate = not missing_groups and score >= spec["min_score"]
+    return score, matched, required_hits, matched_groups, missing_groups, passed_gate
 
 
 def rank_candidates(hits, spec):
@@ -68,9 +78,11 @@ def rank_candidates(hits, spec):
         ident = str(hit.get("id", ""))
         if not ident:
             continue
-        score, matched, required_hits = score_candidate(hit, spec)
+        score, matched, required_hits, matched_groups, missing_groups, passed_gate = score_candidate(hit, spec)
         current = ranked.get(ident)
-        item = {"hit": hit, "score": score, "matched_terms": matched, "required_hits": required_hits}
+        item = {"hit": hit, "score": score, "matched_terms": matched, "required_hits": required_hits,
+                "matched_required_groups": matched_groups, "missing_required_groups": missing_groups,
+                "passed_gate": passed_gate}
         if current is None or score > current["score"]:
             ranked[ident] = item
     return sorted(
@@ -125,8 +137,11 @@ def main():
         ranked = rank_candidates(hits, spec)
         scene = {
             "index": index, "label": spec["label"], "queries": spec["queries"],
-            "ranking_method": "weighted tag-token overlap",
+            "ranking_method": "weighted tag-token overlap + required synonym groups + minimum score",
+            "minimum_score": spec["min_score"],
+            "required_concept_groups": {k: sorted(v) for k, v in spec["required_groups"].items()},
             "candidates": [],
+            "rejected_candidates": [],
         }
         eligible = []
         for item in ranked:
@@ -134,6 +149,16 @@ def main():
             page = hit.get("pageURL", "")
             duration = float(hit.get("duration") or 0)
             if not hit.get("id") or not safe_url(page, "pixabay.com") or duration < 3:
+                continue
+            gate_details = {
+                "id": str(hit["id"]), "tags": hit.get("tags", ""),
+                "relevance_score": item["score"],
+                "matched_required_groups": item["matched_required_groups"],
+                "missing_required_groups": item["missing_required_groups"],
+                "passed_gate": item["passed_gate"],
+            }
+            if not item["passed_gate"]:
+                scene["rejected_candidates"].append(gate_details)
                 continue
             renditions = []
             for rendition in (hit.get("videos") or {}).values():
@@ -156,8 +181,14 @@ def main():
                 "media_url": media_url, "relevance_score": item["score"],
                 "matched_terms": item["matched_terms"],
                 "required_concepts_matched": item["required_hits"],
+                "matched_required_groups": item["matched_required_groups"],
+                "missing_required_groups": item["missing_required_groups"],
+                "passed_gate": item["passed_gate"],
             })
 
+        scene["rejected_count"] = len(scene["rejected_candidates"])
+        scene["accepted_count"] = len(eligible)
+        scene["fallback_required"] = len(eligible) == 0
         for rank, candidate in enumerate(eligible[:MAX_CANDIDATES], 1):
             entry = {k: v for k, v in candidate.items() if k != "media_url"}
             video_path = OUT / f"scene-{index:02d}-candidate-{rank:02d}.mp4"
@@ -202,6 +233,8 @@ def main():
     print(json.dumps({
         "scene_count": len(report["scenes"]),
         "candidate_count": sum(len(s["candidates"]) for s in report["scenes"]),
+        "rejected_count": sum(s["rejected_count"] for s in report["scenes"]),
+        "fallback_scene_count": sum(1 for s in report["scenes"] if s["fallback_required"]),
         "automatic_semantic_approval": False,
         "report": str(OUT / "report.json"),
     }, ensure_ascii=False))
