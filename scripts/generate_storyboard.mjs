@@ -74,9 +74,9 @@ function chooseRule(sentence, context, emotion, strategies) {
     const score = hits.length ? hits.length * 10 + Math.max(...hits.map((term) => term.length)) / 100 : 0;
     if (!best || score > best.score) best = { rule, score };
   }
-  // Prefer an explicit action phrase in the sentence; use parenting strategy
-  // cues as a fallback when no concrete action was named.
-  if (best && best.score) return best.rule;
+  // Prefer a concrete action phrase, but let an explicit parenting strategy
+  // refine a generic "talk" match such as validating a child's feelings.
+  if (best && best.score && best.rule.kind !== "talk") return best.rule;
   if (strategies.includes("offer-limited-choice")) return RULES[0];
   if (strategies.includes("wait-and-observe") || strategies.includes("encourage-autonomy")) return RULES[2];
   if (strategies.includes("scaffold-stepwise") || strategies.includes("validate-emotion") || strategies.includes("co-regulate") || strategies.includes("set-gentle-boundary")) return RULES[3];
