@@ -49,3 +49,9 @@ npm run remotion:test:storyboard
 ```
 
 The generator is deliberately rule-based and reproducible; it does not call paid APIs or an external model. Its report makes each scene decision traceable to its source sentence. Ambiguous sentences use a safe conversation fallback. The current Indonesian semantic lexicon is a baseline and should be expanded with reviewed examples before production integration.
+
+## Narrative understanding (P0.2 extension)
+
+The semantic report now classifies each sentence by parenting context (self-care, learning, play, transition, emotion regulation, social interaction, or general), detected emotional tone, causal/contrast/sequence relation to the previous sentence, and explicit parenting strategies. Strategy cues include validating emotions, offering limited choices, waiting and observing, stepwise scaffolding, encouraging autonomy, praising effort, setting gentle boundaries, and co-regulation.
+
+These annotations are emitted in the generator's decision report so reviewers can inspect why a scene was selected. The storyboard v1 JSON contract remains unchanged for compatibility with the existing Remotion Scene Engine. Ambiguous language is handled conservatively by the existing neutral visual fallback; this deterministic lexical classifier is not a substitute for human review.
