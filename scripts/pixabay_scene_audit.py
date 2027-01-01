@@ -1,4 +1,4 @@
-"""Read-only Pixabay semantic footage audit with transparent tag ranking.
+"""Read-only Pixabay audit with tag discovery and fail-closed frame-level shelf verification.
 
 The ranking is a metadata heuristic only. It never approves footage automatically;
 every selected clip still requires human visual review.
