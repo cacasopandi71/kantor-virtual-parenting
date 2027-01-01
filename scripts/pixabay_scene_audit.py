@@ -104,11 +104,13 @@ def partition_candidates(ranked):
     return accepted, rejected
 
 
-def has_required_shelf_visual_evidence(evidence):
-    """Require frame-level human evidence; metadata tags can never satisfy this gate."""
+def has_required_shelf_visual_evidence(candidate_id, evidence, expected_id, expected_frame):
+    """Accept only a verified manifest bound to the exact candidate and sampled frame."""
     if not isinstance(evidence, dict) or evidence.get("verified") is not True:
         return False
-    if not str(evidence.get("frame") or "").strip():
+    if str(candidate_id) != str(expected_id) or str(evidence.get("candidate_id")) != str(candidate_id):
+        return False
+    if evidence.get("frame_timestamp") != expected_frame:
         return False
     cues = set(evidence.get("observed_cues") or [])
     return {"multiple_book_spines", "repeated_horizontal_shelf_lines"} <= cues
@@ -132,6 +134,8 @@ def main():
     if not key:
         raise SystemExit("PIXABAY_API_KEY secret is unavailable; no requests were made.")
     OUT.mkdir(parents=True, exist_ok=True)
+    manifest_path = Path("evidence/pixabay-visual-manifests/bright-book-shelf-122232.json")
+    shelf_manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else None
     report = {
         "mode": "read_only",
         "automatic_semantic_approval": False,
@@ -237,14 +241,24 @@ def main():
             entry["local_video"] = video_path.name
             entry["thumbnail"] = thumb_path.name
             if visual_review_required:
-                entry["visual_evidence_status"] = "pending_manual_frame_verification"
-                entry["visual_evidence"] = None
-                entry["selection_eligible"] = False
-                scene.setdefault("visual_review_candidates", []).append(entry)
+                evidence_ok = has_required_shelf_visual_evidence(
+                    entry["id"], shelf_manifest, "122232", "00:00:02.000"
+                )
+                entry["visual_evidence_status"] = "verified" if evidence_ok else "pending_manual_frame_verification"
+                entry["visual_evidence"] = shelf_manifest if evidence_ok else None
+                entry["selection_eligible"] = evidence_ok
+                if evidence_ok:
+                    scene["candidates"].append(entry)
+                else:
+                    scene.setdefault("visual_review_candidates", []).append(entry)
             else:
                 entry["selection_eligible"] = True
                 scene["candidates"].append(entry)
             thumbs.append((spec["label"], f"#{rank} · score {candidate['relevance_score']} · {candidate['id']}", thumb_path))
+        if visual_review_required:
+            scene["accepted_count"] = len(scene["candidates"])
+            scene["fallback_required"] = len(scene["candidates"]) == 0
+            scene["visual_review_status"] = "verified_manifest_applied" if scene["candidates"] else "pending_manual_frame_verification"
         report["scenes"].append(scene)
 
     (OUT / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
