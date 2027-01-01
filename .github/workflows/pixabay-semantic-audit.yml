@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   audit:
-    if: github.event.pull_request.head.ref == 'test/pixabay-semantic-footage-audit' && github.event.pull_request.head.repo.full_name == github.repository
+    if: contains(fromJSON('["test/pixabay-semantic-footage-audit","fix/pixabay-audit-base-workflow"]'), github.event.pull_request.head.ref) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -22,6 +22,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: Checkout semantic query source from PR base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: semantic-query-source
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -32,9 +37,22 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
+      - name: Validate semantic query module
+        env:
+          PYTHONPATH: ${{ github.workspace }}/semantic-query-source
+        run: |
+          python - <<'PY'
+          from pipeline.footage_queries import perluas_query_visual
+          expected = "parent and young child reading a picture book together in a cozy colorful home reading corner"
+          actual = perluas_query_visual("Cozy reading corner")
+          if actual != expected:
+              raise SystemExit(f"Unexpected semantic query: {actual!r}")
+          print("Semantic query module import and expansion: PASS")
+          PY
       - name: Query Pixabay and build visual evidence
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PYTHONPATH: ${{ github.workspace }}/semantic-query-source
         run: python scripts/pixabay_scene_audit.py
       - name: Upload audit evidence only
         uses: actions/upload-artifact@v4
