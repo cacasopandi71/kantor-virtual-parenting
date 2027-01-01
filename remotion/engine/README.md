@@ -35,3 +35,17 @@ The workflow installs FFmpeg for ffprobe validation, validates the storyboard, d
 ## Current limitations
 
 P0 provides reusable vector primitives and a JSON-driven scene timeline. It does not yet provide semantic storyboard generation from a script, audio/subtitle integration, character identity assets beyond the initial vector archetypes, visual semantic QC, or production renderer integration. The existing FFmpeg production path remains unchanged.
+
+## Semantic storyboard generator (P0.2)
+
+The deterministic Indonesian-language generator converts a parenting script into the existing v1 storyboard JSON contract. It maps semantic cues to parenting actions, child/parent poses, layouts, and animation presets, then writes a separate decision report for review.
+
+Example:
+
+```bash
+node scripts/generate_storyboard.mjs remotion/engine/sample-parenting-script.txt --title "Belajar Mandiri" --format shorts --out remotion/engine/generated-storyboard.json
+node scripts/validate_storyboard.mjs remotion/engine/generated-storyboard.json
+npm run remotion:test:storyboard
+```
+
+The generator is deliberately rule-based and reproducible; it does not call paid APIs or an external model. Its report makes each scene decision traceable to its source sentence. Ambiguous sentences use a safe conversation fallback. The current Indonesian semantic lexicon is a baseline and should be expanded with reviewed examples before production integration.
