@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "evidence_type": "manual_frame_visual_verification",
+  "candidate_id": "122232",
+  "pixabay_page_url": "https://pixabay.com/videos/id-122232/",
+  "source_audit_run_id": 53165615138,
+  "frame_timestamp_seconds": 11,
+  "frame_timestamp": "00:00:11.000",
+  "evidence_thumbnail": "run25-lastframe/122232-frame-11s.jpg",
+  "verified": true,
+  "observed_cues": [
+    "multiple_book_spines",
+    "repeated_horizontal_shelf_lines"
+  ],
+  "reviewer_observation": "Pada frame 00:00:11.000 terlihat dua tingkat rak buku yang membentang hampir sepanjang latar, dengan banyak punggung buku berwarna tersusun rapat. Subjek sedang membaca buku di bagian tengah, tetapi rak buku tetap menjadi elemen latar dominan dan jelas terlihat di sisi kiri, kanan, serta bagian atas.",
+  "limitations": "Bukti hanya berlaku untuk Pixabay ID 122232 pada timestamp 00:00:11.000; tidak boleh dipakai untuk ID atau timestamp lain. Frame ini mendukung kesinambungan visual sampai mendekati akhir klip, bukan verifikasi setiap frame di antaranya."
+}
