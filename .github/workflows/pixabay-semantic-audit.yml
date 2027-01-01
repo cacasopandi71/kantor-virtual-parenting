@@ -9,6 +9,8 @@ on:
       - "scripts/pixabay_scene_audit.py"
       - "pipeline/footage_queries.py"
       - ".github/workflows/pixabay-semantic-audit.yml"
+      - "tests/test_pixabay_semantic_gate.py"
+      - "evidence/pixabay-visual-manifests/*.json"
 
 permissions:
   contents: read
