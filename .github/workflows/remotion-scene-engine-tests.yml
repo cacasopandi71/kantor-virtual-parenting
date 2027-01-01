@@ -10,6 +10,7 @@ on:
       - "remotion/SceneEngineComposition.tsx"
       - "remotion/Root.tsx"
       - "scripts/validate_storyboard.*"
+      - "scripts/generate_storyboard.*"
       - "package.json"
       - ".github/workflows/remotion-scene-engine-tests.yml"
 
@@ -33,8 +34,12 @@ jobs:
         run: npm install --no-package-lock
       - name: Validate sample storyboard
         run: npm run remotion:validate:storyboard
-      - name: Test storyboard contract
+      - name: Test storyboard contract and semantic generator
         run: npm run remotion:test:storyboard
+      - name: Generate and validate sample parenting script
+        run: |
+          node scripts/generate_storyboard.mjs remotion/engine/sample-parenting-script.txt --title "Belajar Mandiri" --format shorts --out /tmp/generated-storyboard.json
+          node scripts/validate_storyboard.mjs /tmp/generated-storyboard.json
       - name: Discover Remotion compositions
         run: npx remotion compositions remotion/index.ts
       - name: Install FFmpeg for MP4 validation
