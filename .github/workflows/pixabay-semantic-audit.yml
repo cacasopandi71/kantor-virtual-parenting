@@ -1,4 +1,5 @@
 name: Pixabay Semantic Footage Audit — Read Only
+# Trigger refresh after base-branch workflow fix; audit remains read-only.
 
 on:
   pull_request:
