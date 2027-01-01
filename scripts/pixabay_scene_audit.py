@@ -96,6 +96,14 @@ def rank_candidates(hits, spec):
     )
 
 
+def partition_candidates(ranked):
+    """Separate candidates that pass all required concept and score gates."""
+    accepted, rejected = [], []
+    for item in ranked:
+        (accepted if item["passed_gate"] else rejected).append(item)
+    return accepted, rejected
+
+
 def fetch_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "albiruni-scene-audit/1.1"})
     with urllib.request.urlopen(req, timeout=30) as response:
@@ -135,30 +143,28 @@ def main():
                 hits.append(hit)
 
         ranked = rank_candidates(hits, spec)
+        accepted, rejected = partition_candidates(ranked)
         scene = {
             "index": index, "label": spec["label"], "queries": spec["queries"],
             "ranking_method": "weighted tag-token overlap + required synonym groups + minimum score",
             "minimum_score": spec["min_score"],
             "required_concept_groups": {k: sorted(v) for k, v in spec["required_groups"].items()},
             "candidates": [],
-            "rejected_candidates": [],
+            "rejected_candidates": [
+                {"id": str(item["hit"].get("id", "")), "tags": item["hit"].get("tags", ""),
+                 "relevance_score": item["score"],
+                 "matched_required_groups": item["matched_required_groups"],
+                 "missing_required_groups": item["missing_required_groups"],
+                 "passed_gate": False}
+                for item in rejected
+            ],
         }
         eligible = []
-        for item in ranked:
+        for item in accepted:
             hit = item["hit"]
             page = hit.get("pageURL", "")
             duration = float(hit.get("duration") or 0)
             if not hit.get("id") or not safe_url(page, "pixabay.com") or duration < 3:
-                continue
-            gate_details = {
-                "id": str(hit["id"]), "tags": hit.get("tags", ""),
-                "relevance_score": item["score"],
-                "matched_required_groups": item["matched_required_groups"],
-                "missing_required_groups": item["missing_required_groups"],
-                "passed_gate": item["passed_gate"],
-            }
-            if not item["passed_gate"]:
-                scene["rejected_candidates"].append(gate_details)
                 continue
             renditions = []
             for rendition in (hit.get("videos") or {}).values():
