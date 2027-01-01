@@ -1,0 +1,40 @@
+name: Remotion Scene Engine P0 Tests
+
+on:
+  push:
+    branches: [feat/remotion-scene-engine-p0]
+  pull_request:
+    branches: [main]
+    paths:
+      - "remotion/engine/**"
+      - "remotion/SceneEngineComposition.tsx"
+      - "remotion/Root.tsx"
+      - "scripts/validate_storyboard.*"
+      - "package.json"
+      - ".github/workflows/remotion-scene-engine-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remotion-scene-engine-p0-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storyboard-and-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install pinned Remotion dependencies
+        run: npm install --no-package-lock
+      - name: Validate sample storyboard
+        run: npm run remotion:validate:storyboard
+      - name: Test storyboard contract
+        run: npm run remotion:test:storyboard
+      - name: Discover Remotion compositions (no render)
+        run: npx remotion compositions remotion/index.ts
