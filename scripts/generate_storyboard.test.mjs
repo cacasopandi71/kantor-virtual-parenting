@@ -30,3 +30,32 @@ test("supports longform and caps scene count", () => {
   assert.equal(result.report.truncated, true);
 });
 test("rejects empty or too-short scripts", () => assert.throws(() => generateStoryboard("Pendek."), /minimal 20 karakter/));
+
+test("recognizes context, emotion, and causal links across sentences", () => {
+  const { report } = generateStoryboard("Saat belajar membaca, anak merasa frustrasi karena huruf terasa sulit. Akibatnya, ia mulai menangis dan menolak melanjutkan.");
+  assert.equal(report.sceneDecisions[0].context, "learning");
+  assert.equal(report.sceneDecisions[0].emotion, "frustrated");
+  assert.equal(report.sceneDecisions[0].causality.relation, "cause");
+  assert.equal(report.sceneDecisions[1].context, "emotion-regulation");
+  assert.equal(report.sceneDecisions[1].emotion, "sad");
+  assert.equal(report.sceneDecisions[1].causality.relation, "effect");
+  assert.equal(report.sceneDecisions[1].causality.linksToPrevious, true);
+});
+test("extracts multi-step parenting strategies and adapts parent pose", () => {
+  const { storyboard, report } = generateStoryboard("Akui perasaan anak terlebih dahulu. Beri dua pilihan sederhana, lalu beri waktu agar ia mencoba sendiri. Setelah itu, hargai usaha dan puji prosesnya.");
+  assert.ok(report.sceneDecisions[0].parentingStrategies.includes("validate-emotion"));
+  assert.equal(storyboard.scenes[0].action.kind, "offer-help");
+  assert.ok(report.sceneDecisions[1].parentingStrategies.includes("offer-limited-choice"));
+  assert.equal(storyboard.scenes[1].action.kind, "choose-clothes");
+  assert.ok(report.sceneDecisions[2].parentingStrategies.includes("encourage-autonomy"));
+  assert.equal(storyboard.scenes[2].characters.find((c) => c.role === "parent").pose, "observe");
+  assert.ok(report.sceneDecisions[3].parentingStrategies.includes("praise-effort"));
+  assert.equal(storyboard.scenes[3].action.kind, "celebrate");
+});
+test("detects contrast and sequence cues without inventing a causal relation", () => {
+  const { report } = generateStoryboard("Anak ingin mencoba sendiri. Namun, ia meminta bantuan saat kesulitan. Setelah itu, orang tua memberi contoh singkat.");
+  assert.equal(report.sceneDecisions[1].causality.relation, "contrast");
+  assert.equal(report.sceneDecisions[1].causality.linksToPrevious, true);
+  assert.equal(report.sceneDecisions[2].causality.relation, "sequence");
+  assert.equal(report.sceneDecisions[2].causality.linksToPrevious, true);
+});
