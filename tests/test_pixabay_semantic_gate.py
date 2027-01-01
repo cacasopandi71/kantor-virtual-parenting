@@ -47,42 +47,42 @@ class PixabaySemanticGateTests(unittest.TestCase):
         self.assertFalse(rejected[0]["passed_gate"])
         self.assertIn("parent", rejected[0]["missing_required_groups"])
 
-    def test_shelf_visual_evidence_requires_exact_candidate_and_frame(self):
-        evidence = {
+    def test_shelf_visual_evidence_requires_all_exact_frames_and_candidate(self):
+        frames = ["00:00:00.000", "00:00:02.000", "00:00:04.000"]
+        manifests = [{
             "candidate_id": "122232",
             "verified": True,
-            "frame_timestamp": "00:00:02.000",
-            "observed_cues": [
-                "multiple_book_spines",
-                "repeated_horizontal_shelf_lines",
-            ],
-        }
-        self.assertTrue(has_required_shelf_visual_evidence(
-            "122232", evidence, "122232", "00:00:02.000"
-        ))
-        self.assertFalse(has_required_shelf_visual_evidence(
-            "243610", evidence, "122232", "00:00:02.000"
-        ))
-        self.assertFalse(has_required_shelf_visual_evidence(
-            "122232", evidence, "122232", "00:00:04.000"
-        ))
+            "frame_timestamp": frame,
+            "observed_cues": ["multiple_book_spines", "repeated_horizontal_shelf_lines"],
+        } for frame in frames]
+        self.assertTrue(has_required_shelf_visual_evidence("122232", manifests, "122232", frames))
+        self.assertFalse(has_required_shelf_visual_evidence("243610", manifests, "122232", frames))
 
-    def test_shelf_visual_evidence_rejects_incomplete_visual_cues(self):
-        evidence = {
+    def test_shelf_visual_evidence_rejects_missing_or_wrong_frame(self):
+        frames = ["00:00:00.000", "00:00:02.000", "00:00:04.000"]
+        manifests = [{
             "candidate_id": "122232",
             "verified": True,
-            "frame_timestamp": "00:00:02.000",
+            "frame_timestamp": "00:00:00.000",
+            "observed_cues": ["multiple_book_spines", "repeated_horizontal_shelf_lines"],
+        }, {
+            "candidate_id": "122232",
+            "verified": True,
+            "frame_timestamp": "00:00:04.000",
+            "observed_cues": ["multiple_book_spines", "repeated_horizontal_shelf_lines"],
+        }]
+        self.assertFalse(has_required_shelf_visual_evidence("122232", manifests, "122232", frames))
+
+    def test_shelf_visual_evidence_rejects_incomplete_cues_or_missing_manifest(self):
+        frames = ["00:00:00.000"]
+        incomplete = [{
+            "candidate_id": "122232",
+            "verified": True,
+            "frame_timestamp": frames[0],
             "observed_cues": ["multiple_book_spines"],
-        }
-        self.assertFalse(has_required_shelf_visual_evidence(
-            "122232", evidence, "122232", "00:00:02.000"
-        ))
-
-    def test_shelf_visual_evidence_rejects_missing_manifest(self):
-        self.assertFalse(has_required_shelf_visual_evidence(
-            "122232", None, "122232", "00:00:02.000"
-        ))
-
+        }]
+        self.assertFalse(has_required_shelf_visual_evidence("122232", incomplete, "122232", frames))
+        self.assertFalse(has_required_shelf_visual_evidence("122232", None, "122232", frames))
     def test_empty_accepted_set_requires_fallback(self):
         hits = [
             {"id": 1, "tags": "trees garden flowers"},
