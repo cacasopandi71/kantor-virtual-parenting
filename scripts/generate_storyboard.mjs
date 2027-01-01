@@ -35,9 +35,9 @@ const STRATEGIES = [
   ["set-gentle-boundary", ["batasan", "aturan", "tidak boleh", "dengan tegas dan tenang"]],
   ["co-regulate", ["tarik napas", "tenangkan diri", "temani sampai tenang", "atur napas"]]
 ];
-const normalize = (value) => value.toLocaleLowerCase("id-ID").normalize("NFKC").replace(/[“”]/g, '"').replace(/\\s+/g, " ").trim();
+const normalize = (value) => value.toLocaleLowerCase("id-ID").normalize("NFKC").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 function splitSentences(script) {
-  return script.replace(/\\r/g, "").split(/(?<=[.!?])\\s+|\\n+/).map((s) => s.trim()).filter(Boolean);
+  return script.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 }
 function matchesAny(text, terms) { return terms.some((term) => text.includes(term)); }
 function classifyContext(sentence) {
@@ -55,12 +55,12 @@ function classifyEmotion(sentence) {
 function detectCausality(sentence, previousSentence = "") {
   const text = normalize(sentence);
   const previous = normalize(previousSentence);
-  const cause = matchesAny(text, ["karena", "sebab", "disebabkan", "ketika"]) || /\\bsebab\\b/.test(text);
+  const cause = matchesAny(text, ["karena", "sebab", "disebabkan", "ketika"]) || /\bsebab\b/.test(text);
   const effect = matchesAny(text, ["sehingga", "akibatnya", "maka", "oleh karena itu", "agar", "supaya"]);
   const contrast = matchesAny(text, ["namun", "tetapi", "meskipun", "walaupun"]);
   const continuation = matchesAny(text, ["kemudian", "setelah itu", "selanjutnya", "lalu"]);
   const relation = cause ? "cause" : effect ? "effect" : contrast ? "contrast" : continuation ? "sequence" : "standalone";
-  return { relation, linksToPrevious: Boolean(previous) && (cause || effect || contrast || continuation), cue: [cause, effect, contrast, continuation].some(Boolean) ? (text.match(/\\b(karena|sehingga|akibatnya|maka|namun|tetapi|meskipun|walaupun|kemudian|setelah itu|selanjutnya|lalu)\\b/) || [])[0] || null : null };
+  return { relation, linksToPrevious: Boolean(previous) && (cause || effect || contrast || continuation), cue: [cause, effect, contrast, continuation].some(Boolean) ? (text.match(/\b(karena|sehingga|akibatnya|maka|namun|tetapi|meskipun|walaupun|kemudian|setelah itu|selanjutnya|lalu)\b/) || [])[0] || null : null };
 }
 function extractStrategies(sentence) {
   const text = normalize(sentence);
@@ -74,11 +74,13 @@ function chooseRule(sentence, context, emotion, strategies) {
     const score = hits.length ? hits.length * 10 + Math.max(...hits.map((term) => term.length)) / 100 : 0;
     if (!best || score > best.score) best = { rule, score };
   }
+  // Prefer an explicit action phrase in the sentence; use parenting strategy
+  // cues as a fallback when no concrete action was named.
+  if (best && best.score) return best.rule;
   if (strategies.includes("offer-limited-choice")) return RULES[0];
   if (strategies.includes("wait-and-observe") || strategies.includes("encourage-autonomy")) return RULES[2];
   if (strategies.includes("scaffold-stepwise") || strategies.includes("validate-emotion") || strategies.includes("co-regulate") || strategies.includes("set-gentle-boundary")) return RULES[3];
   if (strategies.includes("praise-effort")) return RULES[4];
-  if (best && best.score) return best.rule;
   if (context === "emotion-regulation" || emotion === "frustrated" || emotion === "sad" || emotion === "anxious") return RULES[5];
   return { kind: "talk", label: "Pahami kebutuhan anak", child: "sit", parent: "sit", layout: "center-stage", animation: "gentle-enter" };
 }
