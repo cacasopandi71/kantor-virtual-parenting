@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "evidence_type": "manual_frame_visual_verification",
+  "candidate_id": "270986",
+  "pixabay_page_url": "https://pixabay.com/videos/id-270986/",
+  "source_audit_run_id": 53166020505,
+  "frame_timestamp_seconds": 10,
+  "frame_timestamp": "00:00:10.000",
+  "evidence_thumbnail": "parent-observing-run27/scene-04-candidate-01-frame-10s.jpg",
+  "verified": false,
+  "visual_review_decision": "rejected_semantic_mismatch",
+  "observed_cues": [
+    "parent_present",
+    "child_present",
+    "shared_reading",
+    "parent_engaged_with_book"
+  ],
+  "missing_required_cues": [
+    "parent_observing_child_independently"
+  ],
+  "reviewer_observation": "Ibu dan anak membaca buku bersama; ibu ikut memegang atau mengarahkan perhatian pada buku. Frame tidak menunjukkan anak membaca atau belajar secara mandiri sementara orang tua mengamati dari posisi pendamping.",
+  "limitations": "Penolakan berlaku hanya untuk Pixabay ID 270986 pada timestamp ini. Tidak membuktikan ketidaksesuaian semua bagian klip atau kandidat lain."
+}
