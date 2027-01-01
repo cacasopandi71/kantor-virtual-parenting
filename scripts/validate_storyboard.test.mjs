@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { validateStoryboard } from "./validate_storyboard.mjs";
+const sample=JSON.parse(await readFile(new URL("../remotion/engine/sample-storyboard.json",import.meta.url),"utf8"));
+test("accepts parenting sample storyboard",()=>assert.deepEqual(validateStoryboard(sample),[]));
+test("rejects duplicate scene identifiers",()=>{const d=structuredClone(sample);d.scenes[1].id=d.scenes[0].id;assert.ok(validateStoryboard(d).some(e=>e.includes("must be unique")));});
+test("rejects unsafe character positions, roles, and colors",()=>{const d=structuredClone(sample);d.scenes[0].characters[0].x=140;d.scenes[0].characters[0].role="unknown";d.scenes[0].characters[0].color="red";const e=validateStoryboard(d);assert.ok(e.some(x=>x.includes("x and y")));assert.ok(e.some(x=>x.includes("role")));assert.ok(e.some(x=>x.includes("color")));});
+test("rejects invalid durations and animations",()=>{const d=structuredClone(sample);d.scenes[0].durationFrames=2;d.scenes[0].animation="spin";const e=validateStoryboard(d);assert.ok(e.some(x=>x.includes("durationFrames")));assert.ok(e.some(x=>x.includes("animation")));});
+test("rejects empty scene collections",()=>assert.ok(validateStoryboard({...sample,scenes:[]}).some(e=>e.includes("1 to 60"))));
