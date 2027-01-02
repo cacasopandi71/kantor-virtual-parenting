@@ -49,6 +49,10 @@ test("anatomical grip profile curls fingers and opposes thumb progressively",()=
  assert.ok(open.thumbOpposition<partial.thumbOpposition&&partial.thumbOpposition<closed.thumbOpposition);
  assert.ok(open.fingerSpread>closed.fingerSpread);
  assert.ok(closed.palmScale>open.palmScale);
+ assert.ok(closed.fingerLength>open.fingerLength);
+ assert.ok(closed.fingerWidth>open.fingerWidth);
+ assert.ok(closed.palmWidth>open.palmWidth&&closed.palmHeight>open.palmHeight);
+ assert.ok(open.pinchGap>closed.pinchGap);
  assert.equal(closed.rotation,24);
 });
 test("grip profile clamps invalid and out-of-range inputs to safe finite geometry",()=>{
@@ -62,4 +66,13 @@ test("finger grip and prop contact remain stable across adjacent handoff samples
  const samples=[0.18,0.24,0.32,0.48,0.7,0.9,1].map(grip=>getGripHandProfile(grip,6));
  for(let i=1;i<samples.length;i++){assert.ok(samples[i].curl>=samples[i-1].curl);assert.ok(samples[i].thumbOpposition>=samples[i-1].thumbOpposition);}
  assert.ok(samples.every(p=>p.contact));
+});
+
+test("readable grip geometry keeps four fingers separated and closes thumb pinch",()=>{
+ const open=getGripHandProfile(0),gripping=getGripHandProfile(0.65),closed=getGripHandProfile(1);
+ assert.equal(open.contact,false);assert.equal(gripping.contact,true);
+ assert.ok(open.fingerSpread>gripping.fingerSpread);
+ assert.ok(gripping.pinchGap<open.pinchGap);
+ assert.ok(closed.pinchGap<=0.001);
+ assert.ok([open,gripping,closed].every(p=>p.fingerLength>=7&&p.fingerWidth>=1.9&&p.palmWidth>=6.4));
 });
