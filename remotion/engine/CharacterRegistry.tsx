@@ -1,18 +1,18 @@
 import React from "react";
 import { getCharacterMotionFrame } from "./motion_profiles.mjs";
 import type { CharacterPose, CharacterRole, InteractionKind, StoryCharacter } from "./types";
-import type { InteractionMotion } from "./InteractionEngine";
+type CharacterInteractionMotion = { handLocalX?:number; handLocalY?:number; handSide?:number; grip?:number; response?:boolean; contact?:boolean };
 const SKIN="#C98F6C";
 const HAIR:Record<CharacterRole,string>={child:"#5A4037",parent:"#344A40",teacher:"#493B5C"};
 const armPath:Record<CharacterPose,string>={neutral:"M-31 -25 Q-54 10 -42 38",reach:"M-31 -25 Q-70 -58 -86 -82",observe:"M-31 -25 Q-60 8 -76 22",help:"M-31 -25 Q-70 -48 -83 -66",celebrate:"M-31 -25 Q-72 -76 -64 -105",sit:"M-31 -25 Q-58 4 -48 35"};
 export type CharacterEmotionVisual={expression:string;bodyLanguage:string;motion?:string};
 const phaseFromId=(id:string)=>Array.from(id).reduce((sum,char)=>(sum+char.charCodeAt(0))%113,0);
-const Character:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}>=({character,frame,visual,interaction,interactionMotion})=>{
+const Character:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:CharacterInteractionMotion}>=({character,frame,visual,interaction,interactionMotion})=>{
  const body=visual?.bodyLanguage??"balanced";
  const expression=visual?.expression??"neutral";
  const motion=visual?.motion??"gentle-breathe";
  const motionFrame=getCharacterMotionFrame(motion,frame,phaseFromId(character.id));
- const bob=motionFrame.bob+(body==="upright-open"?-1:0);
+ const bob=motionFrame.bob+(body==="upright-open"?-1:0)+(interactionMotion?.response?Math.sin(frame/3)*2:0);
  const leftArm=body==="relaxed-open"?"M-31 -25 Q-65 -8 -72 18":body==="rigid-posture"?"M-31 -25 Q-43 2 -39 32":body==="lean-forward"?"M-31 -25 Q-62 -42 -70 -58":armPath[character.pose];
  const rightArm=character.pose==="celebrate"?"M31 -25 Q72 -76 64 -105":body==="relaxed-open"?"M31 -25 Q65 -8 72 18":body==="rigid-posture"?"M31 -25 Q43 2 39 32":body==="lean-forward"?"M31 -25 Q62 -42 70 -58":character.pose==="reach"||character.pose==="help"?"M31 -25 Q68 -52 82 -72":body==="guarded-posture"?"M31 -25 Q48 -4 38 24":"M31 -25 Q54 8 42 38";
  const interactionArms:Partial<Record<InteractionKind,string>>={reach:"M31 -25 Q68 -52 82 -72",hold:"M31 -25 Q72 -10 92 -4",point:"M31 -25 Q82 -55 105 -70",assist:"M31 -25 Q70 -32 88 -25",place:"M31 -25 Q72 0 85 18"};
@@ -36,6 +36,10 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
    <g transform={`translate(0 ${motionFrame.armOffset})`}>
     <path d={interactionMotion&&side<0?activePath:leftArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
     <path d={interactionMotion&&side>0?activePath:interactionMotion?rightArm:interaction?interactionArms[interaction]??rightArm:rightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
+    {interactionMotion&&<g transform={`translate(${handX} ${handY})`}>
+      <circle r={5+Math.max(0,Math.min(1,interactionMotion.grip??0))*2} fill={SKIN} stroke="#8D5E4A" strokeWidth="1.4"/>
+      {(interactionMotion.grip??0)>0.15&&<path d="M-4 1 Q-5 7 -1 7 M0 2 Q-1 8 3 7 M4 1 Q5 6 7 5" fill="none" stroke="#8D5E4A" strokeWidth="1.5" strokeLinecap="round" opacity={interactionMotion.grip}/ >}
+    </g>}/>
    </g>
   </g>
   <g transform={`rotate(${motionFrame.headTilt} 0 -88)`}>
