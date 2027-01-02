@@ -9,7 +9,7 @@ const ink = "#183D35";
 export const SleeveInsertionIllustration: React.FC<{label:string}> = ({label}) => {
   const frame = useCurrentFrame();
   const pose = getSleeveInsertionPose(frame);
-  const fingerOpacity = 1 - pose.occlusion * 0.9;
+  const fingerOpacity = 1 - pose.occlusion;
   const cuffY = 324 - pose.fabricPull * 7;
   return <svg viewBox="0 0 900 570" width="100%" height="100%" role="img" aria-label={`Ilustrasi ${label}: telapak dan jari masuk ke lengan baju`}>
     <defs>
@@ -29,7 +29,7 @@ export const SleeveInsertionIllustration: React.FC<{label:string}> = ({label}) =
     <path d={`M405 320 Q${pose.elbowX} ${pose.elbowY} ${pose.handX} ${pose.handY}`} stroke={skin} strokeWidth="23" fill="none" strokeLinecap="round"/>
     <path d="M610 255 L675 282 L704 324 L666 344 L642 312 L642 405 L526 405 L526 312 L502 344 L466 324 L494 282 L550 255 Q580 275 610 255Z" fill={shirt} stroke="#8C715D" strokeWidth="6" strokeLinejoin="round"/>
     <path d={`M496 316 Q510 ${306-pose.fabricPull*4} 530 316 L540 336 Q520 350 500 337Z`} fill="url(#sleeve-shade)" opacity={0.35+pose.sleeveFold*.45}/>
-    <path d={`M466 324 Q${pose.handX-18} 304 ${pose.handX} ${pose.handY}`} stroke={skin} strokeWidth="18" fill="none" strokeLinecap="round" opacity={1-pose.occlusion*.62}/>
+    <path d={`M466 324 Q${pose.handX-18} 304 ${pose.handX} ${pose.handY}`} stroke={skin} strokeWidth="18" fill="none" strokeLinecap="round" opacity={1-pose.occlusion}/>
     <g transform={`translate(${pose.handX} ${pose.handY}) rotate(${pose.wristAngle})`} opacity={fingerOpacity}>
       <path d="M-7 -10 Q-12 -20 -6 -28 Q0 -33 5 -25 L10 -8 Q14 -16 19 -12 Q24 -8 19 2 L14 12 Q7 20 -7 15 Q-17 10 -15 0Z" fill={skin} stroke="#9B624C" strokeWidth="3" strokeLinejoin="round"/>
       <path d={`M-8 -5 Q-14 -${22-pose.fingerSpread} -22 -${27-pose.fingerSpread} Q-28 -28 -29 -20 L-22 0`} fill={skin} stroke="#9B624C" strokeWidth="2.5" strokeLinecap="round"/>
@@ -38,6 +38,7 @@ export const SleeveInsertionIllustration: React.FC<{label:string}> = ({label}) =
       <path d={`M12 -9 Q18 -${23-pose.fingerSpread} 24 -${24-pose.fingerSpread} Q31 -24 27 -15 L19 1`} fill={skin} stroke="#9B624C" strokeWidth="2.5" strokeLinecap="round"/>
       <path d="M-5 0 Q1 5 8 1" stroke="#9B624C" strokeWidth="2" fill="none" opacity=".7"/>
     </g>
+    <path d={`M466 310 Q484 ${294-pose.fabricPull*5} 503 309 L522 324 Q505 345 483 343 L466 337Z`} fill={shirt} stroke="#8C715D" strokeWidth="3" opacity={pose.occlusion*0.96}/>
     <path d={`M466 ${cuffY-12} Q478 ${cuffY-24-pose.cuffCompression*4} 493 ${cuffY-10} L504 ${cuffY+13} Q485 ${cuffY+24} 466 ${cuffY+12}Z`} fill="#B85F3C" stroke="#8C715D" strokeWidth="5"/>
     <path d={`M470 ${cuffY-7} Q481 ${cuffY-16} 493 ${cuffY-6}`} stroke="#F6C6A8" strokeWidth="3" fill="none"/>
     <path d={`M476 300 Q490 ${291-pose.sleeveFold*5} 506 305 M482 345 Q494 ${357+pose.sleeveFold*4} 511 346`} stroke="#8C715D" strokeWidth="3" fill="none" opacity={pose.sleeveFold}/>
