@@ -1,9 +1,192 @@
 {
- "version":1,"title":"Belajar Mandiri: Beri Anak Kesempatan Mencoba","format":"shorts","fps":30,"background":"#F7F2E8",
- "scenes":[
-  {"id":"beri-pilihan","durationFrames":150,"layout":"center-stage","animation":"gentle-enter","transition":{"type":"cut","durationFrames":1},"camera":{"type":"push-in","intensity":0.55},"characters":[{"id":"child-main","role":"child","pose":"reach","x":42,"y":62,"scale":0.9,"color":"#A8C8D8"},{"id":"parent-main","role":"parent","pose":"observe","x":76,"y":62,"scale":1,"color":"#D98252"}],"action":{"kind":"choose-clothes","label":"Mulai dari pilihan sederhana"},"caption":"Ajak anak memilih di antara dua pakaian yang nyaman.","accent":"#D98252"},
-  {"id":"beri-waktu","durationFrames":150,"layout":"split-stage","animation":"float","transition":{"type":"fade","durationFrames":18},"camera":{"type":"pan-left","intensity":0.35},"characters":[{"id":"child-practice","role":"child","pose":"reach","x":50,"y":64,"scale":1,"color":"#A8C8D8"},{"id":"parent-watch","role":"parent","pose":"observe","x":80,"y":65,"scale":0.9,"color":"#D98252"}],"action":{"kind":"practice-dressing","label":"Beri waktu untuk mencoba"},"caption":"Biarkan anak berlatih dengan kecepatannya sendiri.","accent":"#6B9A7D"},
-  {"id":"bantu-seperlunya","durationFrames":150,"layout":"focus-card","animation":"emphasis","transition":{"type":"slide-left","durationFrames":20},"camera":{"type":"static"},"characters":[{"id":"child-help","role":"child","pose":"help","x":44,"y":62,"scale":0.92,"color":"#A8C8D8"},{"id":"parent-help","role":"parent","pose":"help","x":74,"y":62,"scale":1,"color":"#D98252"}],"action":{"kind":"offer-help","label":"Bantu tanpa mengambil alih"},"caption":"Tawarkan bantuan saat anak benar-benar memerlukannya.","accent":"#D98252"},
-  {"id":"apresiasi-usaha","durationFrames":150,"layout":"center-stage","animation":"emphasis","transition":{"type":"zoom","durationFrames":18},"camera":{"type":"pull-out","intensity":0.45},"characters":[{"id":"child-proud","role":"child","pose":"celebrate","x":43,"y":62,"scale":0.92,"color":"#A8C8D8"},{"id":"parent-proud","role":"parent","pose":"celebrate","x":75,"y":62,"scale":1,"color":"#D98252"}],"action":{"kind":"celebrate","label":"Hargai setiap usaha"},"caption":"Apresiasi proses belajar, bukan hanya hasil akhirnya.","accent":"#6B9A7D"}
- ]
+  "version": 1,
+  "title": "Belajar Mandiri: Beri Anak Kesempatan Mencoba",
+  "format": "shorts",
+  "fps": 30,
+  "background": "#F7F2E8",
+  "scenes": [
+    {
+      "id": "beri-pilihan",
+      "durationFrames": 150,
+      "layout": "center-stage",
+      "animation": "gentle-enter",
+      "transition": {
+        "type": "cut",
+        "durationFrames": 1
+      },
+      "camera": {
+        "type": "push-in",
+        "intensity": 0.55
+      },
+      "characters": [
+        {
+          "id": "child-main",
+          "role": "child",
+          "pose": "reach",
+          "x": 42,
+          "y": 62,
+          "scale": 0.9,
+          "color": "#A8C8D8",
+          "depth": "foreground"
+        },
+        {
+          "id": "parent-main",
+          "role": "parent",
+          "pose": "observe",
+          "x": 76,
+          "y": 62,
+          "scale": 1,
+          "color": "#D98252",
+          "depth": "midground"
+        }
+      ],
+      "action": {
+        "kind": "choose-clothes",
+        "label": "Mulai dari pilihan sederhana"
+      },
+      "caption": "Ajak anak memilih di antara dua pakaian yang nyaman.",
+      "accent": "#D98252",
+      "focus": {
+        "target": "child",
+        "intensity": 0.55
+      }
+    },
+    {
+      "id": "beri-waktu",
+      "durationFrames": 150,
+      "layout": "split-stage",
+      "animation": "float",
+      "transition": {
+        "type": "fade",
+        "durationFrames": 18
+      },
+      "camera": {
+        "type": "pan-left",
+        "intensity": 0.35
+      },
+      "characters": [
+        {
+          "id": "child-practice",
+          "role": "child",
+          "pose": "reach",
+          "x": 50,
+          "y": 64,
+          "scale": 1,
+          "color": "#A8C8D8",
+          "depth": "foreground"
+        },
+        {
+          "id": "parent-watch",
+          "role": "parent",
+          "pose": "observe",
+          "x": 80,
+          "y": 65,
+          "scale": 0.9,
+          "color": "#D98252",
+          "depth": "midground"
+        }
+      ],
+      "action": {
+        "kind": "practice-dressing",
+        "label": "Beri waktu untuk mencoba"
+      },
+      "caption": "Biarkan anak berlatih dengan kecepatannya sendiri.",
+      "accent": "#6B9A7D",
+      "focus": {
+        "target": "child",
+        "intensity": 0.55
+      }
+    },
+    {
+      "id": "bantu-seperlunya",
+      "durationFrames": 150,
+      "layout": "focus-card",
+      "animation": "emphasis",
+      "transition": {
+        "type": "slide-left",
+        "durationFrames": 20
+      },
+      "camera": {
+        "type": "static"
+      },
+      "characters": [
+        {
+          "id": "child-help",
+          "role": "child",
+          "pose": "help",
+          "x": 44,
+          "y": 62,
+          "scale": 0.92,
+          "color": "#A8C8D8",
+          "depth": "foreground"
+        },
+        {
+          "id": "parent-help",
+          "role": "parent",
+          "pose": "help",
+          "x": 74,
+          "y": 62,
+          "scale": 1,
+          "color": "#D98252",
+          "depth": "midground"
+        }
+      ],
+      "action": {
+        "kind": "offer-help",
+        "label": "Bantu tanpa mengambil alih"
+      },
+      "caption": "Tawarkan bantuan saat anak benar-benar memerlukannya.",
+      "accent": "#D98252",
+      "focus": {
+        "target": "parent",
+        "intensity": 0.55
+      }
+    },
+    {
+      "id": "apresiasi-usaha",
+      "durationFrames": 150,
+      "layout": "center-stage",
+      "animation": "emphasis",
+      "transition": {
+        "type": "zoom",
+        "durationFrames": 18
+      },
+      "camera": {
+        "type": "pull-out",
+        "intensity": 0.45
+      },
+      "characters": [
+        {
+          "id": "child-proud",
+          "role": "child",
+          "pose": "celebrate",
+          "x": 43,
+          "y": 62,
+          "scale": 0.92,
+          "color": "#A8C8D8",
+          "depth": "foreground"
+        },
+        {
+          "id": "parent-proud",
+          "role": "parent",
+          "pose": "celebrate",
+          "x": 75,
+          "y": 62,
+          "scale": 1,
+          "color": "#D98252",
+          "depth": "midground"
+        }
+      ],
+      "action": {
+        "kind": "celebrate",
+        "label": "Hargai setiap usaha"
+      },
+      "caption": "Apresiasi proses belajar, bukan hanya hasil akhirnya.",
+      "accent": "#6B9A7D",
+      "focus": {
+        "target": "child",
+        "intensity": 0.55
+      }
+    }
+  ]
 }
