@@ -40,9 +40,10 @@ jobs:
           set -euo pipefail
           mkdir -p out/p0.9.11-dressing-frames
           for frame in 8 30 54 78 110 145; do
-            npx remotion still remotion/index.ts DynamicMediaContract "out/p0.9.11-dressing-frames/frame-${frame}.png" --frame="${frame}" --props=out/p0.9.11-dressing-props.json --license-key=free-license
-            test -s "out/p0.9.11-dressing-frames/frame-${frame}.png"
-            ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "out/p0.9.11-dressing-frames/frame-${frame}.png" | grep -qx "1080x1920"
+            printf -v padded "%03d" "$frame"
+            npx remotion still remotion/index.ts DynamicMediaContract "out/p0.9.11-dressing-frames/frame-${padded}.png" --frame="${frame}" --props=out/p0.9.11-dressing-props.json --license-key=free-license
+            test -s "out/p0.9.11-dressing-frames/frame-${padded}.png"
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "out/p0.9.11-dressing-frames/frame-${padded}.png" | grep -qx "1080x1920"
           done
       - name: Validate multi-frame visual smoke and build contact sheet
         run: |
