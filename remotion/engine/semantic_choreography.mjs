@@ -47,7 +47,7 @@ function classifyRelations(text, previousText) {
 function inferSemanticAction(text, fallbackAction, relation) {
   const observeCue = /\\b(mengamati|memperhatikan|menunggu|beri waktu|memberi waktu|jangan buru buru|tidak mengambil alih|jangan mengambil alih|biarkan anak|beri kesempatan)\\b/;
   const helpCue = /\\b(membantu|bantuan|bantu|menolong|pertolongan|mendampingi|mencontohkan|arahkan)\\b/;
-  const practiceCue = /\\b(mencoba sendiri|coba sendiri|berlatih|latihan|mandiri|melakukan sendiri|belajar sendiri|kesempatan mencoba)\\b/;
+  const practiceCue = /\\b(mencoba sendiri|coba sendiri|biarkan anak mencoba|biarkan ia mencoba|berlatih|latihan|mandiri|melakukan sendiri|belajar sendiri|kesempatan mencoba)\\b/;
   const choiceCue = /\\b(memilih|pilih|dua pilihan|pilihan sederhana)\\b/;
   const praiseCue = /\\b(apresiasi|puji|pujian|bangga|berhasil|hargai usaha|rayakan)\\b/;
   const negatedTakeover = /\\b(mengambil alih|langsung membantu|terburu buru membantu)\\b/;
@@ -57,6 +57,7 @@ function inferSemanticAction(text, fallbackAction, relation) {
   if (practiceCue.test(text) && !isNegated(text, practiceCue)) return "practice-dressing";
   if (choiceCue.test(text) && !isNegated(text, choiceCue)) return "choose-clothes";
   if (positiveHelp && (relation === "condition" || /\\b(kesulitan|meminta|membutuhkan|perlu bantuan)\\b/.test(text))) return "offer-help";
+  if (relation === "effect" && /\\b(menangis|sedih|kecewa|frustrasi|kesal|cemas|takut)\\b/.test(text) && !negatedHelp) return "offer-help";
   if (praiseCue.test(text) && !isNegated(text, praiseCue)) return "celebrate";
   if (positiveHelp) return "offer-help";
   return fallbackAction && positions[fallbackAction] ? fallbackAction : "talk";
