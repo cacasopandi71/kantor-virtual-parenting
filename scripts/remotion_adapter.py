@@ -24,7 +24,7 @@ VISUAL_RULES = (
 
 def classify_narration(narration):
     """Return a stable semantic illustration kind from Indonesian narration."""
-    normalized = re.sub(r"\\s+", " ", str(narration or "").casefold()).strip()
+    normalized = re.sub(r"\s+", " ", str(narration or "").casefold()).strip()
     for visual_kind, phrases in VISUAL_RULES:
         if any(phrase in normalized for phrase in phrases):
             return visual_kind
