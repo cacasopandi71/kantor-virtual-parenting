@@ -2,7 +2,7 @@
   "name": "kantor-virtual-albiruni-studio",
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": "22.24.0"
   },
   "dependencies": {
     "@vercel/blob": "2.9.0"
@@ -29,5 +29,6 @@
     "remotion": "4.0.551",
     "react": "19.1.0",
     "react-dom": "19.1.0"
-  }
+  },
+  "packageManager": "npm@10.9.3"
 }
