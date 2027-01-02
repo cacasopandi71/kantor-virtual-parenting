@@ -5,11 +5,13 @@ import { getEmotionVisualProfile } from "./emotion_profiles.mjs";
 import { getDepthLayerStyle, getVisualFocusStyle, resolveVisualFocusTarget } from "./focus_profiles.mjs";
 import { getLayoutMetrics, getCharacterPosition, getSceneLayoutStyle } from "./LayoutEngine";
 import { ParentingVisual } from "./ParentingVisuals";
+import { SemanticProp } from "./PropRegistry";
+import { InteractionOverlay } from "./InteractionEngine";
 import { useSceneAnimation } from "./AnimationRegistry";
 import { getSceneTransitionFrame } from "./transition_profiles.mjs";
 import { getSceneCameraFrame } from "./camera_profiles.mjs";
 import { getAtmosphereFrame } from "./atmosphere_profiles.mjs";
-import type { Storyboard, StoryScene } from "./types";
+import type { InteractionKind, Storyboard, StoryScene } from "./types";
 
 const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:number}>=({scene,format,index})=>{
  const frame=useCurrentFrame(); const metrics=getLayoutMetrics(format); const motion=useSceneAnimation(scene.animation,scene.durationFrames);
@@ -25,6 +27,12 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
    <div style={{position:"absolute",inset:0,transform:camera.transform,transformOrigin:"50% 50%"}}>
     <div aria-hidden="true" style={{position:"absolute",inset:0,zIndex:0,pointerEvents:"none",opacity:atmosphere.opacity,backgroundImage:atmosphere.backgroundImage}}/>
     <div style={{position:"absolute",inset:0,opacity:0.96*actionFocus.opacity,transform:actionFocus.transform,filter:actionFocus.filter,zIndex:1}}><ParentingVisual kind={scene.action.kind} frame={frame} accent={scene.accent??"#D98252"}/></div>
+    {(scene.interactions??[]).map(interaction=><InteractionOverlay key={interaction.id} interaction={interaction} characters={scene.characters} props={scene.props??[]} frame={frame}/> )}
+    {(scene.props??[]).map(prop=>{
+      const position={left:`${prop.x}%`,top:`${prop.y}%`,position:"absolute" as const,transform:"translate(-50%,-50%)",width:metrics.width*0.11*prop.scale,height:metrics.stageHeight*0.18*prop.scale};
+      const depth=getDepthLayerStyle(prop.depth??"midground");
+      return <div key={prop.id} style={{...position,zIndex:depth.zIndex+1,opacity:depth.opacity,filter:depth.filter}}><SemanticProp prop={prop} frame={frame}/></div>;
+    })}
     {scene.characters.map(character=>{
       const position=getCharacterPosition(character.x,character.y,metrics);
       const depth=getDepthLayerStyle(character.depth??"midground");
@@ -33,7 +41,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
       const visual=character.role==="parent"&&["sad","frustrated","anxious"].includes(scene.emotion??"")?{...profile,expression:"soft-smile",bodyLanguage:"relaxed-open"}:character.role==="parent"&&scene.emotion==="proud"?{...profile,expression:"bright-smile",bodyLanguage:"upright-open"}:profile;
       return <div key={character.id} style={{...position,zIndex:depth.zIndex,opacity:depth.opacity,filter:depth.filter}}>
        <div style={{opacity:focus.opacity,transform:focus.transform,filter:focus.filter,transformOrigin:"center center",width:"100%",height:"100%"}}>
-        <svg viewBox="-150 -180 300 340" width="100%" height="100%" role="img" aria-label={`${character.role} ${character.pose}, ${scene.emotion??"neutral"}`}><CharacterActor character={character} frame={frame} visual={visual}/></svg>
+        <svg viewBox="-150 -180 300 340" width="100%" height="100%" role="img" aria-label={`${character.role} ${character.pose}, ${scene.emotion??"neutral"}`}><CharacterActor character={character} frame={frame} visual={visual} interaction={scene.interactions?.find(item=>item.actorId===character.id)?.kind as InteractionKind|undefined}/></svg>
        </div>
       </div>;
     })}
