@@ -385,6 +385,10 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "handoffToId": {
+                  "type": "string",
+                  "minLength": 1
                 }
               }
             }
