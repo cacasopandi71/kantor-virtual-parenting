@@ -37,7 +37,12 @@ const STRATEGIES = [
 ];
 const normalize = (value) => value.toLocaleLowerCase("id-ID").normalize("NFKC").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 function splitSentences(script) {
-  return script.replace(/\r/g, "").split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  // Promote explicit sequencing connectors into scene boundaries so a
+  // multi-step parenting instruction becomes separate, reviewable scenes.
+  const expanded = script
+    .replace(/,\s+(lalu|kemudian|setelah itu|selanjutnya)\s+/gi, ". $1 ")
+    .replace(/\r/g, "");
+  return expanded.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 }
 function matchesAny(text, terms) { return terms.some((term) => text.includes(term)); }
 function classifyContext(sentence) {
