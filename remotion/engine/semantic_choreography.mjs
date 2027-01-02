@@ -26,13 +26,13 @@ export function resolveSceneChoreography(scene) {
   const props = scene.props ?? generatedProps;
   const propIds = new Set(props.map(prop => prop.id));
   const actorByRole = { child: child, parent: parent ?? child };
-  const planned = (interactionPlans[action] ?? interactionPlans.talk).filter(item => actorByRole[item.actor] && (item.target === "child" ? child && actorByRole[item.actor].id !== child.id : propIds.has(item.target)));
+  const planned = (interactionPlans[action] ?? interactionPlans.talk).map(item => { const template = (positions[action] ?? positions.talk).find(prop => prop.id === item.target); const matching = template ? props.find(prop => prop.kind === template.kind) : null; return { ...item, resolvedTarget: item.target === "child" ? "child" : (matching?.id ?? props[0]?.id) }; }).filter(item => actorByRole[item.actor] && (item.resolvedTarget === "child" ? child && actorByRole[item.actor].id !== child.id : propIds.has(item.resolvedTarget)));
   const interactions = scene.interactions ?? planned.map((item, index) => ({
     id: `auto-${slug(scene.id)}-${index + 1}`,
     kind: item.kind,
     actorId: actorByRole[item.actor].id,
     targetType: item.target === "child" ? "character" : "prop",
-    targetId: item.target === "child" ? child.id : item.target,
+    targetId: item.resolvedTarget === "child" ? child.id : item.resolvedTarget,
     progress: 1
   }));
   return { props, interactions, source: scene.props || scene.interactions ? "mixed-explicit" : "semantic-auto" };
