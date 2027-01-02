@@ -40,8 +40,8 @@ export function getInteractionFrame(kind, frame, progress = 1, actor, target) {
       else if (released) prop = landing;
     }
   }
-  const localX = clamp((hand.x - actor.x) * 10.7, -118, 118);
-  const localY = clamp((hand.y - actor.y) * 3.4 + 20, -118, 90);
+  const localX = clamp((hand.x - actor.x) * 10.7, -210, 210);
+  const localY = clamp((hand.y - actor.y) * 4.25, -140, 140);
   return { ...base, handX: hand.x, handY: hand.y, handLocalX: localX, handLocalY: localY, handSide: hand.side, propX: prop.x, propY: prop.y, attached, released, phase: safe < 0.42 ? "approach" : safe < 0.55 ? "contact" : safe < 0.94 ? "transfer" : "release" };
 }
 export function resolveInteractionTarget(interaction, characters, props) {
