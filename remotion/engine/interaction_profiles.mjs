@@ -58,6 +58,7 @@ export function getInteractionFrame(kind, frame, progress = 1, actor, target, re
       const carryT = smooth((safe - 0.48) / 0.42);
       hand = { x: mix(contactHand.x, carry.x, carryT), y: mix(contactHand.y, carry.y, carryT), side: direction };
       attached = safe >= 0.44;
+      grip = attached ? 1 : 0;
       if (attached) prop = { x: hand.x, y: hand.y + 1 };
     } else {
       const liftT = smooth((safe - 0.36) / 0.34), lowerT = smooth((safe - 0.7) / 0.24);
@@ -66,6 +67,7 @@ export function getInteractionFrame(kind, frame, progress = 1, actor, target, re
       hand = { x: mix(lifted.x, landing.x, lowerT), y: mix(lifted.y, landing.y, lowerT), side: direction };
       attached = safe >= 0.42 && safe < 0.94;
       released = safe >= 0.94;
+      grip = attached ? 1 : 0;
       if (attached) prop = { x: hand.x, y: hand.y + 1 };
       else if (released) prop = landing;
     }
