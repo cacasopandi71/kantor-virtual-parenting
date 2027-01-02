@@ -23,3 +23,45 @@ test("falls back safely when only one actor role exists",()=>{
 test("stages interaction progress in stable sequential windows",()=>{
  const a=getChoreographyProgress(20,0,3,150),b=getChoreographyProgress(20,1,3,150),c=getChoreographyProgress(90,1,3,150);assert.ok(a>b);assert.equal(b,0);assert.ok(c>0);assert.equal(getChoreographyProgress(200,2,3,150),1);
 });
+
+test("reads Indonesian negation and avoids generating the prohibited parent action",()=>{
+ const d={...scene("offer-help"),caption:"Jangan langsung membantu anak. Beri waktu agar ia mencoba sendiri."};
+ const plan=resolveSceneChoreography(d);
+ assert.equal(plan.semantic.action,"observe-child");
+ assert.equal(plan.semantic.negationDetected,true);
+ assert.equal(plan.semantic.observeParent,true);
+ assert.ok(plan.interactions.some(x=>x.actorId==="mom"&&x.targetType==="character"&&x.targetId==="kid"));
+ assert.ok(!plan.interactions.some(x=>x.actorId==="mom"&&x.kind==="assist"));
+});
+test("does not turn a negated choice into a positive reach gesture",()=>{
+ const choice=resolveSceneChoreography({...scene("choose-clothes"),caption:"Jangan memilihkan pakaian untuk anak; biarkan ia mencoba."});
+ assert.equal(choice.semantic.action,"practice-dressing");
+ assert.ok(!choice.interactions.some(x=>x.kind==="reach"&&x.actorId==="mom"));
+});
+test("uses sentence context to select relevant props instead of the broad action default",()=>{
+ const learning=resolveSceneChoreography({...scene("observe-child"),caption:"Orang tua mendampingi anak belajar membaca huruf."});
+ assert.deepEqual(learning.props.map(x=>x.kind),["book"]);
+ const play=resolveSceneChoreography({...scene("talk"),caption:"Biarkan anak bermain dengan balok dan mainan."});
+ assert.deepEqual(play.props.map(x=>x.kind),["toy"]);
+});
+test("recognizes conditional help and causal effects without losing their intent",()=>{
+ const conditional=resolveSceneChoreography({...scene("talk"),caption:"Jika anak meminta bantuan saat kesulitan, tawarkan bantuan seperlunya."});
+ assert.equal(conditional.semantic.relation.relation,"condition");
+ assert.equal(conditional.semantic.action,"offer-help");
+ const effect=resolveSceneChoreography({...scene("talk"),caption:"Akibatnya anak menangis karena tugas terasa sulit."});
+ assert.equal(effect.semantic.relation.relation,"effect");
+});
+test("tracks sequence and previous-sentence linkage for ordered scenes",()=>{
+ const d={...scene("practice-dressing"),caption:"Setelah itu, anak mencoba sendiri."};
+ const plan=resolveSceneChoreography(d,{previousCaption:"Orang tua memberi dua pilihan pakaian."});
+ assert.equal(plan.semantic.relation.relation,"sequence");
+ assert.equal(plan.semantic.relation.linksToPrevious,true);
+ assert.equal(plan.semantic.context,"general-parenting");
+});
+test("manual props and interactions remain authoritative under semantic overrides",()=>{
+ const d={...scene("offer-help"),caption:"Jangan langsung membantu; beri waktu.",props:[{id:"custom-book",kind:"book",x:50,y:50,scale:1,color:"#ffffff"}],interactions:[{id:"manual",kind:"point",actorId:"mom",targetType:"prop",targetId:"custom-book"}]};
+ const plan=resolveSceneChoreography(d);
+ assert.equal(plan.semantic.action,"observe-child");
+ assert.equal(plan.props,d.props);
+ assert.equal(plan.interactions,d.interactions);
+});
