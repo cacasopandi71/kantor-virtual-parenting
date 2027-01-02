@@ -1,4 +1,5 @@
 import React from "react";
+import { SleeveInsertionIllustration } from "./SleeveInsertionIllustration";
 import { AbsoluteFill, Audio, Loop, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 
 export type TimedCue = { text: string; startFrame: number; durationFrames: number };
@@ -40,6 +41,7 @@ const Shirt: React.FC<{x:number;y:number;color:string;frame:number;scale?:number
 
 export const SemanticParentingIllustration: React.FC<{kind:SemanticVisualKind;label:string}> = ({kind,label}) => {
   const frame=useCurrentFrame();
+  if (kind === "practice-dressing") return <SleeveInsertionIllustration label={label}/>;
   const pulse=1+Math.sin(frame/11)*0.025;
   return <svg viewBox="0 0 900 570" width="100%" height="100%" role="img" aria-label={`Ilustrasi ${label}`}>
     <defs><linearGradient id="adapter-room" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#FFF0DB"/><stop offset="100%" stopColor="#DCECE3"/></linearGradient></defs>
