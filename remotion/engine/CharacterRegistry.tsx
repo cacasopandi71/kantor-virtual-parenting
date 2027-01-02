@@ -1,7 +1,7 @@
 import React from "react";
 import { getCharacterMotionFrame } from "./motion_profiles.mjs";
 import type { CharacterPose, CharacterRole, InteractionKind, StoryCharacter } from "./types";
-type CharacterInteractionMotion = { handLocalX?:number; handLocalY?:number; handSide?:number; grip?:number; response?:boolean; contact?:boolean };
+type CharacterInteractionMotion = { handLocalX?:number; handLocalY?:number; handSide?:number; grip?:number; response?:boolean; contact?:boolean; perspectiveScale?:number; bodyLean?:number };
 const SKIN="#C98F6C";
 const HAIR:Record<CharacterRole,string>={child:"#5A4037",parent:"#344A40",teacher:"#493B5C"};
 const armPath:Record<CharacterPose,string>={neutral:"M-31 -25 Q-54 10 -42 38",reach:"M-31 -25 Q-70 -58 -86 -82",observe:"M-31 -25 Q-60 8 -76 22",help:"M-31 -25 Q-70 -48 -83 -66",celebrate:"M-31 -25 Q-72 -76 -64 -105",sit:"M-31 -25 Q-58 4 -48 35"};
@@ -28,7 +28,7 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
  const eyeRadius=expression==="wide-alert-eyes"?4.5:3.5;
  const mouth=expression==="bright-smile"||character.pose==="celebrate"?"M-12 -72 Q0 -56 12 -72":expression==="soft-smile"?"M-9 -72 Q0 -65 9 -72":expression==="tight-mouth"||expression==="pressed-lips"?"M-9 -71 L9 -71":expression==="soft-frown"?"M-9 -68 Q0 -76 9 -68":"M-8 -72 Q0 -66 8 -72";
  const brows=expression==="furrowed-brows"?"M-20 -100 L-7 -95 M7 -95 L20 -100":expression==="focused-eyes"?"M-20 -96 L-7 -98 M7 -98 L20 -96":"M-19 -98 L-7 -98 M7 -98 L19 -98";
- const lean=body==="lean-forward"?"rotate(-3 0 0)":body==="rigid-posture"?"rotate(1 0 0)":"";
+ const lean=interactionMotion?.response?`rotate(${(interactionMotion.bodyLean??0)*18-2} 0 0)`:body==="lean-forward"?"rotate(-3 0 0)":body==="rigid-posture"?"rotate(1 0 0)":"";
  return <g transform={`translate(0 ${bob}) scale(${character.scale*roleScale}) ${lean}`}>
   <g transform={`translate(0 ${-48*(motionFrame.breathScale-1)}) scale(1 ${motionFrame.breathScale})`}>
    <path d="M-24 44 L-28 120 M24 44 L28 120" stroke="#36564B" strokeWidth="22" strokeLinecap="round"/>
@@ -36,7 +36,7 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
    <g transform={`translate(0 ${motionFrame.armOffset})`}>
     <path d={interactionMotion&&side<0?activePath:leftArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
     <path d={interactionMotion&&side>0?activePath:interactionMotion?rightArm:interaction?interactionArms[interaction]??rightArm:rightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
-    {interactionMotion&&<g transform={`translate(${handX} ${handY})`}>
+    {interactionMotion&&<g transform={`translate(${handX} ${handY}) scale(${interactionMotion.perspectiveScale??1})`}>
       <circle r={5+Math.max(0,Math.min(1,interactionMotion.grip??0))*2} fill={SKIN} stroke="#8D5E4A" strokeWidth="1.4"/>
       {(interactionMotion.grip??0)>0.15&&<path d="M-4 1 Q-5 7 -1 7 M0 2 Q-1 8 3 7 M4 1 Q5 6 7 5" fill="none" stroke="#8D5E4A" strokeWidth="1.5" strokeLinecap="round" opacity={interactionMotion.grip}/>}
     </g>}
