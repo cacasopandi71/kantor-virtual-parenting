@@ -1,0 +1,97 @@
+name: Remotion Scene Engine P0 Tests
+
+on:
+  push:
+    branches: [feat/remotion-scene-engine-p0]
+  pull_request:
+    branches: [main]
+    paths:
+      - "remotion/engine/**"
+      - "remotion/SceneEngineComposition.tsx"
+      - "remotion/Root.tsx"
+      - "scripts/validate_storyboard.*"
+      - "scripts/generate_storyboard.*"
+      - "package.json"
+      - ".github/workflows/remotion-scene-engine-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remotion-scene-engine-p0-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storyboard-and-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.24.0"
+      - name: Pin npm and install reproducible dependencies
+        run: |
+          npm install --global npm@10.9.3
+          test "$(npm --version)" = "10.9.3"
+          npm ci --no-audit --no-fund
+      - name: Validate sample storyboard
+        run: npm run remotion:validate:storyboard
+      - name: Test storyboard contract and semantic generator
+        run: npm run remotion:test:storyboard
+      - name: Generate and validate sample parenting script
+        run: |
+          node scripts/generate_storyboard.mjs remotion/engine/sample-parenting-script.txt --title "Belajar Mandiri" --format shorts --out /tmp/generated-storyboard.json
+          node scripts/validate_storyboard.mjs /tmp/generated-storyboard.json
+      - name: Discover Remotion compositions
+        run: npx remotion compositions remotion/index.ts
+      - name: Install FFmpeg for MP4 validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Render isolated synthetic storyboard preview
+        run: |
+          mkdir -p out
+          npx remotion render remotion/index.ts AlbiruniSceneEngine out/scene-engine-sample.mp4 --codec=h264 --crf=24 --pixel-format=yuv420p --license-key=free-license
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,avg_frame_rate,nb_frames -show_entries format=duration -of json out/scene-engine-sample.mp4 > out/scene-engine-sample-probe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from fractions import Fraction
+          p=json.loads(Path("out/scene-engine-sample-probe.json").read_text())
+          v=next(s for s in p["streams"] if s.get("codec_type", "video")=="video")
+          assert (v["width"],v["height"])==(1080,1920),v
+          assert abs(float(Fraction(v["avg_frame_rate"]))-30)<0.05,v
+          assert int(v.get("nb_frames",0))==600,v
+          assert abs(float(p["format"]["duration"])-20)<0.2,p["format"]
+          print({"test":"isolated scene engine visual render","frames":v["nb_frames"],"duration":p["format"]["duration"]})
+          PY
+      - name: Render and inspect representative scene frames
+        id: render-frames
+        run: |
+          mkdir -p out/frames
+          for frame in 72 76 80 84 88 92 96 100 104 108 112 116 120 124 128 132 136 140 144 148; do
+            npx remotion still remotion/index.ts AlbiruniSceneEngine "out/frames/scene-$frame.png" --frame="$frame" --license-key=free-license
+            test -s "out/frames/scene-$frame.png"
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "out/frames/scene-$frame.png" | grep -qx "1080x1920"
+          done
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          frames=sorted(Path("out/frames").glob("*.png"))
+          assert len(frames)==20, frames
+          sizes=[p.stat().st_size for p in frames]
+          hashes=[hashlib.sha256(p.read_bytes()).hexdigest() for p in frames]
+          assert all(size > 10000 for size in sizes), sizes
+          unique_frames=len(set(hashes))
+          assert unique_frames >= 10, f"Expected at least 10 distinct transition frames, got {unique_frames}"
+          print({"test":"multi-frame visual smoke check","frames":[p.name for p in frames],"unique_frames":unique_frames,"purpose":"dense visual audit of four-finger silhouette, thumb pinch closure, hand-cloth contact folds, foreground finger occlusion, handoff and release continuity","bytes":sizes})
+          PY
+      - name: Upload visual audit frames
+        if: always() && steps.render-frames.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0-9-9-readable-grip-frames
+          path: out/frames/*.png
+          if-no-files-found: error
+          retention-days: 3

@@ -1,0 +1,71 @@
+name: Remotion P0.9.13 Biomechanics and Fabric Visual Smoke
+on:
+  push:
+    branches: [feat/remotion-scene-engine-p0]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: remotion-p0-9-13-biomechanics-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  biomechanics-interaction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install FFmpeg for frame validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install project dependencies
+        run: npm install --no-package-lock
+      - name: Run biomechanical regression tests
+        run: node --test scripts/test_dressing_motion.mjs
+      - name: Generate synthetic media and visual props
+        run: |
+          node scripts/create_remotion_test_audio.mjs
+          mkdir -p out
+          node scripts/create_dressing_visual_smoke.mjs
+      - name: Ensure Remotion browser
+        run: npx remotion browser ensure
+      - name: Render elbow, wrist, grip, and fabric samples
+        run: |
+          set -euo pipefail
+          mkdir -p out/p0.9.13-biomechanics-frames
+          for frame in 8 24 42 54 66 78 90 108 132 145; do
+            printf -v padded "%03d" "$frame"
+            npx remotion still remotion/index.ts DynamicMediaContract "out/p0.9.13-biomechanics-frames/frame-${padded}.png" --frame="${frame}" --props=out/p0.9.13-dressing-props.json --license-key=free-license
+            test -s "out/p0.9.13-biomechanics-frames/frame-${padded}.png"
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "out/p0.9.13-biomechanics-frames/frame-${padded}.png" | grep -qx "1080x1920"
+          done
+      - name: Validate temporal changes and create ordered contact sheet
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          frames=sorted(Path("out/p0.9.13-biomechanics-frames").glob("frame-*.png"))
+          hashes=[hashlib.sha256(p.read_bytes()).hexdigest() for p in frames]
+          assert len(frames)==10,[p.name for p in frames]
+          assert len(set(hashes))>=8,f"Insufficient temporal variation: {len(set(hashes))} unique"
+          assert all(p.stat().st_size>15000 for p in frames)
+          print({"frames":[p.name for p in frames],"unique_frames":len(set(hashes))})
+          PY
+          ffmpeg -y -hide_banner -loglevel error -pattern_type glob -i 'out/p0.9.13-biomechanics-frames/frame-*.png' -vf "scale=270:480,tile=5x2" -frames:v 1 out/p0.9.13-biomechanics-contact-sheet.jpg
+          test -s out/p0.9.13-biomechanics-contact-sheet.jpg
+      - name: Upload isolated P0.9.13 visual evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: p0.9.13-biomechanics-frames
+          path: |
+            out/p0.9.13-biomechanics-frames/*.png
+            out/p0.9.13-biomechanics-contact-sheet.jpg
+            out/p0.9.13-dressing-props.json
+          if-no-files-found: error
+          retention-days: 7

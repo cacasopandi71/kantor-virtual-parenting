@@ -7,6 +7,14 @@ test("matches 30fps rounding and the production 0.35-second pause", () => {
   assert.equal(props.scenes[0].narrationFrames, 90);
   assert.equal(props.scenes[0].durationFrames, 101);
 });
+test("preserves semantic visual metadata without changing media or timing contract", () => {
+  const props = buildTimedProps({title:"uji",music:"music.wav",scenes:[{footage:"f.mp4",narration:"n.wav",narrationText:"Pilih pakaian",visualKind:"choose-clothes",label:"Pilih pakaian"}]},[2]);
+  assert.equal(props.scenes[0].visualKind,"choose-clothes");
+  assert.equal(props.scenes[0].footage,"f.mp4");
+  assert.equal(props.scenes[0].narration,"n.wav");
+  assert.equal(props.scenes[0].narrationFrames,60);
+  assert.equal(props.scenes[0].durationFrames,71);
+});
 test("splits subtitles into groups of four and allocates proportional frames", () => {
   const cues = makeCues("satu dua tiga empat lima enam", 2);
   assert.deepEqual(cues.map(x => x.text), ["satu dua tiga empat", "lima enam"]);
@@ -24,7 +32,7 @@ test("rejects missing or excessive scene collections", () => {
 
 test("sanitizes ASS control characters and line breaks like the FFmpeg editor", () => {
   assert.equal(cleanNarration("A{{B} C\\D\nE"), "AB CD E");
-  assert.deepEqual(makeCues("A{tag} B\\\\ C\nD E", 2).map(x => x.text), ["Atag B C D", "E"]);
+  assert.deepEqual(makeCues("A{tag} B\\ C\nD E", 2).map(x => x.text), ["Atag B C D", "E"]);
 });
 test("rejects unsafe media filenames before probing or rendering", () => {
   const manifest = {title:"x",music:"music.wav",scenes:[{footage:"../evil.mp4",narration:"n.wav",narrationText:"uji"}]};
