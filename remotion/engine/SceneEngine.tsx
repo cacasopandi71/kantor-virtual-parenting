@@ -12,6 +12,7 @@ import { getSceneTransitionFrame } from "./transition_profiles.mjs";
 import { getSceneCameraFrame } from "./camera_profiles.mjs";
 import { getAtmosphereFrame } from "./atmosphere_profiles.mjs";
 import type { InteractionKind, Storyboard, StoryScene } from "./types";
+import { resolveSceneChoreography } from "./semantic_choreography.mjs";
 
 const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:number}>=({scene,format,index})=>{
  const frame=useCurrentFrame(); const metrics=getLayoutMetrics(format); const motion=useSceneAnimation(scene.animation,scene.durationFrames);
@@ -19,6 +20,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
  const camera=getSceneCameraFrame(scene.camera?.type??"static",frame,scene.durationFrames,scene.camera?.intensity??0.6);
  const focusTarget=resolveVisualFocusTarget(scene.focus?.target??"balanced",scene.characters);
  const focusIntensity=scene.focus?.intensity??0.55;
+ const choreography=resolveSceneChoreography(scene); const sceneProps=choreography.props; const sceneInteractions=choreography.interactions;
  const captionSize=format==="shorts"?43:36;
  const actionFocus=getVisualFocusStyle(focusTarget,"action",focusIntensity);
  const atmosphere=getAtmosphereFrame(scene.atmosphere?.preset??"neutral",frame,scene.atmosphere?.intensity??(scene.atmosphere?0.5:0));
@@ -27,8 +29,8 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
    <div style={{position:"absolute",inset:0,transform:camera.transform,transformOrigin:"50% 50%"}}>
     <div aria-hidden="true" style={{position:"absolute",inset:0,zIndex:0,pointerEvents:"none",opacity:atmosphere.opacity,backgroundImage:atmosphere.backgroundImage}}/>
     <div style={{position:"absolute",inset:0,opacity:0.96*actionFocus.opacity,transform:actionFocus.transform,filter:actionFocus.filter,zIndex:1}}><ParentingVisual kind={scene.action.kind} frame={frame} accent={scene.accent??"#D98252"}/></div>
-    {(scene.interactions??[]).map(interaction=><InteractionOverlay key={interaction.id} interaction={interaction} characters={scene.characters} props={scene.props??[]} frame={frame}/> )}
-    {(scene.props??[]).map(prop=>{
+    {sceneInteractions.map((interaction,interactionIndex)=><InteractionOverlay key={interaction.id} interaction={interaction} characters={scene.characters} props={sceneProps} frame={frame} interactionIndex={interactionIndex} interactionCount={sceneInteractions.length} durationFrames={scene.durationFrames}/> )}
+    {sceneProps.map(prop=>{
       const position={left:`${prop.x}%`,top:`${prop.y}%`,position:"absolute" as const,transform:"translate(-50%,-50%)",width:metrics.width*0.11*prop.scale,height:metrics.stageHeight*0.18*prop.scale};
       const depth=getDepthLayerStyle(prop.depth??"midground");
       return <div key={prop.id} style={{...position,zIndex:depth.zIndex+1,opacity:depth.opacity,filter:depth.filter}}><SemanticProp prop={prop} frame={frame}/></div>;
