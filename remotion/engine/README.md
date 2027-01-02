@@ -55,3 +55,9 @@ The generator is deliberately rule-based and reproducible; it does not call paid
 The semantic report now classifies each sentence by parenting context (self-care, learning, play, transition, emotion regulation, social interaction, or general), detected emotional tone, causal/contrast/sequence relation to the previous sentence, and explicit parenting strategies. Strategy cues include validating emotions, offering limited choices, waiting and observing, stepwise scaffolding, encouraging autonomy, praising effort, setting gentle boundaries, and co-regulation.
 
 These annotations are emitted in the generator's decision report so reviewers can inspect why a scene was selected. The storyboard v1 JSON contract remains unchanged for compatibility with the existing Remotion Scene Engine. Ambiguous language is handled conservatively by the existing neutral visual fallback; this deterministic lexical classifier is not a substitute for human review.
+
+## Emotion-to-performance mapping (P0.3)
+
+Each generated scene now carries its detected emotion into the storyboard. `EmotionRegistry` maps that label to a reusable facial-expression, body-language, and subtle-motion profile. `CharacterRegistry` renders brows, eyes, mouth, shoulder posture, and arm stance from the profile. Parent actors use a supportive response: a gentle, relaxed expression when a child is sad, frustrated, or anxious, and an open celebratory posture when the child feels proud.
+
+The emotion field is optional and defaults to neutral at render time, preserving compatibility with P0/P0.2 sample and legacy storyboards. This is a stylized vector baseline, not a diagnosis of a real child's emotional state; review the semantic label and resulting scene before production use.
