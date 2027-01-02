@@ -70,3 +70,13 @@ A scene may optionally declare a visual focus:
 Supported focus targets are `balanced`, `action`, `child`, `parent`, and `teacher`. The selected target receives a restrained scale/brightness emphasis; other visual entities remain visible with only subtle attenuation. Omitted focus settings default to `balanced` and preserve the previous scene appearance.
 
 Each character may optionally declare `depth`: `background`, `midground`, or `foreground`. This controls stacking and restrained visual separation. Omitted depth defaults to `midground`. Focus and depth are presentation-only and do not affect scene timing, transitions, camera motion, character coordinates, or output dimensions. The title and caption remain outside the focus/depth stage.
+
+## P0.8 — ambient atmosphere and environmental motion
+
+A scene may optionally declare an atmosphere profile:
+
+```json
+{ "atmosphere": { "preset": "supportive", "intensity": 0.45 } }
+```
+
+Supported presets are `neutral`, `warm`, `calm`, `playful`, `focused`, and `supportive`. Intensity is bounded from 0 to 1 and defaults to a restrained 0.5 when a preset is supplied. If the entire atmosphere property is omitted, its intensity is zero so existing v1 storyboards retain their previous appearance. A deterministic low-amplitude pulse modulates the soft radial ambient gradients. The atmosphere is a decorative background layer behind the action illustration and characters; it does not affect caption/title layers, scene timing, transitions, camera motion, character focus, or depth ordering.
