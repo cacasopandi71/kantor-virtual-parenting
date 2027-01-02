@@ -12,7 +12,9 @@ const handAt = (actor, target, t) => {
 const localHand = (actor, hand) => ({
   handLocalX: clamp((hand.x - actor.x) * 10.7, -210, 210),
   handLocalY: clamp((hand.y - actor.y) * 4.25, -140, 140),
-  handSide: hand.side
+  handSide: hand.side,
+  perspectiveScale: clamp(0.92 + (hand.y - actor.y) * 0.006, 0.82, 1.14),
+  bodyLean: clamp((hand.x - actor.x) * 0.018, -0.16, 0.16)
 });
 export function getInteractionFrame(kind, frame, progress = 1, actor, target, receiver) {
   if (!kinds.includes(kind)) return null;
