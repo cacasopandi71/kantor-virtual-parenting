@@ -218,7 +218,7 @@ jobs:
               offset+=scene["durationFrames"]
           assert len(frames)==4,frames
           assert len({kind for _,_,kind in frames})>=3,frames
-          Path("out/adapter-visual-frames/frames.txt").write_text("\\n".join(f"{i}:{frame}:{kind}" for i,frame,kind in frames)+"\\n")
+          Path("out/adapter-visual-frames/frames.txt").write_text("\n".join(f"{i}:{frame}:{kind}" for i,frame,kind in frames)+"\n")
           print({"semantic_scene_frames":frames})
           PY
           while IFS=: read -r index frame kind; do
