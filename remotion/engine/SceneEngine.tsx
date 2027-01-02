@@ -22,7 +22,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
  const focusTarget=resolveVisualFocusTarget(scene.focus?.target??"balanced",scene.characters);
  const focusIntensity=scene.focus?.intensity??0.55;
  const choreography=resolveSceneChoreography(scene,{previousCaption}); const sceneProps=choreography.props; const sceneInteractions=choreography.interactions;
- const interactionFrames=sceneInteractions.map((item,interactionIndex)=>{const points=resolveInteractionTarget(item,scene.characters,sceneProps);const progress=getChoreographyProgress(frame,interactionIndex,sceneInteractions.length,scene.durationFrames,item.progress??1);return {item,progress,motion:getInteractionFrame(item.kind,frame,progress,points?.actor,points?.target)};});
+ const interactionFrames=sceneInteractions.map((item,interactionIndex)=>{const points=resolveInteractionTarget(item,scene.characters,sceneProps);const progress=getChoreographyProgress(frame,interactionIndex,sceneInteractions.length,scene.durationFrames,item.progress??1);return {item,progress,points,motion:getInteractionFrame(item.kind,frame,progress,points?.actor,points?.target,points?.receiver)};});
  const activeInteraction=interactionFrames.filter(entry=>entry.progress>0.05).at(-1);
  const captionSize=format==="shorts"?43:36;
  const actionFocus=getVisualFocusStyle(focusTarget,"action",focusIntensity);
@@ -47,7 +47,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
       const visual=character.role==="parent"&&["sad","frustrated","anxious"].includes(scene.emotion??"")?{...profile,expression:"soft-smile",bodyLanguage:"relaxed-open"}:character.role==="parent"&&scene.emotion==="proud"?{...profile,expression:"bright-smile",bodyLanguage:"upright-open"}:profile;
       return <div key={character.id} style={{...position,zIndex:depth.zIndex,opacity:depth.opacity,filter:depth.filter}}>
        <div style={{opacity:focus.opacity,transform:focus.transform,filter:focus.filter,transformOrigin:"center center",width:"100%",height:"100%"}}>
-        <svg viewBox="-150 -180 300 340" width="100%" height="100%" style={{overflow:"visible"}} role="img" aria-label={`${character.role} ${character.pose}, ${scene.emotion??"neutral"}`}><CharacterActor character={character} frame={frame} visual={visual} interaction={activeInteraction?.item.actorId===character.id?activeInteraction.item.kind as InteractionKind:undefined} interactionMotion={activeInteraction?.item.actorId===character.id?activeInteraction.motion:undefined}/></svg>
+        <svg viewBox="-150 -180 300 340" width="100%" height="100%" style={{overflow:"visible"}} role="img" aria-label={`${character.role} ${character.pose}, ${scene.emotion??"neutral"}`}><CharacterActor character={character} frame={frame} visual={visual} interaction={activeInteraction?.item.actorId===character.id?activeInteraction.item.kind as InteractionKind:undefined} interactionMotion={activeInteraction?.item.actorId===character.id?activeInteraction.motion:activeInteraction?.item.handoffToId===character.id?activeInteraction.motion?.receiverMotion:undefined}/></svg>
        </div>
       </div>;
     })}
