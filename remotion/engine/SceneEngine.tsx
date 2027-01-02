@@ -7,6 +7,7 @@ import { getLayoutMetrics, getCharacterPosition, getSceneLayoutStyle } from "./L
 import { ParentingVisual } from "./ParentingVisuals";
 import { SemanticProp } from "./PropRegistry";
 import { InteractionOverlay } from "./InteractionEngine";
+import { getInteractionFrame, resolveInteractionTarget } from "./interaction_profiles.mjs";
 import { useSceneAnimation } from "./AnimationRegistry";
 import { getSceneTransitionFrame } from "./transition_profiles.mjs";
 import { getSceneCameraFrame } from "./camera_profiles.mjs";
@@ -21,7 +22,8 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
  const focusTarget=resolveVisualFocusTarget(scene.focus?.target??"balanced",scene.characters);
  const focusIntensity=scene.focus?.intensity??0.55;
  const choreography=resolveSceneChoreography(scene,{previousCaption}); const sceneProps=choreography.props; const sceneInteractions=choreography.interactions;
- const activeInteraction=sceneInteractions.map((item,interactionIndex)=>({item,progress:getChoreographyProgress(frame,interactionIndex,sceneInteractions.length,scene.durationFrames,item.progress??1)})).filter(entry=>entry.progress>0.05).at(-1)?.item;
+ const interactionFrames=sceneInteractions.map((item,interactionIndex)=>{const points=resolveInteractionTarget(item,scene.characters,sceneProps);const progress=getChoreographyProgress(frame,interactionIndex,sceneInteractions.length,scene.durationFrames,item.progress??1);return {item,progress,motion:getInteractionFrame(item.kind,frame,progress,points?.actor,points?.target)};});
+ const activeInteraction=interactionFrames.filter(entry=>entry.progress>0.05).at(-1);
  const captionSize=format==="shorts"?43:36;
  const actionFocus=getVisualFocusStyle(focusTarget,"action",focusIntensity);
  const atmosphere=getAtmosphereFrame(scene.atmosphere?.preset??"neutral",frame,scene.atmosphere?.intensity??(scene.atmosphere?0.5:0));
@@ -32,7 +34,8 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
     <div style={{position:"absolute",inset:0,opacity:0.96*actionFocus.opacity,transform:actionFocus.transform,filter:actionFocus.filter,zIndex:1}}><ParentingVisual kind={scene.action.kind} frame={frame} accent={scene.accent??"#D98252"}/></div>
     {sceneInteractions.map((interaction,interactionIndex)=><InteractionOverlay key={interaction.id} interaction={interaction} characters={scene.characters} props={sceneProps} frame={frame} interactionIndex={interactionIndex} interactionCount={sceneInteractions.length} durationFrames={scene.durationFrames}/> )}
     {sceneProps.map(prop=>{
-      const position={left:`${prop.x}%`,top:`${prop.y}%`,position:"absolute" as const,transform:"translate(-50%,-50%)",width:metrics.width*0.11*prop.scale,height:metrics.stageHeight*0.18*prop.scale};
+      const carried=interactionFrames.find(entry=>entry.item.targetType==="prop"&&entry.item.targetId===prop.id&&entry.motion?.attached);
+      const position={left:`${carried?.motion?.propX??prop.x}%`,top:`${carried?.motion?.propY??prop.y}%`,position:"absolute" as const,transform:"translate(-50%,-50%)",width:metrics.width*0.11*prop.scale,height:metrics.stageHeight*0.18*prop.scale};
       const depth=getDepthLayerStyle(prop.depth??"midground");
       return <div key={prop.id} style={{...position,zIndex:depth.zIndex+1,opacity:depth.opacity,filter:depth.filter}}><SemanticProp prop={prop} frame={frame}/></div>;
     })}
@@ -44,7 +47,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
       const visual=character.role==="parent"&&["sad","frustrated","anxious"].includes(scene.emotion??"")?{...profile,expression:"soft-smile",bodyLanguage:"relaxed-open"}:character.role==="parent"&&scene.emotion==="proud"?{...profile,expression:"bright-smile",bodyLanguage:"upright-open"}:profile;
       return <div key={character.id} style={{...position,zIndex:depth.zIndex,opacity:depth.opacity,filter:depth.filter}}>
        <div style={{opacity:focus.opacity,transform:focus.transform,filter:focus.filter,transformOrigin:"center center",width:"100%",height:"100%"}}>
-        <svg viewBox="-150 -180 300 340" width="100%" height="100%" role="img" aria-label={`${character.role} ${character.pose}, ${scene.emotion??"neutral"}`}><CharacterActor character={character} frame={frame} visual={visual} interaction={activeInteraction?.actorId===character.id?activeInteraction.kind as InteractionKind:undefined}/></svg>
+        <svg viewBox="-150 -180 300 340" width="100%" height="100%" role="img" aria-label={`${character.role} ${character.pose}, ${scene.emotion??"neutral"}`}><CharacterActor character={character} frame={frame} visual={visual} interaction={activeInteraction?.item.actorId===character.id?activeInteraction.item.kind as InteractionKind:undefined} interactionMotion={activeInteraction?.item.actorId===character.id?activeInteraction.motion:undefined}/></svg>
        </div>
       </div>;
     })}
