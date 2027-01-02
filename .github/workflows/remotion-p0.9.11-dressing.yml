@@ -20,6 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install FFmpeg for frame metadata validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Install pinned dependencies
         run: npm install --no-package-lock
       - name: Run dressing interaction regression tests
