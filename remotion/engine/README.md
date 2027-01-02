@@ -101,3 +101,10 @@ Example:
 Supported prop kinds: `shirt`, `pants`, `hanger`, `clothing-rack`, `basket`, `book`, and `toy`. Supported interactions: `reach`, `hold`, `point`, `assist`, and `place`; targets may be a prop or another character. IDs are unique within their collection, actor and target references are checked by the storyboard validator, and progress is bounded to 0–1.
 
 `PropRegistry` renders deterministic, frame-aware vector props. `InteractionEngine` resolves actor/target coordinates and renders a subtle animated relationship cue; the actor's reaching arm is selected from the declared interaction. Props use the same stage coordinate space and depth layers as characters. All features are optional and do not alter timing, camera, transitions, captions, or legacy storyboards.
+
+
+## P0.9.1 — semantic action mapping and choreography
+
+When a scene omits `props` and/or `interactions`, `semantic_choreography.mjs` derives suitable visual objects and actor-target gestures from the existing `action.kind`. It covers choosing clothes, dressing practice, observing a child, offering help, celebrating, and parent-child conversation. The mapping is deterministic and uses only characters already declared in the scene. Explicit props and interactions remain authoritative; partial overrides are supported. Multi-step interactions are staged in ordered, smooth progress windows across the scene duration. This is a rendering-time default: storyboard version 1 and its JSON Schema remain unchanged, and scenes without P0.9 data continue to validate.
+
+Run `npm run remotion:test:storyboard` for semantic mapping and choreography regression tests. The scene-engine CI also renders the 600-frame synthetic storyboard and inspects representative frames, including scenes where props/interactions are inferred automatically.
