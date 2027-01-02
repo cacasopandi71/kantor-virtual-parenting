@@ -76,12 +76,28 @@
       ],
       "interactions": [
         {
-          "id": "child-selects-shirt",
+          "id": "child-reaches-shirt",
           "kind": "reach",
           "actorId": "child-main",
           "targetType": "prop",
           "targetId": "blue-shirt",
-          "progress": 0.8
+          "progress": 1
+        },
+        {
+          "id": "child-holds-shirt",
+          "kind": "hold",
+          "actorId": "child-main",
+          "targetType": "prop",
+          "targetId": "blue-shirt",
+          "progress": 1
+        },
+        {
+          "id": "child-places-shirt",
+          "kind": "place",
+          "actorId": "child-main",
+          "targetType": "prop",
+          "targetId": "blue-shirt",
+          "progress": 1
         }
       ]
     },
