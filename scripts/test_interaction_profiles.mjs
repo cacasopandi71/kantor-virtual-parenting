@@ -23,3 +23,20 @@ test("quintic reach easing starts and ends with near-zero discrete velocity",()=
 test("receiver emotional response ramps continuously rather than switching on abruptly",()=>{const a=getInteractionFrame("hold",70,0.68,chars[0],props[0],receiver),b=getInteractionFrame("hold",71,0.72,chars[0],props[0],receiver),c=getInteractionFrame("hold",72,0.76,chars[0],props[0],receiver);assert.ok(a.receiverMotion.responseIntensity<b.receiverMotion.responseIntensity);assert.ok(b.receiverMotion.responseIntensity<c.receiverMotion.responseIntensity);assert.ok(a.receiverMotion.responseIntensity>=0&&c.receiverMotion.responseIntensity<=1);});
 test("handoff wrist orientation and body lean stay finite and bounded across adjacent frames",()=>{for(let frame=0;frame<=100;frame++){const p=frame/100,m=getInteractionFrame("hold",frame,p,chars[0],props[0],receiver);assert.ok(Number.isFinite(m.handRotation));assert.ok(Math.abs(m.handRotation)<=24);assert.ok(Number.isFinite(m.bodyLean));assert.ok(m.receiverMotion===null||Number.isFinite(m.receiverMotion.handRotation));}});
 test("grip release and object ownership remain continuous around transfer boundary",()=>{const a=getInteractionFrame("hold",83,0.83,chars[0],props[0],receiver),b=getInteractionFrame("hold",84,0.84,chars[0],props[0],receiver),c=getInteractionFrame("hold",85,0.85,chars[0],props[0],receiver);assert.ok(Math.abs(b.propX-a.propX)<2);assert.ok(Math.abs(c.propX-b.propX)<2);assert.ok(a.grip>=0&&a.grip<=1);assert.ok(b.receiverMotion.grip>=0&&b.receiverMotion.grip<=1);});
+
+
+test("latest active interaction takes ownership when multiple interactions target the same prop",()=>{
+ const earlier={item:{targetType:"prop",targetId:"shirt",kind:"hold"},motion:{attached:true,released:false,propX:62,propY:68}};
+ const laterApproach={item:{targetType:"prop",targetId:"shirt",kind:"place"},motion:{attached:false,released:false,propX:58,propY:55}};
+ const laterPlace={item:{targetType:"prop",targetId:"shirt",kind:"place"},motion:{attached:true,released:false,propX:63,propY:67}};
+ assert.equal(resolvePropCarrier([earlier,laterApproach],"shirt"),earlier,"previous owner retains prop until the next interaction establishes contact");
+ assert.equal(resolvePropCarrier([earlier,laterPlace],"shirt"),laterPlace,"later place interaction supersedes the previous hold");
+});
+test("latest released interaction remains authoritative after placement",()=>{
+ const earlier={item:{targetType:"prop",targetId:"shirt"},motion:{attached:true,released:false,propX:62,propY:68}};
+ const released={item:{targetType:"prop",targetId:"shirt"},motion:{attached:false,released:true,propX:63,propY:67}};
+ const other={item:{targetType:"prop",targetId:"pants"},motion:{attached:true,released:false}};
+ assert.equal(resolvePropCarrier([earlier,other,released],"shirt"),released);
+ assert.equal(resolvePropCarrier([],"shirt"),null);
+ assert.equal(resolvePropCarrier([earlier],"unknown"),null);
+});
