@@ -22,6 +22,7 @@ test("action focus and zero intensity are deterministic",()=>{
  assert.deepEqual(getVisualFocusStyle("unknown","action"),{opacity:1,transform:"scale(1)",filter:"brightness(1)"});
 });
 test("depth levels produce stable stacking order",()=>{
+ assert.equal(getDepthLayerStyle("background").zIndex,0);
  assert.ok(getDepthLayerStyle("background").zIndex<getDepthLayerStyle("midground").zIndex);
  assert.ok(getDepthLayerStyle("midground").zIndex<getDepthLayerStyle("foreground").zIndex);
  assert.equal(getDepthLayerStyle("foreground").opacity,1);
