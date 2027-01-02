@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import { CharacterActor } from "./CharacterRegistry";
 import { getEmotionVisualProfile } from "./emotion_profiles.mjs";
-import { getDepthLayerStyle, getVisualFocusStyle } from "./focus_profiles.mjs";
+import { getDepthLayerStyle, getVisualFocusStyle, resolveVisualFocusTarget } from "./focus_profiles.mjs";
 import { getLayoutMetrics, getCharacterPosition, getSceneLayoutStyle } from "./LayoutEngine";
 import { ParentingVisual } from "./ParentingVisuals";
 import { useSceneAnimation } from "./AnimationRegistry";
@@ -15,7 +15,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
  const frame=useCurrentFrame(); const metrics=getLayoutMetrics(format); const motion=useSceneAnimation(scene.animation,scene.durationFrames);
  const transition=getSceneTransitionFrame(scene.transition?.type??"cut",frame,scene.transition?.durationFrames??18);
  const camera=getSceneCameraFrame(scene.camera?.type??"static",frame,scene.durationFrames,scene.camera?.intensity??0.6);
- const focusTarget=scene.focus?.target??"balanced";
+ const focusTarget=resolveVisualFocusTarget(scene.focus?.target??"balanced",scene.characters);
  const focusIntensity=scene.focus?.intensity??0.55;
  const captionSize=format==="shorts"?43:36;
  const actionFocus=getVisualFocusStyle(focusTarget,"action",focusIntensity);
