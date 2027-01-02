@@ -47,7 +47,7 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
    <path d="M-34 -96 Q-34 -132 0 -130 Q34 -128 35 -94 Q12 -114 -8 -111 Q-23 -108 -34 -96" fill={HAIR[character.role]}/>
    <path d={brows} stroke="#49352E" strokeWidth="3" strokeLinecap="round" fill="none"/>
    <ellipse cx="-12" cy={eyeY} rx={eyeRadius+responseWave*0.35} ry={(eyeRadius+responseWave*0.35)*motionFrame.blinkScale} fill="#183D35"/>
-   <ellipse cx="12" cy={eyeY} rx={eyeRadius} ry={eyeRadius*motionFrame.blinkScale} fill="#183D35"/>
+   <ellipse cx="12" cy={eyeY} rx={eyeRadius+responseWave*0.35} ry={(eyeRadius+responseWave*0.35)*motionFrame.blinkScale} fill="#183D35"/>
    <path d={mouth} stroke="#7D4A3A" strokeWidth="3" fill="none" strokeLinecap="round"/>
   </g>
  </g>;
