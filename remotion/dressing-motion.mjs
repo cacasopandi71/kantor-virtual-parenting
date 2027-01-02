@@ -16,8 +16,8 @@ export const getSleeveInsertionPose = (frame) => {
   }
   const elbowX = lerp(430, 450, clamp01((handX - 430) / 90));
   const elbowY = lerp(330, 318, clamp01((handX - 462) / 96));
-  const fabricPull = phase === "contact" ? 0.18 : smoothstep(insertion) * 1.0;
-  const sleeveFold = phase === "contact" ? 0.25 : smoothstep(insertion) * 0.85;
+  const fabricPull = phase === "contact" ? 0.18 : insertion;
+  const sleeveFold = phase === "contact" ? 0.25 : insertion * 0.85;
   const occlusion = smoothstep((insertion - 0.12) / 0.88);
   return {
     phase, handX, handY: 296 + Math.sin(f / 10) * (phase === "settle" ? 1 : 2),
