@@ -58,3 +58,15 @@ Each scene may declare an optional camera object, for example:
 Supported camera presets are `static`, `push-in`, `pull-out`, `pan-left`, and `pan-right`. Intensity is bounded from 0 to 1; omitted camera settings preserve the static legacy framing. Motion uses a deterministic smoothstep curve over the scene's local frame range. Camera transforms are applied only inside the clipped stage viewport, so the title and captions remain stationary and legible. Camera movement does not change scene duration, transition timing, character positions, or output dimensions. The deliberately restrained presets avoid aggressive camera motion in parenting/education content.
 
 Run `npm run remotion:validate:storyboard` and `npm run remotion:test:storyboard` to validate the sample and run the pure-function regression suite.
+
+## P0.7 — visual focus and depth layers
+
+A scene may optionally declare a visual focus:
+
+```json
+{ "focus": { "target": "child", "intensity": 0.6 } }
+```
+
+Supported focus targets are `balanced`, `action`, `child`, `parent`, and `teacher`. The selected target receives a restrained scale/brightness emphasis; other visual entities remain visible with only subtle attenuation. Omitted focus settings default to `balanced` and preserve the previous scene appearance.
+
+Each character may optionally declare `depth`: `background`, `midground`, or `foreground`. This controls stacking and restrained visual separation. Omitted depth defaults to `midground`. Focus and depth are presentation-only and do not affect scene timing, transitions, camera motion, character coordinates, or output dimensions. The title and caption remain outside the focus/depth stage.
