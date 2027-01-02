@@ -15,7 +15,7 @@ on:
       - ".github/workflows/remotion-scene-engine-tests.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: remotion-scene-engine-p0-${{ github.event_name }}-${{ github.ref }}
@@ -30,11 +30,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22.24.0"
-      - name: Pin npm and install locked Remotion dependencies
+      - name: Pin npm, generate lockfile once, and verify clean install
         run: |
           npm install --global npm@10.9.3
           test "$(npm --version)" = "10.9.3"
-          npm ci
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm ci --no-audit --no-fund
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "build(remotion): add reproducible npm lockfile"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
       - name: Validate sample storyboard
         run: npm run remotion:validate:storyboard
       - name: Test storyboard contract and semantic generator
