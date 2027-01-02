@@ -254,6 +254,30 @@
                 "maximum": 1
               }
             }
+          },
+          "atmosphere": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "preset"
+            ],
+            "properties": {
+              "preset": {
+                "enum": [
+                  "neutral",
+                  "warm",
+                  "calm",
+                  "playful",
+                  "focused",
+                  "supportive"
+                ]
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
           }
         }
       }
