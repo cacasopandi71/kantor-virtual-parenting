@@ -1,12 +1,13 @@
 import React from "react";
 import { getCharacterMotionFrame } from "./motion_profiles.mjs";
 import type { CharacterPose, CharacterRole, InteractionKind, StoryCharacter } from "./types";
+import type { InteractionMotion } from "./InteractionEngine";
 const SKIN="#C98F6C";
 const HAIR:Record<CharacterRole,string>={child:"#5A4037",parent:"#344A40",teacher:"#493B5C"};
 const armPath:Record<CharacterPose,string>={neutral:"M-31 -25 Q-54 10 -42 38",reach:"M-31 -25 Q-70 -58 -86 -82",observe:"M-31 -25 Q-60 8 -76 22",help:"M-31 -25 Q-70 -48 -83 -66",celebrate:"M-31 -25 Q-72 -76 -64 -105",sit:"M-31 -25 Q-58 4 -48 35"};
 export type CharacterEmotionVisual={expression:string;bodyLanguage:string;motion?:string};
 const phaseFromId=(id:string)=>Array.from(id).reduce((sum,char)=>(sum+char.charCodeAt(0))%113,0);
-const Character:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind}>=({character,frame,visual,interaction})=>{
+const Character:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}>=({character,frame,visual,interaction,interactionMotion})=>{
  const body=visual?.bodyLanguage??"balanced";
  const expression=visual?.expression??"neutral";
  const motion=visual?.motion??"gentle-breathe";
@@ -15,7 +16,12 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
  const leftArm=body==="relaxed-open"?"M-31 -25 Q-65 -8 -72 18":body==="rigid-posture"?"M-31 -25 Q-43 2 -39 32":body==="lean-forward"?"M-31 -25 Q-62 -42 -70 -58":armPath[character.pose];
  const rightArm=character.pose==="celebrate"?"M31 -25 Q72 -76 64 -105":body==="relaxed-open"?"M31 -25 Q65 -8 72 18":body==="rigid-posture"?"M31 -25 Q43 2 39 32":body==="lean-forward"?"M31 -25 Q62 -42 70 -58":character.pose==="reach"||character.pose==="help"?"M31 -25 Q68 -52 82 -72":body==="guarded-posture"?"M31 -25 Q48 -4 38 24":"M31 -25 Q54 8 42 38";
  const interactionArms:Partial<Record<InteractionKind,string>>={reach:"M31 -25 Q68 -52 82 -72",hold:"M31 -25 Q72 -10 92 -4",point:"M31 -25 Q82 -55 105 -70",assist:"M31 -25 Q70 -32 88 -25",place:"M31 -25 Q72 0 85 18"};
- const activeRightArm=interaction?interactionArms[interaction]??rightArm:rightArm;
+ const side=interactionMotion?.handSide??1;
+ const handX=interactionMotion?.handLocalX??side*82;
+ const handY=interactionMotion?.handLocalY??-72;
+ const elbowX=side*Math.min(76,Math.abs(handX)*0.58);
+ const elbowY=Math.min(38,Math.max(-72,handY*0.58-8));
+ const activePath=interactionMotion?`M${side*31} -25 Q${elbowX} ${elbowY} ${handX} ${handY}`:interaction?interactionArms[interaction]??rightArm:rightArm;
  const roleScale=character.role==="child"?0.86:1;
  const shoulderY=body==="slumped-posture"?5:body==="tense-shoulders"?-3:body==="upright-open"?-5:body==="rigid-posture"?-2:0;
  const eyeY=expression==="drooping-eyes"?-84:-88;
@@ -28,8 +34,8 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
    <path d="M-24 44 L-28 120 M24 44 L28 120" stroke="#36564B" strokeWidth="22" strokeLinecap="round"/>
    <rect x="-42" y={-48+shoulderY} width="84" height="104" rx="28" fill={character.color}/>
    <g transform={`translate(0 ${motionFrame.armOffset})`}>
-    <path d={leftArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
-    <path d={activeRightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
+    <path d={interactionMotion&&side<0?activePath:leftArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
+    <path d={interactionMotion&&side>0?activePath:interactionMotion?rightArm:interactionArms[interaction??""]??rightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
    </g>
   </g>
   <g transform={`rotate(${motionFrame.headTilt} 0 -88)`}>
@@ -42,5 +48,5 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
   </g>
  </g>;
 };
-export const CharacterRegistry:Record<CharacterRole,React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind}>>={child:Character,parent:Character,teacher:Character};
-export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind}> = ({character,frame,visual,interaction}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual} interaction={interaction}/>; };
+export const CharacterRegistry:Record<CharacterRole,React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}>>={child:Character,parent:Character,teacher:Character};
+export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}> = ({character,frame,visual,interaction}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual} interaction={interaction}/>; };
