@@ -124,7 +124,7 @@ export function validateStoryboard(data) {
         scene.interactions.forEach((interaction, j) => {
           const q = `${p}.interactions[${j}]`;
           if (!isObject(interaction)) { errors.push(`${q} must be an object`); return; }
-          checkKeys(interaction, ["id", "kind", "actorId", "targetType", "targetId", "progress"], q, errors);
+          checkKeys(interaction, ["id", "kind", "actorId", "targetType", "targetId", "progress", "handoffToId"], q, errors);
           if (typeof interaction.id !== "string" || !/^[a-z0-9][a-z0-9-]{1,47}$/.test(interaction.id)) errors.push(`${q}.id is invalid`);
           else if (interactionIds.has(interaction.id)) errors.push(`${q}.id must be unique`); else interactionIds.add(interaction.id);
           checkEnum(interaction.kind, enums.interaction, `${q}.kind`, errors);
@@ -134,6 +134,7 @@ export function validateStoryboard(data) {
           if (interaction.targetType === "character" && !characterIds.has(interaction.targetId)) errors.push(`${q}.targetId must reference a scene character`);
           if (interaction.targetType === "character" && interaction.actorId === interaction.targetId) errors.push(`${q} cannot target its own actor`);
           if (interaction.progress !== undefined && (!Number.isFinite(interaction.progress) || interaction.progress < 0 || interaction.progress > 1)) errors.push(`${q}.progress must be between 0 and 1`);
+          if (interaction.handoffToId !== undefined && (!characterIds.has(interaction.handoffToId) || interaction.handoffToId === interaction.actorId || interaction.targetType !== "prop" || interaction.kind !== "hold")) errors.push(`${q}.handoffToId must reference another scene character on a prop hold interaction`);
         });
       }
     }
