@@ -1,8 +1,12 @@
 {
   "name": "kantor-virtual-albiruni-studio",
   "private": true,
-  "engines": { "node": ">=20" },
-  "dependencies": { "@vercel/blob": "2.9.0" },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  },
   "scripts": {
     "remotion:studio": "remotion studio remotion/index.ts",
     "remotion:render:test": "remotion render remotion/index.ts ParentingShort out/remotion-prototype.mp4 --props=remotion/sample-props.json",
@@ -17,7 +21,7 @@
     "remotion:normalize-audio": "node scripts/normalize_remotion_audio.mjs",
     "remotion:test:normalize-audio": "node --test scripts/normalize_remotion_audio.test.mjs",
     "remotion:validate:storyboard": "node scripts/validate_storyboard.mjs remotion/engine/sample-storyboard.json",
-    "remotion:test:storyboard": "node --test scripts/validate_storyboard.test.mjs scripts/generate_storyboard.test.mjs scripts/test_motion_profiles.mjs scripts/test_transition_profiles.mjs scripts/test_camera_profiles.mjs",
+    "remotion:test:storyboard": "node --test scripts/validate_storyboard.test.mjs scripts/generate_storyboard.test.mjs scripts/test_motion_profiles.mjs scripts/test_transition_profiles.mjs scripts/test_camera_profiles.mjs scripts/test_focus_profiles.mjs",
     "remotion:generate:storyboard": "node scripts/generate_storyboard.mjs"
   },
   "devDependencies": {
