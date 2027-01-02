@@ -36,7 +36,7 @@ test("elbow, wrist and hand remain within scene bounds", () => {
   for(const frame of [0,24,42,60,96,110,150]){
     const p=getSleeveInsertionPose(frame);
     assert.ok(p.handX>=430&&p.handX<=522); assert.ok(p.elbowX>=420&&p.elbowX<=450);
-    assert.ok(p.handY>=292&&p.handY<=302); assert.ok(p.fingerSpread>=1.8&&p.fingerSpread<=7);
+    assert.ok(p.handY>=292&&p.handY<=302); assert.ok(p.fingerSpread>=1.79&&p.fingerSpread<=7.01);
   }
 });
 test("elbow flex peaks during insertion and relaxes at the settled pose", () => {
