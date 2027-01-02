@@ -1,5 +1,6 @@
 import React from "react";
 import { getCharacterMotionFrame } from "./motion_profiles.mjs";
+import { getGripHandProfile } from "./hand_profiles.mjs";
 import type { CharacterPose, CharacterRole, InteractionKind, StoryCharacter } from "./types";
 type CharacterInteractionMotion = { handLocalX?:number; handLocalY?:number; handSide?:number; handRotation?:number; grip?:number; response?:boolean; responseIntensity?:number; contact?:boolean; perspectiveScale?:number; bodyLean?:number };
 const SKIN="#C98F6C";
@@ -40,10 +41,12 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
    <g transform={`translate(0 ${motionFrame.armOffset})`}>
     <path d={interactionMotion&&side<0?activePath:leftArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
     <path d={interactionMotion&&side>0?activePath:interactionMotion?rightArm:interaction?interactionArms[interaction]??rightArm:rightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
-    {interactionMotion&&<g transform={`translate(${handX} ${handY}) rotate(${handRotation}) scale(${interactionMotion.perspectiveScale??1})`}>
-      <circle r={5+Math.max(0,Math.min(1,interactionMotion.grip??0))*2} fill={SKIN} stroke="#8D5E4A" strokeWidth="1.4"/>
-      {(interactionMotion.grip??0)>0.15&&<path d="M-4 1 Q-5 7 -1 7 M0 2 Q-1 8 3 7 M4 1 Q5 6 7 5" fill="none" stroke="#8D5E4A" strokeWidth="1.5" strokeLinecap="round" opacity={interactionMotion.grip}/>}
-    </g>}
+    {interactionMotion&&(()=>{const grip=getGripHandProfile(interactionMotion.grip??0,handRotation);const curl=grip.curl;return <g transform={`translate(${handX} ${handY}) rotate(${grip.rotation}) scale(${(interactionMotion.perspectiveScale??1)*grip.palmScale})`}>
+      <ellipse cx="0" cy="0" rx="5.2" ry="4.1" fill={SKIN} stroke="#8D5E4A" strokeWidth="1.15"/>
+      <path d={`M-3.7 -1.2 Q${-5.6-curl*1.2} ${-4.2-curl*2.4} ${-5.2-curl*0.8} ${-6.2-curl*1.2} M-1.1 -2.8 Q${-2.8-curl*1.1} ${-6.4-curl*2.6} ${-1.1-curl*0.8} ${-8.2-curl*1.2} M1.3 -2.7 Q${0.1-curl*0.8} ${-6.4-curl*2.4} ${2.4-curl*0.5} ${-7.4-curl*1.1} M3.4 -1.4 Q${4.8+curl*0.6} ${-4.1-curl*1.8} ${5.2+curl*0.5} ${-5.2-curl*0.9}`} fill="none" stroke="#8D5E4A" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d={`M-3.8 1.2 Q-7.4 ${1.8+grip.thumbOpposition*1.6} -4.1 ${4.1+grip.thumbOpposition*1.2} Q-1.7 5.1 0.1 2.8`} fill="none" stroke="#8D5E4A" strokeWidth="2" strokeLinecap="round"/>
+      {grip.contact&&<path d="M-3.5 2.1 Q0 4.1 3.4 2" fill="none" stroke="#F3C4A4" strokeWidth="1.1" strokeLinecap="round"/>}
+    </g>;})()}
    </g>
   </g>
   <g transform={`rotate(${motionFrame.headTilt-responseWave*2} 0 -88)`}>
