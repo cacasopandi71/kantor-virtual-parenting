@@ -70,7 +70,7 @@ jobs:
         id: render-frames
         run: |
           mkdir -p out/frames
-          for frame in 70 75 80 85 90 95 100 105 115 120 125 130 135 140; do
+          for frame in 72 76 80 84 88 92 96 100 104 108 116 120 124 128 132 136 140 144; do
             npx remotion still remotion/index.ts AlbiruniSceneEngine "out/frames/scene-$frame.png" --frame="$frame" --license-key=free-license
             test -s "out/frames/scene-$frame.png"
             ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "out/frames/scene-$frame.png" | grep -qx "1080x1920"
@@ -79,19 +79,19 @@ jobs:
           from pathlib import Path
           import hashlib
           frames=sorted(Path("out/frames").glob("*.png"))
-          assert len(frames)==14, frames
+          assert len(frames)==18, frames
           sizes=[p.stat().st_size for p in frames]
           hashes=[hashlib.sha256(p.read_bytes()).hexdigest() for p in frames]
           assert all(size > 10000 for size in sizes), sizes
           unique_frames=len(set(hashes))
-          assert unique_frames >= 7, f"Expected at least 7 distinct transition frames, got {unique_frames}"
-          print({"test":"multi-frame visual smoke check","frames":[p.name for p in frames],"unique_frames":unique_frames,"purpose":"approach easing, grip closure, receiver response ramp, handoff, carry and release continuity","bytes":sizes})
+          assert unique_frames >= 9, f"Expected at least 9 distinct transition frames, got {unique_frames}"
+          print({"test":"multi-frame visual smoke check","frames":[p.name for p in frames],"unique_frames":unique_frames,"purpose":"dense visual audit of finger curl, thumb opposition, hand-cloth contact, foreground finger occlusion, handoff and release continuity","bytes":sizes})
           PY
       - name: Upload visual audit frames
         if: always() && steps.render-frames.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: p0-9-7-visual-audit-frames
+          name: p0-9-8-grip-contact-frames
           path: out/frames/*.png
           if-no-files-found: error
           retention-days: 3
