@@ -21,7 +21,7 @@
     "remotion:normalize-audio": "node scripts/normalize_remotion_audio.mjs",
     "remotion:test:normalize-audio": "node --test scripts/normalize_remotion_audio.test.mjs",
     "remotion:validate:storyboard": "node scripts/validate_storyboard.mjs remotion/engine/sample-storyboard.json",
-    "remotion:test:storyboard": "node --test scripts/validate_storyboard.test.mjs scripts/generate_storyboard.test.mjs scripts/test_motion_profiles.mjs scripts/test_transition_profiles.mjs scripts/test_camera_profiles.mjs scripts/test_focus_profiles.mjs",
+    "remotion:test:storyboard": "node --test scripts/validate_storyboard.test.mjs scripts/generate_storyboard.test.mjs scripts/test_motion_profiles.mjs scripts/test_transition_profiles.mjs scripts/test_camera_profiles.mjs scripts/test_focus_profiles.mjs scripts/test_atmosphere_profiles.mjs",
     "remotion:generate:storyboard": "node scripts/generate_storyboard.mjs"
   },
   "devDependencies": {
