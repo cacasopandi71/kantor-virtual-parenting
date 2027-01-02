@@ -129,3 +129,10 @@ Regression tests cover deterministic motion, target resolution, hand approach/co
 P0.9.4 adds an optional `handoffToId` on an existing v1 `hold` interaction targeting a prop. The original required interaction fields and storyboard version are unchanged. The giver reaches and closes a grip, carries the prop toward the receiver, and the receiver reaches into the same transfer point. Ownership changes at a defined handoff phase; after transfer the prop follows the receiver's hand and the receiver has a small response motion. Both arm paths and prop coordinates are derived from the same interaction progress. Legacy interactions without `handoffToId` retain their prior behavior.
 
 Regression coverage includes recipient resolution, invalid/self recipient rejection, grip closure, receiver reach, transfer continuity, receiver response, and deterministic motion. The sample storyboard now renders a child-to-parent handoff followed by the receiver placing the object; CI samples frames across approach, transfer, receiver grip, and placement.
+
+
+## P0.9.5 — perspective, depth, and receiver response
+
+Interaction frames now expose a bounded perspective scale derived from hand position in stage depth. The hand/grip illustration scales with that value, carried props use the same scale, and receiver body lean is synchronized to the receiver hand path and handoff response. The receiver switches to a supportive, engaged facial/body response only while the handoff response is active; legacy character and storyboard v1 fields remain unchanged. Props continue to render beneath the character actor layer so the actor hand is drawn over the held object rather than disappearing behind it.
+
+Regression tests cover bounded depth scaling, receiver response synchronization, and reversed-direction/close-spacing handoff geometry. CI samples six frames (65, 75, 85, 95, 105, 125) across approach, grip, receiver reach, transfer, and placement. The smoke check verifies rendered image dimensions, non-empty output, and frame uniqueness; it does not replace a human aesthetic review.
