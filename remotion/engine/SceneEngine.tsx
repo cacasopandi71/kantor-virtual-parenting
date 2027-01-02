@@ -19,7 +19,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
  const focusIntensity=scene.focus?.intensity??0.55;
  const captionSize=format==="shorts"?43:36;
  const actionFocus=getVisualFocusStyle(focusTarget,"action",focusIntensity);
- const atmosphere=getAtmosphereFrame(scene.atmosphere?.preset??"neutral",frame,scene.atmosphere?.intensity??0);
+ const atmosphere=getAtmosphereFrame(scene.atmosphere?.preset??"neutral",frame,scene.atmosphere?.intensity??(scene.atmosphere?0.5:0));
  return <AbsoluteFill style={{opacity:motion.opacity*transition.opacity,transform:transition.transform==="none"?motion.transform:`${transition.transform} ${motion.transform}`}}>
   <div style={getSceneLayoutStyle(scene.layout,metrics)}>
    <div style={{position:"absolute",inset:0,transform:camera.transform,transformOrigin:"50% 50%"}}>
