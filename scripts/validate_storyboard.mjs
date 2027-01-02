@@ -12,7 +12,10 @@ const enums = {
   role: ["child", "parent", "teacher"],
   pose: ["neutral", "reach", "observe", "help", "celebrate", "sit"],
   action: ["choose-clothes", "practice-dressing", "observe-child", "offer-help", "celebrate", "talk"],
-  emotion: ["neutral", "frustrated", "sad", "anxious", "proud", "curious", "calm", "tense"]
+  emotion: ["neutral", "frustrated", "sad", "anxious", "proud", "curious", "calm", "tense"],
+  prop: ["shirt", "pants", "hanger", "clothing-rack", "basket", "book", "toy"],
+  interaction: ["reach", "hold", "point", "assist", "place"],
+  targetType: ["prop", "character"]
 };
 const color = /^#[0-9a-f]{6}$/i;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -38,7 +41,7 @@ export function validateStoryboard(data) {
   data.scenes.forEach((scene, index) => {
     const p = `scenes[${index}]`;
     if (!isObject(scene)) { errors.push(`${p} must be an object`); return; }
-    checkKeys(scene, ["id", "durationFrames", "layout", "animation", "transition", "camera", "emotion", "characters", "action", "caption", "accent", "focus", "atmosphere"], p, errors);
+    checkKeys(scene, ["id", "durationFrames", "layout", "animation", "transition", "camera", "emotion", "characters", "props", "interactions", "action", "caption", "accent", "focus", "atmosphere"], p, errors);
     if (typeof scene.id !== "string" || !/^[a-z0-9][a-z0-9-]{1,47}$/.test(scene.id)) errors.push(`${p}.id is invalid`);
     else if (ids.has(scene.id)) errors.push(`${p}.id must be unique`);
     else ids.add(scene.id);
@@ -97,6 +100,43 @@ export function validateStoryboard(data) {
       if (typeof character.color !== "string" || !color.test(character.color)) errors.push(`${q}.color must be a hex color`);
       if (character.depth !== undefined) checkEnum(character.depth, enums.depth, `${q}.depth`, errors);
     });
+    const propIds = new Set();
+    if (scene.props !== undefined) {
+      if (!Array.isArray(scene.props) || scene.props.length < 1 || scene.props.length > 12) errors.push(`${p}.props must contain 1 to 12 props`);
+      else scene.props.forEach((prop, j) => {
+        const q = `${p}.props[${j}]`;
+        if (!isObject(prop)) { errors.push(`${q} must be an object`); return; }
+        checkKeys(prop, ["id", "kind", "x", "y", "scale", "color", "depth"], q, errors);
+        if (typeof prop.id !== "string" || !/^[a-z0-9][a-z0-9-]{1,47}$/.test(prop.id)) errors.push(`${q}.id is invalid`);
+        else if (propIds.has(prop.id)) errors.push(`${q}.id must be unique`); else propIds.add(prop.id);
+        checkEnum(prop.kind, enums.prop, `${q}.kind`, errors);
+        if (![prop.x, prop.y].every(v => Number.isFinite(v) && v >= 0 && v <= 100)) errors.push(`${q}.x and y must be between 0 and 100`);
+        if (!Number.isFinite(prop.scale) || prop.scale < 0.35 || prop.scale > 1.8) errors.push(`${q}.scale must be between 0.35 and 1.8`);
+        if (typeof prop.color !== "string" || !color.test(prop.color)) errors.push(`${q}.color must be a hex color`);
+        if (prop.depth !== undefined) checkEnum(prop.depth, enums.depth, `${q}.depth`, errors);
+      });
+    }
+    if (scene.interactions !== undefined) {
+      if (!Array.isArray(scene.interactions) || scene.interactions.length < 1 || scene.interactions.length > 12) errors.push(`${p}.interactions must contain 1 to 12 interactions`);
+      else {
+        const interactionIds = new Set();
+        const characterIds = new Set(Array.isArray(scene.characters) ? scene.characters.filter(isObject).map(character => character.id) : []);
+        scene.interactions.forEach((interaction, j) => {
+          const q = `${p}.interactions[${j}]`;
+          if (!isObject(interaction)) { errors.push(`${q} must be an object`); return; }
+          checkKeys(interaction, ["id", "kind", "actorId", "targetType", "targetId", "progress"], q, errors);
+          if (typeof interaction.id !== "string" || !/^[a-z0-9][a-z0-9-]{1,47}$/.test(interaction.id)) errors.push(`${q}.id is invalid`);
+          else if (interactionIds.has(interaction.id)) errors.push(`${q}.id must be unique`); else interactionIds.add(interaction.id);
+          checkEnum(interaction.kind, enums.interaction, `${q}.kind`, errors);
+          if (!characterIds.has(interaction.actorId)) errors.push(`${q}.actorId must reference a scene character`);
+          checkEnum(interaction.targetType, enums.targetType, `${q}.targetType`, errors);
+          if (interaction.targetType === "prop" && !propIds.has(interaction.targetId)) errors.push(`${q}.targetId must reference a scene prop`);
+          if (interaction.targetType === "character" && !characterIds.has(interaction.targetId)) errors.push(`${q}.targetId must reference a scene character`);
+          if (interaction.targetType === "character" && interaction.actorId === interaction.targetId) errors.push(`${q} cannot target its own actor`);
+          if (interaction.progress !== undefined && (!Number.isFinite(interaction.progress) || interaction.progress < 0 || interaction.progress > 1)) errors.push(`${q}.progress must be between 0 and 1`);
+        });
+      }
+    }
     if (!isObject(scene.action)) errors.push(`${p}.action is invalid`);
     else {
       checkKeys(scene.action, ["kind", "label"], `${p}.action`, errors);
