@@ -42,10 +42,10 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
     <path d={interactionMotion&&side<0?activePath:leftArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
     <path d={interactionMotion&&side>0?activePath:interactionMotion?rightArm:interaction?interactionArms[interaction]??rightArm:rightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
     {interactionMotion&&(()=>{const grip=getGripHandProfile(interactionMotion.grip??0,handRotation);const curl=grip.curl;return <g transform={`translate(${handX} ${handY}) rotate(${grip.rotation}) scale(${(interactionMotion.perspectiveScale??1)*grip.palmScale})`}>
-      <ellipse cx="0" cy="0" rx="5.2" ry="4.1" fill={SKIN} stroke="#8D5E4A" strokeWidth="1.15"/>
-      <path d={`M-3.7 -1.2 Q${-5.6-curl*1.2} ${-4.2-curl*2.4} ${-5.2-curl*0.8} ${-6.2-curl*1.2} M-1.1 -2.8 Q${-2.8-curl*1.1} ${-6.4-curl*2.6} ${-1.1-curl*0.8} ${-8.2-curl*1.2} M1.3 -2.7 Q${0.1-curl*0.8} ${-6.4-curl*2.4} ${2.4-curl*0.5} ${-7.4-curl*1.1} M3.4 -1.4 Q${4.8+curl*0.6} ${-4.1-curl*1.8} ${5.2+curl*0.5} ${-5.2-curl*0.9}`} fill="none" stroke="#8D5E4A" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d={`M-3.8 1.2 Q-7.4 ${1.8+grip.thumbOpposition*1.6} -4.1 ${4.1+grip.thumbOpposition*1.2} Q-1.7 5.1 0.1 2.8`} fill="none" stroke="#8D5E4A" strokeWidth="2" strokeLinecap="round"/>
-      {grip.contact&&<path d="M-3.5 2.1 Q0 4.1 3.4 2" fill="none" stroke="#F3C4A4" strokeWidth="1.1" strokeLinecap="round"/>}
+      <ellipse cx="0" cy="0" rx={grip.palmWidth/2} ry={grip.palmHeight/2} fill={SKIN} stroke="#8D5E4A" strokeWidth="1.15"/>
+      {[-1.5,-0.5,0.5,1.5].map((slot)=>{const spread=grip.fingerSpread*slot;const baseX=slot*1.85+spread;const tipX=baseX*(1-grip.curl*0.34);const tipY=-grip.fingerLength*(0.72+grip.curl*0.28)+Math.abs(slot)*0.48;return <g key={slot}><path d={`M${baseX} -1.1 Q${baseX+slot*0.38} ${tipY*0.45} ${tipX} ${tipY}`} fill="none" stroke="#8D5E4A" strokeWidth={grip.fingerWidth} strokeLinecap="round"/><path d={`M${tipX-0.45} ${tipY+0.25} q0.45 -0.45 0.9 0`} fill="none" stroke="#F0C1A2" strokeWidth="0.48" strokeLinecap="round"/></g>;})}
+      <path d={`M${-grip.palmWidth*0.43} 0.1 Q${-grip.palmWidth*0.92} ${1.8+grip.thumbOpposition*2.4} ${-grip.pinchGap*0.55} ${4.2+grip.thumbOpposition*0.7} Q-0.7 5.2 0.7 2.7`} fill="none" stroke="#8D5E4A" strokeWidth="2.6" strokeLinecap="round"/>
+      {grip.contact&&<path d={`M-4.4 2.8 Q-2.3 4.8 0 3.3 M1.3 3.5 Q3.1 4.7 4.6 2.5`} fill="none" stroke="#F3C4A4" strokeWidth="1.25" strokeLinecap="round"/>}
     </g>;})()}
    </g>
   </g>
