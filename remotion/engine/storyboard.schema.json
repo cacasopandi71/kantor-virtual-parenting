@@ -18,6 +18,14 @@
         "durationFrames": { "type": "integer", "minimum": 45, "maximum": 1800 },
         "layout": { "enum": ["center-stage", "split-stage", "focus-card"] },
         "animation": { "enum": ["gentle-enter", "float", "emphasis", "still"] },
+        "transition": {
+          "type": "object", "additionalProperties": false,
+          "required": ["type", "durationFrames"],
+          "properties": {
+            "type": { "enum": ["cut", "fade", "slide-left", "slide-right", "zoom"] },
+            "durationFrames": { "type": "integer", "minimum": 1, "maximum": 30 }
+          }
+        },
         "emotion": { "enum": ["neutral", "frustrated", "sad", "anxious", "proud", "curious", "calm", "tense"] },
         "characters": { "type": "array", "minItems": 1, "maxItems": 4, "items": {
           "type": "object", "additionalProperties": false,
