@@ -6,7 +6,7 @@ const HAIR:Record<CharacterRole,string>={child:"#5A4037",parent:"#344A40",teache
 const armPath:Record<CharacterPose,string>={neutral:"M-31 -25 Q-54 10 -42 38",reach:"M-31 -25 Q-70 -58 -86 -82",observe:"M-31 -25 Q-60 8 -76 22",help:"M-31 -25 Q-70 -48 -83 -66",celebrate:"M-31 -25 Q-72 -76 -64 -105",sit:"M-31 -25 Q-58 4 -48 35"};
 export type CharacterEmotionVisual={expression:string;bodyLanguage:string;motion?:string};
 const phaseFromId=(id:string)=>Array.from(id).reduce((sum,char)=>(sum+char.charCodeAt(0))%113,0);
-const Character:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual}>=({character,frame,visual,interaction})=>{
+const Character:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind}>=({character,frame,visual,interaction})=>{
  const body=visual?.bodyLanguage??"balanced";
  const expression=visual?.expression??"neutral";
  const motion=visual?.motion??"gentle-breathe";
