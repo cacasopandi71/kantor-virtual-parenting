@@ -80,3 +80,24 @@ A scene may optionally declare an atmosphere profile:
 ```
 
 Supported presets are `neutral`, `warm`, `calm`, `playful`, `focused`, and `supportive`. Intensity is bounded from 0 to 1 and defaults to a restrained 0.5 when a preset is supplied. If the entire atmosphere property is omitted, its intensity is zero so existing v1 storyboards retain their previous appearance. A deterministic low-amplitude pulse modulates the soft radial ambient gradients. The atmosphere is a decorative background layer behind the action illustration and characters; it does not affect caption/title layers, scene timing, transitions, camera motion, character focus, or depth ordering.
+
+## P0.9 — semantic props and interaction engine
+
+Scenes may optionally declare semantic props and explicit actor-to-target interactions. Both properties are additive to storyboard v1; scenes without them render as before.
+
+Example:
+
+```json
+{
+  "props": [
+    { "id": "blue-shirt", "kind": "shirt", "x": 58, "y": 55, "scale": 0.78, "color": "#A8C8D8" }
+  ],
+  "interactions": [
+    { "id": "child-selects-shirt", "kind": "reach", "actorId": "child-main", "targetType": "prop", "targetId": "blue-shirt", "progress": 0.8 }
+  ]
+}
+```
+
+Supported prop kinds: `shirt`, `pants`, `hanger`, `clothing-rack`, `basket`, `book`, and `toy`. Supported interactions: `reach`, `hold`, `point`, `assist`, and `place`; targets may be a prop or another character. IDs are unique within their collection, actor and target references are checked by the storyboard validator, and progress is bounded to 0–1.
+
+`PropRegistry` renders deterministic, frame-aware vector props. `InteractionEngine` resolves actor/target coordinates and renders a subtle animated relationship cue; the actor's reaching arm is selected from the declared interaction. Props use the same stage coordinate space and depth layers as characters. All features are optional and do not alter timing, camera, transitions, captions, or legacy storyboards.
