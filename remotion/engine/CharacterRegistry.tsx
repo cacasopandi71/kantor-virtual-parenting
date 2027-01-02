@@ -43,4 +43,4 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
  </g>;
 };
 export const CharacterRegistry:Record<CharacterRole,React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind}>>={child:Character,parent:Character,teacher:Character};
-export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind}> = ({character,frame,visual}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual}/>; };
+export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind}> = ({character,frame,visual,interaction}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual} interaction={interaction}/>; };
