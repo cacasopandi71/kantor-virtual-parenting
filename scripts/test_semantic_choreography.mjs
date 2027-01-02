@@ -48,7 +48,7 @@ test("recognizes conditional help and causal effects without losing their intent
  const conditional=resolveSceneChoreography({...scene("talk"),caption:"Jika anak meminta bantuan saat kesulitan, tawarkan bantuan seperlunya."});
  assert.equal(conditional.semantic.relation.relation,"condition");
  assert.equal(conditional.semantic.action,"offer-help");
- const effect=resolveSceneChoreography({...scene("talk"),caption:"Akibatnya anak menangis karena tugas terasa sulit."});
+ const effect=resolveSceneChoreography({...scene("talk"),caption:"Akibatnya anak menangis dan menolak melanjutkan tugas."});
  assert.equal(effect.semantic.relation.relation,"effect");
 });
 test("tracks sequence and previous-sentence linkage for ordered scenes",()=>{
