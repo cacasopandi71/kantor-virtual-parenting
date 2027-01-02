@@ -2,27 +2,40 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getSleeveInsertionPose } from "../remotion/dressing-motion.mjs";
 
-test("hand approaches the sleeve opening before contact", () => {
-  const start=getSleeveInsertionPose(0), near=getSleeveInsertionPose(23);
+test("hand approaches sleeve before making contact", () => {
+  const start=getSleeveInsertionPose(0), near=getSleeveInsertionPose(23), contact=getSleeveInsertionPose(24);
   assert.equal(start.phase,"approach"); assert.equal(start.contact,false);
-  assert.ok(near.handX>start.handX); assert.ok(near.handX<466); assert.equal(getSleeveInsertionPose(24).handX,466); assert.equal(getSleeveInsertionPose(24).phase,"contact");
+  assert.ok(near.handX>start.handX&&near.handX<466);
+  assert.equal(contact.phase,"contact"); assert.equal(contact.handX,466);
 });
-test("contact is established before insertion starts", () => {
+test("contact precedes smooth insertion and fabric begins to pull", () => {
   const contact=getSleeveInsertionPose(30), entering=getSleeveInsertionPose(60);
-  assert.equal(contact.contact,true); assert.equal(contact.insertion,0);
-  assert.ok(entering.handX>contact.handX); assert.ok(entering.handX<520); assert.ok(entering.insertion>0&&entering.insertion<1);
+  assert.equal(contact.insertion,0); assert.equal(contact.occlusion,0);
+  assert.ok(entering.insertion>0&&entering.insertion<1);
+  assert.ok(entering.fabricPull>contact.fabricPull);
 });
-test("insertion progresses monotonically and finishes with sleeve occlusion", () => {
-  const samples=[42,54,66,78,90,96].map(getSleeveInsertionPose);
-  assert.deepEqual(samples.map(p=>p.insertion),[...samples.map(p=>p.insertion)].sort((a,b)=>a-b));
-  const settled=getSleeveInsertionPose(110);
-  assert.equal(settled.phase,"settle"); assert.equal(settled.insertion,1); assert.equal(settled.occlusion,1);
-  assert.ok(settled.handX>=518&&settled.handX<=522);
+test("palm, wrist and finger articulation changes progressively", () => {
+  const early=getSleeveInsertionPose(45), middle=getSleeveInsertionPose(72), late=getSleeveInsertionPose(96);
+  assert.ok(early.fingerSpread>middle.fingerSpread&&middle.fingerSpread>late.fingerSpread);
+  assert.ok(early.fingerCurl<middle.fingerCurl&&middle.fingerCurl<late.fingerCurl);
+  assert.ok(early.wristAngle!==late.wristAngle);
 });
-test("elbow and hand stay inside the intended scene coordinates", () => {
-  for(const frame of [0,24,42,60,96,150]){
+test("cloth folds and cuff compression track hand insertion", () => {
+  const contact=getSleeveInsertionPose(30), mid=getSleeveInsertionPose(72), settled=getSleeveInsertionPose(110);
+  assert.ok(mid.sleeveFold>contact.sleeveFold);
+  assert.ok(settled.cuffCompression>mid.cuffCompression);
+  assert.equal(settled.cuffCompression,1);
+});
+test("occlusion grows gradually as the hand enters the sleeve", () => {
+  const values=[42,48,54,60,66,72,78,84,90,96].map(f=>getSleeveInsertionPose(f).occlusion);
+  assert.deepEqual(values,[...values].sort((a,b)=>a-b));
+  assert.equal(getSleeveInsertionPose(42).occlusion,0);
+  assert.equal(getSleeveInsertionPose(96).occlusion,1);
+});
+test("elbow, wrist and hand remain within scene bounds", () => {
+  for(const frame of [0,24,42,60,96,110,150]){
     const p=getSleeveInsertionPose(frame);
     assert.ok(p.handX>=430&&p.handX<=522); assert.ok(p.elbowX>=430&&p.elbowX<=450);
-    assert.ok(p.handY>=294&&p.handY<=298);
+    assert.ok(p.handY>=294&&p.handY<=298); assert.ok(p.fingerSpread>=2&&p.fingerSpread<=7);
   }
 });

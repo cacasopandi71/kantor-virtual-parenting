@@ -9,8 +9,14 @@ const ink = "#183D35";
 export const SleeveInsertionIllustration: React.FC<{label:string}> = ({label}) => {
   const frame = useCurrentFrame();
   const pose = getSleeveInsertionPose(frame);
-  return <svg viewBox="0 0 900 570" width="100%" height="100%" role="img" aria-label={`Ilustrasi ${label}: tangan masuk ke lengan baju`}>
-    <defs><linearGradient id="dressing-room" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#FFF0DB"/><stop offset="100%" stopColor="#DCECE3"/></linearGradient></defs>
+  const fingerOpacity = 1 - pose.occlusion * 0.9;
+  const cuffY = 324 - pose.fabricPull * 7;
+  return <svg viewBox="0 0 900 570" width="100%" height="100%" role="img" aria-label={`Ilustrasi ${label}: telapak dan jari masuk ke lengan baju`}>
+    <defs>
+      <linearGradient id="dressing-room" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#FFF0DB"/><stop offset="100%" stopColor="#DCECE3"/></linearGradient>
+      <linearGradient id="sleeve-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#F3A477"/><stop offset="100%" stopColor="#A94F32"/></linearGradient>
+      <clipPath id="sleeve-interior"><path d="M458 309 Q476 294 497 311 L510 342 Q482 357 458 339Z"/></clipPath>
+    </defs>
     <rect x="18" y="18" width="864" height="534" rx="42" fill="url(#dressing-room)"/>
     <circle cx="770" cy="100" r="42" fill="#F2C27C" opacity=".85"/>
     <path d="M48 460 Q450 430 852 460 L852 520 L48 520Z" fill="#DDECE2"/>
@@ -20,20 +26,27 @@ export const SleeveInsertionIllustration: React.FC<{label:string}> = ({label}) =
     <path d="M329 252 Q333 194 382 204 Q421 211 420 254 Q390 226 355 232Z" fill="#493B35"/>
     <circle cx="359" cy="253" r="4" fill={ink}/><circle cx="389" cy="253" r="4" fill={ink}/>
     <path d="M362 273 Q374 280 386 273" stroke="#7D4A3A" strokeWidth="3" fill="none" strokeLinecap="round"/>
-    <path d={`M405 320 Q${pose.elbowX} ${pose.elbowY} ${pose.handX} ${pose.handY}`} stroke={skin} strokeWidth="24" fill="none" strokeLinecap="round"/>
+    <path d={`M405 320 Q${pose.elbowX} ${pose.elbowY} ${pose.handX} ${pose.handY}`} stroke={skin} strokeWidth="23" fill="none" strokeLinecap="round"/>
     <path d="M610 255 L675 282 L704 324 L666 344 L642 312 L642 405 L526 405 L526 312 L502 344 L466 324 L494 282 L550 255 Q580 275 610 255Z" fill={shirt} stroke="#8C715D" strokeWidth="6" strokeLinejoin="round"/>
-    <path d={`M502 324 Q${pose.handX - 4} 302 558 296`} stroke="#B85F3C" strokeWidth="4" fill="none" opacity=".45"/>
-    <path d={`M466 324 Q${pose.handX - 18} 304 ${pose.handX} ${pose.handY}`} stroke={skin} strokeWidth="19" fill="none" strokeLinecap="round" opacity={1 - pose.occlusion * .58}/>
-    <path d={`M${pose.handX - 7} ${pose.handY - 9} Q${pose.handX + 2} ${pose.handY - 14} ${pose.handX + 8} ${pose.handY - 5} L${pose.handX + 13} ${pose.handY + 2} Q${pose.handX + 15} ${pose.handY + 9} ${pose.handX + 8} ${pose.handY + 11} L${pose.handX - 7} ${pose.handY + 9} Q${pose.handX - 13} ${pose.handY + 2} ${pose.handX - 7} ${pose.handY - 9}Z`} fill={skin} stroke="#9B624C" strokeWidth="3" opacity={1 - pose.occlusion * .72}/>
-    <path d={`M${pose.handX + 2} ${pose.handY - 7} l7 -4 M${pose.handX + 5} ${pose.handY - 2} l9 -2`} stroke="#9B624C" strokeWidth="2" strokeLinecap="round" opacity={1 - pose.occlusion * .75}/>
-    <path d="M466 309 Q451 324 466 339" fill="none" stroke="#8C715D" strokeWidth="8" strokeLinecap="round"/>
-    <path d="M466 311 Q457 324 466 337" fill="none" stroke="#F6C6A8" strokeWidth="3" strokeLinecap="round"/>
-    
+    <path d={`M496 316 Q510 ${306-pose.fabricPull*4} 530 316 L540 336 Q520 350 500 337Z`} fill="url(#sleeve-shade)" opacity={0.35+pose.sleeveFold*.45}/>
+    <path d={`M466 324 Q${pose.handX-18} 304 ${pose.handX} ${pose.handY}`} stroke={skin} strokeWidth="18" fill="none" strokeLinecap="round" opacity={1-pose.occlusion*.62}/>
+    <g transform={`translate(${pose.handX} ${pose.handY}) rotate(${pose.wristAngle})`} opacity={fingerOpacity}>
+      <path d="M-7 -10 Q-12 -20 -6 -28 Q0 -33 5 -25 L10 -8 Q14 -16 19 -12 Q24 -8 19 2 L14 12 Q7 20 -7 15 Q-17 10 -15 0Z" fill={skin} stroke="#9B624C" strokeWidth="3" strokeLinejoin="round"/>
+      <path d={`M-8 -5 Q-14 -${22-pose.fingerSpread} -22 -${27-pose.fingerSpread} Q-28 -28 -29 -20 L-22 0`} fill={skin} stroke="#9B624C" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d={`M-3 -17 Q-5 -${34-pose.fingerSpread} 1 -${39-pose.fingerSpread} Q8 -42 8 -32 L7 -14`} fill={skin} stroke="#9B624C" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d={`M5 -16 Q8 -${34-pose.fingerSpread} 15 -${37-pose.fingerSpread} Q22 -38 20 -28 L15 -11`} fill={skin} stroke="#9B624C" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d={`M12 -9 Q18 -${23-pose.fingerSpread} 24 -${24-pose.fingerSpread} Q31 -24 27 -15 L19 1`} fill={skin} stroke="#9B624C" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M-5 0 Q1 5 8 1" stroke="#9B624C" strokeWidth="2" fill="none" opacity=".7"/>
+    </g>
+    <path d={`M466 ${cuffY-12} Q478 ${cuffY-24-pose.cuffCompression*4} 493 ${cuffY-10} L504 ${cuffY+13} Q485 ${cuffY+24} 466 ${cuffY+12}Z`} fill="#B85F3C" stroke="#8C715D" strokeWidth="5"/>
+    <path d={`M470 ${cuffY-7} Q481 ${cuffY-16} 493 ${cuffY-6}`} stroke="#F6C6A8" strokeWidth="3" fill="none"/>
+    <path d={`M476 300 Q490 ${291-pose.sleeveFold*5} 506 305 M482 345 Q494 ${357+pose.sleeveFold*4} 511 346`} stroke="#8C715D" strokeWidth="3" fill="none" opacity={pose.sleeveFold}/>
+    <path d={`M502 324 Q${pose.handX-4} 302 558 296`} stroke="#B85F3C" strokeWidth="3" fill="none" opacity=".3"/>
     <path d="M545 255 Q580 274 615 255" stroke="#FFF1DE" strokeWidth="7" fill="none"/>
     <path d="M690 410 Q730 355 770 410" stroke="#D98252" strokeWidth="8" fill="none" strokeLinecap="round"/>
     <circle cx="730" cy="330" r="22" fill={skin}/><path d="M710 325 Q710 292 734 296 Q758 300 751 326" fill="#493B35"/>
     <text x="450" y="492" textAnchor="middle" fontSize="20" fill="#183D35" fontWeight="700">
-      {pose.phase === "approach" ? "MENDEKATI LUBANG LENGAN" : pose.phase === "contact" ? "KONTAK DENGAN KAIN" : pose.phase === "insert" ? "TANGAN MASUK KE LENGAN" : "TANGAN BERADA DI DALAM LENGAN"}
+      {pose.phase === "approach" ? "MENDEKATI LUBANG LENGAN" : pose.phase === "contact" ? "TELAPAK MENYENTUH KAIN" : pose.phase === "insert" ? "JARI DAN TELAPAK MASUK" : "LENGAN BAJU MENUTUP TANGAN"}
     </text>
   </svg>;
 };
