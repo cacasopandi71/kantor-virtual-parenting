@@ -39,7 +39,7 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
     {interactionMotion&&<g transform={`translate(${handX} ${handY})`}>
       <circle r={5+Math.max(0,Math.min(1,interactionMotion.grip??0))*2} fill={SKIN} stroke="#8D5E4A" strokeWidth="1.4"/>
       {(interactionMotion.grip??0)>0.15&&<path d="M-4 1 Q-5 7 -1 7 M0 2 Q-1 8 3 7 M4 1 Q5 6 7 5" fill="none" stroke="#8D5E4A" strokeWidth="1.5" strokeLinecap="round" opacity={interactionMotion.grip}/>}
-    </g>}/>
+    </g>}
    </g>
   </g>
   <g transform={`rotate(${motionFrame.headTilt} 0 -88)`}>
