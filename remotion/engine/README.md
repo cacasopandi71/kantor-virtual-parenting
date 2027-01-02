@@ -136,3 +136,11 @@ Regression coverage includes recipient resolution, invalid/self recipient reject
 Interaction frames now expose a bounded perspective scale derived from hand position in stage depth. The hand/grip illustration scales with that value, carried props use the same scale, and receiver body lean is synchronized to the receiver hand path and handoff response. The receiver switches to a supportive, engaged facial/body response only while the handoff response is active; legacy character and storyboard v1 fields remain unchanged. Props continue to render beneath the character actor layer so the actor hand is drawn over the held object rather than disappearing behind it.
 
 Regression tests cover bounded depth scaling, receiver response synchronization, and reversed-direction/close-spacing handoff geometry. CI samples six frames (65, 75, 85, 95, 105, 125) across approach, grip, receiver reach, transfer, and placement. The smoke check verifies rendered image dimensions, non-empty output, and frame uniqueness; it does not replace a human aesthetic review.
+
+ 
+### P0.9.6 — Natural interaction continuity
+- Uses quintic easing and shallow hand-approach arcs to reduce abrupt velocity changes at gesture boundaries.
+- Adds wrist orientation and eased grip/release transitions while preserving existing storyboard v1 fields and interaction semantics.
+- Receiver emotional response is a continuous intensity signal that blends body lean, head movement, eye openness, and smile shape rather than switching on as a binary event.
+- Regression coverage checks easing endpoints, response ramps, wrist/body bounds, and prop continuity around ownership transfer.
+- CI visual smoke samples eight frames across approach, grip, receiver response, handoff, carry, and release.
