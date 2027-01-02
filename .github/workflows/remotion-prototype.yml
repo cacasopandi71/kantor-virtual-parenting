@@ -202,6 +202,45 @@ jobs:
           ffmpeg -y -i out/remotion-adapter-render.mp4 -vf "select='eq(n,15)+eq(n,105)+eq(n,120)+eq(n,195)',scale=270:480,tile=2x2" -fps_mode passthrough out/remotion-adapter-contact-sheet.jpg
           test -s out/remotion-adapter-contact-sheet.jpg
 
+      - name: Render semantic adapter frames and run multi-frame visual smoke test
+        run: |
+          set -euo pipefail
+          mkdir -p out/adapter-visual-frames
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          props=json.loads(Path("out/remotion-adapter-props.json").read_text())
+          offset=0
+          frames=[]
+          for index,scene in enumerate(props["scenes"]):
+              frame=offset+min(scene["durationFrames"]-1,max(1,scene["narrationFrames"]//2))
+              frames.append((index,frame,scene.get("visualKind")))
+              offset+=scene["durationFrames"]
+          assert len(frames)==4,frames
+          assert len({kind for _,_,kind in frames})>=3,frames
+          Path("out/adapter-visual-frames/frames.txt").write_text("\\n".join(f"{i}:{frame}:{kind}" for i,frame,kind in frames)+"\\n")
+          print({"semantic_scene_frames":frames})
+          PY
+          while IFS=: read -r index frame kind; do
+            npx remotion still remotion/index.ts DynamicMediaContract "out/adapter-visual-frames/scene-$index.png" --frame="$frame" --props=out/remotion-adapter-props.json --license-key=free-license
+            test -s "out/adapter-visual-frames/scene-$index.png"
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "out/adapter-visual-frames/scene-$index.png" | grep -qx "1080x1920"
+          done < <(tail -n +1 out/adapter-visual-frames/frames.txt)
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          frames=sorted(Path("out/adapter-visual-frames").glob("scene-*.png"))
+          assert len(frames)==4,frames
+          sizes=[p.stat().st_size for p in frames]
+          hashes=[hashlib.sha256(p.read_bytes()).hexdigest() for p in frames]
+          unique=len(set(hashes))
+          assert all(size>15000 for size in sizes),sizes
+          assert unique>=3, f"Expected at least 3 distinct semantic illustrations, got {unique}"
+          print({"test":"semantic adapter multi-frame visual smoke","frames":[p.name for p in frames],"unique_visuals":unique,"bytes":sizes})
+          PY
+          ffmpeg -y -hide_banner -loglevel error -pattern_type glob -i 'out/adapter-visual-frames/scene-*.png' -vf "scale=270:480,tile=2x2" -frames:v 1 out/remotion-adapter-semantic-contact-sheet.jpg
+          test -s out/remotion-adapter-semantic-contact-sheet.jpg
+
       - name: Normalize adapter render audio to production loudness target
         run: |
           npm run remotion:test:normalize-audio
@@ -441,6 +480,9 @@ jobs:
             out/remotion-adapter-loudness.json
             out/remotion-adapter-probe.json
             out/remotion-adapter-contact-sheet.jpg
+            out/remotion-adapter-semantic-contact-sheet.jpg
+            out/adapter-visual-frames/*.png
+            out/adapter-visual-frames/frames.txt
             out/remotion-adapter-manifest.json
             out/parenting-short-sample-probe.json
             out/parenting-short-sample-contact-sheet.jpg

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.remotion_adapter import stage_remotion_contract
+from scripts.remotion_adapter import classify_narration, stage_remotion_contract
 
 
 class RemotionAdapterTests(unittest.TestCase):
@@ -40,9 +40,32 @@ class RemotionAdapterTests(unittest.TestCase):
             )
         self.assertEqual(manifest["scenes"][0]["narrationText"], "Kalimat narasi uji")
         self.assertEqual(manifest["scenes"][0]["footage"], "adapter-scene-0.mp4")
+        self.assertEqual(manifest["scenes"][0]["visualKind"], "observe-child")
         self.assertTrue((target / manifest["scenes"][0]["footage"]).is_file())
         self.assertTrue((target / manifest["scenes"][0]["narration"]).is_file())
         self.assertTrue((target / manifest["music"]).is_file())
+
+    def test_classifies_indonesian_parenting_actions_to_distinct_visuals(self):
+        cases = {
+            "Ajak anak memilih pakaian yang nyaman.": "choose-clothes",
+            "Biarkan anak mencoba sendiri memasukkan tangan ke lengan baju.": "practice-dressing",
+            "Saat anak kesulitan, dampingi dan tawarkan bantuan secukupnya.": "offer-help",
+            "Hargai usaha anak dan apresiasi setiap kemajuan kecil.": "celebrate",
+            "Orang tua mengamati anak bermain dengan tenang.": "observe-child",
+        }
+        for narration, expected in cases.items():
+            with self.subTest(narration=narration):
+                self.assertEqual(classify_narration(narration), expected)
+
+    def test_adapter_emits_semantic_visual_kind_and_human_readable_action_label(self):
+        scenes = [
+            {"klip": str(self.video), "audio": str(self.audio), "narasi": "Ajak anak memilih pakaian."},
+            {"klip": str(self.video), "audio": str(self.audio), "narasi": "Dampingi anak saat kesulitan."},
+        ]
+        with patch("scripts.remotion_adapter.subprocess.run", side_effect=self._valid_probe):
+            manifest = stage_remotion_contract(scenes, self.music, self.root / "semantic-stage")
+        self.assertEqual([s["visualKind"] for s in manifest["scenes"]], ["choose-clothes", "offer-help"])
+        self.assertEqual([s["label"] for s in manifest["scenes"]], ["Pilih pakaian", "Dampingi seperlunya"])
 
     def test_rejects_empty_or_too_many_scenes(self):
         with patch("scripts.remotion_adapter.subprocess.run", side_effect=self._valid_probe):

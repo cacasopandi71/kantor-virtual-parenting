@@ -6,10 +6,29 @@ from pathlib import Path
 import json
 import shutil
 import subprocess
+import re
 
 
 SUPPORTED_VIDEO = {".mp4"}
 SUPPORTED_AUDIO = {".wav", ".mp3", ".m4a"}
+
+# Deterministic Indonesian narration-to-visual mapping. More specific actions
+# are evaluated first so "bantu anak memilih" remains an assistance scene.
+VISUAL_RULES = (
+    ("choose-clothes", ("memilih pakaian", "pilih pakaian", "dua pilihan", "memilih baju", "pilih baju", "memilih")),
+    ("practice-dressing", ("memasukkan tangan", "memakai baju", "memakai pakaian", "belajar berpakaian", "mencoba sendiri", "berlatih")),
+    ("offer-help", ("bantu", "bantuan", "kesulitan", "dampingi", "mendampingi", "mengambil alih", "tawarkan bantuan")),
+    ("celebrate", ("apresiasi", "hargai", "menghargai", "bangga", "puji", "usaha anak", "hasil akhirnya")),
+)
+
+
+def classify_narration(narration):
+    """Return a stable semantic illustration kind from Indonesian narration."""
+    normalized = re.sub(r"\\s+", " ", str(narration or "").casefold()).strip()
+    for visual_kind, phrases in VISUAL_RULES:
+        if any(phrase in normalized for phrase in phrases):
+            return visual_kind
+    return "observe-child"
 
 
 def _existing_asset(value, allowed, field, expected_stream):
@@ -21,7 +40,6 @@ def _existing_asset(value, allowed, field, expected_stream):
         raise ValueError(f"{field} must be a non-empty supported local media file")
 
     # Extension and byte-size checks alone allow corrupt or mislabeled media through.
-    # Probe every source before staging so failures happen before Remotion starts.
     try:
         result = subprocess.run(
             [
@@ -47,7 +65,7 @@ def _existing_asset(value, allowed, field, expected_stream):
 
 
 def stage_remotion_contract(scenes, music, output_dir):
-    """Stage production-shaped {klip,audio,narasi} scenes into safe local test assets."""
+    """Stage existing {klip,audio,narasi} scenes plus semantic visual metadata."""
     if not isinstance(scenes, list) or not 1 <= len(scenes) <= 6:
         raise ValueError("scenes must contain 1 to 6 items")
 
@@ -61,7 +79,7 @@ def stage_remotion_contract(scenes, music, output_dir):
             raise ValueError(f"scene {index} narasi must be non-empty text")
         footage = _existing_asset(scene.get("klip", ""), SUPPORTED_VIDEO, f"scene {index} klip", "video")
         audio = _existing_asset(scene.get("audio", ""), SUPPORTED_AUDIO, f"scene {index} audio", "audio")
-        validated.append((footage, audio, narration.strip()))
+        validated.append((footage, audio, narration.strip(), classify_narration(narration)))
 
     destination = Path(output_dir).resolve()
     destination.mkdir(parents=True, exist_ok=True)
@@ -69,7 +87,14 @@ def stage_remotion_contract(scenes, music, output_dir):
     music_name = "adapter-music" + music_path.suffix.lower()
     shutil.copy2(music_path, destination / music_name)
     mapped = []
-    for index, (footage, audio, narration) in enumerate(validated):
+    labels = {
+        "choose-clothes": "Pilih pakaian",
+        "practice-dressing": "Belajar berpakaian",
+        "offer-help": "Dampingi seperlunya",
+        "celebrate": "Apresiasi usaha",
+        "observe-child": "Amati proses anak",
+    }
+    for index, (footage, audio, narration, visual_kind) in enumerate(validated):
         footage_name = f"adapter-scene-{index}.mp4"
         narration_name = f"adapter-narration-{index}" + audio.suffix.lower()
         shutil.copy2(footage, destination / footage_name)
@@ -78,8 +103,9 @@ def stage_remotion_contract(scenes, music, output_dir):
             "footage": footage_name,
             "narration": narration_name,
             "narrationText": narration,
-            "label": f"Adegan {index + 1}",
+            "label": labels[visual_kind],
             "caption": narration[:300],
+            "visualKind": visual_kind,
         })
 
     return {
