@@ -9,3 +9,5 @@ const props={title:"P0.9.13 Biomechanics and Fabric Smoke Test",music:"music.wav
   durationFrames:150,narrationFrames:145,cues:[],visualKind:"practice-dressing"
 }]};
 await writeFile("out/p0.9.13-dressing-props.json",JSON.stringify(props,null,2));
+// Keep the legacy props path for P0.9.11 and P0.9.12 smoke workflows.
+await writeFile("out/p0.9.11-dressing-props.json",JSON.stringify(props,null,2));
