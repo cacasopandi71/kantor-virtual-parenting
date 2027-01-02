@@ -89,12 +89,13 @@
           "actorId": "child-main",
           "targetType": "prop",
           "targetId": "blue-shirt",
-          "progress": 1
+          "progress": 1,
+          "handoffToId": "parent-main"
         },
         {
           "id": "child-places-shirt",
           "kind": "place",
-          "actorId": "child-main",
+          "actorId": "parent-main",
           "targetType": "prop",
           "targetId": "blue-shirt",
           "progress": 1
