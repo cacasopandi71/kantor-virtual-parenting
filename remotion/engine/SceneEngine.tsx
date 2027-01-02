@@ -14,13 +14,13 @@ import { getAtmosphereFrame } from "./atmosphere_profiles.mjs";
 import type { InteractionKind, Storyboard, StoryScene } from "./types";
 import { resolveSceneChoreography, getChoreographyProgress } from "./semantic_choreography.mjs";
 
-const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:number}>=({scene,format,index})=>{
+const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:number;previousCaption?:string}>=({scene,format,index,previousCaption})=>{
  const frame=useCurrentFrame(); const metrics=getLayoutMetrics(format); const motion=useSceneAnimation(scene.animation,scene.durationFrames);
  const transition=getSceneTransitionFrame(scene.transition?.type??"cut",frame,scene.transition?.durationFrames??18);
  const camera=getSceneCameraFrame(scene.camera?.type??"static",frame,scene.durationFrames,scene.camera?.intensity??0.6);
  const focusTarget=resolveVisualFocusTarget(scene.focus?.target??"balanced",scene.characters);
  const focusIntensity=scene.focus?.intensity??0.55;
- const choreography=resolveSceneChoreography(scene); const sceneProps=choreography.props; const sceneInteractions=choreography.interactions;
+ const choreography=resolveSceneChoreography(scene,{previousCaption}); const sceneProps=choreography.props; const sceneInteractions=choreography.interactions;
  const activeInteraction=sceneInteractions.map((item,interactionIndex)=>({item,progress:getChoreographyProgress(frame,interactionIndex,sceneInteractions.length,scene.durationFrames,item.progress??1)})).filter(entry=>entry.progress>0.05).at(-1)?.item;
  const captionSize=format==="shorts"?43:36;
  const actionFocus=getVisualFocusStyle(focusTarget,"action",focusIntensity);
@@ -60,7 +60,7 @@ export const SceneEngine:React.FC<{storyboard:Storyboard}>=({storyboard})=>{
  const metrics=getLayoutMetrics(storyboard.format); let offset=0;
  return <AbsoluteFill style={{background:storyboard.background??"#F7F2E8",fontFamily:"Arial, sans-serif",width:metrics.width,height:metrics.height}}>
   <div style={{position:"absolute",top:metrics.safeY,left:metrics.safeX,right:metrics.safeX,color:"#31564C"}}><div style={{fontSize:storyboard.format==="shorts"?30:24,fontWeight:900,letterSpacing:5}}>ALBIRUNI STUDIO</div><div style={{marginTop:18,fontSize:storyboard.format==="shorts"?42:34,fontWeight:900,lineHeight:1.1,color:"#183D35"}}>{storyboard.title}</div></div>
-  {storyboard.scenes.map((scene,index)=>{const from=offset;offset+=scene.durationFrames;return <Sequence key={scene.id} from={from} durationInFrames={scene.durationFrames}><SceneView scene={scene} format={storyboard.format} index={index}/></Sequence>;})}
+  {storyboard.scenes.map((scene,index)=>{const from=offset;offset+=scene.durationFrames;return <Sequence key={scene.id} from={from} durationInFrames={scene.durationFrames}><SceneView scene={scene} format={storyboard.format} index={index} previousCaption={index>0?storyboard.scenes[index-1].caption:undefined}/></Sequence>;})}
  </AbsoluteFill>;
 };
 export const storyboardDuration=(storyboard:Storyboard)=>storyboard.scenes.reduce((sum,scene)=>sum+scene.durationFrames,0);
