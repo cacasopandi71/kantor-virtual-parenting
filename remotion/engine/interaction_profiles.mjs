@@ -92,3 +92,11 @@ export function resolveInteractionTarget(interaction, characters, props) {
   if (!actor || !target || (interaction.handoffToId && (!receiver || receiver.id === actor.id))) return null;
   return { actor: { x: actor.x, y: actor.y }, target: { x: target.x, y: target.y }, receiver: receiver ? { x: receiver.x, y: receiver.y } : null };
 }
+
+
+// Select the latest interaction that currently owns or has released a prop.
+// Earlier holds must not mask a later handoff/place interaction on the same prop.
+export function resolvePropCarrier(interactionFrames, propId) {
+  if (!Array.isArray(interactionFrames) || typeof propId !== "string") return null;
+  return interactionFrames.filter(entry => entry?.item?.targetType === "prop" && entry.item.targetId === propId && (entry.motion?.attached || entry.motion?.released)).at(-1) ?? null;
+}
