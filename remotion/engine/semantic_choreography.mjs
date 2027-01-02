@@ -16,54 +16,54 @@ const interactionPlans = {
   talk: [{ kind: "point", actor: "parent", target: "auto-book" }, { kind: "reach", actor: "child", target: "auto-book" }]
 };
 const slug = value => String(value ?? "scene").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "scene";
-const normalize = value => String(value ?? "").toLocaleLowerCase("id-ID").normalize("NFKC").replace(/[“”]/g, '"').replace(/[^\\p{L}\\p{N}' -]+/gu, " ").replace(/\\s+/g, " ").trim();
+const normalize = value => String(value ?? "").toLocaleLowerCase("id-ID").normalize("NFKC").replace(/[“”]/g, '"').replace(/[^\p{L}\p{N}' -]+/gu, " ").replace(/\s+/g, " ").trim();
 const has = (text, patterns) => patterns.some(pattern => pattern.test(text));
 const NEGATORS = ["jangan", "tidak", "tak", "bukan", "belum", "tanpa", "hindari", "berhenti", "don't", "do not", "not", "never", "avoid"];
 function isNegated(text, pattern) {
   const match = pattern.exec(text);
   if (!match) return false;
   const prefix = text.slice(Math.max(text.lastIndexOf(".", match.index), text.lastIndexOf(",", match.index), text.lastIndexOf(";", match.index), 0), match.index);
-  const words = prefix.trim().split(/\\s+/).slice(-4);
+  const words = prefix.trim().split(/\s+/).slice(-4);
   return words.some(word => NEGATORS.includes(word));
 }
 function classifyContext(text) {
-  if (has(text, [/\\b(baju|pakaian|berpakaian|celana|sepatu|kaus kaki|kancing|resleting)\\b/])) return "self-care";
-  if (has(text, [/\\b(belajar|membaca|menulis|mengerjakan|latihan|tugas|huruf|angka)\\b/])) return "learning";
-  if (has(text, [/\\b(bermain|mainan|balok|menggambar|berkreasi)\\b/])) return "play";
-  if (has(text, [/\\b(marah|menangis|kecewa|frustrasi|kesal|takut|cemas|sedih)\\b/])) return "emotion-regulation";
-  if (has(text, [/\\b(berbagi|bergiliran|teman|bertengkar|konflik)\\b/])) return "social";
-  if (has(text, [/\\b(beralih|berganti|bersiap|rutinitas|sebelum tidur|pulang|berangkat)\\b/])) return "transition";
+  if (has(text, [/\b(baju|pakaian|berpakaian|celana|sepatu|kaus kaki|kancing|resleting)\b/])) return "self-care";
+  if (has(text, [/\b(belajar|membaca|menulis|mengerjakan|latihan|tugas|huruf|angka)\b/])) return "learning";
+  if (has(text, [/\b(bermain|mainan|balok|menggambar|berkreasi)\b/])) return "play";
+  if (has(text, [/\b(marah|menangis|kecewa|frustrasi|kesal|takut|cemas|sedih)\b/])) return "emotion-regulation";
+  if (has(text, [/\b(berbagi|bergiliran|teman|bertengkar|konflik)\b/])) return "social";
+  if (has(text, [/\b(beralih|berganti|bersiap|rutinitas|sebelum tidur|pulang|berangkat)\b/])) return "transition";
   return "general-parenting";
 }
 function classifyRelations(text, previousText) {
-  const cue = text.match(/\\b(karena|sebab|sehingga|akibatnya|maka|oleh karena itu|namun|tetapi|meskipun|walaupun|kemudian|setelah itu|selanjutnya|lalu|jika|apabila|ketika|saat)\\b/)?.[0] ?? null;
-  const relation = /\\b(karena|sebab|disebabkan)\\b/.test(text) ? "cause"
-    : /\\b(sehingga|akibatnya|maka|oleh karena itu)\\b/.test(text) ? "effect"
-    : /\\b(namun|tetapi|meskipun|walaupun)\\b/.test(text) ? "contrast"
-    : /\\b(kemudian|setelah itu|selanjutnya|lalu)\\b/.test(text) ? "sequence"
-    : /\\b(jika|apabila|ketika|saat)\\b/.test(text) ? "condition" : "standalone";
+  const cue = text.match(/\b(karena|sebab|sehingga|akibatnya|maka|oleh karena itu|namun|tetapi|meskipun|walaupun|kemudian|setelah itu|selanjutnya|lalu|jika|apabila|ketika|saat)\b/)?.[0] ?? null;
+  const relation = /\b(karena|sebab|disebabkan)\b/.test(text) ? "cause"
+    : /\b(sehingga|akibatnya|maka|oleh karena itu)\b/.test(text) ? "effect"
+    : /\b(namun|tetapi|meskipun|walaupun)\b/.test(text) ? "contrast"
+    : /\b(kemudian|setelah itu|selanjutnya|lalu)\b/.test(text) ? "sequence"
+    : /\b(jika|apabila|ketika|saat)\b/.test(text) ? "condition" : "standalone";
   return { relation, cue, linksToPrevious: Boolean(previousText) && ["effect", "contrast", "sequence"].includes(relation) };
 }
 function inferSemanticAction(text, fallbackAction, relation) {
-  const observeCue = /\\b(mengamati|memperhatikan|menunggu|beri waktu|memberi waktu|jangan buru buru|tidak mengambil alih|jangan mengambil alih|biarkan anak|beri kesempatan)\\b/;
-  const helpCue = /\\b(membantu|bantuan|bantu|menolong|pertolongan|mendampingi|mencontohkan|arahkan)\\b/;
-  const practiceCue = /\\b(mencoba sendiri|coba sendiri|biarkan anak mencoba|biarkan ia mencoba|berlatih|latihan|mandiri|melakukan sendiri|belajar sendiri|kesempatan mencoba)\\b/;
-  const choiceCue = /\\b(memilih|pilih|dua pilihan|pilihan sederhana)\\b/;
-  const praiseCue = /\\b(apresiasi|puji|pujian|bangga|berhasil|hargai usaha|rayakan)\\b/;
-  const negatedTakeover = /\\b(mengambil alih|langsung membantu|terburu buru membantu)\\b/;
+  const observeCue = /\b(mengamati|memperhatikan|menunggu|beri waktu|memberi waktu|jangan buru buru|tidak mengambil alih|jangan mengambil alih|biarkan anak|beri kesempatan)\b/;
+  const helpCue = /\b(membantu|bantuan|bantu|menolong|pertolongan|mendampingi|mencontohkan|arahkan)\b/;
+  const practiceCue = /\b(mencoba sendiri|coba sendiri|biarkan anak mencoba|biarkan ia mencoba|berlatih|latihan|mandiri|melakukan sendiri|belajar sendiri|kesempatan mencoba)\b/;
+  const choiceCue = /\b(memilih|pilih|dua pilihan|pilihan sederhana)\b/;
+  const praiseCue = /\b(apresiasi|puji|pujian|bangga|berhasil|hargai usaha|rayakan)\b/;
+  const negatedTakeover = /\b(mengambil alih|langsung membantu|terburu buru membantu)\b/;
   const negatedHelp = isNegated(text, helpCue);
   const positiveHelp = helpCue.test(text) && !negatedHelp;
-  if (observeCue.test(text) || isNegated(text, negatedTakeover) || (negatedHelp && /\\b(waktu|sendiri|mencoba|menunggu)\\b/.test(text))) return "observe-child";
+  if (observeCue.test(text) || isNegated(text, negatedTakeover) || (negatedHelp && /\b(waktu|sendiri|mencoba|menunggu)\b/.test(text))) return "observe-child";
   if (practiceCue.test(text) && !isNegated(text, practiceCue)) return "practice-dressing";
   if (choiceCue.test(text) && !isNegated(text, choiceCue)) return "choose-clothes";
-  if (positiveHelp && (relation === "condition" || /\\b(kesulitan|meminta|membutuhkan|perlu bantuan)\\b/.test(text))) return "offer-help";
-  if (relation === "effect" && /\\b(menangis|sedih|kecewa|frustrasi|kesal|cemas|takut)\\b/.test(text) && !negatedHelp) return "offer-help";
+  if (positiveHelp && (relation === "condition" || /\b(kesulitan|meminta|membutuhkan|perlu bantuan)\b/.test(text))) return "offer-help";
+  if (relation === "effect" && /\b(menangis|sedih|kecewa|frustrasi|kesal|cemas|takut)\b/.test(text) && !negatedHelp) return "offer-help";
   if (praiseCue.test(text) && !isNegated(text, praiseCue)) return "celebrate";
   if (positiveHelp) return "offer-help";
   return fallbackAction && positions[fallbackAction] ? fallbackAction : "talk";
 }
 function propsForContext(action, context, text) {
-  if (context === "self-care" && has(text, [/\\b(baju|pakaian|berpakaian|celana|kancing|resleting)\\b/])) return positions[action === "choose-clothes" ? action : "practice-dressing"];
+  if (context === "self-care" && has(text, [/\b(baju|pakaian|berpakaian|celana|kancing|resleting)\b/])) return positions[action === "choose-clothes" ? action : "practice-dressing"];
   if (context === "learning") return [{ id: "auto-book", kind: "book", x: 58, y: 57, scale: 0.72, color: palette.book, depth: "foreground" }];
   if (context === "play") return [{ id: "auto-toy", kind: "toy", x: 58, y: 57, scale: 0.72, color: palette.toy, depth: "foreground" }];
   return positions[action] ?? positions.talk;
@@ -81,7 +81,7 @@ export function resolveSceneChoreography(scene, context = {}) {
   const relation = classifyRelations(text, previousText);
   const topic = classifyContext(text);
   const action = inferSemanticAction(text, scene.action.kind, relation.relation);
-  const observeParent = /\\b(mengamati|menunggu|tidak mengambil alih|jangan mengambil alih|beri waktu|memberi waktu|biarkan anak)\\b/.test(text) || isNegated(text, /\\b(membantu|mengambil alih)\\b/);
+  const observeParent = /\b(mengamati|menunggu|tidak mengambil alih|jangan mengambil alih|beri waktu|memberi waktu|biarkan anak)\b/.test(text) || isNegated(text, /\b(membantu|mengambil alih)\b/);
   const child = scene.characters.find(character => character.role === "child") ?? scene.characters[0];
   const parent = scene.characters.find(character => character.role === "parent") ?? scene.characters.find(character => character.id !== child.id);
   const templateProps = positions[action] ?? positions.talk;
