@@ -13,7 +13,7 @@ export function getInteractionFrame(kind, frame, progress = 1, actor, target) {
   if (!kinds.includes(kind)) return null;
   const safe = clamp(Number.isFinite(progress) ? progress : 1, 0, 1);
   const pulse = (Math.sin(frame / 8) + 1) / 2;
-  const base = { progress: safe, pulse, opacity: 0.2 + safe * 0.38 + pulse * 0.1, dashOffset: -(frame % 24), contact: safe >= 0.42 };
+  const base = { progress: safe, pulse, opacity: 0.2 + safe * 0.38 + pulse * 0.1, dashOffset: -(frame % 24), contact: safe >= 0.42, handX: undefined, handY: undefined, handLocalX: undefined, handLocalY: undefined, handSide: undefined, propX: undefined, propY: undefined, attached: false, released: false, phase: "approach" };
   if (!actor || !target) return base;
   const direction = target.x < actor.x ? -1 : 1;
   let hand, prop = { x: target.x, y: target.y }, attached = false, released = false;
