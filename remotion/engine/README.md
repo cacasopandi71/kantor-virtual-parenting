@@ -61,3 +61,15 @@ These annotations are emitted in the generator's decision report so reviewers ca
 Each generated scene now carries its detected emotion into the storyboard. `EmotionRegistry` maps that label to a reusable facial-expression, body-language, and subtle-motion profile. `CharacterRegistry` renders brows, eyes, mouth, shoulder posture, and arm stance from the profile. Parent actors use a supportive response: a gentle, relaxed expression when a child is sad, frustrated, or anxious, and an open celebratory posture when the child feels proud.
 
 The emotion field is optional and defaults to neutral at render time, preserving compatibility with P0/P0.2 sample and legacy storyboards. This is a stylized vector baseline, not a diagnosis of a real child's emotional state; review the semantic label and resulting scene before production use.
+
+## Character micro-motion (P0.4)
+
+The emotion motion presets now drive deterministic, frame-based secondary animation in the reusable character actor: low-amplitude body movement, gentle breathing, subtle head tilt, tiny arm movement, and occasional blinking. Each character ID receives a stable phase offset so multiple actors do not blink or move in lockstep. Motion amplitudes are deliberately bounded to avoid distracting motion or undermining the scene's emotional tone.
+
+The motion calculation is a pure function with no timers, randomness, browser APIs, or runtime state. It can therefore render reproducibly in Remotion and is covered by regression tests for every supported preset, numeric bounds, deterministic output, actor phase offsets, and safe fallback behavior. This remains a stylized illustration layer; it does not infer additional emotion beyond the storyboard annotation.
+
+Run the complete P0.4 motion and storyboard tests with:
+
+```bash
+npm run remotion:test:storyboard
+```
