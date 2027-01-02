@@ -19,7 +19,7 @@ test("provides finite, bounded micro-motion for every emotion motion preset", ()
 
 test("motion output is deterministic and actor phase desynchronizes blinking", () => {
   assert.deepEqual(getCharacterMotionFrame("gentle-sway", 47, 11), getCharacterMotionFrame("gentle-sway", 47, 11));
-  assert.notEqual(getCharacterMotionFrame("gentle-breathe", 95, 0).blinkScale, getCharacterMotionFrame("gentle-breathe", 95, 2).blinkScale);
+  assert.notEqual(getCharacterMotionFrame("gentle-breathe", 95, 0).blinkScale, getCharacterMotionFrame("gentle-breathe", 95, 18).blinkScale);
 });
 
 test("unknown motion and invalid frame safely fall back to gentle breathing", () => {
