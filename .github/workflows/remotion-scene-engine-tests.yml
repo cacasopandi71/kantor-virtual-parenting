@@ -82,6 +82,7 @@ jobs:
           sizes=[p.stat().st_size for p in frames]
           hashes=[hashlib.sha256(p.read_bytes()).hexdigest() for p in frames]
           assert all(size > 10000 for size in sizes), sizes
-          assert len(set(hashes)) == 4, "Representative scene frames unexpectedly identical"
-          print({"test":"multi-frame visual smoke check","frames":[p.name for p in frames],"purpose":"hand perspective, grip/contact, receiver response, transfer and placement","bytes":sizes})
+          unique_frames=len(set(hashes))
+          assert unique_frames >= 4, f"Expected at least 4 distinct representative frames, got {unique_frames}"
+          print({"test":"multi-frame visual smoke check","frames":[p.name for p in frames],"unique_frames":unique_frames,"purpose":"hand perspective, grip/contact, receiver response, transfer and placement","bytes":sizes})
           PY
