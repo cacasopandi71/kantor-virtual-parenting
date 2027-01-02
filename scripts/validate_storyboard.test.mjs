@@ -29,7 +29,9 @@ test("rejects unknown properties at every schema object boundary", () => {
     d => { d.scenes[0].camera = { type: "static", unexpected: true }; },
     d => { d.scenes[0].focus.unexpected = true; },
     d => { d.scenes[0].atmosphere.unexpected = true; },
-    d => { d.scenes[0].transition.unexpected = true; }
+    d => { d.scenes[0].transition.unexpected = true; },
+    d => { d.scenes[0].props[0].unexpected = true; },
+    d => { d.scenes[0].interactions[0].unexpected = true; }
   ];
   for (const mutate of cases) {
     const d = structuredClone(sample);
@@ -53,3 +55,14 @@ test("rejects malformed optional nested objects instead of throwing", () => {
 test("accepts semantic props and actor-to-prop interactions",()=>{const d=structuredClone(sample);d.scenes[0].props=[{id:"shirt-choice",kind:"shirt",x:58,y:55,scale:0.8,color:"#A8C8D8",depth:"foreground"}];d.scenes[0].interactions=[{id:"child-reaches-shirt",kind:"reach",actorId:"child-main",targetType:"prop",targetId:"shirt-choice",progress:0.75}];assert.deepEqual(validateStoryboard(d),[]);});
 test("rejects duplicate, malformed props and invalid interaction references",()=>{const d=structuredClone(sample);d.scenes[0].props=[{id:"shirt-choice",kind:"shirt",x:58,y:55,scale:0.8,color:"#A8C8D8"},{id:"shirt-choice",kind:"dragon",x:140,y:55,scale:0.1,color:"blue"}];d.scenes[0].interactions=[{id:"bad-link",kind:"teleport",actorId:"unknown",targetType:"prop",targetId:"missing",progress:2}];const e=validateStoryboard(d);for(const f of ["props[1].id must be unique","props[1].kind","props[1].x and y","props[1].scale","props[1].color","interaction","actorId","targetId","progress"])assert.ok(e.some(x=>x.includes(f)),f);});
 test("rejects malformed prop and interaction objects and self-targeting",()=>{const d=structuredClone(sample);d.scenes[0].props=[null];d.scenes[0].interactions=[{id:"self-target",kind:"assist",actorId:"child-main",targetType:"character",targetId:"child-main",unexpected:true}];const e=validateStoryboard(d);assert.ok(e.some(x=>x.includes("props[0] must be an object")));assert.ok(e.some(x=>x.includes("cannot target its own actor")));assert.ok(e.some(x=>x.includes("unsupported property")));});
+
+test("JSON Schema exposes the same optional P0.9 contracts as the runtime validator", async () => {
+  const schema=JSON.parse(await readFile(new URL("../remotion/engine/storyboard.schema.json",import.meta.url),"utf8"));
+  const scene=schema.properties.scenes.items;
+  assert.equal(scene.additionalProperties,false);
+  assert.ok(scene.properties.props.items.additionalProperties===false);
+  assert.deepEqual(scene.properties.props.items.properties.kind.enum,["shirt","pants","hanger","clothing-rack","basket","book","toy"]);
+  assert.ok(scene.properties.interactions.items.additionalProperties===false);
+  assert.deepEqual(scene.properties.interactions.items.properties.kind.enum,["reach","hold","point","assist","place"]);
+  assert.deepEqual(scene.properties.interactions.items.properties.targetType.enum,["prop","character"]);
+});
