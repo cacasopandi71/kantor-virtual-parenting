@@ -35,7 +35,7 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
    <rect x="-42" y={-48+shoulderY} width="84" height="104" rx="28" fill={character.color}/>
    <g transform={`translate(0 ${motionFrame.armOffset})`}>
     <path d={interactionMotion&&side<0?activePath:leftArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
-    <path d={interactionMotion&&side>0?activePath:interactionMotion?rightArm:interactionArms[interaction??""]??rightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
+    <path d={interactionMotion&&side>0?activePath:interactionMotion?rightArm:interaction?interactionArms[interaction]??rightArm:rightArm} stroke={SKIN} strokeWidth="16" fill="none" strokeLinecap="round"/>
    </g>
   </g>
   <g transform={`rotate(${motionFrame.headTilt} 0 -88)`}>
@@ -49,4 +49,4 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
  </g>;
 };
 export const CharacterRegistry:Record<CharacterRole,React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}>>={child:Character,parent:Character,teacher:Character};
-export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}> = ({character,frame,visual,interaction}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual} interaction={interaction}/>; };
+export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}> = ({character,frame,visual,interaction,interactionMotion}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual} interaction={interaction} interactionMotion={interactionMotion}/>; };
