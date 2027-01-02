@@ -22,7 +22,7 @@ export function getVisualFocusStyle(target, entity, intensity=0.55) {
 }
 
 export function getDepthLayerStyle(depth="midground") {
-  if(depth==="background") return {zIndex:1,opacity:0.86,filter:"saturate(0.92)"};
+  if(depth==="background") return {zIndex:0,opacity:0.86,filter:"saturate(0.92)"};
   if(depth==="foreground") return {zIndex:3,opacity:1,filter:"drop-shadow(0 7px 8px rgba(24,61,53,0.14))"};
   return {zIndex:2,opacity:1,filter:"none"};
 }
