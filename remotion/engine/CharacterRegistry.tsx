@@ -52,5 +52,5 @@ const Character:React.FC<{character:StoryCharacter;frame:number;visual?:Characte
   </g>
  </g>;
 };
-export const CharacterRegistry:Record<CharacterRole,React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}>>={child:Character,parent:Character,teacher:Character};
-export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:InteractionMotion}> = ({character,frame,visual,interaction,interactionMotion}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual} interaction={interaction} interactionMotion={interactionMotion}/>; };
+export const CharacterRegistry:Record<CharacterRole,React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:CharacterInteractionMotion}>>={child:Character,parent:Character,teacher:Character};
+export const CharacterActor:React.FC<{character:StoryCharacter;frame:number;visual?:CharacterEmotionVisual;interaction?:InteractionKind;interactionMotion?:CharacterInteractionMotion}> = ({character,frame,visual,interaction,interactionMotion}) => { const Component=CharacterRegistry[character.role]; return <Component character={character} frame={frame} visual={visual} interaction={interaction} interactionMotion={interactionMotion}/>; };
