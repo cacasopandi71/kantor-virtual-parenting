@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { generateStoryboard } from "./generate_storyboard.mjs";
 import { validateStoryboard } from "./validate_storyboard.mjs";
+import { getEmotionVisualProfile } from "../remotion/engine/emotion_profiles.mjs";
 test("maps child independence and parent observation to matching visual choices", () => {
   const { storyboard } = generateStoryboard("Anak perlu kesempatan mencoba sendiri. Orang tua mengamati dengan tenang dan memberi waktu.");
   assert.equal(storyboard.scenes[0].action.kind, "practice-dressing");
@@ -58,4 +59,17 @@ test("detects contrast and sequence cues without inventing a causal relation", (
   assert.equal(report.sceneDecisions[1].causality.linksToPrevious, true);
   assert.equal(report.sceneDecisions[2].causality.relation, "sequence");
   assert.equal(report.sceneDecisions[2].causality.linksToPrevious, true);
+});
+
+test("carries detected emotion into each scene for visual rendering", () => {
+  const { storyboard } = generateStoryboard("Anak merasa sedih dan kecewa. Ia penasaran untuk mencoba lagi.");
+  assert.equal(storyboard.scenes[0].emotion, "sad");
+  assert.equal(storyboard.scenes[1].emotion, "curious");
+  assert.deepEqual(getEmotionVisualProfile("sad"), { expression: "drooping-eyes", bodyLanguage: "slumped-posture", motion: "gentle-sway" });
+  assert.equal(getEmotionVisualProfile("unknown").expression, "neutral");
+});
+test("keeps legacy storyboard scenes without emotion valid", () => {
+  const { storyboard } = generateStoryboard("Orang tua mendampingi anak belajar dengan sabar.");
+  delete storyboard.scenes[0].emotion;
+  assert.deepEqual(validateStoryboard(storyboard), []);
 });
