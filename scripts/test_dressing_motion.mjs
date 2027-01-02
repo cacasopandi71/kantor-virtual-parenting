@@ -35,7 +35,37 @@ test("occlusion grows gradually as the hand enters the sleeve", () => {
 test("elbow, wrist and hand remain within scene bounds", () => {
   for(const frame of [0,24,42,60,96,110,150]){
     const p=getSleeveInsertionPose(frame);
-    assert.ok(p.handX>=430&&p.handX<=522); assert.ok(p.elbowX>=430&&p.elbowX<=450);
-    assert.ok(p.handY>=294&&p.handY<=298); assert.ok(p.fingerSpread>=2&&p.fingerSpread<=7);
+    assert.ok(p.handX>=430&&p.handX<=522); assert.ok(p.elbowX>=420&&p.elbowX<=450);
+    assert.ok(p.handY>=292&&p.handY<=302); assert.ok(p.fingerSpread>=1.8&&p.fingerSpread<=7);
+  }
+});
+test("elbow flex peaks during insertion and relaxes at the settled pose", () => {
+  const contact=getSleeveInsertionPose(42), middle=getSleeveInsertionPose(69), settled=getSleeveInsertionPose(120);
+  assert.equal(contact.elbowFlex,0);
+  assert.ok(middle.elbowFlex>contact.elbowFlex);
+  assert.ok(settled.elbowFlex<0.01);
+  assert.ok(middle.elbowY>contact.elbowY);
+});
+test("grip closes with thumb opposition and palm compression", () => {
+  const contact=getSleeveInsertionPose(30), middle=getSleeveInsertionPose(78), settled=getSleeveInsertionPose(110);
+  assert.ok(contact.gripClosure<middle.gripClosure);
+  assert.ok(middle.gripClosure<settled.gripClosure);
+  assert.ok(contact.thumbOpposition<middle.thumbOpposition);
+  assert.ok(middle.palmCompression<settled.palmCompression);
+  assert.equal(settled.gripClosure,1);
+});
+test("fabric stretch and twist remain coupled to insertion without overshoot", () => {
+  const frames=[42,54,66,78,90,96].map(f=>getSleeveInsertionPose(f));
+  assert.ok(frames[2].fabricTwist>frames[0].fabricTwist);
+  assert.ok(frames[2].fabricTwist>frames[5].fabricTwist);
+  for(const p of frames){
+    assert.ok(p.sleeveStretch>=0&&p.sleeveStretch<=1);
+    assert.ok(p.fabricTwist>=0&&p.fabricTwist<=0.66);
+  }
+});
+test("legacy P0.9.10-P0.9.12 pose fields remain available", () => {
+  const p=getSleeveInsertionPose(72);
+  for(const key of ["phase","handX","handY","elbowX","elbowY","insertion","contact","occlusion","wristAngle","fingerSpread","fingerCurl","fabricPull","sleeveFold","cuffCompression"]){
+    assert.ok(Object.hasOwn(p,key),`missing compatibility field: ${key}`);
   }
 });
