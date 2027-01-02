@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {getInteractionFrame,resolveInteractionTarget,resolvePropCarrier} from "../remotion/engine/interaction_profiles.mjs";
+import {getGripHandProfile} from "../remotion/engine/hand_profiles.mjs";
 const chars=[{id:"child",x:20,y:50},{id:"parent",x:80,y:50}],props=[{id:"shirt",x:55,y:42}];
 test("resolves prop and character targets without changing coordinates",()=>{assert.deepEqual(resolveInteractionTarget({actorId:"child",targetType:"prop",targetId:"shirt"},chars,props),{actor:{x:20,y:50},target:{x:55,y:42},receiver:null});assert.equal(resolveInteractionTarget({actorId:"child",targetType:"character",targetId:"parent"},chars,props).target.x,80);});
 test("returns deterministic bounded interaction frame data",()=>{const a=getInteractionFrame("reach",24,0.7,chars[0],props[0]),b=getInteractionFrame("reach",24,0.7,chars[0],props[0]);assert.deepEqual(a,b);assert.equal(a.progress,0.7);assert.ok(a.opacity>=0&&a.opacity<=1);assert.equal(getInteractionFrame("unknown",0),null);});
@@ -39,4 +40,26 @@ test("latest released interaction remains authoritative after placement",()=>{
  assert.equal(resolvePropCarrier([earlier,other,released],"shirt"),released);
  assert.equal(resolvePropCarrier([],"shirt"),null);
  assert.equal(resolvePropCarrier([earlier],"unknown"),null);
+});
+
+test("anatomical grip profile curls fingers and opposes thumb progressively",()=>{
+ const open=getGripHandProfile(0,0),partial=getGripHandProfile(0.5,8),closed=getGripHandProfile(1,24);
+ assert.equal(open.contact,false);assert.equal(partial.contact,true);assert.equal(closed.contact,true);
+ assert.ok(open.curl<partial.curl&&partial.curl<closed.curl);
+ assert.ok(open.thumbOpposition<partial.thumbOpposition&&partial.thumbOpposition<closed.thumbOpposition);
+ assert.ok(open.fingerSpread>closed.fingerSpread);
+ assert.ok(closed.palmScale>open.palmScale);
+ assert.equal(closed.rotation,24);
+});
+test("grip profile clamps invalid and out-of-range inputs to safe finite geometry",()=>{
+ const low=getGripHandProfile(-5,-90),high=getGripHandProfile(5,90),invalid=getGripHandProfile(Number.NaN,Number.NaN);
+ assert.equal(low.curl,0);assert.equal(low.rotation,-24);
+ assert.equal(high.curl,0.88);assert.equal(high.rotation,24);
+ assert.equal(invalid.curl,0);assert.equal(invalid.rotation,0);
+ for(const p of [low,high,invalid]) for(const value of Object.values(p)) if(typeof value==="number") assert.ok(Number.isFinite(value));
+});
+test("finger grip and prop contact remain stable across adjacent handoff samples",()=>{
+ const samples=[0.18,0.24,0.32,0.48,0.7,0.9,1].map(grip=>getGripHandProfile(grip,6));
+ for(let i=1;i<samples.length;i++){assert.ok(samples[i].curl>=samples[i-1].curl);assert.ok(samples[i].thumbOpposition>=samples[i-1].thumbOpposition);}
+ assert.ok(samples.every(p=>p.contact));
 });
