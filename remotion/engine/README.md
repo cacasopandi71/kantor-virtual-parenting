@@ -122,3 +122,10 @@ Regression coverage includes negation scope, conditional help, causal/effect and
 Interactions now drive the character's actual reaching arm, not only a decorative actor-to-target line. A deterministic eased hand path moves from the actor's resting position toward the target, selects the left or right arm from target direction, and exposes contact/transfer/release phases. For `hold` and `place`, the prop attaches to the hand during transfer and follows the same frame-derived coordinates; `place` releases it at a stable landing point. Character and prop positions are calculated from the same interaction progress so their movement remains synchronized. Existing interaction IDs, target references, storyboard v1 schema, and optional interaction fields are unchanged.
 
 Regression tests cover deterministic motion, target resolution, hand approach/contact, object attachment, placement/release, and left/right arm selection. The sample storyboard includes a reach → hold → place sequence so the isolated Remotion smoke render exercises object transfer as well as the legacy v1 rendering path.
+
+
+## P0.9.4 — two-character handoff choreography
+
+P0.9.4 adds an optional `handoffToId` on an existing v1 `hold` interaction targeting a prop. The original required interaction fields and storyboard version are unchanged. The giver reaches and closes a grip, carries the prop toward the receiver, and the receiver reaches into the same transfer point. Ownership changes at a defined handoff phase; after transfer the prop follows the receiver's hand and the receiver has a small response motion. Both arm paths and prop coordinates are derived from the same interaction progress. Legacy interactions without `handoffToId` retain their prior behavior.
+
+Regression coverage includes recipient resolution, invalid/self recipient rejection, grip closure, receiver reach, transfer continuity, receiver response, and deterministic motion. The sample storyboard now renders a child-to-parent handoff followed by the receiver placing the object; CI samples frames across approach, transfer, receiver grip, and placement.
