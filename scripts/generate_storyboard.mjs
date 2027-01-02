@@ -107,6 +107,7 @@ function sceneFor(sentence, index, previousSentence = "") {
     durationFrames: durationFor(sentence),
     layout: rule.layout,
     animation: emotion === "proud" ? "emphasis" : emotion === "tense" ? "still" : rule.animation,
+    emotion,
     characters,
     action: { kind: rule.kind, label: rule.label },
     caption: sentence,
