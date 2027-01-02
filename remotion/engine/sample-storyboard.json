@@ -53,7 +53,37 @@
       "atmosphere": {
         "preset": "warm",
         "intensity": 0.42
-      }
+      },
+      "props": [
+        {
+          "id": "blue-shirt",
+          "kind": "shirt",
+          "x": 58,
+          "y": 55,
+          "scale": 0.78,
+          "color": "#A8C8D8",
+          "depth": "foreground"
+        },
+        {
+          "id": "clothing-rack",
+          "kind": "clothing-rack",
+          "x": 83,
+          "y": 58,
+          "scale": 0.72,
+          "color": "#B48A67",
+          "depth": "midground"
+        }
+      ],
+      "interactions": [
+        {
+          "id": "child-selects-shirt",
+          "kind": "reach",
+          "actorId": "child-main",
+          "targetType": "prop",
+          "targetId": "blue-shirt",
+          "progress": 0.8
+        }
+      ]
     },
     {
       "id": "beri-waktu",
