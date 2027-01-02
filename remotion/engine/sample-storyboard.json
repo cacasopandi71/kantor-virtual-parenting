@@ -49,6 +49,10 @@
       "focus": {
         "target": "child",
         "intensity": 0.55
+      },
+      "atmosphere": {
+        "preset": "warm",
+        "intensity": 0.42
       }
     },
     {
@@ -95,6 +99,10 @@
       "focus": {
         "target": "child",
         "intensity": 0.55
+      },
+      "atmosphere": {
+        "preset": "calm",
+        "intensity": 0.42
       }
     },
     {
@@ -140,6 +148,10 @@
       "focus": {
         "target": "parent",
         "intensity": 0.55
+      },
+      "atmosphere": {
+        "preset": "supportive",
+        "intensity": 0.42
       }
     },
     {
@@ -186,6 +198,10 @@
       "focus": {
         "target": "child",
         "intensity": 0.55
+      },
+      "atmosphere": {
+        "preset": "playful",
+        "intensity": 0.42
       }
     }
   ]
