@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import { CharacterActor } from "./CharacterRegistry";
+import { getEmotionVisualProfile } from "./emotion_profiles.mjs";
 import { getCharacterPosition, getLayoutMetrics, getSceneLayoutStyle } from "./LayoutEngine";
 import { ParentingVisual } from "./ParentingVisuals";
 import { useSceneAnimation } from "./AnimationRegistry";
@@ -11,7 +12,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
  return <AbsoluteFill style={{opacity:motion.opacity,transform:motion.transform}}>
   <div style={getSceneLayoutStyle(scene.layout,metrics)}>
    <div style={{position:"absolute",inset:0,opacity:0.96}}><ParentingVisual kind={scene.action.kind} frame={frame} accent={scene.accent??"#D98252"}/></div>
-   {scene.characters.map(character=>{const position=getCharacterPosition(character.x,character.y,metrics);return <div key={character.id} style={{...position,zIndex:2}}><svg viewBox="-150 -180 300 340" width="100%" height="100%" role="img" aria-label={`${character.role} ${character.pose}`}><CharacterActor character={character} frame={frame}/></svg></div>;})}
+   {scene.characters.map(character=>{const position=getCharacterPosition(character.x,character.y,metrics);const profile=getEmotionVisualProfile(scene.emotion);const visual=character.role==="parent"&&["sad","frustrated","anxious"].includes(scene.emotion??"")?{...profile,expression:"soft-smile",bodyLanguage:"relaxed-open"}:character.role==="parent"&&scene.emotion==="proud"?{...profile,expression:"bright-smile",bodyLanguage:"upright-open"}:profile;return <div key={character.id} style={{...position,zIndex:2}}><svg viewBox="-150 -180 300 340" width="100%" height="100%" role="img" aria-label={`${character.role} ${character.pose}, ${scene.emotion??"neutral"}`}><CharacterActor character={character} frame={frame} visual={visual}/></svg></div>;})}
   </div>
   <div style={{position:"absolute",left:metrics.safeX,right:metrics.safeX,bottom:metrics.captionBottom,textAlign:"center",color:"#183D35"}}>
    <div style={{fontSize:format==="shorts"?26:22,fontWeight:900,letterSpacing:5,color:scene.accent??"#B36A3C"}}>{String(index+1).padStart(2,"0")} • {scene.action.label.toUpperCase()}</div>
