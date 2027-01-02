@@ -34,7 +34,7 @@ const SceneView:React.FC<{scene:StoryScene;format:Storyboard["format"];index:num
     <div style={{position:"absolute",inset:0,opacity:0.96*actionFocus.opacity,transform:actionFocus.transform,filter:actionFocus.filter,zIndex:1}}><ParentingVisual kind={scene.action.kind} frame={frame} accent={scene.accent??"#D98252"}/></div>
     {sceneInteractions.map((interaction,interactionIndex)=><InteractionOverlay key={interaction.id} interaction={interaction} characters={scene.characters} props={sceneProps} frame={frame} interactionIndex={interactionIndex} interactionCount={sceneInteractions.length} durationFrames={scene.durationFrames}/> )}
     {sceneProps.map(prop=>{
-      const carried=interactionFrames.find(entry=>entry.item.targetType==="prop"&&entry.item.targetId===prop.id&&entry.motion?.attached);
+      const carried=interactionFrames.find(entry=>entry.item.targetType==="prop"&&entry.item.targetId===prop.id&&(entry.motion?.attached||entry.motion?.released));
       const position={left:`${carried?.motion?.propX??prop.x}%`,top:`${carried?.motion?.propY??prop.y}%`,position:"absolute" as const,transform:"translate(-50%,-50%)",width:metrics.width*0.11*prop.scale,height:metrics.stageHeight*0.18*prop.scale};
       const depth=getDepthLayerStyle(prop.depth??"midground");
       return <div key={prop.id} style={{...position,zIndex:depth.zIndex+1,opacity:depth.opacity,filter:depth.filter}}><SemanticProp prop={prop} frame={frame}/></div>;
