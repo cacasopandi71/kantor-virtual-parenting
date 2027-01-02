@@ -19,3 +19,33 @@ test("rejects unsupported focus target, intensity, and character depth",()=>{con
 
 test("accepts optional atmosphere preset and intensity",()=>{const d=structuredClone(sample);d.scenes[0].atmosphere={preset:"supportive",intensity:0.45};assert.deepEqual(validateStoryboard(d),[]);});
 test("rejects unsupported atmosphere preset, intensity, and extra keys",()=>{const d=structuredClone(sample);d.scenes[0].atmosphere={preset:"storm",intensity:1.5,unexpected:true};const e=validateStoryboard(d);assert.ok(e.some(x=>x.includes("atmosphere.preset")));assert.ok(e.some(x=>x.includes("atmosphere.intensity")));assert.ok(e.some(x=>x.includes("atmosphere contains unsupported")));});
+
+test("rejects unknown properties at every schema object boundary", () => {
+  const cases = [
+    d => { d.unexpected = true; },
+    d => { d.scenes[0].unexpected = true; },
+    d => { d.scenes[0].characters[0].unexpected = true; },
+    d => { d.scenes[0].action.unexpected = true; },
+    d => { d.scenes[0].camera = { type: "static", unexpected: true }; },
+    d => { d.scenes[0].focus.unexpected = true; },
+    d => { d.scenes[0].atmosphere.unexpected = true; },
+    d => { d.scenes[0].transition.unexpected = true; }
+  ];
+  for (const mutate of cases) {
+    const d = structuredClone(sample);
+    mutate(d);
+    assert.ok(validateStoryboard(d).some(error => error.includes("unsupported property")), JSON.stringify(d));
+  }
+});
+test("rejects unsupported emotion enum values", () => {
+  const d = structuredClone(sample);
+  d.scenes[0].emotion = "excited";
+  assert.ok(validateStoryboard(d).some(error => error.includes("emotion is unsupported")));
+});
+test("rejects malformed optional nested objects instead of throwing", () => {
+  for (const key of ["transition", "camera", "focus", "atmosphere"]) {
+    const d = structuredClone(sample);
+    d.scenes[0][key] = null;
+    assert.ok(validateStoryboard(d).some(error => error.includes(key)));
+  }
+});
